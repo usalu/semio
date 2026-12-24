@@ -37,12 +37,12 @@ pub fn group_volumes(solid: &ElementSolid, rows: &[LayerQuantity]) -> Vec<f64> {
 pub fn slab(x: &mut Export<'_>, id: &str, row: &Slab) {
     let model = x.model;
     let (Some(storey), Some(kind), Some(bounds)) = (x.storeys.get(&row.storey).copied(), model.slab_types.get(&row.slab_type), x.solid(id).map(|solid| solid.bounds)) else {
-        x.skip("slab", id, "its storey, type or inferred solid is missing");
+        x.skip("slab", id, "storey-type-solid-missing");
         return;
     };
     let layers: f64 = kind.layers.iter().map(|layer| layer.thickness).sum();
     if layers <= 0.0 || row.boundary.len() < 3 {
-        x.skip("slab", id, "it has no thickness or boundary");
+        x.skip("slab", id, "no-thickness-or-boundary");
         return;
     }
     let sloped = row.slope.is_some_and(|slope| slope.angle.abs() > 1e-12);
@@ -51,7 +51,7 @@ pub fn slab(x: &mut Export<'_>, id: &str, row: &Slab) {
     let placement = x.ifc.place(Some(storey.placement), origin);
     let shape = if sloped {
         let Some(solid) = x.solid(id) else {
-            x.skip("slab", id, "its sloped solid is not inferred");
+            x.skip("slab", id, "sloped-solid-missing");
             return;
         };
         brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |_, _| true))
@@ -89,11 +89,11 @@ pub fn slab(x: &mut Export<'_>, id: &str, row: &Slab) {
 
 pub fn roof(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Roof) {
     let Some(storey) = x.storeys.get(&row.storey).copied() else {
-        x.skip("roof", id, "its storey is missing");
+        x.skip("roof", id, "storey-missing");
         return;
     };
     let Some(solid) = x.solid(id) else {
-        x.skip("roof", id, "its solid is not inferred");
+        x.skip("roof", id, "solid-missing");
         return;
     };
     let origin = x.ifc.place(Some(storey.placement), x.ifc.origin);

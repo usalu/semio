@@ -14,6 +14,7 @@ extern crate semio_s_artifact_energy_model_editor_config as editor_config;
 extern crate semio_s_artifact_energy_model_editor_interaction as editor_interaction;
 extern crate semio_s_artifact_energy_model_editor_results as editor_results;
 extern crate semio_s_plugin_energy_engine_model as model;
+extern crate semio_s_plugin_energy_engine_results as results;
 extern crate semio_s_plugin_energy_engine_scene as scene;
 extern crate semio_s_artifact_energy_model_session as session;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
@@ -25,7 +26,7 @@ extern crate semio_s_plugin_energy_engine_geometry as geometry;
 
 
 
-use crate::windows::{model as model_window, simulation, structure, zones};
+use crate::windows::{model as model_window, results as results_window, simulation, structure, zones};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ModeDefinition;
 use semio_plugin::WindowLayout;
@@ -39,7 +40,9 @@ pub const ENERGY_MODEL_EDIT_MODE_ID: &str = "edit";
 /// `set-result-field`), the surface construction assignment and the creation verbs the app keybindings `mod+shift+n`/`mod+shift+s`
 /// fire. They are commands of the artifact, like `semio_s_artifact_energy_model_editor_commands::inspector_action_definitions`, so no window has to own them.
 pub fn window_shared_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
-    vec![simulation::settings_command(), simulation::result_field_command(), simulation::run_period_command(), structure::create_surface_command(), structure::assign_surface_construction_command(), zones::create_zone_command(), zones::rename_zone_command()]
+    let mut commands = vec![simulation::settings_command(), simulation::result_field_command(), simulation::run_period_command(), structure::create_surface_command(), structure::assign_surface_construction_command(), zones::create_zone_command(), zones::rename_zone_command()];
+    commands.extend(model_window::actions::command_definitions());
+    commands
 }
 //#endregion 🪟️SharedWindowActions
 
@@ -59,7 +62,7 @@ fn model_window_stack(window_kind_id: &str, title: &str, size: f64) -> WindowLay
     }
 }
 
-/// 🪟️ The 3d model viewport left (≈55 % of the row), the structure tree, the zone table and the
+/// 🪟️ The 3d model viewport left (≈55 % of the row) with the results window as its second tab, the structure tree, the zone table and the
 /// simulation window stacked in a right-hand column — geometry and data side by side, so an edit to
 /// either is visible without switching windows. Every window kind named here is declared by
 /// `create_energy_model_editor`; `try_build_definition` refuses a layout that names an undeclared one.
@@ -71,7 +74,12 @@ pub fn layout() -> WindowLayout {
             model_window_stack(simulation::WINDOW_KIND_ID, "Energy simulation", 1.0 / 3.0),
         ],
     };
-    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![model_window_stack(model_window::WINDOW_KIND_ID, "Model", MODEL_VIEWPORT_SHARE), data_column] } }
+    let viewport = WindowLayoutNode::Stack {
+        size: Some(MODEL_VIEWPORT_SHARE),
+        active_window_id: None,
+        children: [(model_window::WINDOW_KIND_ID, "Model"), (results_window::WINDOW_KIND_ID, "Results")].map(|(kind, title)| WindowLayoutNode::Window { window_kind_id: kind.into(), title: Some(title.into()), instance_id: None, template_id: None, corner: None }).into(),
+    };
+    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![viewport, data_column] } }
 }
 
 /// 🪟️ The 3d viewport's share of the edit-mode row.
@@ -97,5 +105,7 @@ pub const MODEL_DATA_COLUMN_SHARE: f64 = 1.0 - MODEL_VIEWPORT_SHARE;
     pub mod structure;
     #[path = "📊️zones/🦀️.rs"]
     pub mod zones;
+    #[path = "📈️results/🦀️.rs"]
+    pub mod results;
 }
 //#endregion 🪟️Windows

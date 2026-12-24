@@ -1,0 +1,135 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🖼️surface-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🖼️surface-refresh/🟦️.ts
+@@ -272,7 +272,7 @@
+  * stays at 36–40 of 100 provisional objects 20 s later — ticket
+  * 26/09/13/INTERACTIVE-TOOLS-VISIBLE-PROCESS, `🔍️w5-fill-timeline-probe.ts --settle=20000`). A frame
+  * is the channel's to route, whichever settle produced it. */
+-export function retainedUiRefreshEffects(instanceId: number, effects: readonly WireVariant[], publishShellFrames: (frames: readonly Uint8Array[]) => void = () => {}): Effect[] {
++export function retainedUiRefreshEffects(instanceId: number, effects: readonly WireVariant[], publishShellFrames: (frames: readonly Uint8Array[]) => void = () => {}, onRenderFault: (message: string) => void = () => {}): Effect[] {
+   const requestedEffects: Effect[] = [];
+   const shellFrames: Uint8Array[] = [];
+   for (const effect of effects) {
+@@ -284,6 +284,7 @@
+         const fault = decodeFaultFromWire(frame.Error.fault, decodePackValue);
+         if (fault?.code === SURFACE_RENDER_FAULT) {
+           console.error(`retained surface render fault, scoped to that surface: ${fault.message}`);
++          onRenderFault(fault.message);
+           continue;
+         }
+         if (fault) throw new SemioFaultError(fault);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
+@@ -0,0 +1,23 @@
++{
++  "messages": [
++    {
++      "message": "1:bim-edit-world: Credits { items: 4098 }",
++      "surfaceId": "1:bim-edit-world",
++      "reason": "Credits { items: 4098 }"
++    },
++    {
++      "message": "no owner here",
++      "surfaceId": null
++    }
++  ],
++  "notices": [
++    {
++      "locale": "en",
++      "title": "This view could not be drawn"
++    },
++    {
++      "locale": "de-CH",
++      "title": "Diese Ansicht konnte nicht gezeichnet werden"
++    }
++  ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.test.ts
+@@ -0,0 +1,21 @@
++import { expect, test } from "bun:test";
++import { renderFaultNodeV1, renderFaultOfV1 } from "./render-fault.ts";
++import cases from "./render-fault-cases.json" with { type: "json" };
++
++test("a render fault names its surface and reason", () => {
++  for (const row of cases.messages) {
++    const fault = renderFaultOfV1(row.message);
++    expect(fault?.surfaceId ?? null).toBe(row.surfaceId);
++    if (fault) expect(fault.reason).toBe(row.reason!);
++  }
++});
++
++test("the notice says so in the language of the window, with the reason and how to try again", () => {
++  for (const row of cases.notices) {
++    const node = renderFaultNodeV1(row.locale, "Credits");
++    const lines = node.children.map((child) => (child.component as { value: string }).value);
++    expect(lines[0]).toBe(row.title);
++    expect(lines[1]).toBe("Credits");
++    expect(lines).toHaveLength(3);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
+@@ -0,0 +1,21 @@
++/** 🧯️ What a window shows while the newest render of its surface has faulted: a notice with the reason in place of the previous content, so no outdated model stays on screen. */
++import { pendingWindowUiNode, type BuiltNode } from "@semio-tech/framework";
++
++const TEXTS = Object.freeze({
++  en: { title: "This view could not be drawn", retry: "Try again: change the view or reload the page" },
++  de: { title: "Diese Ansicht konnte nicht gezeichnet werden", retry: "Erneut versuchen: Ansicht ändern oder Seite neu laden" },
++});
++
++/** 🪪️ The surface and reason of a render fault message `<instance>:<surface>: <fault>`. */
++export function renderFaultOfV1(message: string): { readonly surfaceId: string; readonly reason: string } | null {
++  const match = /^(\d+:\S+): ([\s\S]+)$/.exec(message);
++  return match ? { surfaceId: match[1]!, reason: match[2]! } : null;
++}
++
++/** 🪧️ The notice body in the language of `locale`, English for a language without texts here. */
++export function renderFaultNodeV1(locale: string, reason: string): BuiltNode {
++  const texts = locale.toLowerCase().startsWith("de") ? TEXTS.de : TEXTS.en;
++  const base: BuiltNode = { ...pendingWindowUiNode(), activity: "idle" };
++  const line = (key: string, value: string, emphasize: boolean): BuiltNode => ({ ...base, key, component: { type: "text", value, emphasize, dataAttributes: null }, children: [] });
++  return { ...base, key: "framework.surface.render-fault", accessibility: { ...base.accessibility, live: "assertive" }, children: [line("title", texts.title, true), line("reason", reason, false), line("retry", texts.retry, false)] };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
+@@ -22,6 +22,7 @@
+ import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTargets, uiRefreshSectionUnchanged } from "../🖼️surface-refresh/🟦️.ts";
+ import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
+ import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
++import { renderFaultNodeV1, renderFaultOfV1 } from "./render-fault.ts";
+ import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+ import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
+ 
+@@ -243,6 +244,7 @@
+     if (surface.view !== view) throw new Error("plugin-ui.read-stale");
+     return { hash: view.hash, value };
+   };
++  const faulted = new Map<string, { readonly view: OwnedUiInstanceSurface["view"] | undefined; readonly reason: string }>();
+   const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[]): Promise<PluginUiRefreshResponse> => {
+     const lease = lifecycleByInstance.get(instanceId);
+     const owner = uiOwnerByInstance.get(instanceId);
+@@ -292,7 +294,21 @@
+     inflight.add(read); uiReadsByInstance.set(instanceId, inflight);
+     try {
+       const projected = await read;
+-      return { ...projected, requestedEffects: retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames })) };
++      const requestedEffects = retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames }), (message) => {
++        const fault = renderFaultOfV1(message);
++        if (fault) faulted.set(fault.surfaceId, { view: surfaces.get(fault.surfaceId)?.view, reason: fault.reason });
++      });
++      const locale = request.viewState.locale;
++      const noticed = (targets: PluginUiRefreshRequest["windows"], responses: PluginUiRefreshSectionResponse[]): PluginUiRefreshSectionResponse[] =>
++        (targets ?? []).flatMap((target) => {
++          const surfaceId = retainedSurfaceId(instanceId, target.key), fault = faulted.get(surfaceId);
++          if (fault && surfaces.get(surfaceId)?.view !== fault.view) faulted.delete(surfaceId);
++          const current = faulted.get(surfaceId);
++          if (!current) return responses.filter((response) => response.key === target.key);
++          const hash = `render-fault:${locale}:${current.reason}`;
++          return [target.hash === hash ? { key: target.key, hash } : { key: target.key, hash, value: renderFaultNodeV1(locale, current.reason) }];
++        });
++      return { ...projected, windows: noticed(request.windows, projected.windows), panels: noticed(request.panels, projected.panels), requestedEffects };
+     } finally {
+       inflight.delete(read);
+     }

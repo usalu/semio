@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {"action": "requestFaceLoad", "args": {"solidId": "sol1", "face": 1, "caseId": "dead"}, "dialog": "addFaceLoad", "prefill": {"solidId": "sol1", "face": 1, "caseId": "dead"}},
+    {"action": "requestFaceLoad", "args": {"solidId": "sol1", "face": 6}, "refusal": "fem3d.face-load.face-unknown"},
+    {"action": "requestFaceSupport", "args": {"solidId": "sol1", "face": 0}, "dialog": "addFaceSupport", "prefill": {"solidId": "sol1", "face": 0}},
+    {"action": "requestNodalLoad", "args": {"nodeId": "n00_g"}, "dialog": "addNodalLoad", "prefill": {"nodeId": "n00_g"}},
+    {"action": "requestNodalLoad", "args": {"nodeId": "absent"}, "refusal": "fem3d.reference.node-unknown"},
+    {"action": "requestMemberUdl", "args": {"elementId": "e1", "caseId": "dead"}, "dialog": "addMemberUdl", "prefill": {"elementId": "e1", "caseId": "dead"}},
+    {"action": "requestMemberThermalLoad", "args": {"elementId": "e1"}, "dialog": "addThermalLoad", "prefill": {"elementId": "e1"}},
+    {"action": "requestThermalLoad", "args": {"solidId": "sol1"}, "dialog": "addThermalLoad", "prefill": {"solidId": "sol1"}},
+    {"action": "requestPointLoad", "args": {"solidId": "sol1"}, "dialog": "addPointLoad", "prefill": {"solidId": "sol1"}},
+    {"action": "requestAreaLoad", "args": {"solidId": "sol1"}, "dialog": "addAreaLoad", "prefill": {"solidId": "sol1"}},
+    {"action": "requestAreaLoad", "args": {"solidId": "sol1", "caseId": "absent"}, "refusal": "fem3d.reference.load-case-unknown"},
+    {"action": "requestPrescribedDisplacement", "args": {"nodeId": "n00_g"}, "dialog": "addPrescribedDisplacement", "prefill": {"nodeId": "n00_g"}},
+    {"action": "requestNodeSupport", "args": {"nodeId": "n00_g"}, "dialog": "addSupport", "prefill": {"nodeId": "n00_g"}}
+  ]
+}

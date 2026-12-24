@@ -4,6 +4,9 @@
   "title": "DeleteSchedule",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 4096
+  },
   "required": [
     "mutation",
     "id"

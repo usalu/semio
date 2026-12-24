@@ -13,10 +13,10 @@ extern crate semio_s_artifact_energy_model_mutations as mutations;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt", "stdio.zip", "stdio.idf"]
+    snapshot::ENERGY_MODEL_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt", "stdio.zip", "stdio.idf"]
+    snapshot::ENERGY_MODEL_EXPORT_STDIO_KINDS
 }
 #[path = "📇️routes/🦀️.rs"]
 pub mod routes;

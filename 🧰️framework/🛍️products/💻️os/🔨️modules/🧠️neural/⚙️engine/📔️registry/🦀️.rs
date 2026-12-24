@@ -201,7 +201,10 @@ pub use admission::{SharedRegistryIssuer,SharedRegistryAdmissionStep};
 
 // #region 🔖️SchemaComponent
 fn schema_component_operator_id(schema: &Schema) -> String {
-    format!("{}.{}", schema.module, schema.id)
+    match schema.id.strip_prefix(schema.module.as_str()) {
+        Some(rest) if rest.starts_with('.') => schema.id.clone(),
+        _ => format!("{}.{}", schema.module, schema.id),
+    }
 }
 
 fn should_auto_register_schema_component(schema: &Schema) -> bool {

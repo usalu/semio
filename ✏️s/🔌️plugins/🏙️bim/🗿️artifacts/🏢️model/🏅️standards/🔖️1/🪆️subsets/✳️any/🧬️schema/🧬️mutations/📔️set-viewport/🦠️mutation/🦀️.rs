@@ -5,7 +5,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::documentation::ViewportPatch;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, ViewCrop};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, TableFrame, ViewCrop};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -24,17 +24,19 @@ pub struct SetViewport {
     pub crop: Option<Assigned<Option<ViewCrop>>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<Assigned<Option<String>>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<Assigned<Option<TableFrame>>>,
 }
 
 impl SetViewport {
     /// 🩹 The sparse entity patch this payload names: every provided field, restated values included.
     pub fn patch(&self) -> ViewportPatch {
-        ViewportPatch { sheet: self.sheet.clone(), view: self.view.clone(), position: self.position, scale: self.scale, crop: self.crop.clone(), label: self.label.clone() }
+        ViewportPatch { sheet: self.sheet.clone(), view: self.view.clone(), position: self.position, scale: self.scale, crop: self.crop.clone(), label: self.label.clone(), table: self.table.clone() }
     }
 
     /// 🧩 The payload that provides exactly the fields `patch` names.
     pub fn from_patch(id: String, patch: ViewportPatch) -> Self {
-        Self { id, sheet: patch.sheet, view: patch.view, position: patch.position, scale: patch.scale, crop: patch.crop, label: patch.label }
+        Self { id, sheet: patch.sheet, view: patch.view, position: patch.position, scale: patch.scale, crop: patch.crop, label: patch.label, table: patch.table }
     }
 }
 

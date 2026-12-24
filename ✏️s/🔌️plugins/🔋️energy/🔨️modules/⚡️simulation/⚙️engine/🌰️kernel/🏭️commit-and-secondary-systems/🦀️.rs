@@ -1,4 +1,5 @@
-//! 🏭️ The zone commit and the bounded plant, PV, battery, hot water, refrigeration and water stages.
+//! 🏭️ The zone commit and the bounded plant, hot water, refrigeration, water, PV and electrical balance stages, in that order:
+//! every purchase of the hour is known before the batteries are dispatched.
 
 use super::*;
 
@@ -27,7 +28,7 @@ impl TimestepWork {
         let Some(plant) = model.plant_loops.get(self.secondary_cursor) else {
             self.secondary_cursor = 0;
             self.plant_work = None;
-            self.stage = TimestepStage::SecondaryPv;
+            self.stage = TimestepStage::SecondaryServiceHotWater;
             return;
         };
         let work = self.plant_work.get_or_insert(PlantWork { plant_index: self.secondary_cursor, stage: PlantStage::ReduceZoneLoad, zone_cursor: 0, equipment_cursor: 0, total_load_w: 0.0, remaining_load_w: 0.0, first_load_w: 0.0 });
@@ -96,28 +97,52 @@ impl TimestepWork {
         self.pv_generation_w+=system.simulate(plane_irradiance,system.cell_temperature_c(plane_irradiance,weather.dry_bulb_c,weather.wind_speed_m_s));
     }
 
+    /// 🔋️ Building load minus generation from the same purchases the ledger books, then one battery per call against
+    /// what is left, then the grid exchange. Battery flows never enter the load of their own hour.
     pub(super) fn step_battery_bounded(&mut self, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel) {
-        let Some(battery) = model.battery_storage.get(self.secondary_cursor) else {
-            self.secondary_cursor = 0;
-            self.battery_work = None;
-            self.stage = TimestepStage::SecondaryServiceHotWater;
-            return;
-        };
-        let work = self.battery_work.get_or_insert(BatteryWork { battery_index: self.secondary_cursor, zone_cursor: 0, net_load_w: 0.0 });
+        let work = self.battery_work.get_or_insert(BatteryWork { zone_cursor: 0, net_load_w: 0.0 });
         if let Some(zone_id) = pre.zone_order.get(work.zone_cursor) {
             if let Some(zone) = state.zones.get(zone_id) {
-                work.net_load_w += zone.delivered.total_electric_w();
+                let multiplier = model.zones.iter().find(|candidate| candidate.id == *zone_id).map_or(1, |candidate| candidate.multiplier.max(1));
+                work.net_load_w += f64::from(multiplier) * electricity_w(&zone.purchases());
             }
             work.zone_cursor += 1;
             return;
         }
-        let charge_w = if self.pv_generation_w > work.net_load_w { (self.pv_generation_w - work.net_load_w).min(battery.max_charge_w) } else { -(work.net_load_w - self.pv_generation_w).min(battery.max_discharge_w) };
-        state.battery_soc = (state.battery_soc + charge_w * 3600.0 / (battery.capacity_kwh * 3_600_000.0)).clamp(0.0, 1.0);
-        state.delivered_total.battery_charge_w += charge_w.max(0.0);
-        let transformer = Transformer { rated_kva: 100.0, no_load_loss_w: 50.0, load_loss_w: 200.0, impedance_fraction: 0.02 };
-        let _ = grid_balance(work.net_load_w, self.pv_generation_w, 0.0, 0.0, charge_w, &transformer);
-        self.secondary_cursor += 1;
+        if work.zone_cursor == pre.zone_order.len() {
+            work.net_load_w += electricity_w(&state.delivered_total.facility_purchases()) - state.delivered_total.pv_generation_w;
+            work.zone_cursor += 1;
+            return;
+        }
+        if let (Some(battery), Some(soc)) = (model.battery_storage.get(self.secondary_cursor), state.battery_soc.get_mut(self.secondary_cursor)) {
+            if battery.capacity_kwh > 0.0 {
+                let storage = Battery {
+                    capacity_kwh: battery.capacity_kwh,
+                    max_charge_w: battery.max_charge_w.max(0.0),
+                    max_discharge_w: battery.max_discharge_w.max(0.0),
+                    round_trip_efficiency: battery.round_trip_efficiency.clamp(f64::EPSILON, 1.0),
+                    min_soc: 0.0,
+                    max_soc: 1.0,
+                    state_of_charge: *soc,
+                };
+                let (power_w, soc_after) = storage.simulate(-work.net_load_w, 3600.0);
+                let stored_w = (soc_after - *soc) * battery.capacity_kwh * 1000.0;
+                *soc = soc_after;
+                state.delivered_total.battery_stored_w += stored_w;
+                state.delivered_total.battery_loss_w += power_w - stored_w;
+                work.net_load_w += power_w;
+                state.delivered_total.battery_charge_w += power_w.max(0.0);
+                state.delivered_total.battery_discharge_w += (-power_w).max(0.0);
+            }
+            self.secondary_cursor += 1;
+            return;
+        }
+        state.delivered_total.grid_import_w = work.net_load_w.max(0.0);
+        state.delivered_total.grid_export_w = (-work.net_load_w).max(0.0);
+        self.secondary_cursor = 0;
         self.battery_work = None;
+        state.hour = self.hour as u32;
+        self.stage = TimestepStage::Complete;
     }
 
     pub(super) fn step_service_hot_water(&mut self, model: &Model, config: &SimulationConfig, state: &mut SimulationModel) {
@@ -148,8 +173,8 @@ impl TimestepWork {
 
     pub(super) fn step_water(&mut self, model: &Model, config: &SimulationConfig, state: &mut SimulationModel) {
         let Some(system) = model.water_systems.get(self.secondary_cursor) else {
-            state.hour = self.hour as u32;
-            self.stage = TimestepStage::Complete;
+            self.secondary_cursor = 0;
+            self.stage = TimestepStage::SecondaryPv;
             return;
         };
         let Some(schedule) = schedule_lookup_step(&mut self.schedule_lookup, &config.schedules, system.schedule_id, &self.context) else {

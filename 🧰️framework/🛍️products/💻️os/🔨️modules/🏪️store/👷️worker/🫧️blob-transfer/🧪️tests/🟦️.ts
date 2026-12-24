@@ -188,7 +188,7 @@ describe("blob transfer", () => {
 
 /** 🧱️ One fixture file and its byte tree, built here with `@noble/hashes` alone. */
 function byteFile(row: (typeof byteFiles.files)[number]): { bytes: Uint8Array; blobs: Blobs } {
-  const bytes = Uint8Array.from({ length: row.byteSize }, (_, at) => (at + row.seed + Math.floor(at / 65_536) * 7) % 251);
+  const bytes = Uint8Array.from({ length: row.byteSize }, (_, at) => ((at + row.seed + Math.floor(at / 65_536) * 7) % 251) ^ (at % 65_536 === 0 ? Math.floor(at / 65_536 / 251) : 0));
   const blobs: Blobs = new Map(), chunks: Uint8Array[] = [];
   for (let at = 0; at < bytes.length; at += 65_536) {
     const chunk = bytes.subarray(at, at + 65_536);

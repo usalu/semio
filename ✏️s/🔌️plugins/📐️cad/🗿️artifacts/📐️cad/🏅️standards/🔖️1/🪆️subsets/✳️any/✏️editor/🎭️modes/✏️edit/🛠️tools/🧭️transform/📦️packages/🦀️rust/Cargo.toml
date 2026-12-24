@@ -29,6 +29,8 @@ semio-s-artifact-cad-cad-config = { workspace = true }
 semio-s-artifact-cad-cad-io = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-mut-documents = { workspace = true }
+semio-s-artifact-cad-cad-mut-layers = { workspace = true }
+semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }

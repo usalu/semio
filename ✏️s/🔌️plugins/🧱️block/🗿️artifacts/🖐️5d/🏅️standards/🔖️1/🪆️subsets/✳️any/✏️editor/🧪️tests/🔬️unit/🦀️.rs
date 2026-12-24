@@ -106,6 +106,9 @@ fn every_command() -> Vec<Block5dCommand> {
         Block5dCommand::RemoveGrip(remove_grip::RemoveGrip { id: "g0".into() }),
         Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: "forest".into() }),
         Block5dCommand::Edit(edit::Edit { text: "{}".into() }),
+        Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
+        Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
+        Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
     ]
 }
 
@@ -117,7 +120,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 7, "every Block5dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 10, "every Block5dCommand row must be covered by every_command()");
 }
 
 #[semio_framework_async_macros::async_test]

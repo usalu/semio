@@ -1,0 +1,297 @@
+{
+  "schema": "semio.energy.model-refusals/1",
+  "base": "bestest-600",
+  "cases": [
+    {
+      "rule": "noZones",
+      "entity": 0,
+      "patches": [
+        {
+          "pointer": "/zones",
+          "value": []
+        }
+      ]
+    },
+    {
+      "rule": "duplicateZone",
+      "entity": 1,
+      "patches": [
+        {
+          "pointer": "/zones/-",
+          "value": {
+            "id": 1,
+            "name": "Attic",
+            "volume_m3": 10.0,
+            "multiplier": 1,
+            "conditioned": false,
+            "part_of_total_floor_area": false
+          }
+        }
+      ]
+    },
+    {
+      "rule": "duplicateZoneName",
+      "entity": 2,
+      "patches": [
+        {
+          "pointer": "/zones/-",
+          "value": {
+            "id": 2,
+            "name": "Zone",
+            "volume_m3": 10.0,
+            "multiplier": 1,
+            "conditioned": false,
+            "part_of_total_floor_area": false
+          }
+        }
+      ]
+    },
+    {
+      "rule": "duplicateMaterial",
+      "entity": 10,
+      "patches": [
+        {
+          "pointer": "/gas_materials/0/id",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "rule": "duplicateConstruction",
+      "entity": 30,
+      "patches": [
+        {
+          "pointer": "/constructions/1/id",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "rule": "duplicateSurface",
+      "entity": 40,
+      "patches": [
+        {
+          "pointer": "/surfaces/1/id",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "rule": "zoneVolume",
+      "entity": 1,
+      "patches": [
+        {
+          "pointer": "/zones/0/volume_m3",
+          "value": -1.0
+        }
+      ]
+    },
+    {
+      "rule": "materialProperties",
+      "entity": 10,
+      "patches": [
+        {
+          "pointer": "/materials/0/thickness_m",
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "rule": "materialProperties",
+      "entity": 11,
+      "patches": [
+        {
+          "pointer": "/materials/1/density_kg_m3",
+          "value": -1.0
+        }
+      ]
+    },
+    {
+      "rule": "glazingProperties",
+      "entity": 22,
+      "patches": [
+        {
+          "pointer": "/glazing_materials/0/solar_transmittance",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "rule": "gasProperties",
+      "entity": 23,
+      "patches": [
+        {
+          "pointer": "/gas_materials/0/thickness_m",
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "rule": "constructionEmpty",
+      "entity": 30,
+      "patches": [
+        {
+          "pointer": "/constructions/0/layer_material_ids",
+          "value": []
+        }
+      ]
+    },
+    {
+      "rule": "constructionUnknownLayer",
+      "entity": 30,
+      "patches": [
+        {
+          "pointer": "/constructions/0/layer_material_ids/1",
+          "value": 999
+        }
+      ]
+    },
+    {
+      "rule": "glazingStack",
+      "entity": 33,
+      "patches": [
+        {
+          "pointer": "/constructions/3/layer_material_ids",
+          "value": [
+            22,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "surfaceInvalid",
+      "entity": 40,
+      "patches": [
+        {
+          "pointer": "/surfaces/0/construction_id",
+          "value": 999
+        }
+      ]
+    },
+    {
+      "rule": "surfaceInvalid",
+      "entity": 40,
+      "patches": [
+        {
+          "pointer": "/surfaces/0/vertices_m",
+          "value": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              4.0,
+              0.0,
+              0.0
+            ],
+            [
+              8.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "interzoneMissing",
+      "entity": 40,
+      "patches": [
+        {
+          "pointer": "/surfaces/0/outside_boundary_condition",
+          "value": {
+            "Interzone": 999
+          }
+        }
+      ]
+    },
+    {
+      "rule": "fenestrationHost",
+      "entity": 50,
+      "patches": [
+        {
+          "pointer": "/fenestrations/0/surface_id",
+          "value": 999
+        }
+      ]
+    },
+    {
+      "rule": "fenestrationGlazing",
+      "entity": 50,
+      "patches": [
+        {
+          "pointer": "/fenestrations/0/glazing_construction_id",
+          "value": 999
+        }
+      ]
+    },
+    {
+      "rule": "fenestrationProperties",
+      "entity": 51,
+      "patches": [
+        {
+          "pointer": "/fenestrations/1/shgc",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "rule": "fenestrationPolygon",
+      "entity": 50,
+      "patches": [
+        {
+          "pointer": "/fenestrations/0/vertices_m",
+          "value": [
+            [
+              0.5,
+              1.0,
+              0.2
+            ],
+            [
+              3.5,
+              1.0,
+              0.2
+            ],
+            [
+              3.5,
+              1.0,
+              2.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "zoneReference",
+      "entity": 62,
+      "patches": [
+        {
+          "pointer": "/thermostats/0/zone_id",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "rule": "scheduleReference",
+      "entity": 61,
+      "patches": [
+        {
+          "pointer": "/infiltrations/0/schedule_id",
+          "value": 999
+        }
+      ]
+    },
+    {
+      "rule": "scheduleReference",
+      "entity": 62,
+      "patches": [
+        {
+          "pointer": "/thermostats/0/cooling_setpoint_schedule_id",
+          "value": 999
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/change-layer-material/schema.json",
+  "title": "ChangeLayerMaterial",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeLayerMaterial"
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Layer ID",
+          "de": "Ebenen-ID"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    },
+    "newMaterial": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Material",
+          "de": "Material"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

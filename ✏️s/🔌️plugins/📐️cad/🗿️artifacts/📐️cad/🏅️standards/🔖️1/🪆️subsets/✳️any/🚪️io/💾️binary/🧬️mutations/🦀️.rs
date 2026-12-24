@@ -96,5 +96,18 @@ pub fn prepared_operation_wire_source(operation: &CadMutation) -> Option<store::
         CadMutation::ReplaceReferences(value)=>source(value),
         CadMutation::CreateBrep(value)=>source(value),
         CadMutation::DeleteBrep(value)=>source(value),
+        CadMutation::CreateLayer(value)=>source(value),
+        CadMutation::DeleteLayer(value)=>source(value),
+        CadMutation::RenameLayer(value)=>source(value),
+        CadMutation::ReorderLayer(value)=>source(value),
+        CadMutation::ChangeLayerHidden(value)=>source(value),
+        CadMutation::ChangeLayerLocked(value)=>source(value),
+        CadMutation::ChangeLayerColor(value)=>source(value),
+        CadMutation::ChangeLayerMaterial(value)=>source(value),
+        CadMutation::CreateAnnotation(value)=>source(value),
+        CadMutation::ReplaceAnnotation(value)=>source(value),
+        CadMutation::DeleteAnnotation(value)=>source(value),
+        CadMutation::CreateConstructionPlane(value)=>source(value),
+        CadMutation::DeleteConstructionPlane(value)=>source(value),
     }
 }

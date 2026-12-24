@@ -26,6 +26,7 @@ pub trait EnumChildOps<I:NativeValueSource+?Sized,N>{
  fn close(&mut self,c:&mut NativeEnumCore<I,N>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Option<Close>;
  fn retire(&mut self,begin:bool,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Close;
  fn work(&self,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize)->Result<u64,ValueError>;
+ fn nests(&self)->bool;
  fn anchor(&mut self);
  fn nested(&mut self,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>;
  fn view(&self)->&dyn RecordSlotView;
@@ -33,6 +34,7 @@ pub trait EnumChildOps<I:NativeValueSource+?Sized,N>{
 }
 
 impl<I:NativeValueSource+?Sized,N,T:RetireOwned,P:RecordSlot<T>+NativeFieldPlanSlot> EnumChildOps<I,N> for EnumChild<P,T,N>{
+ fn nests(&self)->bool{self.slot.slot_nests()}
  fn plan(&self,c:&NativeEnumCore<I,N>,_:usize,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
   let slot=&self.slot;let placed=size_of::<Option<T>>()+size_of::<Option<N>>()+size_of::<u8>();
   match c.phase{
@@ -157,13 +159,16 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeE
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeReceiver<I,N> for NativeEnumReceiver<I,N,S>{
  fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<RetirementDemand,ValueError>{let(d,q,_)=self.plan(input,body,maximum)?;Ok(if q<=maximum{d}else{Default::default()})}
- fn select_advance(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<NativeAdvanceSelection,ValueError>{let(_,q,action)=self.plan(input,body,maximum)?;Ok(match action{1=>self.core.selector.select_advance(input,body,maximum)?,3=>NativeAdvanceSelection::Nested,_=>NativeAdvanceSelection::Local{work:q}})}
+ fn forwards_child(&self,input:RetainedCloneRef<'_,I>)->Option<usize>{(!self.core.closing&&self.core.phase==2&&self.core.selector.validate_input(input).is_ok()&&self.child.as_ref().is_some_and(|child|child.child().nests())).then_some(0)}
+ fn select_advance(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<NativeAdvanceSelection,ValueError>{if self.forwards_child(input).is_some(){return Ok(NativeAdvanceSelection::Nested)}let(_,q,action)=self.plan(input,body,maximum)?;Ok(match action{1=>self.core.selector.select_advance(input,body,maximum)?,3=>NativeAdvanceSelection::Nested,_=>NativeAdvanceSelection::Local{work:q}})}
  fn advance_work_demand(&self,input:RetainedCloneRef<'_,I>,body:usize)->Result<u64,ValueError>{
+  if self.forwards_child(input).is_some(){let projected=self.project(input)?;return self.child.as_ref().ok_or_else(invalid)?.child().work(Some(projected),body)}
   let(_,work,action)=self.plan(input,body,u64::MAX)?;
   match action{1=>self.core.selector.advance_work_demand(input,body),3=>{let projected=self.project(input)?;self.child.as_ref().ok_or_else(invalid)?.child().work(Some(projected),body)},_=>Ok(work)}
  }
  fn advance_nested(&mut self,input:RetainedCloneRef<'_,I>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,g:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>{
   use RetainedWorkPoll::Complete;
+  if maximum>0&&self.forwards_child(input).is_some(){let projected=match self.project(input){Ok(projected)=>projected,Err(error)=>return Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};if let Some(child)=self.child.as_mut(){return child.child_mut().nested(Some(projected),control,witness,body,maximum,g)}}
   let(d,q,action)=match self.plan(input,body,maximum){Ok(plan)=>plan,Err(error)=>return Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
   if q==0||q>maximum||!retained_clone_grant_admits(g,d){return Complete(RetainedWorkOutcome{result:Ok(Step::Progress(Default::default())),work:0})}
   if action==1{return self.core.selector.advance_nested(input,control,witness,body,maximum,g)}

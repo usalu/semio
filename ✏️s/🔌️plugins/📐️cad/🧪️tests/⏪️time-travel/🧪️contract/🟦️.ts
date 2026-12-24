@@ -47,8 +47,8 @@ test("the wall mode selects an authored transition with a label in both locales"
   };
   const initial = definition.machine.states.find(state => state.name === definition.machine.initial);
   const event = initial?.on.find(entry => entry.event === "mode.2points");
-  expect(wall.steps[0]).toEqual({ choice: event?.event });
-  expect(event?.transitions[0]?.key).toBe("1");
+  expect(wall.steps[0]).toEqual({ choice: event!.event });
+  expect(event?.transitions[0]?.key).toBe("p");
   const labels = event?.transitions[0]?.label?.native;
   expect(labels?.en).toBeTruthy();
   expect(labels?.de).toBeTruthy();

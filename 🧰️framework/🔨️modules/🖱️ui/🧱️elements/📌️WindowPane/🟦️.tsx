@@ -19,6 +19,7 @@ import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦�
 import { type Anchor, anchorHorizontal, anchorPlaces, anchorPositionStyle, flowFromAnchor, nearestAnchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { chromePanelSafeAreaStyle, useChromePanelSafeArea } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowViewportCoverMinShare } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { PaneFaultBoundary } from "./🧯️fault-boundary/🟦️.tsx";
 
 interface PaneHostContextValue {
   /** 🎯️ Imperative bounds source for drag math (read on demand, well after mount — never during another component's render). */
@@ -362,7 +363,7 @@ export const Pane: React.FC<PaneProps> = ({
                 controlsId={id}
               />
             }
-            body={!effectiveFolded ? children : undefined}
+            body={!effectiveFolded ? <PaneFaultBoundary>{children}</PaneFaultBoundary> : undefined}
           />
           {drag ? (
             <DragGhost x={drag.x} y={drag.y}>

@@ -93,12 +93,12 @@ pub struct EnergyRestoreJob {
     weather_cursor: usize,
     weather_target: usize,
     aggregate_zone_cursor: usize,
-    aggregate_facility_cursor: u8,
+    ledger_cursor: usize,
     initialize_backing_stage: u8,
     run_backing_stage: u8,
     checkpoint_due: bool,
     time_series_count: usize,
-    meter_count: usize,
+    ledger_hours: usize,
     history_count: usize,
     digest: u64,
     input_digest: [u8;32],
@@ -132,12 +132,12 @@ pub struct EnergyRestoreAbandoned {
     weather_cursor: usize,
     weather_target: usize,
     aggregate_zone_cursor: usize,
-    aggregate_facility_cursor: u8,
+    ledger_cursor: usize,
     initialize_backing_stage: u8,
     run_backing_stage: u8,
     checkpoint_due: bool,
     time_series_count: usize,
-    meter_count: usize,
+    ledger_hours: usize,
     history_count: usize,
     digest: u64,
     input_digest: [u8;32],
@@ -216,12 +216,12 @@ impl EnergyRestoreJob {
             weather_cursor: 0,
             weather_target: 0,
             aggregate_zone_cursor: 0,
-            aggregate_facility_cursor: 0,
+            ledger_cursor: 0,
             initialize_backing_stage: 0,
             run_backing_stage: 0,
             checkpoint_due: false,
             time_series_count: 0,
-            meter_count: 0,
+            ledger_hours: 0,
             history_count: 0,
             digest: 0,
             input_digest: [0;32],
@@ -255,12 +255,12 @@ impl EnergyRestoreJob {
             weather_cursor: authority.weather_cursor,
             weather_target: authority.weather_target,
             aggregate_zone_cursor: authority.aggregate_zone_cursor,
-            aggregate_facility_cursor: authority.aggregate_facility_cursor,
+            ledger_cursor: authority.ledger_cursor,
             initialize_backing_stage: authority.initialize_backing_stage,
             run_backing_stage: authority.run_backing_stage,
             checkpoint_due: authority.checkpoint_due,
             time_series_count: authority.time_series_count,
-            meter_count: authority.meter_count,
+            ledger_hours: authority.ledger_hours,
             history_count: authority.history_count,
             digest: authority.digest,
             input_digest: authority.input_digest,
@@ -308,13 +308,13 @@ impl EnergyRestoreJob {
                 3 => {
                     let aggregate_zone_cursor = u64::from_le_bytes(page[116..124].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
                     self.time_series_count = u64::from_le_bytes(page[132..140].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
-                    self.meter_count = u64::from_le_bytes(page[140..148].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
+                    self.ledger_hours = u64::from_le_bytes(page[140..148].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
                     self.history_count = u64::from_le_bytes(page[148..156].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
-                    if aggregate_zone_cursor > self.census.zones || self.time_series_count > self.census.series || self.meter_count > self.census.meters || self.history_count > self.census.history_values {
+                    if aggregate_zone_cursor > self.census.zones || self.time_series_count > self.census.series || self.ledger_hours > self.census.timesteps || self.history_count > self.census.history_values {
                         return Err(EnergyWireRejection::Items);
                     }
                     self.aggregate_zone_cursor = aggregate_zone_cursor;
-                    self.aggregate_facility_cursor = page[124];
+                    self.ledger_cursor = u32::from_le_bytes(page[128..132].try_into().map_err(|_| EnergyWireRejection::Header)?) as usize;
                     self.initialize_backing_stage = page[125];
                     self.run_backing_stage = page[126];
                     self.checkpoint_due = page[127] != 0;
@@ -375,12 +375,12 @@ impl EnergyRestoreJob {
             self.weather_cursor,
             self.weather_target,
             self.aggregate_zone_cursor,
-            self.aggregate_facility_cursor,
+            self.ledger_cursor,
             self.initialize_backing_stage,
             self.run_backing_stage,
             self.checkpoint_due,
             self.time_series_count,
-            self.meter_count,
+            self.ledger_hours,
             self.history_count,
             self.digest,
         );
@@ -396,14 +396,13 @@ impl EnergyRestoreJob {
             && rebuild.weather_cursor == expected.6
             && rebuild.weather_target == expected.7
             && rebuild.aggregate_zone_cursor == expected.8
-            && rebuild.aggregate_facility_cursor == expected.9
+            && rebuild.ledger_cursor == expected.9
             && rebuild.initialize_backing_stage == expected.10
             && rebuild.run_backing_stage == expected.11
             && rebuild.time_series.series.len() == expected.13
-            && rebuild.meters.meters.len() == expected.14
+            && rebuild.ledger_hours() == expected.14
             && rebuild.zone_temperature_history.len() == expected.15
             && rebuild.result_backing.series_slots >= expected.13
-            && rebuild.result_backing.meter_slots >= expected.14
             && rebuild.result_backing.history_slots >= expected.15;
         if scalar_match && rebuild.checkpoint_due != expected.12 {
             context.consume_fuel(1);
@@ -446,10 +445,9 @@ impl EnergyRestoreJob {
             return Err(self);
         };
         if job.time_series.series.len() != self.time_series_count
-            || job.meters.meters.len() != self.meter_count
+            || job.ledger_hours() != self.ledger_hours
             || job.zone_temperature_history.len() != self.history_count
             || job.result_backing.series_slots < self.time_series_count
-            || job.result_backing.meter_slots < self.meter_count
             || job.result_backing.history_slots < self.history_count
             || job.numerical_digest() != self.digest
             || job.input_identity.digest() != Some(&self.input_digest)
@@ -570,12 +568,12 @@ impl Drop for EnergyRestoreJob {
             weather_cursor: self.weather_cursor,
             weather_target: self.weather_target,
             aggregate_zone_cursor: self.aggregate_zone_cursor,
-            aggregate_facility_cursor: self.aggregate_facility_cursor,
+            ledger_cursor: self.ledger_cursor,
             initialize_backing_stage: self.initialize_backing_stage,
             run_backing_stage: self.run_backing_stage,
             checkpoint_due: self.checkpoint_due,
             time_series_count: self.time_series_count,
-            meter_count: self.meter_count,
+            ledger_hours: self.ledger_hours,
             history_count: self.history_count,
             digest: self.digest,
             input_digest: self.input_digest,

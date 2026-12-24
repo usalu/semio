@@ -8,6 +8,8 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
 //#region 🧩️Modules
+#[path = "📌️panels/🔍️inspection/🦀️.rs"]
+pub mod inspection;
 #[path = "."]
 pub mod presence {
     #[path = "👥️presence/🧬️schema/🦀️.rs"]
@@ -29,6 +31,12 @@ pub mod modes {
         pub mod windows {
             #[path = "🎭️modes/👁️view/🪟️windows/📐️shape/🦀️.rs"]
             pub mod shape;
+            #[path = "🎭️modes/👁️view/🪟️windows/🏢️building/🦀️.rs"]
+            pub mod building;
+            #[path = "🎭️modes/👁️view/🪟️windows/🔥️energy/🦀️.rs"]
+            pub mod energy;
+            #[path = "🎭️modes/👁️view/🪟️windows/🏛️structure-classic/🦀️.rs"]
+            pub mod structure_classic;
         }
     }
 }
@@ -36,7 +44,7 @@ pub mod modes {
 
 use semio_s_artifact_cad_cad_inferences::forest_play_scene;
 use crate::modes::view;
-use crate::modes::view::windows::shape;
+use crate::modes::view::windows::{building, energy, shape, structure_classic};
 use semio_s_artifact_cad_cad_model::{snapshot::CadSnapshot, snapshot::CAD_DIALECT, snapshot::CAD_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
@@ -139,16 +147,68 @@ impl ArtifactViewer for CadViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            shape::BODY_KEY => shape::render(doc.snapshot, &doc.children, view_state.locale).map(semio_plugin::built_to_component_tree),
+            shape::BODY_KEY => shape::render(doc.snapshot, &doc.children, view_state.locale, &shape::Marks::default()).map(semio_plugin::built_to_component_tree),
+            building::BODY_KEY => building::render(doc.snapshot, &doc.children, view_state.locale, &shape::Marks::default()).map(semio_plugin::built_to_component_tree),
+            energy::BODY_KEY => energy::render(doc.snapshot, &doc.children, view_state.locale, &shape::Marks::default()).map(semio_plugin::built_to_component_tree),
+            structure_classic::BODY_KEY => structure_classic::render(doc.snapshot, &doc.children, view_state.locale, &shape::Marks::default()).map(semio_plugin::built_to_component_tree),
+            inspection::BODY_KEY => inspection::render(doc.snapshot, &doc.children, &[], view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
+    }
+
+    /// 🕹️ The live `"cad"` domain: what is selected and hovered is marked in the view and described in the properties.
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let marks = shape::Marks { selected: interaction.selection(shape::INTERACTION_DOMAIN).ids.clone(), hovered: interaction.hover(shape::INTERACTION_DOMAIN, "pointer").ids.clone(), peers: semio_s_artifact_cad_cad_play::world_scene::peers(interaction, shape::INTERACTION_DOMAIN) };
+        let rendered: semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> = match body_key {
+            shape::BODY_KEY => shape::render(doc.snapshot, &doc.children, view_state.locale, &marks).map(semio_plugin::built_to_component_tree),
+            building::BODY_KEY => building::render(doc.snapshot, &doc.children, view_state.locale, &marks).map(semio_plugin::built_to_component_tree),
+            energy::BODY_KEY => energy::render(doc.snapshot, &doc.children, view_state.locale, &marks).map(semio_plugin::built_to_component_tree),
+            structure_classic::BODY_KEY => structure_classic::render(doc.snapshot, &doc.children, view_state.locale, &marks).map(semio_plugin::built_to_component_tree),
+            inspection::BODY_KEY => inspection::render(doc.snapshot, &doc.children, &marks.selected, view_state.locale).map(semio_plugin::built_to_component_tree),
+            _ => Self::render(body_key, doc, cfg, view_state),
+        };
+        rendered.map(Some).map_err(Into::into)
     }
 }
 //#endregion 🔖️Viewer
 
 //#region 🔖️Manifest
 pub fn create_cad_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(CAD_DIALECT).document(["semio", "cad"]).icon_id("box").mode_def(view::definition()).default_mode_id(view::CAD_VIEW_MODE_VIEW).window_kind_def(shape::definition()).default_layout(view::layout()).build_definition()
+    use semio_plugin::{GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, MergeMode, SelectionMethod, SelectionMode, SelectionSpec};
+    use semio_ui_locale::LocalizedLabel;
+    Viewer::builder(CAD_DIALECT)
+        .document(["semio", "cad"])
+        .icon_id("box")
+        .mode_def(view::definition())
+        .default_mode_id(view::CAD_VIEW_MODE_VIEW)
+        .window_kind_def(shape::definition())
+        .window_kind_def(building::definition())
+        .window_kind_def(energy::definition())
+        .window_kind_def(structure_classic::definition())
+        .default_layout(view::layout())
+        .panel_tab_def(inspection::definition())
+        .interaction(InteractionDefinition {
+            id: shape::INTERACTION_DOMAIN.into(),
+            label: LocalizedLabel::native("Objects", "Objekte"),
+            granularities: vec![GranularityDefinition { id: "object".into(), label: LocalizedLabel::native("Object", "Objekt"), icon_id: "box".into() }],
+            hierarchy: HierarchyProvider::Flat,
+            hover: HoverSpec::default(),
+            selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick, SelectionMethod::Rectangle], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: true },
+        })
+        .window_kind_interactions(shape::WINDOW_KIND_ID, vec![InteractionRef::new(shape::INTERACTION_DOMAIN)])
+        .window_kind_interactions(building::WINDOW_KIND_ID, vec![InteractionRef::new(shape::INTERACTION_DOMAIN)])
+        .window_kind_interactions(energy::WINDOW_KIND_ID, vec![InteractionRef::new(shape::INTERACTION_DOMAIN)])
+        .window_kind_interactions(structure_classic::WINDOW_KIND_ID, vec![InteractionRef::new(shape::INTERACTION_DOMAIN)])
+        .build_definition()
 }
 //#endregion 🔖️Manifest
 

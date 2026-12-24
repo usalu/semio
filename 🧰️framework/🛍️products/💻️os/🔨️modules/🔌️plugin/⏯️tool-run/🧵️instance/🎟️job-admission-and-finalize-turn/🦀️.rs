@@ -68,7 +68,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
     /// 🛑️ Ends a faulted run keeping where it stopped and why; `false` when the run was not one a fault could end.
-    fn settle_faulted_tool_run(&mut self, run: u64, generation: u32) -> bool {
+    pub(super) fn settle_faulted_tool_run(&mut self, run: u64, generation: u32) -> bool {
         if self.apply_tool_run_driver_event(ToolRunEvent::JobFault { run, generation }) != Some(ToolRunEffect::DiscardProvisional) {
             return false;
         }

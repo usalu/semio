@@ -258,6 +258,12 @@ pub enum TrinityJackCommand {
     FormatDocument,
     #[dsl(key = "set-lod-mode")]
     SetLodMode { value: String },
+    #[dsl(key = "export-graph")]
+    ExportGraph { format: String },
+    #[dsl(key = "import-graph-request")]
+    ImportGraphRequest,
+    #[dsl(key = "import-graph")]
+    ImportGraph { name: String, payload: String },
 }
 
 //#region 🔖️OpCodec
@@ -283,7 +289,7 @@ impl protocol::OpText for TrinityJackCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityJackCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["runQuery", "loadExampleQuery", "nodeGraphViewport", "textEdit", "textSelect", "formatDocument", "setLodMode", "patchNodes", "deleteSelection", "setActiveExample", "loadDocumentJson"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["runQuery", "loadExampleQuery", "nodeGraphViewport", "textEdit", "textSelect", "formatDocument", "setLodMode", "patchNodes", "deleteSelection", "setActiveExample", "loadDocumentJson", "exportGraph", "importGraphRequest", "importGraph"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;

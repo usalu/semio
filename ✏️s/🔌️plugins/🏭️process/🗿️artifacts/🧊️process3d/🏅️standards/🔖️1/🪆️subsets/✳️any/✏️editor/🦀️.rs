@@ -375,8 +375,8 @@ pub fn create_process3d_app() -> AppDefinition {
                 schema: "process.3d".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                export_stdio_kinds: vec!["stdio.step".into(), "stdio.obj".into(), "stdio.stl".into(), "stdio.gltf".into()],
-                import_stdio_kinds: semio_s_artifact_process_process3d_io::process3d_model_import_stdio_kinds(),
+                export_stdio_kinds: semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+                import_stdio_kinds: semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
             })
             .icon_id("hammer")
             .mode_def(edit::definition())
@@ -488,12 +488,7 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_args("setSunIntensity", vec![ActionArgDef::number("value", LocalizedLabel::native("Intensity", "Intensität")).required()])
             .command_args("setContributions", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Contributions", "Beiträge")).required(), ActionArgDef::index("unit", LocalizedLabel::native("Unit", "Einheit")), ActionArgDef::index("unitCount", LocalizedLabel::native("Unit Count", "Einheitenanzahl"))])
             .command_args("exportModel", vec![
-                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
-                    ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
-                    ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
-                    ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL")),
-                    ActionArgOption::new("glb", LocalizedLabel::native("GLB", "GLB")),
-                ]).required().default_value(&"step"),
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().map(|choice| ActionArgOption::new(choice.format, LocalizedLabel::native(choice.en, choice.de))).collect()).required().default_value(&"step"),
             ])
             .utility(UtilityDefinition { category: Some(UtilityCategory::Selection), allows_actions_while_active: true, ..UtilityDefinition::new("select", LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer") })
             .utility(UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("cut", LocalizedLabel::native("Cut", "Schneiden"), "scissors") })

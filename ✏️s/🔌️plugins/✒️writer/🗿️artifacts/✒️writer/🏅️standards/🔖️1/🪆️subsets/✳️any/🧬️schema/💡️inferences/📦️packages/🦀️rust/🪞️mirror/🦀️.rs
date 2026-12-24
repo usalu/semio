@@ -34,6 +34,12 @@ pub mod standards {
                 #[path = "."]
                 pub mod io {
                     #[path = "."]
+                    pub mod rich_text {
+                        #[path = "../../../../../🚪️io/🔠️rich-text/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    #[path = "."]
                     pub mod exchange {
                         #[path = "../../../../../🚪️io/🔀️exchange/🦀️.rs"]
                         mod component;
@@ -69,6 +75,24 @@ pub mod standards {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod document {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod pdf {
                                     #[path = "."]
@@ -150,6 +174,24 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod document {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod pdf {
                                     #[path = "."]

@@ -85,7 +85,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for AnalyseWork {
         cx.set_stage(stage);
         if observation.progress.done {
             self.complete = true;
-            return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
+            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: crate::editor::bim::refresh_scope::checked(), ..Emit::default() }));
         }
         Ok(if observation.advanced { ArtifactCommandWorkStep::Progress { stage, preview: PREVIEW } } else { ArtifactCommandWorkStep::Pending { stage, preview: PREVIEW } })
     }

@@ -1500,12 +1500,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Concrete column: click the axis point (p point, w line, a section surface)",
-                "de": "Stahlbetonstütze: Achspunkt anklicken (p Punkt, w Linie, a Querschnittsfläche)"
+                "en": "Concrete column: click the axis point",
+                "de": "Betonstütze: Achspunkt anklicken"
               },
               "reuse": {
-                "en": "Concrete column: click the axis point (p point, w line, a section surface)",
-                "de": "Stahlbetonstütze: Achspunkt anklicken (p Punkt, w Linie, a Querschnittsfläche)"
+                "en": "Concrete column: click the axis point",
+                "de": "Betonstütze: Achspunkt anklicken"
               }
             },
             "position": {
@@ -1600,12 +1600,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Rectangular column: drag or type width/depth, p size, r turn, s shape, f continues",
-                "de": "Rechteckstütze: Breite/Tiefe ziehen oder eingeben, p Maß, r drehen, s Form, f weiter"
+                "en": "Rectangular column: drag or type width and depth",
+                "de": "Rechteckstütze: Breite und Tiefe ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Rectangular column: drag or type width/depth, p size, r turn, s shape, f continues",
-                "de": "Rechteckstütze: Breite/Tiefe ziehen oder eingeben, p Maß, r drehen, s Form, f weiter"
+                "en": "Rectangular column: drag or type width and depth",
+                "de": "Rechteckstütze: Breite und Tiefe ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "sectionPromptAnchor"},
@@ -1617,12 +1617,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Round column: drag or type the diameter, p size, s shape, f continues",
-                "de": "Rundstütze: Durchmesser ziehen oder eingeben, p Maß, s Form, f weiter"
+                "en": "Round column: drag or type the diameter",
+                "de": "Rundstütze: Durchmesser ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Round column: drag or type the diameter, p size, s shape, f continues",
-                "de": "Rundstütze: Durchmesser ziehen oder eingeben, p Maß, s Form, f weiter"
+                "en": "Round column: drag or type the diameter",
+                "de": "Rundstütze: Durchmesser ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "sectionPromptAnchor"},
@@ -1634,12 +1634,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Square column: drag or type the side, p size, s shape, f continues",
-                "de": "Quadratstütze: Seite ziehen oder eingeben, p Maß, s Form, f weiter"
+                "en": "Square column: drag or type the side",
+                "de": "Quadratstütze: Seite ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Square column: drag or type the side, p size, s shape, f continues",
-                "de": "Quadratstütze: Seite ziehen oder eingeben, p Maß, s Form, f weiter"
+                "en": "Square column: drag or type the side",
+                "de": "Quadratstütze: Seite ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "sectionPromptAnchor"}
@@ -1805,8 +1805,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Column height: drag or type, f continues", "de": "Stützenhöhe: ziehen oder eingeben, f weiter"},
-              "reuse": {"en": "Column height: drag or type, f continues", "de": "Stützenhöhe: ziehen oder eingeben, f weiter"}
+              "native": {"en": "Drag or type the column height", "de": "Stützenhöhe ziehen oder eingeben"},
+              "reuse": {"en": "Drag or type the column height", "de": "Stützenhöhe ziehen oder eingeben"}
             },
             "position": {"kind": "definition", "name": "columnPromptAnchor"}
           },
@@ -1958,8 +1958,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Reinforcement: type the ratio in percent or p, f creates", "de": "Bewehrung: Grad in Prozent eingeben oder p, f erstellt"},
-              "reuse": {"en": "Reinforcement: type the ratio in percent or p, f creates", "de": "Bewehrung: Grad in Prozent eingeben oder p, f erstellt"}
+              "native": {"en": "Type the reinforcement ratio in percent", "de": "Bewehrungsgrad in Prozent eingeben"},
+              "reuse": {"en": "Type the reinforcement ratio in percent", "de": "Bewehrungsgrad in Prozent eingeben"}
             },
             "position": {"kind": "definition", "name": "columnPromptAnchor"}
           },

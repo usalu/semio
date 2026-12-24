@@ -48,6 +48,16 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation2d@1/*17:s.stdio.dxf@r12/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation2d.composer.dwg")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.dwg@ac1018/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation2d@1/*20:s.stdio.dwg@ac1018/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation2d.composer.pdf")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.pdf@1.4/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation2d@1/*17:s.stdio.pdf@1.4/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation2d.composer.txt")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.stdio.txt@utf-8/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation2d@1/*19:s.stdio.txt@utf-8/*")?)?,
@@ -76,8 +86,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
 }
 
 /// 🧩️ Assembles the declaration from `definition` and the composer rows a composition root adds on top of this
-/// artifact's own leaves (each row's capability must be in `definition`), e.g. the pdf route of
-/// `semio-s-artifact-procedural-generation2d-pdf-export`.
+/// artifact's own leaves (each row's capability must be in `definition`).
 pub fn declaration_from(definition: semio_plugin::ArtifactDefinition, composers: &[&'static [semio_plugin::io::ComposerEntry]]) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     let builder = semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_procedural_2d_model::generation2d_artifact_schema_descriptor())

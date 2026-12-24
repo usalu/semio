@@ -4,3 +4,22 @@ type BimPresence {
   camera: Viewport2d! @state(class: PRESENCE)
   ownedWorksets: [String!]! @state(class: PRESENCE)
 }
+
+union BimPresenceMutation = BimPresenceTyped | BimPresenceLookedThrough | BimPresenceMovedToStorey | BimPresenceClaimedWorkset
+
+type BimPresenceTyped {
+  engagementInput: String!
+}
+
+type BimPresenceLookedThrough {
+  camera: Viewport2d!
+}
+
+type BimPresenceMovedToStorey {
+  storey: String!
+}
+
+type BimPresenceClaimedWorkset {
+  workset: String!
+  claimed: Boolean!
+}

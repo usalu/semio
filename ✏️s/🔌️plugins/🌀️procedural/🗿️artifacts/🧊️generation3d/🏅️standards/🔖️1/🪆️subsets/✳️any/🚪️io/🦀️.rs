@@ -54,7 +54,7 @@ pub mod document_io {
     }
 
     /// 📤️ Every format `exportDocument` offers, in menu order.
-    pub const EXPORT_FORMATS: [Generation3dFormatRow; 10] = [
+    pub const EXPORT_FORMATS: [Generation3dFormatRow; 12] = [
         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
@@ -63,18 +63,22 @@ pub mod document_io {
         Generation3dFormatRow { id: "las", label_en: "LAS Point Cloud", label_de: "LAS-Punktwolke", kind_id: "s.stdio.las.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_las::formats },
         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
         Generation3dFormatRow { id: "png", label_en: "PNG Image", label_de: "PNG-Bild", kind_id: "s.stdio.png.standard.1-2.representation.document", descriptors: semio_s_artifact_stdio_png::formats },
+        Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dxf::formats },
+        Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
         Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
     ];
 
     /// 📥️ Every format `importDocument` accepts, in picker order.
-    pub const IMPORT_FORMATS: [Generation3dFormatRow; 8] = [
+    pub const IMPORT_FORMATS: [Generation3dFormatRow; 10] = [
         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
         Generation3dFormatRow { id: "gltf", label_en: "glTF Mesh", label_de: "glTF-Netz", kind_id: "s.stdio.gltf.standard.2-0.representation.document", descriptors: semio_s_artifact_stdio_gltf::formats },
         Generation3dFormatRow { id: "glb", label_en: "GLB Mesh (binary glTF)", label_de: "GLB-Netz (binäres glTF)", kind_id: "s.stdio.gltf.standard.2-0.representation.binary", descriptors: semio_s_artifact_stdio_gltf::formats },
         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+        Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dxf::formats },
+        Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
         Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
     ];
@@ -186,6 +190,12 @@ pub mod document_io {
         if matches!(format,"stl"|"ply"|"las"|"dwg") && meshes.len() > 1 { add("part-grouping","This format combines surface parts and their identities. The editable graph retains each part.".into(),"Dieses Format verbindet Oberflächenteile und ihre Kennungen. Der bearbeitbare Graph erhält jedes Teil.".into()); }
         if format == "las" && meshes.iter().any(|mesh| !mesh.indices.is_empty()) { add("topology","LAS exports points and cannot retain face connectivity.".into(),"LAS exportiert Punkte und kann die Flächenverbindungen nicht erhalten.".into()); }
         if format == "png" && !meshes.is_empty() { add("picture","PNG holds one fixed isometric picture of the surfaces and cannot be imported back as geometry.".into(),"PNG enthält ein festes isometrisches Bild der Flächen und kann nicht wieder als Geometrie importiert werden.".into()); }
+        if format == "dxf" && meshes.len() > 1 { add("part-identity","DXF keeps each surface part as its own layer under a shortened name.".into(),"DXF erhält jedes Oberflächenteil als eigene Ebene mit gekürztem Namen.".into()); }
+        if format == "step" && !meshes.is_empty() {
+            add("facets","STEP holds one flat face per triangle and no part names.".into(),"STEP enthält eine ebene Fläche je Dreieck und keine Teilenamen.".into());
+            let open = semio_s_artifact_procedural_3d_mesh_bridge::semio_mesh_from_meshes(meshes).and_then(|mesh| export_leaves::step::v_ap214::any::surface_components(&mesh)).is_ok_and(|components| components.iter().any(|component| !component.is_closed()));
+            if open { add("open-surface","STEP needs closed surfaces. An open part stops the export; OBJ, STL and PLY keep it.".into(),"STEP braucht geschlossene Oberflächen. Ein offenes Teil verhindert den Export; OBJ, STL und PLY erhalten es.".into()); }
+        }
         let levels = match format { "ply" => 255.0, "las" => 65535.0, _ => 0.0 };
         let mut color_precision = false;
         let mut color_alpha = false;
@@ -220,6 +230,8 @@ pub mod document_io {
             "las" => export_leaves::las::v1_0::any::serialize_mesh_bytes(mesh),
             "png" => export_leaves::png::v1_2::any::serialize_mesh_bytes(mesh),
             "dwg" => export_leaves::dwg::v_ac1024::any::serialize_mesh_bytes(mesh),
+            "dxf" => export_leaves::dxf::v_r12::any::serialize_mesh_bytes(mesh),
+            "step" => export_leaves::step::v_ap214::any::serialize_mesh_bytes(mesh),
             "json" | "txt" => Err(io_error(format!("generation3d export: `{format}` is the whole document, not a mesh — it has no mesh-only half"))),
             other => Err(io_error(format!("generation3d export: `{other}` is not one of this artifact's formats"))),
         }
@@ -373,10 +385,28 @@ pub mod document_io {
             "ply" => import_leaves::ply::v1_0::any::deserialize_bytes(bytes),
             "gltf" | "glb" => import_leaves::gltf::v2_0::any::deserialize_bytes(bytes),
             "dwg" => import_leaves::dwg::v_ac1024::any::deserialize_bytes(bytes),
+            "dxf" => import_leaves::dxf::v_r12::any::deserialize_bytes(bytes),
+            "step" => import_leaves::step::v_ap214::any::deserialize_bytes(bytes),
             "json" => import_leaves::json::v_rfc8259::any::deserialize_bytes(bytes),
             "txt" => import_leaves::txt::v_utf_8::any::deserialize_bytes(bytes),
             other => Err(io_error(format!("generation3d import: `{other}` is not one of this artifact's importable formats"))),
         }
+    }
+
+    /// 🗣️ What importing these bytes leaves behind, for the importing surface to report.
+    pub fn import_diagnostics(format: &str, bytes: &[u8]) -> Result<Vec<Generation3dIoDiagnostic>, semio_framework_diagnostic::TextError> {
+        let diagnostic = |code, en: String, de: String| Generation3dIoDiagnostic { code, label: semio_ui_locale::LocalizedLabel::native(&en, &de) };
+        Ok(match format {
+            "dxf" => {
+                let skipped = import_leaves::dxf::v_r12::any::skipped_entities(bytes)?;
+                if skipped.is_empty() { Vec::new() } else {
+                    let list = skipped.into_iter().map(|(kind, count)| format!("{count}× {kind}")).collect::<Vec<_>>().join(", ");
+                    vec![diagnostic("skipped-entities", format!("DXF entities without a surface were not imported: {list}."), format!("DXF-Objekte ohne Fläche wurden nicht importiert: {list}."))]
+                }
+            }
+            "step" => vec![diagnostic("tessellated", "STEP solids were imported as triangles. The exact surfaces stay in the source file.".into(), "STEP-Volumenkörper wurden als Dreiecke importiert. Die exakten Flächen bleiben in der Quelldatei.".into())],
+            _ => Vec::new(),
+        })
     }
 
     /// 📥️ The whole import, from a picked file to a document.
@@ -395,6 +425,8 @@ pub mod derived_composition {
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.procedural.generation3d", standard: StandardId("1"), subset: SubsetId("*") };
+    const DEP_DXF: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
+    const DEP_STEP: Dialect = Dialect { artifact_kind: "s.stdio.step", standard: StandardId("ap214"), subset: SubsetId("*") };
     const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
     const DEP_GLTF: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
@@ -410,7 +442,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_DWG, DEP_GLTF, DEP_JSON, DEP_OBJ, DEP_PLY, DEP_STL, DEP_TXT]
+            &[DIALECT, DEP_DWG, DEP_DXF, DEP_GLTF, DEP_JSON, DEP_OBJ, DEP_PLY, DEP_STEP, DEP_STL, DEP_TXT]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -431,6 +463,24 @@ pub mod derived_composition {
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
                     if let Ok(snapshot) = semio_s_artifact_procedural_3d_io_import::deserializers::artifacts::dwg::v_ac1024::any::deserialize_bytes(&bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    }
+                }
+                if source.dialect == DEP_DXF {
+                    let bytes: Vec<u8> = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                        AnalyzeSource::Binary(b) => b.to_vec(),
+                    };
+                    if let Ok(snapshot) = semio_s_artifact_procedural_3d_io_import::deserializers::artifacts::dxf::v_r12::any::deserialize_bytes(&bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    }
+                }
+                if source.dialect == DEP_STEP {
+                    let bytes: Vec<u8> = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                        AnalyzeSource::Binary(b) => b.to_vec(),
+                    };
+                    if let Ok(snapshot) = semio_s_artifact_procedural_3d_io_import::deserializers::artifacts::step::v_ap214::any::deserialize_bytes(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
                 }

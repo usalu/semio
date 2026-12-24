@@ -10,7 +10,7 @@ impl OriginalArtifactPackReceiving for LayoutSnapshot {
     }
 
     fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
-        Self::Receiving::admit(source, Self::__DSL_ENVELOPE_ID, limits, native, grant)
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
     }
 }
 

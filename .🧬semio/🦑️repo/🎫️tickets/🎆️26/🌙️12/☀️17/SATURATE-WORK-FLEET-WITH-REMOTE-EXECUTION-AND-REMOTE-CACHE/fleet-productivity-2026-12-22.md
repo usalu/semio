@@ -800,3 +800,53 @@ Read as: **downloads approved** from crates.io and releases.bazel.build, with ch
 - Ten sessions with agents used 30 % of the weekly limit between 22:00 and 23:02 (next reset 30 December 22:00). At that pace everything would stop at about 01:20.
 - Running on: the landing session (evening without Rust, gates side by side, bundle A). Finishing one item and then stopping: recovery, health, change groups, slots. Stopping at a clean point: disk, remote access, status bar, agent mesh (wakes after its landing). The watcher runs as a script; its session only wakes for real stops.
 - Samples 20:58 to 23:00: 12 to 13 ready, 82 to 127 cores in use, 3 to 31 running units.
+
+## 23:32, evening group LANDED (18th landing of the day)
+- 57 files without Rust, all gates green, rollback `stage-evening-20261223T223215-7a8798`. Contains actioncache-read (server race), flaky-rerun, disk group, implementation-digest-1, rust-wait, spoolpin. Checks from 23:02 to 23:32: 30 minutes, against more than three hours with one Rust file in it.
+- Next: hub Rust slot for history-paths and pack check, then gates side by side, then bundle A.
+- My Bazel loop had never made a valid attempt (zsh does not split a variable); restarted correctly at about 23:09, every 10 minutes.
+- Usage saving: all ten sessions idle except for landings; user asked about the pace.
+
+# 24 December
+
+## 00:14, speed stage LANDED
+- 23 files: gates side by side, stage quickcheck, verdict setup, known reds. Rollback `stage-speed-20261223T231436-a432a1`. 11.5 minutes (typecheck 147 s, suite-law 150 s, tests 153 s, still one after another, because the old code ran it), lowest free memory 11.2 GB. Bundle A is the first side-by-side run.
+- pack-check stage compiles, 10/10. history-paths port compiles, 16 engine tests fail: not landed; a baseline run on unchanged live code must show whether they fail without it (after bundle A).
+
+## 01:24, bundle A refused twice
+- First: the fleet-status "storage reader" test cannot pass in a landing overlay on the hub (symlinked cache image); agent mesh and guard-status taken out until that is repaired (72 of 94 files left).
+- Second: suite-law beside the tests gate runs into nested 2 s deadlines; alone it shows only live reds. A policy stage (suite-law never overlaps) lands first, then bundle A.
+- **For fleet-offload when it wakes:** the repeat of a red file "alone" is not alone while gates overlap; the nested 2 s deadlines need a cure, so that suite-law may overlap again.
+- Usage at 00:15: 49 % of the week, Fable 61 %. No session of this family uses Fable, so probably other sessions of the account; not verified.
+
+## 01:48, bundle A LANDED (72 files), rollback `stage-bundle-a-20261224T004819-3585e8`
+- Before it the policy stage (suite-law runs alone), `stage-suite-law-alone-20261224T002842-1e90d1`.
+- In: landing as one group, change guard (observing), `repo land change`, held-puts publication with warming, promotion cause and backoff, readiness probe for held faults, fsmonitor bound and more. Not in: agent mesh, guard-status (overlay test), health-refused (Rust). List: `cache-hits-queue-2026-12-23.md`.
+- Usage 01:24: 68 %, Fable 88 %. All sessions wait for the user's word about the pace.
+
+## 02:11, effect of bundle A on the blocked workers: partial
+- g1-m14, m16, m18, m20 now withhold only cargo (before: tools, cargo, run). g1-m10 (41 attempts, exit 124) still withholds all three; its record had not changed. g1-m08 is off the list. Why the probe finds cargo unsound on four machines is open.
+- Pools on most workers: "nothing fits", 0 MB above the 2 GB floor; m14 and m17 under critical memory pressure with swapping.
+- The hub reports `🖼️figures` as missing (pool, @semio-tech/figures).
+
+## 02:52, change guard: not switched to hold (`change-groups-guard-observation-2026-12-24.md`)
+- 47 % of a core on g1-m21 (limit 2 %), false would-holds (generated files, a Rust string read as a path), logs on only 6 machines, none on g1-m18. change-guard-budget-stage is landing as the one exception to the pause, because the cost comes from our bundle A.
+- `🖼️figures` exists only on g1-m06 (saved except the Nakagin file, too large); never journalled, not in git.
+
+## 03:20, change-guard-budget-stage LANDED, rollback `change-guard-budget-stage-20261224T022041-0b7382`
+- All sessions stopped; waiting for the user's word on pace. Next when it goes on: (1) why the probe withholds cargo on m14, m16, m18, m20; (2) fleet-status storage-reader test in overlays, then agent mesh and guard-status; (3) edits dropped as stale-writer; (4) baseline for the 16 red engine tests of history-paths; (5) wide run of the 1,104 test files.
+
+## 03:28, Bazel on g1-m16; why four workers withhold cargo
+- Bazel installed on g1-m16 at 02:35:49 by the repaired loop, after the readiness fix; the verification was refused for lack of room. g1-m02 still open.
+- g1-m14 lacks a manifest that live has since 20 December (transient-preparation-law). On m16, m18, m20 the compiler wrapper fails, cause cut off in the message. fleet-worker-recovery works on it alone; all other sessions rest.
+- Root, framework and `✏️s` load; hub lacks the workspace dependency semio-s-plugin-block-exchange. Usage 82 %, Fable 100 %.
+
+## 05:17 to 05:31, native cargo refused, repaired
+- g1-m16 changed one path in the tool registry (`🏃️process/🧰️tools/🔣️.json`, adapterScope of ffmpeg). Installed `repo` binaries embed the file as contract facts and refuse every native cargo when a fact differs; the hub started an automatic reinstall, workers may not reinstall (hold). **Fourth direct edit of live by the coordinator, 05:31:** the line restored (`a06ce83445`), m16's text (`9b6ad3571c`) in `~/.local/share/semio/outage-2026-12-24/`; root metadata loads. Reinstall cancelled 05:32.
+- **For the next binary:** paths such as adapterScope must not be contract facts; m16's line goes in with the rollout, and its author has to be told.
+- Landings: 04:25 probe-nodeps (`probe-nodeps-stage-20261224T032518-0a06c1`), 04:55 storage-reader (`storage-reader-stage-20261224T035546-65ad68`). g1-m18 and g1-m20 withhold nothing any more; m14 lacks a file; m16 withheld all three at 05:29. Hub 42 GiB free after nine own overlays were removed.
+
+## 05:47, agent mesh stage 1 and notice LANDED (`stage-agent-mesh-20261224T044746-973aaa`)
+- `repo fleet agents list|send|inbox|read`; test and notes to g1-m21, m07, m16, m22 ordered. Remote start stays out until the user decides on its policy.
+- Watcher checks the seven contract files every minute; placer's limit for new files is 256 per sender; 47 files of g1-m16 placed, root lock `34a7621284` passes `--locked`.
+- Usage 88 % at 05:33.

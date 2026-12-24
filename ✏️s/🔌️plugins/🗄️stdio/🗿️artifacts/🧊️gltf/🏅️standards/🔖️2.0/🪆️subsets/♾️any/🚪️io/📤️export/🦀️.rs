@@ -69,6 +69,18 @@ fn encode_data_uri_controlled(mime: &str, bytes: &[u8], control: &mut semio_fram
         Ok(output)
     })
 }
+/// 🎒️ A copy whose resolved external buffers lose their `uri`, so [`serialize_gltf_document`] and [`encode_glb`] write one
+/// self-contained file. Buffers without bytes keep their reference.
+pub fn detach_buffer_uris(snapshot: &GltfSnapshot) -> GltfSnapshot {
+    let mut detached = snapshot.clone();
+    for (buffer, bytes) in detached.document.buffers.iter_mut().zip(&snapshot.buffers) {
+        if !bytes.is_empty() {
+            buffer.uri = None;
+            buffer.byte_length = bytes.len();
+        }
+    }
+    detached
+}
 //#endregion 🔖️DocumentCodec
 //#region 🔖️GlbContainer
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -90,6 +102,12 @@ pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
     if let (true, Some(bin_bytes)) = (embed_bin, bin) {
         if let Some(buf0) = document.buffers.get_mut(0) {
             buf0.byte_length = bin_bytes.len();
+        }
+    }
+
+    for (buffer, bytes) in document.buffers.iter_mut().zip(&snapshot.buffers).skip(1) {
+        if buffer.uri.is_none() {
+            buffer.uri = Some(encode_data_uri("application/octet-stream", bytes));
         }
     }
 

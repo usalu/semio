@@ -3,10 +3,11 @@
 //! @see ../../../../../../🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️stl-export/🧵️work/🦀️.rs — the 3D route this one mirrors.
 
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
-use semio_plugin::{ActionArgOption, ArtifactInstanceOperationOwnerHandle, EditorApp, Effect, Emit, Fault};
+use semio_plugin::{ActionArgOption, ArtifactInstanceOperationOwnerHandle, EditorApp, Effect, Emit, Fault, FaultCode, FaultOrigin};
 use semio_plugin::__job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_s_artifact_procedural_2d_editor_commands::export_document::ExportDocument;
-use semio_s_artifact_procedural_2d_svg_publication::formats::{bilingual_line, EXPORT_FORMATS, SVG_EXPORT};
+use semio_s_artifact_procedural_2d_model::GENERATION2D_IO_EXPORT;
+use semio_s_artifact_procedural_2d_svg_publication::formats::{bilingual_line, ExportFormat, ExportSource, ExportedFile, Noticed, EXPORT_FORMATS, SVG_EXPORT};
 use semio_ui_locale::LocalizedLabel;
 use semio_s_artifact_procedural_2d_preview_eval::{scene_read_deadlines, scene_read_invocation, PreviewEvalTarget};
 
@@ -26,6 +27,13 @@ pub const GENERATION2D_SVG_FORMAT: &str = SVG_EXPORT.id;
 /// 🗂️ The `format` argument's options, one per offered format.
 pub(super) fn export_format_options() -> Vec<ActionArgOption> {
     EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label[0], format.label[1]))).collect()
+}
+
+/// 💾️ The download of one written file with its adjustments.
+fn download(format: &ExportFormat, file: Noticed<ExportedFile>) -> Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation> {
+    let mut emit = Emit::effect(Effect::DownloadMediaExport { filename: format.filename.into(), mime_type: format.mime.into(), data: file.value.data, encoding: file.value.encoding.map(Into::into) });
+    emit.effects.extend(bilingual_line(&file.notices).map(|message| Effect::Notify { message }));
+    emit
 }
 
 /// 📄️ The retained download of the committed drawing: the work holds the source lease and the writer in its own custody.
@@ -66,6 +74,14 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dDocumen
             Generation2dCommand::ExportDocument(ExportDocument { format }) => EXPORT_FORMATS.iter().find(|row| row.id == format.as_str()).ok_or_else(|| Fault::from("generation2d-export-format-unsupported"))?,
             _ => return Err(Fault::from("generation2d-document-io-route-rejected").into()),
         };
+        if let ExportSource::Document(write) = format.source {
+            if cx.is_cancelled() || cx.should_yield() {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "export-write", preview: br#"{"en":"Writing the file","de":"Datei wird geschrieben"}"# });
+            }
+            let file = write(input.snapshot).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(GENERATION2D_IO_EXPORT), error))?;
+            self.consumed = true;
+            return Ok(ArtifactCommandWorkStep::Complete(download(format, file)));
+        }
         match self.export.advance(format, input, &self.instance_owner, cx)? {
             ExportTurn::Pending { stage, preview } => Ok(ArtifactCommandWorkStep::Progress { stage, preview }),
             ExportTurn::Read { handle, from } => {
@@ -81,10 +97,7 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dDocumen
             }
             ExportTurn::Output(file) => {
                 self.consumed = true;
-                let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::DownloadMediaExport {
-                    filename: format.filename.into(), mime_type: format.mime.into(), data: file.value.data, encoding: file.value.encoding.map(Into::into),
-                });
-                emit.effects.extend(bilingual_line(&file.notices).map(|message| Effect::Notify { message }));
+                let mut emit = download(format, file);
                 let omitted = self.export.omitted();
                 emit.effects.extend((omitted > 0).then(|| Effect::Notify { message: format!("{omitted} shapes are missing: the drawing is too large / {omitted} Formen fehlen: die Zeichnung ist zu groß") }));
                 Ok(ArtifactCommandWorkStep::Complete(emit))

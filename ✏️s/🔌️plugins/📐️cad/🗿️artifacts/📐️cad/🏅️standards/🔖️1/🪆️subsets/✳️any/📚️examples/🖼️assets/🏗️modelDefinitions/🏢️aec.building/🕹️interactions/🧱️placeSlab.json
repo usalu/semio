@@ -67,6 +67,89 @@
       }
     },
     {
+      "name": "draggedCorner",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+            {"kind": "not", "arg": {"kind": "definition", "name": "isRotated"}}
+          ]
+        },
+        "then": {
+          "kind": "let",
+          "bindings": [
+            {"name": "a", "value": {"kind": "definition", "name": "firstCorner"}},
+            {"name": "p", "value": {"kind": "definition", "name": "snappedPoint"}},
+            {
+              "name": "dx",
+              "value": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 0}]},
+                "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 0}]}
+              }
+            },
+            {
+              "name": "dy",
+              "value": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 1}]},
+                "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 1}]}
+              }
+            },
+            {
+              "name": "side",
+              "value": {
+                "kind": "call",
+                "function": "max",
+                "args": [{"kind": "abs", "arg": {"kind": "var", "name": "dx"}}, {"kind": "abs", "arg": {"kind": "var", "name": "dy"}}]
+              }
+            }
+          ],
+          "in": {
+            "kind": "vector",
+            "x": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 0}]},
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "dx"}, "right": {"kind": "const", "value": 0}},
+                  "then": {"kind": "const", "value": -1},
+                  "else": {"kind": "const", "value": 1}
+                },
+                "right": {"kind": "var", "name": "side"}
+              }
+            },
+            "y": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 1}]},
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "dy"}, "right": {"kind": "const", "value": 0}},
+                  "then": {"kind": "const", "value": -1},
+                  "else": {"kind": "const", "value": 1}
+                },
+                "right": {"kind": "var", "name": "side"}
+              }
+            },
+            "z": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 2}]}
+          }
+        },
+        "else": {"kind": "definition", "name": "snappedPoint"}
+      }
+    },
+    {
       "name": "widthDirection",
       "value": {
         "kind": "call",
@@ -587,81 +670,131 @@
     {
       "name": "clickValid",
       "expr": {
-        "kind": "all",
+        "kind": "any",
         "args": [
-          {"kind": "definition", "name": "thicknessInRange"},
           {
-            "kind": "if",
-            "condition": {"kind": "definition", "name": "isRotated"},
-            "then": {
-              "kind": "any",
-              "args": [
-                {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedBreadth"}, "right": {"kind": "const", "value": 0.05}},
-                {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "clickSideOffset"}, "right": {"kind": "const", "value": 0.05}},
-                {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "clickSideOffset"}, "right": {"kind": "const", "value": -0.05}}
-              ]
-            },
-            "else": {
-              "kind": "all",
-              "args": [
-                {
-                  "kind": "any",
-                  "args": [
-                    {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedWidth"}, "right": {"kind": "const", "value": 0.05}},
-                    {
-                      "kind": "binop",
-                      "operation": ">=",
-                      "left": {
-                        "kind": "binop",
-                        "operation": "-",
-                        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 0}]},
-                        "right": {"kind": "definition", "name": "firstCornerEast"}
-                      },
-                      "right": {"kind": "const", "value": 0.05}
-                    },
-                    {
-                      "kind": "binop",
-                      "operation": ">=",
-                      "left": {
-                        "kind": "binop",
-                        "operation": "-",
-                        "left": {"kind": "definition", "name": "firstCornerEast"},
-                        "right": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 0}]}
-                      },
-                      "right": {"kind": "const", "value": 0.05}
-                    }
-                  ]
-                },
-                {
+            "kind": "all",
+            "args": [
+              {"kind": "definition", "name": "thicknessInRange"},
+              {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isRotated"},
+                "then": {
                   "kind": "any",
                   "args": [
                     {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedBreadth"}, "right": {"kind": "const", "value": 0.05}},
+                    {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "clickSideOffset"}, "right": {"kind": "const", "value": 0.05}},
+                    {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "clickSideOffset"}, "right": {"kind": "const", "value": -0.05}}
+                  ]
+                },
+                "else": {
+                  "kind": "all",
+                  "args": [
                     {
-                      "kind": "binop",
-                      "operation": ">=",
-                      "left": {
-                        "kind": "binop",
-                        "operation": "-",
-                        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 1}]},
-                        "right": {"kind": "definition", "name": "firstCornerNorth"}
-                      },
-                      "right": {"kind": "const", "value": 0.05}
+                      "kind": "any",
+                      "args": [
+                        {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedWidth"}, "right": {"kind": "const", "value": 0.05}},
+                        {
+                          "kind": "binop",
+                          "operation": ">=",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 0}]},
+                            "right": {"kind": "definition", "name": "firstCornerEast"}
+                          },
+                          "right": {"kind": "const", "value": 0.05}
+                        },
+                        {
+                          "kind": "binop",
+                          "operation": ">=",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "definition", "name": "firstCornerEast"},
+                            "right": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 0}]}
+                          },
+                          "right": {"kind": "const", "value": 0.05}
+                        }
+                      ]
                     },
                     {
-                      "kind": "binop",
-                      "operation": ">=",
-                      "left": {
-                        "kind": "binop",
-                        "operation": "-",
-                        "left": {"kind": "definition", "name": "firstCornerNorth"},
-                        "right": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 1}]}
-                      },
-                      "right": {"kind": "const", "value": 0.05}
+                      "kind": "any",
+                      "args": [
+                        {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedBreadth"}, "right": {"kind": "const", "value": 0.05}},
+                        {
+                          "kind": "binop",
+                          "operation": ">=",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 1}]},
+                            "right": {"kind": "definition", "name": "firstCornerNorth"}
+                          },
+                          "right": {"kind": "const", "value": 0.05}
+                        },
+                        {
+                          "kind": "binop",
+                          "operation": ">=",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "definition", "name": "firstCornerNorth"},
+                            "right": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 1}]}
+                          },
+                          "right": {"kind": "const", "value": 0.05}
+                        }
+                      ]
                     }
                   ]
                 }
-              ]
-            }
+              }
+            ]
+          },
+          {
+            "kind": "all",
+            "args": [
+              {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+              {"kind": "not", "arg": {"kind": "definition", "name": "isRotated"}},
+              {"kind": "definition", "name": "thicknessInRange"},
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "abs",
+                      "arg": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "const", "value": 0}]
+                        },
+                        "right": {"kind": "definition", "name": "firstCornerEast"}
+                      }
+                    },
+                    {
+                      "kind": "abs",
+                      "arg": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "const", "value": 1}]
+                        },
+                        "right": {"kind": "definition", "name": "firstCornerNorth"}
+                      }
+                    }
+                  ]
+                },
+                "right": {"kind": "const", "value": 0.05}
+              }
+            ]
           }
         ]
       }
@@ -918,6 +1051,7 @@
       },
       {
         "name": "edge_end",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1085,6 +1219,7 @@
       },
       {
         "name": "sizing",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1101,7 +1236,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
-                    "value": {"kind": "definition", "name": "snappedPoint"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   }
                 ]
               }
@@ -1124,7 +1259,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
-                    "value": {"kind": "definition", "name": "snappedPoint"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   }
                 ]
               }
@@ -1327,12 +1462,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the start of the first edge · Tab rectangle · s thickness · j reference side",
-                "de": "Anfang der ersten Kante anklicken · Tab Rechteck · s Dicke · j Bezugsseite"
+                "en": "Click or drag from the start of the first edge",
+                "de": "Ab dem Anfang der ersten Kante klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the start of the first edge · Tab rectangle · s thickness · j reference side",
-                "de": "Anfang der ersten Kante anklicken · Tab Rechteck · s Dicke · j Bezugsseite"
+                "en": "Click or drag from the start of the first edge",
+                "de": "Ab dem Anfang der ersten Kante klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1344,12 +1479,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the first corner · Tab 3 points · s thickness · j reference side",
-                "de": "Erste Ecke anklicken · Tab 3 Punkte · s Dicke · j Bezugsseite"
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the first corner · Tab 3 points · s thickness · j reference side",
-                "de": "Erste Ecke anklicken · Tab 3 Punkte · s Dicke · j Bezugsseite"
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
@@ -1376,8 +1511,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"},
-              "reuse": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"}
+              "native": {
+                "en": "Click the end of the first edge",
+                "de": "Ende der ersten Kante anklicken"
+              },
+              "reuse": {
+                "en": "Click the end of the first edge",
+                "de": "Ende der ersten Kante anklicken"
+              }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },
@@ -1423,12 +1564,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Drag the width to either side and click, or type it, then f",
-                "de": "Breite zu einer Seite aufziehen und klicken oder eingeben, dann f"
+                "en": "Drag the width to one side and click, or type it",
+                "de": "Breite zu einer Seite ziehen und klicken oder eingeben"
               },
               "reuse": {
-                "en": "Drag the width to either side and click, or type it, then f",
-                "de": "Breite zu einer Seite aufziehen und klicken oder eingeben, dann f"
+                "en": "Drag the width to one side and click, or type it",
+                "de": "Breite zu einer Seite ziehen und klicken oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1440,10 +1581,13 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the opposite corner, or type width and breadth then f",
-                "de": "Gegenecke anklicken oder Breite und Tiefe eingeben, dann f"
+                "en": "Click the opposite corner, or type width and breadth (Shift: square)",
+                "de": "Gegenecke anklicken oder Breite und Tiefe eingeben (Umschalt: Quadrat)"
               },
-              "reuse": {"en": "Click the opposite corner, or type width and breadth then f", "de": "Gegenecke anklicken oder Breite und Tiefe eingeben, dann f"}
+              "reuse": {
+                "en": "Click the opposite corner, or type width and breadth (Shift: square)",
+                "de": "Gegenecke anklicken oder Breite und Tiefe eingeben (Umschalt: Quadrat)"
+              }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },

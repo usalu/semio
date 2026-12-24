@@ -1,0 +1,50 @@
+{
+  "epoch": "2026-01-01T00:00:00.000Z",
+  "bounds": {
+    "maxZoom": 3,
+    "requests": [
+      { "tile": "0/0/0.png", "admitted": true },
+      { "tile": "1/1/1.png", "admitted": true },
+      { "tile": "3/7/7.png", "admitted": true },
+      { "tile": "0/1/0.png", "admitted": false },
+      { "tile": "1/2/0.png", "admitted": false },
+      { "tile": "1/0/2.png", "admitted": false },
+      { "tile": "3/8/0.png", "admitted": false },
+      { "tile": "2/-1/0.png", "admitted": false },
+      { "tile": "2/0/-1.png", "admitted": false },
+      { "tile": "4/0/0.png", "admitted": false },
+      { "tile": "64/0/0.png", "admitted": false }
+    ]
+  },
+  "negative": [
+    { "name": "a missing tile", "upstream": 404, "status": 404, "heldMs": 60000 },
+    { "name": "a gone tile", "upstream": 410, "status": 410, "heldMs": 60000 },
+    { "name": "an empty body", "upstream": 200, "status": 404, "heldMs": 60000 },
+    { "name": "a server error", "upstream": 500, "status": 500, "heldMs": 5000 },
+    { "name": "a refusal", "upstream": 403, "status": 403, "heldMs": 5000 }
+  ],
+  "negativeEntries": 4096,
+  "retryAfter": [
+    { "name": "seconds", "status": 429, "seconds": "120", "heldMs": 120000 },
+    { "name": "seconds on unavailability", "status": 503, "seconds": "30", "heldMs": 30000 },
+    { "name": "an HTTP date", "status": 429, "dateAfterSeconds": 90, "heldMs": 90000 },
+    { "name": "seconds beyond the bound", "status": 429, "seconds": "86400", "heldMs": 300000 },
+    { "name": "a date beyond the bound", "status": 503, "dateAfterSeconds": 86400, "heldMs": 300000 },
+    { "name": "a rate limit without the header", "status": 429, "heldMs": 5000 },
+    { "name": "an unreadable header", "status": 429, "seconds": "soon", "heldMs": 5000 }
+  ],
+  "concurrency": { "tiles": 10, "limit": 6, "cancelled": 7 },
+  "direct": {
+    "upstream": "https://tiles.example/{z}/{x}/{y}.png",
+    "routes": { "/osm": "https://tiles.example/{z}/{x}/{y}.png" },
+    "cases": [
+      { "input": "/osm/{z}/{x}/{y}.png", "output": "https://tiles.example/{z}/{x}/{y}.png" },
+      { "input": "/osm/3/4/5.png", "output": "https://tiles.example/3/4/5.png" },
+      { "input": "/osm/3/4/5.png?v=1", "output": "https://tiles.example/3/4/5.png" },
+      { "input": "/vt/3/4/5.pbf", "output": "/vt/3/4/5.pbf" },
+      { "input": "/osmium/3/4/5.png", "output": "/osmium/3/4/5.png" },
+      { "input": "/osm/readme.txt", "output": "/osm/readme.txt" },
+      { "input": "https://cdn.example/osm/3/4/5.png", "output": "https://cdn.example/osm/3/4/5.png" }
+    ]
+  }
+}

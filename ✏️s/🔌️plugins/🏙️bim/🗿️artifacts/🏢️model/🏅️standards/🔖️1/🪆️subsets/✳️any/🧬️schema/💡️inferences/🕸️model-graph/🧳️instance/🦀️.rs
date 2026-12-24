@@ -27,7 +27,8 @@ pub type Instance<'a> = Option<&'a ArtifactInstanceOperationOwnerHandle>;
 pub const DOCUMENT: &str = "bim.model-graph";
 /// 🔭️ The name of the probe session in the instance.
 pub const PROBE: &str = "bim.model-graph.probe";
-const PREVIEW: &str = "bim.model-graph.preview";
+/// 🪞️ The name of the session that reads views of a state that is not committed.
+pub const PREVIEW: &str = "bim.model-graph.preview";
 
 /// 🧠️ Lends the session `name` of `handle` to `act`, creating it on first use. An instance whose close ladder already dropped its sessions serves `act` a throwaway session instead.
 pub fn lend_handle<R>(handle: &ArtifactInstanceOperationOwnerHandle, name: &'static str, act: impl FnOnce(&mut ModelInferenceSession) -> R) -> R {
@@ -103,10 +104,10 @@ pub fn with_view_inference<R>(instance: Instance<'_>, doc: &semio_plugin::Artifa
     })
 }
 
-/// 🎯️ [`with_inference`] for a reader that shows only `demand` and is followed by nothing that needs the rest.
-pub fn with_demand<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, demand: &Demand, read: impl FnOnce(&ModelInference) -> R) -> R {
+/// 🎯️ [`with_inference`] for a reader that shows only `demand` and is followed by nothing that needs the rest. The committed `revision` of the snapshot, when the reader has one, answers what it already covers without comparing or walking.
+pub fn with_demand<R>(instance: Instance<'_>, revision: Option<[u8; 32]>, snapshot: &ModelSnapshot, demand: &Demand, read: impl FnOnce(&ModelInference) -> R) -> R {
     lend(instance, DOCUMENT, |session| {
-        let result = session.try_toward(None, snapshot, demand, usize::MAX).map(|_| ());
+        let result = session.try_toward(revision.map(SnapshotStamp), snapshot, demand, usize::MAX).map(|_| ());
         read(&shown(session, result))
     })
 }
@@ -119,7 +120,7 @@ pub fn with_view_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactV
         if let Some(revision) = revision.filter(|_| result.is_ok()) {
             session.record_rendered_revision(revision);
         }
-        let open = session.open_progress();
+        let open = session.check_progress();
         read(&shown(session, result), open)
     })
 }
@@ -128,7 +129,7 @@ pub fn with_view_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactV
 pub fn with_document_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, demand: &Demand, read: impl FnOnce(&ModelInference, Option<RunProgress>) -> R) -> R {
     lend(instance, DOCUMENT, |session| {
         let result = session.try_toward(stamp_of(doc), doc.snapshot, demand, usize::MAX).map(|_| ());
-        let open = session.open_progress();
+        let open = session.check_progress();
         read(&shown(session, result), open)
     })
 }
@@ -149,9 +150,27 @@ pub fn with_view_deferred<R>(instance: Instance<'_>, doc: &semio_plugin::Artifac
     })
 }
 
-/// ⏳️ How far the instance's open run is; `None` once diagnostics, counts and checks are current.
+/// ⏳️ How far the instance's checks are; `None` once diagnostics, counts and checks are current.
 pub fn checking(instance: Instance<'_>) -> Option<RunProgress> {
-    lend(instance, DOCUMENT, |session| session.open_progress())
+    lend(instance, DOCUMENT, |session| session.check_progress())
+}
+
+/// 🚦️ What the checks of revision `revision` found, for the status line: it reads the document's session and computes nothing. Until that revision is checked it answers how far it is.
+pub fn findings<R>(instance: Instance<'_>, revision: [u8; 32], read: impl FnOnce(Result<&ModelInference, RunProgress>) -> R) -> R {
+    lend(instance, DOCUMENT, |session| {
+        if let Some(error) = session.report().fault.clone().filter(|error| *error != InferenceError::Cancelled) {
+            return read(Ok(&shown(session, Err(error))));
+        }
+        match session.answer_checks(revision) {
+            None => read(Ok(session.inference())),
+            Some(progress) => read(Err(progress)),
+        }
+    })
+}
+
+/// 🥈️ Tells the background run what an open panel waits for.
+pub fn prefer_panel(instance: Instance<'_>, demand: &Demand) {
+    lend(instance, DOCUMENT, |session| session.prefer_panel(demand))
 }
 
 /// 🌒️ Whether the instance wants its background job for `revision` now (`true` once for each revision that was left open).
@@ -165,9 +184,10 @@ pub fn try_with_inference<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, r
 }
 
 /// 📝️ Records the concrete diffs of `mutations` the editor emits against `snapshot`, in order, for the instance's next sync. Each mutation's diff is read against the state the ones
-/// before it leave; a mutation whose diff does not apply records nothing and the next sync walks the plan. One mutation costs its diff; a sequence costs one working copy.
+/// before it leave; a mutation whose diff does not apply records nothing and the next sync walks the plan. One mutation costs its diff; a sequence costs one working copy. A command without mutations records nothing, so it leaves
+/// the settled revision, what it covers and the background run alone.
 pub fn record_mutations<Op: ColdMutation<ModelSnapshot, ReferenceDiff = ModelDiff>>(instance: Instance<'_>, snapshot: &ModelSnapshot, mutations: &[Op]) {
-    let Some(handle) = instance else { return };
+    let Some(handle) = instance.filter(|_| !mutations.is_empty()) else { return };
     let mut sum = ModelDiff::default();
     let mut state: Option<ModelSnapshot> = None;
     for (index, mutation) in mutations.iter().enumerate() {

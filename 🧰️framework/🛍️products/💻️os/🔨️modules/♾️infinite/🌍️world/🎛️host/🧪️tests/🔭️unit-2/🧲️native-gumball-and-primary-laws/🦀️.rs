@@ -153,7 +153,7 @@ fn world_native_component_gumball_uses_original_event_authority() {
         for event in 0..4 {
             let finish=case["finish"].as_str().unwrap();if event==3&&finish=="release" {continue;}
             let point=if event==0 {&row["pointer"]} else {&row["movedPointer"]};
-            let intent=WorldInteractionIntent {phase:if event==1 {WorldInteractionPhase::PointerMove} else if event==2&&finish!="release" {WorldInteractionPhase::Cancel} else {WorldInteractionPhase::PointerButton},generation:0,x:point[0].as_f64().unwrap() as f32,y:point[1].as_f64().unwrap() as f32,dx:0.0,dy:0.0,delta:0.0,button:if event==2&&finish!="release" {if finish=="blur" {WorldCancelReason::Blur as i16} else {WorldCancelReason::CaptureLost as i16}} else {0},down:event<2,shift:false,ctrl:false,alt:false,meta:false};
+            let intent=WorldInteractionIntent {phase:if event==1 {WorldInteractionPhase::PointerMove} else if event==2&&finish!="release" {WorldInteractionPhase::Cancel} else {WorldInteractionPhase::PointerButton},generation:0,x:point[0].as_f64().unwrap() as f32,y:point[1].as_f64().unwrap() as f32,dx:0.0,dy:0.0,delta:0.0,button:if event==2&&finish!="release" {if finish=="blur" {WorldCancelReason::Blur as i16} else {WorldCancelReason::CaptureLost as i16}} else {0},down:event<2,shift:false,ctrl:false,alt:false,meta:false, contact: Default::default() };
             let generation=enqueue_world3d_event(&mut state.selection, &mut state.authority,intent).expect("original component event admission");
             let mut complete=false;
             for _ in 0..4096 {
@@ -220,7 +220,7 @@ fn world_native_component_gumball_survives_live_guest_source_refresh() {
     let mut actions = Vec::new();
     for event in 0..refresh["pointers"].as_array().unwrap().len() {
         let point = &refresh["pointers"][event];
-        let intent = WorldInteractionIntent { phase: if event == 0 || event == 3 { WorldInteractionPhase::PointerButton } else { WorldInteractionPhase::PointerMove }, generation: 0, x: point[0].as_f64().unwrap() as f32, y: point[1].as_f64().unwrap() as f32, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: event < 3, shift: false, ctrl: false, alt: false, meta: false };
+        let intent = WorldInteractionIntent { phase: if event == 0 || event == 3 { WorldInteractionPhase::PointerButton } else { WorldInteractionPhase::PointerMove }, generation: 0, x: point[0].as_f64().unwrap() as f32, y: point[1].as_f64().unwrap() as f32, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: event < 3, shift: false, ctrl: false, alt: false, meta: false, contact: Default::default() };
         let generation = enqueue_world3d_event(&mut state.selection, &mut state.authority, intent).expect("original live-refresh event admission");
         let mut complete = false;
         for _ in 0..4096 {

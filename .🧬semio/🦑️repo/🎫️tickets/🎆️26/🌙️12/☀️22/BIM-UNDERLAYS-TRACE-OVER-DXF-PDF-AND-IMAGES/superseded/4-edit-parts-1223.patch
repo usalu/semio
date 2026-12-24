@@ -1,0 +1,1028 @@
+diff --git a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/🦀️.rs
+index a4a97a4..6037d23 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/🦀️.rs
+@@ -26,6 +26,26 @@ impl TransactionRef {
+         Self { id, tool: Self::EDIT_GROUP_TOOL.to_string() }
+     }
+ 
++    /// ✂️ The ref of part `index` of the minted group `group` ([`Self::mint`]), whose operations are recorded as several consecutive
++    /// edits: every part is a unit of its own on the wire, and one undo or redo takes all of them.
++    pub fn edit_part(group: &str, index: usize) -> Self {
++        Self::edit_group(format!("{group}/{index}"))
++    }
++
++    /// 🧩️ The group and the index of an edit part ([`Self::edit_part`]), `None` for any other transaction.
++    pub fn part(&self) -> Option<(&str, usize)> {
++        let (group, index) = self.id.rsplit_once('/').filter(|_| self.tool == Self::EDIT_GROUP_TOOL)?;
++        let digest = group.strip_prefix("tx-")?;
++        let minted = digest.len() == 16 && digest.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
++        let position: usize = index.parse().ok()?;
++        (minted && position.to_string() == index).then_some((group, position))
++    }
++
++    /// ⏭️ The ref of the part after this one, `None` when this is no edit part.
++    pub fn next_part(&self) -> Option<Self> {
++        self.part().map(|(group, index)| Self::edit_part(group, index + 1))
++    }
++
+     /// 🔢️ The identity of operation `position` of a group of `count`: padded so identity order is authoring order, which is
+     /// how operations that share one clock tick are folded.
+     pub fn group_member_id(group: &str, position: usize, count: usize) -> String {
+diff --git a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/🧪️transaction-ref/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/🧪️transaction-ref/🦀️.rs
+index 8c6d048..349aafb 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/🧪️transaction-ref/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/🧪️transaction-ref/🦀️.rs
+@@ -105,6 +105,22 @@ fn replication_value_refusals_keep_kind_through_owned_paths_and_terminal_message
+     assert_eq!(error.kind, ValueRefusalKind::OwnershipLimit);
+ }
+ 
++/// ✂️ The parts of one edit group have ids of their own and name their group; no other transaction is a part.
++#[test]
++fn the_parts_of_an_edit_group_name_their_group_and_position() {
++    let clock = semio_framework_replication_ids::HybridLogicalTimestamp::new(1, 2);
++    let minted = TransactionRef::mint(&semio_framework_replication_ids::ActorId("alice".into()), &clock, "importUnderlay");
++    let first = TransactionRef::edit_part(&minted.id, 0);
++    let second = first.next_part().expect("a part has a next one");
++    assert_eq!((first.part(), second.part()), (Some((minted.id.as_str(), 0)), Some((minted.id.as_str(), 1))));
++    assert_ne!(first.id, second.id);
++    assert_eq!(first.tool, TransactionRef::EDIT_GROUP_TOOL);
++    let tool = TransactionRef { id: first.id.clone(), tool: "app#select".into() };
++    for other in [&minted, &tool, &TransactionRef::edit_group("edit-1".into()), &TransactionRef::edit_group("os.artifact/7".into()), &TransactionRef::edit_group("tx-shared/7".into()), &TransactionRef::edit_group(format!("{}/+1", minted.id)), &TransactionRef::edit_group(format!("{}/01", minted.id))] {
++        assert_eq!((other.part(), other.next_part()), (None, None), "{other:?}");
++    }
++}
++
+ /// 🔁️ Only a requested transaction names its edit, and the same request names it alike on every replica.
+ #[test]
+ fn a_requested_transaction_names_its_edit() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs
+index db603c2..59a221a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs
+@@ -207,21 +207,47 @@ where
+     }
+ 
+     /// ⏪️ Shared tail of every undo path: the applied edit at `position` must be this actor's
+-    /// own; it is withdrawn by a `Revert` transition and the projection follows the event log.
++    /// own; it is withdrawn by a `Revert` transition, with the other parts of its edit group ([`StoreLog::step_mutation_ids`]),
++    /// and the projection follows the event log.
+     pub(super) async fn undo_lane_position(&mut self, position: usize) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+         let edit_id = self.log.applied_edit_ids[position].clone();
+         if !self.edit_is_local(&edit_id) {
+             return Err(VcsError::ForeignEdit(edit_id));
+         }
+-        let mutation_ids = self.edit_mutation_ids(&edit_id)?;
++        let mutation_ids = self.log.step_mutation_ids(self.log.applied_edit_ids.iter().take(position + 1).rev())?;
+         self.commit_transition(semio_os_spr::HistoryTransition::Revert { mutation_ids: mutation_ids.clone() }, mutation_ids).await
+     }
+ 
++    /// 🧺️ Takes every applied part of the unfinished edit group `group` back in the one step an undo of them is (one step per
++    /// [`StoreLog::step_mutation_ids`] bound), and announces it; `false` when none is applied. Refused with every part kept while
++    /// a transaction is open or an earlier history step replays; the caller asks [`Self::parts_must_wait`] first.
++    pub async fn revert_parts(&mut self, group: &str) -> Result<bool, VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
++        self.ensure_durable_group_idle()?;
++        if let Some(open) = self.log.envelope.open_transaction.as_ref() {
++            return Err(VcsError::TransactionOpen { transaction_id: open.transaction.id.clone() });
++        }
++        if self.local_step_pending() {
++            return Err(VcsError::HistoryReplaying);
++        }
++        let mut reverted = false;
++        while !self.local_step_pending() {
++            let mutation_ids = self.log.step_mutation_ids(self.log.applied_edit_ids.iter().rev().filter(|edit_id| self.log.edit_part_group(edit_id) == Some(group)))?;
++            if mutation_ids.is_empty() {
++                break;
++            }
++            self.replace_pending_report_retained(PendingCommandReport::default())?;
++            self.commit_transition(semio_os_spr::HistoryTransition::Revert { mutation_ids: mutation_ids.clone() }, mutation_ids).await?;
++            self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Undo);
++            self.flush_outbound().await?;
++            reverted = true;
++        }
++        Ok(reverted)
++    }
++
+     /// ⏩️ Shared tail of every redo path: the redo entry at `position` is restored by a
+-    /// `Reinstate` transition, landing back at its own HLC position in the applied order.
++    /// `Reinstate` transition, with the other parts of its edit group, landing back at its own HLC position in the applied order.
+     pub(super) async fn redo_lane_position(&mut self, position: usize) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+-        let edit_id = self.log.redo_edit_ids[position].clone();
+-        let mutation_ids = self.edit_mutation_ids(&edit_id)?;
++        let mutation_ids = self.log.step_mutation_ids(self.log.redo_edit_ids.iter().take(position + 1).rev())?;
+         self.commit_transition(semio_os_spr::HistoryTransition::Reinstate { mutation_ids: mutation_ids.clone() }, mutation_ids).await
+     }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+index 67617e6..c8492d9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+@@ -501,6 +501,16 @@ where
+     /// 🪞️ Delegates to [`StoreLog::backbone_ref`].
+     #[inline] pub fn backbone_ref(&self) -> Option<&ArtifactBackboneRef> { self.log.backbone_ref() }
+ 
++    /// 🪞️ Delegates to [`Backbones::outbound_is_drained`]; a store without a backbone announces nothing.
++    #[inline] pub fn outbound_is_drained(&self) -> bool { self.wire.backbone.as_ref().is_none_or(Backbones::outbound_is_drained) }
++
++    /// 🚦️ Whether neither the next part of an edit group nor the step that takes its parts back may be recorded yet: the bounded
++    /// queue still holds an announced edit and would refuse the next message, or an undo or redo still replays.
++    #[inline] pub fn parts_must_wait(&self) -> bool { !self.outbound_is_drained() || self.local_step_pending() }
++
++    /// 🪞️ Delegates to [`StoreLog::applied_parts`].
++    #[inline] pub fn applied_parts(&self, group: &str) -> usize { self.log.applied_parts(group) }
++
+     /// 🪞️ Delegates to [`StoreOwners::refuse_with_candidate_dag`].
+     #[inline] fn refuse_with_candidate_dag<T>(&mut self, candidate_dag: semio_os_spr::MutationDag, error: VcsError) -> Result<T, VcsError> { self.owners.refuse_with_candidate_dag::<T>(candidate_dag, error) }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
+index c574f3c..bf76f1f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
+@@ -233,6 +233,38 @@ where
+         Ok(semio_os_spr::mutation_ids_for_edit::<P, Mutation>(edit))
+     }
+ 
++    /// 🧩️ The edit group `edit_id` is a part of ([`protocol::TransactionRef::edit_part`]), `None` for an edit of its own.
++    pub fn edit_part_group(&self, edit_id: &str) -> Option<&str> {
++        let edit = self.envelope.vcs.edits.find_near(|edit| edit.id == edit_id)?;
++        edit.mutation_meta.first()?.transaction.as_ref()?.part().map(|(group, _)| group)
++    }
++
++    /// 🔢️ How many parts of the edit group `group` are applied.
++    pub fn applied_parts(&self, group: &str) -> usize {
++        self.applied_edit_ids.iter().filter(|edit_id| self.edit_part_group(edit_id) == Some(group)).count()
++    }
++
++    /// 🧺️ The operations one undo or redo step takes from `edits`, listed from the top of its stack: those of the first edit and,
++    /// when it is a part of an edit group, those of the own document edits next to it that are parts of the same group. Foreign
++    /// edits and other lanes in between are passed over, and a step names no more operations than one batch may depend on.
++    pub fn step_mutation_ids<'a>(&self, edits: impl IntoIterator<Item = &'a String>) -> Result<Vec<MutationId>, VcsError> {
++        let mut edits = edits.into_iter();
++        let Some(first) = edits.next() else { return Ok(Vec::new()) };
++        let mut mutation_ids = self.edit_mutation_ids(first)?;
++        let Some(group) = self.edit_part_group(first) else { return Ok(mutation_ids) };
++        for edit_id in edits.filter(|edit_id| self.edit_is_local(edit_id) && self.edit_lane(edit_id) == HistoryLane::Document) {
++            if self.edit_part_group(edit_id) != Some(group) {
++                break;
++            }
++            let part = self.edit_mutation_ids(edit_id)?;
++            if mutation_ids.len() + part.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES {
++                break;
++            }
++            mutation_ids.extend(part);
++        }
++        Ok(mutation_ids)
++    }
++
+     /// 🌱️ The transition that brought `checkpoint_id` into being — a `Commit`, or the
+     /// `Repin` that re-identified it — so a transition naming the checkpoint depends on it causally.
+     pub fn checkpoint_origin(&self, checkpoint_id: &str) -> Option<MutationId> {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs
+index c4b0fe4..0491f95 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs
+@@ -70,22 +70,36 @@ impl ArtifactStoreOneItemFootprint {
+     /// message, else [`VcsError::EditTooLarge`] (`sync.edit-too-large`), and the same declared row bounds as
+     /// [`Self::for_gesture`] hold.
+     pub fn for_gesture_iter<'a, P, M: Mutation<P> + protocol::OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a M>) -> Result<Self, VcsError> {
+-        let mut rows = 0usize;
+-        let mut edit_bytes = 0usize;
++        let mut tally = ArtifactStoreEditTally::default();
+         for mutation in mutations {
+             if mutation.sync_bounded() {
+-                let bytes = mutation.encode_op().map_err(|error| VcsError::Serialize(error.to_string()))?.len();
+-                if bytes > ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES {
+-                    return Err(VcsError::EditTooLarge { bytes, capacity: ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES });
+-                }
+-                edit_bytes = edit_bytes.saturating_add(bytes + ARTIFACT_STORE_ENVELOPE_HEADER_BYTES);
+-                if edit_bytes > ARTIFACT_STORE_EDIT_MAXIMUM_BYTES {
+-                    return Err(VcsError::EditTooLarge { bytes: edit_bytes, capacity: ARTIFACT_STORE_EDIT_MAXIMUM_BYTES });
+-                }
++                tally.admit_bytes(encoded_bytes(mutation)?)?;
+             }
+-            rows = rows.saturating_add(Self::for_leaf::<P, M>(mutation, 0).work_items);
++            tally.rows = tally.rows.saturating_add(Self::for_leaf::<P, M>(mutation, 0).work_items);
+         }
+-        Self::for_rows(rows)
++        Self::for_rows(tally.rows)
++    }
++
++    /// ✂️ How many leading `mutations` one part of an edit group records ([`protocol::TransactionRef::edit_part`]): the longest
++    /// run within the bounds of [`Self::for_gesture_iter`], which here count every operation, since each part must sync. Refuses
++    /// only a first operation that fits no edit.
++    pub fn leading_part<'a, P, M: Mutation<P> + protocol::OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a M>) -> Result<usize, VcsError> {
++        Self::leading_run(mutations.into_iter().map(|mutation| encoded_bytes(mutation).map(|bytes| (Self::for_leaf::<P, M>(mutation, 0).work_items, bytes))))
++    }
++
++    fn leading_run(operations: impl IntoIterator<Item = Result<(usize, usize), VcsError>>) -> Result<usize, VcsError> {
++        let mut tally = ArtifactStoreEditTally::default();
++        let mut count = 0;
++        for operation in operations {
++            let (rows, bytes) = operation?;
++            tally.rows = tally.rows.saturating_add(rows);
++            match tally.admit_bytes(bytes).and_then(|()| Self::for_rows(tally.rows)) {
++                Ok(_) => count += 1,
++                Err(_) if count > 0 => break,
++                Err(error) => return Err(error),
++            }
++        }
++        Ok(count)
+     }
+ 
+     fn for_rows(rows: usize) -> Result<Self, VcsError> {
+@@ -113,6 +127,30 @@ impl ArtifactStoreOneItemFootprint {
+     }
+ }
+ 
++/// 🧮️ What the operations of one edit add up to so far: its staged rows and its bytes in one backbone batch.
++#[derive(Default)]
++struct ArtifactStoreEditTally {
++    rows: usize,
++    bytes: usize,
++}
++
++impl ArtifactStoreEditTally {
++    fn admit_bytes(&mut self, bytes: usize) -> Result<(), VcsError> {
++        if bytes > ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES {
++            return Err(VcsError::EditTooLarge { bytes, capacity: ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES });
++        }
++        self.bytes = self.bytes.saturating_add(bytes + ARTIFACT_STORE_ENVELOPE_HEADER_BYTES);
++        if self.bytes > ARTIFACT_STORE_EDIT_MAXIMUM_BYTES {
++            return Err(VcsError::EditTooLarge { bytes: self.bytes, capacity: ARTIFACT_STORE_EDIT_MAXIMUM_BYTES });
++        }
++        Ok(())
++    }
++}
++
++fn encoded_bytes(mutation: &impl protocol::OpBinary) -> Result<usize, VcsError> {
++    mutation.encode_op().map(|encoded| encoded.len()).map_err(|error| VcsError::Serialize(error.to_string()))
++}
++
+ /// 🎟️ One scheduler grant. A preparation owner must consume at most one semantic unit even
+ /// when both limits are larger than one.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+@@ -283,6 +321,10 @@ pub fn original_one_item_turn_work(reported:u64,observed:u64,coordinated:bool)->
+ pub mod semantic;
+ pub use semantic::{PagedOneItemEdit,PagedOneItemEditStep,PagedOneItemPost,PagedOneItemPostMode,PagedOneItemPostRead};
+ 
++#[cfg(test)]
++#[path="🧪️tests/✂️edit-parts/🦀️.rs"]
++mod edit_parts_tests;
++
+ #[cfg(feature="testkit")]
+ #[path="🧪️fixture/🦀️.rs"]
+ pub mod testkit;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🔣️.json
+new file mode 100644
+index 0000000..4504243
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🔣️.json
+@@ -0,0 +1,146 @@
++{
++  "description": "Operations of one edit group as runs of equal operations (staged rows, encoded bytes, how many), and how many operations every recorded part holds. A part never cuts an operation; `refused` says that the next operation fits no edit.",
++  "limits": {
++    "rows": 65536,
++    "operationBytes": 258048,
++    "editBytes": 983040,
++    "headerBytes": 512
++  },
++  "cases": [
++    {
++      "name": "a small edit is one part",
++      "operations": [
++        {
++          "rows": 2,
++          "bytes": 1000,
++          "times": 3
++        }
++      ],
++      "cuts": [
++        3
++      ],
++      "refused": false
++    },
++    {
++      "name": "six mebibytes of full chunks",
++      "operations": [
++        {
++          "rows": 2,
++          "bytes": 258048,
++          "times": 24
++        },
++        {
++          "rows": 2,
++          "bytes": 900,
++          "times": 4
++        }
++      ],
++      "cuts": [
++        3,
++        3,
++        3,
++        3,
++        3,
++        3,
++        3,
++        7
++      ],
++      "refused": false
++    },
++    {
++      "name": "the operation that would exceed the edit opens the next part",
++      "operations": [
++        {
++          "rows": 2,
++          "bytes": 245248,
++          "times": 4
++        },
++        {
++          "rows": 2,
++          "bytes": 1,
++          "times": 1
++        }
++      ],
++      "cuts": [
++        4,
++        1
++      ],
++      "refused": false
++    },
++    {
++      "name": "many small operations are cut by their envelope headers",
++      "operations": [
++        {
++          "rows": 2,
++          "bytes": 10,
++          "times": 4000
++        }
++      ],
++      "cuts": [
++        1883,
++        1883,
++        234
++      ],
++      "refused": false
++    },
++    {
++      "name": "rows alone cut a part",
++      "operations": [
++        {
++          "rows": 40000,
++          "bytes": 100,
++          "times": 3
++        }
++      ],
++      "cuts": [
++        1,
++        1,
++        1
++      ],
++      "refused": false
++    },
++    {
++      "name": "no operation is no part",
++      "operations": [],
++      "cuts": [],
++      "refused": false
++    },
++    {
++      "name": "an operation too large for a message refuses its part and keeps the ones before",
++      "operations": [
++        {
++          "rows": 2,
++          "bytes": 200000,
++          "times": 5
++        },
++        {
++          "rows": 2,
++          "bytes": 258049,
++          "times": 1
++        },
++        {
++          "rows": 2,
++          "bytes": 10,
++          "times": 1
++        }
++      ],
++      "cuts": [
++        4,
++        1
++      ],
++      "refused": true
++    },
++    {
++      "name": "an operation with too many rows is refused",
++      "operations": [
++        {
++          "rows": 65537,
++          "bytes": 10,
++          "times": 1
++        }
++      ],
++      "cuts": [],
++      "refused": true
++    }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🦀️.rs
+new file mode 100644
+index 0000000..e883554
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧪️tests/✂️edit-parts/🦀️.rs
+@@ -0,0 +1,40 @@
++//! ✂️ The cuts of an edit group: every part is the longest leading run of operations one edit may record.
++use super::*;
++
++/// ✂️ The language-neutral corpus: operations by their rows and encoded bytes, and the operation count of every part.
++#[test]
++fn operations_are_cut_into_the_longest_parts_one_edit_admits() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("the corpus parses");
++    let limit = |name: &str| corpus["limits"][name].as_u64().expect("a limit") as usize;
++    assert_eq!(limit("rows"), ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS);
++    assert_eq!(limit("operationBytes"), ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES);
++    assert_eq!(limit("editBytes"), ARTIFACT_STORE_EDIT_MAXIMUM_BYTES);
++    assert_eq!(limit("headerBytes"), ARTIFACT_STORE_ENVELOPE_HEADER_BYTES);
++    for case in corpus["cases"].as_array().expect("cases") {
++        let operations: Vec<(usize, usize)> = case["operations"]
++            .as_array()
++            .expect("operations")
++            .iter()
++            .flat_map(|run| {
++                let number = |name: &str| run[name].as_u64().expect("a number") as usize;
++                std::iter::repeat((number("rows"), number("bytes"))).take(number("times"))
++            })
++            .collect();
++        let (mut cuts, mut refused, mut start) = (Vec::new(), false, 0);
++        while start < operations.len() {
++            match ArtifactStoreOneItemFootprint::leading_run(operations[start..].iter().map(|operation| Ok(*operation))) {
++                Ok(count) => {
++                    assert!(count > 0, "{}: a part moves on", case["name"]);
++                    cuts.push(count);
++                    start += count;
++                }
++                Err(_) => {
++                    refused = true;
++                    break;
++                }
++            }
++        }
++        assert_eq!(serde_json::json!(cuts), case["cuts"], "{}", case["name"]);
++        assert_eq!(refused, case["refused"].as_bool().expect("refused"), "{}", case["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
+index 2949fca..5ef8785 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
+@@ -576,6 +576,14 @@ pub enum Backbones {
+ }
+ 
+ impl Backbones {
++    /// 📭️ Whether everything announced so far has left the bounded actor queue, so one whole edit fits it again. The in-memory
++    /// queues have no bound, and a retired channel answers `true`, so the send that follows reports it.
++    pub fn outbound_is_drained(&self) -> bool {
++        let Self::Port(port) = self else { return true };
++        let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return true };
++        channel.state.lock().map_or(true, |state| !state.accepting || state.outbound.is_empty())
++    }
++
+     /// 🚇️ Transfers an original document into the attached local queue under the caller's grant.
+     pub fn send_original(
+         &self, source: &mut original_outbox::OriginalBackboneOutbox,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧺️whole-edit-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧺️whole-edit-laws/🦀️.rs
+index 764b00e..0758e1b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧺️whole-edit-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧺️whole-edit-laws/🦀️.rs
+@@ -69,4 +69,80 @@ fn a_batch_never_cuts_an_edit() {
+         assert_eq!(serde_json::json!(batches), case["batches"], "{}", case["name"]);
+     }
+ }
++
++/// 🧺️ Corpus `🧺️whole-edit` parts: records the parts of one edit group with a foreign edit after the first one.
++async fn store_with_parts(corpus: &serde_json::Value) -> ArtifactStore<DemoSnapshot, DemoMutation> {
++    let number = |value: &serde_json::Value| value.as_i64().expect("a number") as i32;
++    let mut store = demo_store("demo", Some(number(&corpus["initial"]))).await;
++    for (index, part) in corpus["parts"].as_array().expect("parts").iter().enumerate() {
++        let mutations = part.as_array().expect("a part").iter().map(|delta| add(number(delta))).collect();
++        let transaction = Some(protocol::TransactionRef::edit_part(corpus["group"].as_str().expect("a group"), index));
++        fixture_author(&mut store, ArtifactCommand::Apply { mutations, transaction }).await.expect("a part is recorded");
++        if index == 0 {
++            let clock = store.clock_now();
++            let foreign = HybridLogicalTimestamp { actor: 7, logical: clock.logical + 1, ..clock };
++            store.ingest_remote(mutation_envelope_at("peer", "foreign-between-parts", add(number(&corpus["foreign"])), foreign, Vec::new())).await.expect("a foreign edit arrives between two parts");
++        }
++    }
++    store
++}
++
++/// ↩️ One undo takes every part back and keeps the foreign edit between them, one redo restores them in place, and an own edit
++/// after them is a step of its own.
++#[semio_framework_async_macros::async_test]
++async fn one_undo_and_one_redo_take_every_part_of_an_edit_group() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧺️whole-edit/🔣️.json")).unwrap();
++    let corpus = &corpus["parts"];
++    let group = corpus["group"].as_str().unwrap();
++    let (all, undone) = (corpus["all"].as_i64(), corpus["undone"].as_i64());
++    let shown = |store: &ArtifactStore<DemoSnapshot, DemoMutation>| store.snapshot_ref().n.map(i64::from);
++    let mut store = store_with_parts(corpus).await;
++    let applied: Vec<String> = store.applied_edit_ids().iter().cloned().collect();
++    assert_eq!((shown(&store), applied.len(), store.applied_parts(group)), (all, 4, 3));
++    for _ in 0..2 {
++        fixture_author(&mut store, ArtifactCommand::Undo).await.expect("one undo");
++        assert_eq!((shown(&store), store.applied_edit_ids().len(), store.applied_parts(group)), (undone, 1, 0));
++        fixture_author(&mut store, ArtifactCommand::Redo).await.expect("one redo");
++        assert_eq!((shown(&store), store.redo_edit_ids().len()), (all, 0));
++        assert_eq!(store.applied_edit_ids().iter().cloned().collect::<Vec<_>>(), applied);
++    }
++    apply(&mut store, vec![add(7)]).await;
++    fixture_author(&mut store, ArtifactCommand::Undo).await.expect("the later edit is a step of its own");
++    assert_eq!(shown(&store), all);
++    test_support::assert_live_equals_replay(&store).await;
++}
++
++/// 🧺️ The recorded parts of an unfinished group leave in one step that a redo could restore, and nothing else leaves with them.
++#[semio_framework_async_macros::async_test]
++async fn an_unfinished_edit_group_is_taken_back_in_one_step() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧺️whole-edit/🔣️.json")).unwrap();
++    let corpus = &corpus["parts"];
++    let group = corpus["group"].as_str().unwrap();
++    let mut store = store_with_parts(corpus).await;
++    apply(&mut store, vec![add(2)]).await;
++    let transitions = store.envelope().transitions.len();
++    assert!(store.revert_parts(group).await.expect("the parts leave"));
++    assert_eq!(store.snapshot_ref().n.map(i64::from), corpus["undone"].as_i64().map(|undone| undone + 2));
++    assert_eq!((store.applied_edit_ids().len(), store.envelope().transitions.len()), (2, transitions + 1));
++    assert!(!store.revert_parts(group).await.expect("nothing is left to take back"));
++}
++
++/// 🚦️ While a part waits in the bounded queue of the document actor, neither the next part nor the take-back is due; both
++/// are announced once it left.
++#[semio_framework_async_macros::async_test]
++async fn the_parts_of_an_edit_group_wait_for_the_document_queue() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧺️whole-edit/🔣️.json")).unwrap();
++    let group = corpus["parts"]["group"].as_str().unwrap();
++    let uri = "actor://edit-parts";
++    let (channel, host) = backbone::ActorBackboneChannelOwner::pair(uri);
++    let mut store = demo_store("demo", Some(0)).await;
++    assert!(!store.parts_must_wait());
++    store.attach_hot_backbone(Backbones::Port(backbone::PortBackbone::with_channel(uri, channel).await)).await.expect("attach");
++    fixture_author(&mut store, ArtifactCommand::Apply { mutations: vec![add(1)], transaction: Some(protocol::TransactionRef::edit_part(group, 0)) }).await.expect("a part is recorded");
++    assert!(store.parts_must_wait());
++    assert!(host.take_outbound().expect("the queue opens").is_some());
++    assert!(!store.parts_must_wait());
++    assert!(store.revert_parts(group).await.expect("the part leaves"));
++    assert!(host.take_outbound().expect("the queue opens").is_some(), "the take-back is announced");
++}
+ //#endregion 🧪️WholeEditLaws
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧺️whole-edit/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧺️whole-edit/🔣️.json
+index 8570413..0989268 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧺️whole-edit/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧺️whole-edit/🔣️.json
+@@ -214,6 +214,60 @@
+           "b"
+         ]
+       ]
++    },
++    {
++      "name": "the parts of one edit group are units of their own",
++      "store": true,
++      "limits": {
++        "envelopes": 8192,
++        "bytes": 262144
++      },
++      "rows": [
++        {
++          "id": "m1",
++          "edit": "tx-0123456789abcdef/0",
++          "bytes": 100000
++        },
++        {
++          "id": "m2",
++          "edit": "tx-0123456789abcdef/0",
++          "bytes": 100000
++        },
++        {
++          "id": "n1",
++          "edit": "tx-0123456789abcdef/1",
++          "bytes": 100000
++        },
++        {
++          "id": "n2",
++          "edit": "tx-0123456789abcdef/1",
++          "bytes": 100000
++        },
++        {
++          "id": "o1",
++          "edit": "tx-0123456789abcdef/2",
++          "bytes": 100000
++        },
++        {
++          "id": "o2",
++          "edit": "tx-0123456789abcdef/2",
++          "bytes": 100000
++        }
++      ],
++      "batches": [
++        [
++          "m1",
++          "m2"
++        ],
++        [
++          "n1",
++          "n2"
++        ],
++        [
++          "o1",
++          "o2"
++        ]
++      ]
+     }
+   ],
+   "replicas": {
+@@ -243,5 +297,24 @@
+     "refusedOperation": 2,
+     "expectedN": 11,
+     "contentSha256": "4296c91ec0b9d5c05db5475f806aee3003cb330009e0e7a5af093f0880882aa6"
++  },
++  "parts": {
++    "group": "tx-0123456789abcdef",
++    "initial": 5,
++    "parts": [
++      [
++        1
++      ],
++      [
++        10,
++        20
++      ],
++      [
++        100
++      ]
++    ],
++    "foreign": 1000,
++    "all": 1136,
++    "undone": 1005
+   }
+ }
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+index 87e269f..4bca25c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -29,7 +29,7 @@ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+ use semio_plugin_decl_app::tool_contract::ArtifactReservedJob;
+ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+ use semio_plugin_decl_emission::ArtifactMutationOutcome;
+-use semio_plugin_decl_emission::Emit;
++use semio_plugin_decl_emission::{Emit, TransactionPhase};
+ use semio_framework::kernel::UiDirtyScope;
+ use crate::ArtifactEditor;
+ use crate::EditorApp;
+@@ -435,7 +435,9 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+                             if mutations.is_empty() {
+                                 self.refuse("the file holds nothing this action can import", notice.clone().unwrap_or_else(|| NaturalFileNotice::new("file-import.nothing", Severity::Error)));
+                             }
+-                            self.emit = Some(Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));
++                            let in_parts = matches!(self.action_decoder.as_ref(), Some(NaturalFileDecodeOwner::Controlled(cursor)) if cursor.in_parts());
++                            let transaction_phase = if in_parts { TransactionPhase::Parts } else { TransactionPhase::Commit };
++                            self.emit = Some(Ok(Emit { artifact_mutations: mutations, transaction_phase, ui_scope: UiDirtyScope::Full, ..Default::default() }));
+                             if self.pending.is_none() {
+                                 match self.admit_controlled_progress(progress, true, cx) {
+                                     Ok(()) => {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
+index 38359f4..36f638e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
+@@ -112,7 +112,9 @@ pub struct Emit<Mutation, ConfigMutation = NoConfigMutation, DraftMutation = NoD
+ /// records them as the transaction's one edit — closing the transaction's open edit when earlier ticks streamed into it.
+ /// `Stream` appends them to the transaction's open edit (the first tick opens it) and keeps it open: the store folds it
+ /// as its applied tail, but nothing is announced or persisted before the commit. `Abort` reverts the open edit with zero
+-/// trace.
++/// trace. `Parts` records them as consecutive edits of one edit group ([`protocol::TransactionRef::edit_part`]), each within
++/// the bounds of one edit and cut only between operations: the publisher mints the group and keeps the ref of the next part in
++/// [`Emit::transaction`], one undo or redo takes the whole group, and a cancel or failure takes the recorded parts back.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ #[derive(semio_framework_value::RetireOwned)]
+ pub enum TransactionPhase {
+@@ -120,6 +122,7 @@ pub enum TransactionPhase {
+     Commit,
+     Stream,
+     Abort,
++    Parts,
+ }
+ 
+ /// ✋️ A released node drag's emission (`semio_framework_tool_machine::node_drag_emit`): ONE committed tool transaction,
+@@ -509,6 +512,11 @@ impl<Mutation, ConfigMutation, DraftMutation> Emit<Mutation, ConfigMutation, Dra
+         self.artifact_mutation_count() != 0
+     }
+ 
++    /// ✂️ Whether operations of this emission still wait for their part to be recorded.
++    pub fn owes_parts(&self) -> bool {
++        self.transaction_phase == TransactionPhase::Parts && self.has_artifact_mutations()
++    }
++
+     /// 🧭️ Observes original document mutations in their publication order.
+     pub fn artifact_mutation_iter(&self) -> impl Iterator<Item = &Mutation> {
+         self.artifact_mutations.iter().chain(self.artifact_mutation_pages.iter().flat_map(|pages| pages.iter()))
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+index 7a5433f..6fef7e7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -79,6 +79,9 @@ pub trait NaturalFileDecodeCursor<T>: Send {
+     /// 🧾️ The notice of the finished or refused decode, handed out once.
+     fn take_notice(&mut self) -> Option<NaturalFileNotice> { None }
+ 
++    /// ✂️ Whether the finished mutations are recorded in parts ([`NaturalFileStream::in_parts`]).
++    fn in_parts(&self) -> bool { false }
++
+     /// 🧾️ Quotes resident decode control that must retire on its original Source before physical cleanup.
+     fn original_close_demand(&self) -> Option<RetirementDemand> { None }
+ 
+@@ -329,6 +332,10 @@ pub trait NaturalFileStream<T>: Send {
+     fn take_notice(&mut self) -> Option<NaturalFileNotice> {
+         None
+     }
++    /// ✂️ Whether the mutations of this file action may exceed one edit and are recorded in parts that one undo takes back together, asked once after the last `finish`. The order of the mutations is kept, and one of them must still fit one sync message.
++    fn in_parts(&self) -> bool {
++        false
++    }
+ }
+ 
+ /// 🚰️ Controlled decoder that feeds a [`NaturalFileStream`] one work slice of its source after another for as long as the step's time and fuel last, checking for cancellation before every slice and every finishing step. A slice and a step cost one unit of fuel each.
+@@ -338,6 +345,7 @@ struct StreamedNaturalDecodeCursor<T> {
+     stream: Option<Box<dyn NaturalFileStream<T>>>,
+     retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
+     notice: Option<NaturalFileNotice>,
++    in_parts: bool,
+     length: usize,
+     offset: usize,
+     steps: u64,
+@@ -347,7 +355,7 @@ struct StreamedNaturalDecodeCursor<T> {
+ 
+ impl<T> StreamedNaturalDecodeCursor<T> {
+     fn new(bytes: Option<Vec<u8>>, paged: Option<NaturalFilePagedSource>, length: usize, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> Self {
+-        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
++        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, in_parts: false, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
+     }
+ 
+     fn progress(&self) -> NaturalFileDecodeProgress {
+@@ -386,6 +394,7 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCurs
+                 self.notice = stream.take_notice();
+             }
+             if let Some(snapshot) = finished? {
++                self.in_parts = stream.in_parts();
+                 self.stream = None;
+                 return Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() });
+             }
+@@ -397,6 +406,10 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCurs
+         self.notice.take()
+     }
+ 
++    fn in_parts(&self) -> bool {
++        self.in_parts
++    }
++
+     fn begin_close(&mut self) {
+         self.closing = true;
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
+index a619d7b..e3e6e33 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
+@@ -4,13 +4,14 @@ const SURFACE_FILE_ACTION: crate::app_contract::FileActionSpec = crate::app_cont
+ static SURFACE_FILE_ACTION_PUSHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+ static SURFACE_FILE_ACTION_FINISHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+ 
+-/// 🔢️ Reads big-endian words: the finishing steps, the value count and the values, each of which becomes one mutation; what follows is skipped and a value of -1 is refused.
++/// 🔢️ Reads big-endian words: the finishing steps, the value count and the values, each of which becomes one mutation; what follows is skipped and a value of -1 is refused. More than a thousand values are recorded in parts.
+ #[derive(Default)]
+ struct SurfaceCountsStream {
+     word: Vec<u8>,
+     steps: Option<u32>,
+     expected: Option<u32>,
+     values: Vec<i32>,
++    in_parts: bool,
+     notice: Option<crate::app_contract::NaturalFileNotice>,
+ }
+ 
+@@ -45,12 +46,17 @@ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCou
+         if !self.values.is_empty() {
+             self.notice = Some(crate::app_contract::NaturalFileNotice::new("surface.counts-imported", semio_framework::Severity::Info).with("count", &self.values.len().to_string()));
+         }
++        self.in_parts = self.values.len() > 1_000;
+         Ok(Some(std::mem::take(&mut self.values).into_iter().map(|value| SetSurfaceCount { value }.into()).collect()))
+     }
+ 
+     fn take_notice(&mut self) -> Option<crate::app_contract::NaturalFileNotice> {
+         self.notice.take()
+     }
++
++    fn in_parts(&self) -> bool {
++        self.in_parts
++    }
+ }
+ 
+ fn surface_file_action_stream(args: Option<&semio_framework_value::DslValue>) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>>>, semio_framework::MediaError> {
+@@ -211,3 +217,34 @@ async fn a_file_action_publishes_one_batch_or_nothing_and_the_next_one_succeeds(
+     drop(context);
+     caller.retire(fuel).expect("original caller paid terminal retirement");
+ }
++
++/// ✂️ An import past the bounds of one edit is recorded in parts, its receipt comes after the last one, and one undo and one redo take all of it.
++#[semio_framework_async_macros::async_test]
++async fn a_file_action_in_parts_is_one_undo_step() {
++    use crate::app_testing::artifact_app_laws as laws;
++    use semio_plugin_decl_media::original_media::natural_source::NaturalSourceStatus as Status;
++    let mut caller = laws::OriginalFixtureCaller::admit().expect("original caller policy admission");
++    let mut context = caller.context();
++    let cx = &mut context;
++    let policy = laws::fixture_mounted_policy();
++    let mut app = new_registered_app::<EditorApp<SurfaceEditorFixture>, _>(surface_manifest(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut laws::fixture_identity()).await;
++    laws::ensure_fixture_cancellation_issuer(&mut app, cx).expect("the instance is born");
++    let before = app.snapshot().expect("snapshot").count;
++    let row = serde_json::json!({ "id": "an import in parts", "values": (1..=2_000).collect::<Vec<i32>>(), "status": "accepted" });
++    let (status, _) = drive_surface_file_action(&mut app, &row, 1, cx).await;
++    assert_eq!(status, Status::Accepted);
++    assert_eq!(app.snapshot().expect("snapshot").count, 2_000);
++    let store = app.stores.test_store_mut().await;
++    let edits: Vec<_> = store.envelope().vcs.edits.iter().map(|edit| (edit.forwards.len(), edit.mutation_meta[0].transaction.as_ref().and_then(protocol::TransactionRef::part).map(|(_, index)| index))).collect();
++    assert!(edits.len() > 1, "the import is recorded in parts");
++    assert_eq!(edits.iter().map(|(operations, _)| operations).sum::<usize>(), 2_000);
++    assert_eq!(edits.iter().map(|(_, index)| *index).collect::<Vec<_>>(), (0..edits.len()).map(Some).collect::<Vec<_>>());
++    store.dispatch(store::os_store::store_schema::ArtifactCommand::Undo, &mut laws::fixture_identity()).await.expect("one undo");
++    assert_eq!((store.snapshot_ref().count, store.applied_edit_ids().len()), (before, 0));
++    store.dispatch(store::os_store::store_schema::ArtifactCommand::Redo, &mut laws::fixture_identity()).await.expect("one redo");
++    assert_eq!((store.snapshot_ref().count, store.redo_edit_ids().len()), (2_000, 0));
++    close_registered_fixture_app(&mut app, policy, cx).expect("original fixture terminal close");
++    let fuel = cx.fuel_remaining();
++    drop(context);
++    caller.retire(fuel).expect("original caller paid terminal retirement");
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+index 519c870..c899039 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -162,8 +162,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+             if generation!=self.stores.store.generation_now()||revision!=self.stores.store.content_revision_now(){return Err(plugin_sdk_fault("stream abort original published frontier changed before mounted acknowledgement").into())}
+             if mounted.artifact_generation!=generation{let bytes=2*std::mem::size_of::<u64>()+2*std::mem::size_of::<[u8;32]>();let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{note_publication_wait(op,"the stream abort frontier adoption is not funded or yielded (items, copy bytes, depth)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,grant.maximum_depth as u64]);return Ok(())}mounted.artifact_generation=generation;mounted.canonical_revision=revision;mounted.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));mounted.operation.generation=semio_framework_job::Generation(generation);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())}
+         }
++        let recorded_parts_stand = match mounted.publication.as_ref() {
++            Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if emit.owes_parts() && mounted.pending_artifact_publication.is_none() => {
++                emit.transaction.as_ref().and_then(protocol::TransactionRef::part).filter(|(_, recorded)| *recorded > 0).map(|(group, recorded)| self.stores.store.applied_parts(group) == recorded)
++            }
++            _ => None,
++        };
++        if recorded_parts_stand == Some(false) {
++            return self.cancel_stale_publication(mounted, cx, "typed-operation parts lost a recorded part before the next one was recorded");
++        }
+         let live_revision = self.stores.store.content_revision_now();
+         let live_generation = self.stores.store.generation_now();
++        if recorded_parts_stand == Some(true) {
++            mounted.artifact_generation = live_generation;
++            mounted.canonical_revision = live_revision;
++            mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
++            mounted.operation.generation = semio_framework_job::Generation(live_generation);
++        }
+         let window_config_selected = matches!(mounted.pending_artifact_publication, Some(PendingArtifactStorePublication::WindowConfig(_)))
+             || matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if !emit.window_config_mutations.is_empty());
+         let stale_window_config = window_config_selected && mounted.window_config_authority.as_ref().is_some_and(|authority| {
+@@ -260,11 +275,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(receipt, _) => {
+                     match pending_lane {
+                         TypedOperationResultLane::Artifact => {
+-                            mounted.published_artifact = true;
++                            mounted.published_artifact = !mounted.owes_parts();
+                             self.stores.note_document_publication(op, &mounted.verb);
+                             if let Some(owner) = self.media.natural_source.as_mut().filter(|owner|
+                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+-                                owner.committed = true;
++                                owner.committed = mounted.published_artifact;
+                             }
+                             if let Some(owner) = self.media.original_picker.as_mut().filter(|owner|
+                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+@@ -493,13 +508,31 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+                     if let Some(fault) = self.stores.open_transaction_admission_fault(emit.transaction.as_ref()) {
+                         return Err(fault.into());
+                     }
+-                    if let Err(error) = store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture_iter::<A::Snapshot, A::Mutation>(emit.artifact_mutation_iter()) {
++                    let picked = self.media.original_picker.as_ref().is_some_and(|owner|
++                        owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx));
++                    let mut later = Vec::new();
++                    let mut next_part = None;
++                    if emit.owes_parts() {
++                        if picked || emit.artifact_mutation_pages.is_some() {
++                            return Err(plugin_sdk_fault("an emission in parts requires plain mutations of an ordinary operation").into());
++                        }
++                        if self.stores.store.parts_must_wait() {
++                            note_publication_wait(op,"the next part waits until the announced edits left the document queue and no history step replays (operations left, fuel)",[emit.artifact_mutations.len() as u64,cx.fuel_remaining(),0]);
++                            return Ok(());
++                        }
++                        let run = store::os_store::one_item::ArtifactStoreOneItemFootprint::leading_part::<A::Snapshot, A::Mutation>(&emit.artifact_mutations).map_err(|error| error.into_fault())?;
++                        let part = emit.transaction.get_or_insert_with(|| {
++                            let group = protocol::TransactionRef::mint(self.stores.store.local_actor_id(), &self.stores.store.clock_now(), mounted.verb.as_str());
++                            protocol::TransactionRef::edit_part(&group.id, 0)
++                        });
++                        next_part = part.next_part();
++                        later = emit.artifact_mutations.split_off(run);
++                    } else if let Err(error) = store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture_iter::<A::Snapshot, A::Mutation>(emit.artifact_mutation_iter()) {
+                         return Err(error.into_fault().into());
+                     }
+                     let streams=emit.transaction_phase==TransactionPhase::Stream;
+                     let outbound=self.stores.store.backbone_ref().is_some();
+-                    let admitted = if self.media.original_picker.as_ref().is_some_and(|owner|
+-                        owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
++                    let admitted = if picked {
+                         if !emit.artifact_mutations.is_empty() || emit.transaction.is_some() || streams {
+                             return Err(plugin_sdk_fault("Original picker requires one internally qualified paged edit").into());
+                         }
+@@ -511,9 +544,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+                     } else {
+                         self.stores.store.admit_apply_batch_with_pages(mounted.operation.operation,mounted.artifact_generation,mounted.canonical_revision,&mut mounted.actor_capture,&mut emit.artifact_mutations,&mut emit.artifact_mutation_pages,HistoryLane::Document,self.stores.artifact_one_item_factory.as_ref(),&mut emit.transaction,Some(&mounted.verb),None,outbound,retained)
+                     };
++                    emit.artifact_mutations.append(&mut later);
+                     if let Some((mut publication,ownership)) = admitted.map_err(|error|plugin_sdk_fault(error.to_string()))? {
+                         publication.set_transaction_open(streams);
+-                        emit.transaction_phase=TransactionPhase::Commit;
++                        if next_part.is_some() { emit.transaction = next_part; } else { emit.transaction_phase = TransactionPhase::Commit; }
+                         mounted.publication_ownership_progress=Some((retained,ownership));
+                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Artifact(publication));
+                     }else{note_publication_wait(op,"the artifact batch admission was not funded (retained items, copy bytes, capacity bytes)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,retained.maximum_capacity_bytes as u64]);}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
+index 11adac5..f15f45e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
+@@ -119,6 +119,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         }
+         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
+             record_typed_operation_unit(TypedOperationUnitKind::Retirement);
++            if !self.take_back_unfinished_parts(operation_id).await {
++                note_publication_wait(operation_id,"the retirement waits until the recorded parts can be taken back (fuel)",[cx.fuel_remaining(),0,0]);
++                return Ok(());
++            }
+             return self.retire_typed_operation_run(operation_id,cx);
+         }
+         if !self.tools.tool_operations.get_mut(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Publishing) {
+@@ -137,6 +141,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+                 let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };
+                 if !self.tools.fault_typed_operation_publication_with(operation_id, &fault)? { return Err(failure) }
+                 drop(failure);
++                self.take_back_unfinished_parts(operation_id).await;
+                 return Ok(())
+             }
+         };
+@@ -167,9 +172,37 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         if streak >= TYPED_OPERATION_STALL_FAULT_CEILING {
+             self.tools.fault_stalled_typed_operation_publication(operation_id, streak)?;
+         }
++        self.take_back_unfinished_parts(operation_id).await;
+         Ok(())
+     }
+ 
++    /// ✂️ Takes the recorded parts of a cancelled, stale or failed operation back in one step while its last part is not
++    /// recorded ([`TransactionPhase::Parts`]). `false` while the document cannot take that step yet: a later unit, at the latest
++    /// the first one of the retirement, asks again. When the document refuses the step the parts stay, and one undo removes them.
++    async fn take_back_unfinished_parts(&mut self, operation_id: u64) -> bool {
++        let Some(mounted) = self.tools.tool_operations.get_mut(operation_id).filter(|mounted| {
++            !mounted.published_artifact && mounted.cancellation_lease.as_ref().is_some_and(|lease| lease.publication_is_cancelled())
++        }) else { return true };
++        let Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) = mounted.publication.as_mut() else { return true };
++        if emit.transaction_phase != TransactionPhase::Parts { return true }
++        let Some(part) = emit.transaction.take() else { return true };
++        let Some((group, _)) = part.part() else { return true };
++        if self.stores.store.applied_parts(group) == 0 { return true }
++        if self.stores.store.parts_must_wait() {
++            emit.transaction = Some(part);
++            return false;
++        }
++        match self.stores.store.revert_parts(group).await {
++            Ok(true) => {
++                self.history.invalidate_cache();
++                let _ = self.tools.typed_ui_outbox.push(UiDirtyScope::Full);
++            }
++            Ok(false) => {}
++            Err(error) => semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation {operation_id} keeps its recorded parts for one undo: {error}")),
++        }
++        true
++    }
++
+ }
+ 
+ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🦀️.rs
+index 37dff91..85e98f6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🦀️.rs
+@@ -149,10 +149,12 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
+   if read.operation()!=self.operation.operation || read.window_id()!=authority.window_id || read.window_kind_id()!=authority.window_kind_id || read.document_generation()!=authority.snapshot.document_generation {return None}
+   Some((origin,read))
+  }
++ /// ✂️ Whether operations of this emission still wait for their part to be recorded, so its document lane is not published yet.
++ pub fn owes_parts(&self)->bool{matches!(self.publication.as_ref(),Some(ArtifactToolCompletionValue::Emit(Ok(emit),_)) if emit.owes_parts())}
+  pub fn reserve_store_result(&mut self,lane:TypedOperationResultLane,receipt:store::os_store::presence::LaneItemReceipt,revision:Option<[u8;32]>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+   let d=RetirementDemand{copy_bytes:size_of::<Option<PublicationPagePlan>>()+8*size_of::<u64>()+2*size_of::<[u8;32]>()+3*size_of::<bool>()+size_of::<Option<store::os_store::presence::LaneItemReceipt>>(),depth:1,..Default::default()};
+   let mut captured=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,d,|_|{
+-   match lane{TypedOperationResultLane::Artifact=>{self.published_artifact=true;self.artifact_generation=receipt.generation_after;self.operation.generation=semio_framework_job::Generation(receipt.generation_after);if let Some(revision)=revision{self.canonical_revision=revision;self.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));}},TypedOperationResultLane::Config=>{self.published_config=true;self.config_generation=receipt.generation_after;},TypedOperationResultLane::Draft=>self.draft_generation=receipt.generation_after,TypedOperationResultLane::Presence=>self.presence_generation=receipt.generation_after,TypedOperationResultLane::Transient=>self.transient_generation=receipt.generation_after,TypedOperationResultLane::WindowConfig=>{self.published_window_config=true;self.pending_window_config_receipt=None;},TypedOperationResultLane::WindowTransient=>{if let Some(authority)=self.window_transient_authority.as_mut(){authority.generation=receipt.generation_after;}},_=>unreachable!("accepted Store lane")};
++   match lane{TypedOperationResultLane::Artifact=>{self.published_artifact=!self.owes_parts();self.artifact_generation=receipt.generation_after;self.operation.generation=semio_framework_job::Generation(receipt.generation_after);if let Some(revision)=revision{self.canonical_revision=revision;self.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));}},TypedOperationResultLane::Config=>{self.published_config=true;self.config_generation=receipt.generation_after;},TypedOperationResultLane::Draft=>self.draft_generation=receipt.generation_after,TypedOperationResultLane::Presence=>self.presence_generation=receipt.generation_after,TypedOperationResultLane::Transient=>self.transient_generation=receipt.generation_after,TypedOperationResultLane::WindowConfig=>{self.published_window_config=true;self.pending_window_config_receipt=None;},TypedOperationResultLane::WindowTransient=>{if let Some(authority)=self.window_transient_authority.as_mut(){authority.generation=receipt.generation_after;}},_=>unreachable!("accepted Store lane")};
+    assert!(!self.page_publication_pending());self.page_publication.plan=Some(PublicationPagePlan{token:self.next_token(),intent:PublicationPageIntent::LaneReceipt{lane,generation_before:receipt.generation_before,generation_after:receipt.generation_after}});captured=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+   })?;Ok(())})?;Ok(captured)
+  }

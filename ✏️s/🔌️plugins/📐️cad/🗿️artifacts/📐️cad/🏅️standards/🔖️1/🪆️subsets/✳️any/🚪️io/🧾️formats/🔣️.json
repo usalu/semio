@@ -3,6 +3,7 @@
   "tessellationTolerance": 0.1,
   "formats": [
     {"id": "step", "kind": "step", "extensions": ["step", "stp"], "mime": "model/step", "binary": false, "import": true, "export": "exact", "label": {"en": "STEP (exact solids)", "de": "STEP (exakte Körper)"}},
+    {"id": "ifc", "kind": "ifc", "extensions": ["ifc"], "mime": "model/ifc", "binary": false, "import": true, "export": "tessellated", "label": {"en": "IFC (triangles, tolerance 0.1)", "de": "IFC (Dreiecke, Toleranz 0,1)"}},
     {"id": "gltf", "kind": "gltf", "extensions": ["gltf"], "mime": "model/gltf+json", "binary": false, "import": true, "export": "tessellated", "label": {"en": "glTF (triangles, tolerance 0.1)", "de": "glTF (Dreiecke, Toleranz 0,1)"}},
     {"id": "glb", "kind": "gltf", "extensions": ["glb"], "mime": "model/gltf-binary", "binary": true, "import": true, "export": "tessellated", "label": {"en": "GLB (triangles, tolerance 0.1)", "de": "GLB (Dreiecke, Toleranz 0,1)"}},
     {"id": "obj", "kind": "obj", "extensions": ["obj"], "mime": "model/obj", "binary": false, "import": true, "export": "tessellated", "label": {"en": "OBJ (triangles, tolerance 0.1)", "de": "OBJ (Dreiecke, Toleranz 0,1)"}},
@@ -11,6 +12,7 @@
     {"id": "dwg", "kind": "dwg", "extensions": ["dwg"], "mime": "image/vnd.dwg", "binary": true, "import": true, "export": "tessellated", "label": {"en": "DWG (triangles, tolerance 0.1)", "de": "DWG (Dreiecke, Toleranz 0,1)"}},
     {"id": "dxf", "kind": "dxf", "extensions": ["dxf"], "mime": "image/vnd.dxf", "binary": false, "import": true, "export": "tessellated", "label": {"en": "DXF (triangles, tolerance 0.1)", "de": "DXF (Dreiecke, Toleranz 0,1)"}},
     {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (model space)", "de": "JSON (Modellraum)"}},
-    {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}}
+    {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}},
+    {"id": "svg", "kind": "svg", "extensions": ["svg"], "mime": "image/svg+xml", "binary": false, "import": false, "export": "drawing", "label": {"en": "SVG (line drawing of this view)", "de": "SVG (Strichzeichnung dieser Ansicht)"}}
   ]
 }

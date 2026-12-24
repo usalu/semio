@@ -5,6 +5,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, Profile, TopConstraint, Vertex};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::{ENTITIES, kind_holding, kind_of, storey_of};
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{ordered_storeys, parse_profile, parse_top, profile_text, top_text};
+use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 fn demo() -> ModelSnapshot {
     semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot()
 }
@@ -197,4 +198,22 @@ async fn a_profile_text_names_a_rectangle_circle_i_shape_custom_outline_or_famil
     assert_eq!(parse_profile("rect 0.02 x 0.1"), Some(Profile::Rectangle { width: 0.02, depth: 0.1 }));
     assert_eq!(parse_profile("rectangle 0.05 × 0.1"), Some(Profile::Rectangle { width: 0.05, depth: 0.1 }));
     assert!(parse_profile("custom 0, 0; 1, 0").is_none() && parse_profile("blob 1").is_none() && parse_profile("rect 1").is_none());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_type_of_an_element_is_a_choice_among_the_types_of_the_library() {
+    let snapshot = demo();
+    for (kind, key) in [("wall", "wall_type"), ("column", "column_type"), ("beam", "beam_type"), ("slab", "slab_type"), ("roof", "roof_type"), ("ceiling", "ceiling_type"), ("curtain-wall", "curtain_wall_type")] {
+        let field = kind_of(kind).expect("kind").fields.iter().find(|field| field.key == key).expect("type field");
+        assert!(field.write.is_some(), "{key} can be set");
+        let types = kind_of(&format!("{kind}-type")).expect("type kind");
+        let expected: Vec<(String, String)> = (types.ids)(&snapshot).into_iter().map(|id| (id.to_string(), (types.name)(&snapshot, &id).unwrap_or_default())).collect();
+        assert_eq!(field.choices.expect("the type is a choice")(&snapshot, &BimLabels::NATIVE_EN), expected, "{key}");
+    }
+}
+
+#[test]
+fn a_derived_measure_shows_no_floating_point_noise() {
+    use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::number;
+    assert_eq!([3.1019999999999888, 3101.9999999999886, 16.11, 10.0, 0.000004].map(number), ["3.102", "3102", "16.11", "10", "0.000004"]);
 }

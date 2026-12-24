@@ -1,6 +1,6 @@
 //! 🖥️ Scene compute of the cad inference: the derived scene, mesh and contribution compute over the snapshot. See [`super`].
 
-use semio_s_artifact_cad_cad_model::{geometry::centroid_from_host_snapshot_primitives, geometry::import_geometry_handles, geometry::resolve_primitive_handle, geometry::tessellate_geometry_handle, geometry::tessellate_object_mesh, geometry::tessellate_object_mesh_from_host_snapshot, geometry::CadGeometry, geometry::CadObject, geometry::CadPrimitiveSlot};
+use semio_s_artifact_cad_cad_model::{geometry::centroid_from_host_snapshot_primitives, geometry::import_geometry_handles, geometry::resolve_primitive_handle, geometry::tessellate_geometry_handle, geometry::tessellate_object_mesh, geometry::CadGeometry, geometry::CadHostImport, geometry::CadObject, geometry::CadPrimitiveSlot};
 #[cfg(test)] use semio_s_artifact_cad_cad_model::geometry::{objects_from_host_snapshot_model, parse_geometry};
 use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadNode, snapshot::CadPaneId, snapshot::CadProjectionDsl, snapshot::CadReference, snapshot::CadSnapshot, snapshot::CAD_PLAY_DOCUMENT_SCHEMA};
 use semio_framework::parse_contributions;
@@ -105,19 +105,25 @@ fn typology_local_solid(kernel: &mut Brep, typology: &str, extent: Option<[f64; 
 /// [`align_mesh_to_host_snapshot_centroid`] moves the mesh), else its typology primitive — then placed by its
 /// instance's node transform (`world_instances_json`). What a STEP/OBJ/STL export writes is what the pane shows.
 pub fn pane_world_solids(kernel: &mut Brep, objects: &[CadObject], geometry: Option<&CadGeometry>) -> Vec<GeometryHandle> {
+    pane_world_solids_of(kernel, objects, geometry).into_iter().map(|(_, solid)| solid).collect()
+}
+
+/// 🧱️ [`pane_world_solids`], each solid with the position in `objects` of the object it realises.
+pub fn pane_world_solids_of(kernel: &mut Brep, objects: &[CadObject], geometry: Option<&CadGeometry>) -> Vec<(usize, GeometryHandle)> {
     let handles = geometry.map(|geometry| import_geometry_handles(kernel, geometry)).unwrap_or_default();
     objects
         .iter()
-        .filter(|object| object.visible)
-        .filter_map(|object| {
+        .enumerate()
+        .filter(|(_, object)| object.visible)
+        .filter_map(|(index, object)| {
             if let Some(geometry) = geometry.filter(|geometry| object.solid_handle.as_ref().is_some_and(|id| geometry.owned_meshes.contains_key(id))) {
                 let snapshot = geometry.owned_breps.get(object.solid_handle.as_ref()?)?.0.as_deref()?;
                 let body = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(snapshot).ok()?;
                 let local = kernel.merge_representation(body);
-                return Some(local.into_iter().filter_map(|solid| place_object_solid(kernel, solid, object)).collect::<Vec<_>>());
+                return Some(local.into_iter().filter_map(|solid| place_object_solid(kernel, solid, object)).map(|solid| (index, solid)).collect::<Vec<_>>());
             }
             let local = geometry.filter(|_| !object.primitives.is_empty()).and_then(|geometry| host_snapshot_local_solid(kernel, object, geometry, &handles)).or_else(|| typology_local_solid(kernel, &object.typology, object.extent))?;
-            place_object_solid(kernel, local, object).map(|solid| vec![solid])
+            place_object_solid(kernel, local, object).map(|solid| vec![(index, solid)])
         })
         .flatten()
         .collect()
@@ -249,6 +255,9 @@ pub fn default_document() -> CadSnapshot {
         drawings: Vec::new(),
         breps: Vec::new(),
         nodes: vec![CadNode { id: "node-root".into(), label: "Model".into(), kind: "group".into() }, CadNode { id: "node-box".into(), label: "Box".into(), kind: "solid".into() }],
+        layers: Vec::new(),
+        annotations: Vec::new(),
+        construction_planes: Vec::new(),
         references_by_model_definition_id: semio_s_artifact_cad_cad_model::CadReferenceIndex::new(),
     }
 }
@@ -275,6 +284,9 @@ fn forest_play_document() -> CadSnapshot {
         drawings: Vec::new(),
         breps: CadPaneId::all().into_iter().map(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_named_pane_topology_child(CAD_EXAMPLE_FOREST_LEFT, pane)).collect(),
         nodes: vec![CadNode { id: "node-root".into(), label: "Concrete Forest Left".into(), kind: "group".into() }],
+        layers: Vec::new(),
+        annotations: Vec::new(),
+        construction_planes: Vec::new(),
         references_by_model_definition_id: forest_references_for_model_definitions(CAD_FOREST_REFERENCE_PLANE_Z),
     }
 }
@@ -377,13 +389,18 @@ pub(crate) fn primary_primitive_kind(object: &CadObject) -> &str {
 }
 
 pub fn object_mesh_data(object: &CadObject, geometry: Option<&CadGeometry>) -> MeshData {
+    object_mesh_data_with(object, geometry, &mut CadHostImport::default())
+}
+
+/// 🧰️ [`object_mesh_data`] for a run of objects over one geometry, which `host` imports once.
+pub fn object_mesh_data_with(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> MeshData {
     if let Some(mesh) = object.solid_handle.as_ref().and_then(|id| geometry?.owned_meshes.get(id)?.0.as_deref()) {
         return mesh.clone();
     }
     let kind = primary_primitive_kind(object);
     {
         let mut kernel = cad_brep_kernel();
-        let mesh = geometry.filter(|_| !object.primitives.is_empty()).and_then(|geometry| tessellate_object_mesh_from_host_snapshot(&mut kernel, object, geometry)).or_else(|| tessellate_object_mesh(&mut kernel, object, kind));
+        let mesh = geometry.filter(|_| !object.primitives.is_empty()).and_then(|geometry| host.tessellate(object, geometry)).or_else(|| tessellate_object_mesh(&mut kernel, object, kind));
         if let Some(mut mesh) = mesh {
             if let Some(geometry) = geometry {
                 align_mesh_to_host_snapshot_centroid(&mut mesh, geometry, &object.primitives);

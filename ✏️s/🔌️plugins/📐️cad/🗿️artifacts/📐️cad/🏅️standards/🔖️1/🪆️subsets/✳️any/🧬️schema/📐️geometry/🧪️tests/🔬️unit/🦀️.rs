@@ -140,6 +140,7 @@ async fn cad_object_model_element_round_trip_preserves_identity_placement_and_ge
         extent: Some([0.5, 0.5, 3.0]),
         solid_handle: Some("brep-handle-42".into()),
         primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: "brep-handle-42".into(), kind: "solid".into() }],
+        styling: Default::default(),
     };
     let element = model_element_from_cad_object(&object);
     assert_eq!(element.id, object.id);
@@ -163,7 +164,7 @@ async fn cad_object_names_round_trip_language_neutrally() {
         CadObjectName::Typology { ordinal: None },
     ];
     for name in names {
-        let object = CadObject { id: "object-n".into(), label: name.clone(), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: Vec::new() };
+        let object = CadObject { id: "object-n".into(), label: name.clone(), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: Vec::new(), styling: Default::default() };
         let element = model_element_from_cad_object(&object);
         let typed = matches!(name, CadObjectName::Literal { .. });
         assert_eq!(element.psets[0].properties.iter().any(|property| property.key == "label"), typed, "only a typed name is stored as text: {name:?}");
@@ -187,6 +188,7 @@ async fn semio_model_snapshot_from_objects_round_trips_via_objects_from_model_sn
             extent: None,
             solid_handle: Some("h1".into()),
             primitives: Vec::new(),
+            styling: Default::default(),
         },
         CadObject {
             id: "object-b".into(),
@@ -201,6 +203,7 @@ async fn semio_model_snapshot_from_objects_round_trips_via_objects_from_model_sn
             extent: None,
             solid_handle: None,
             primitives: Vec::new(),
+            styling: Default::default(),
         },
     ];
     let model = semio_model_snapshot_from_objects(&objects);

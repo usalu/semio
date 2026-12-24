@@ -1,7 +1,7 @@
 use super::*;
 use semio_framework_actor::typed_operation_page::{TypedOperationResultLane,TYPED_OPERATION_RESULT_PAGE_BYTES};
-use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller,OriginalRetirementPump,logical_now_us};
-use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
+use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller,logical_now_us};
+use semio_framework_trace::{observe_heap_allocations_on_this_thread as observe,HeapAllocationObservation};
 
 /// 🪫️ A reduced byte loan is temporary only when the page also fits the full close policy.
 #[test]
@@ -41,12 +41,6 @@ fn receipt(p:RetainedCloneProgress,heap:semio_framework_trace::HeapAllocationObs
     assert!(p.fits(g));
     assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));
 }
-fn effect<R>(grant:RetainedCloneGrant,f:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->R{
-    OriginalRetirementPump::new()
-        .turn(1<<16,u64::MAX,logical_now_us,grant)
-        .and_then(|mut turn|turn.with_effect(f))
-        .unwrap().unwrap().0
-}
 fn caller(g:RetainedCloneGrant)->OriginalJobFixtureCaller{
     let stock=RetainedCloneGrant{
         maximum_items:1000*g.maximum_items,
@@ -59,6 +53,10 @@ fn caller(g:RetainedCloneGrant)->OriginalJobFixtureCaller{
     caller.retain_dispatch().unwrap();
     caller
 }
+/// 🎟️ Lends one effect of the caller's retained Source, as the Reactor does: a resident page owner refuses every other Source.
+fn effect<R>(caller:&mut OriginalJobFixtureCaller,grant:RetainedCloneGrant,f:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->(R,HeapAllocationObservation){
+    caller.turn(original(),|cx|Ok(cx.with_original_source_effect(grant,|_,effect|observe(||f(effect)))?.unwrap().0)).unwrap()
+}
 fn producer_grant(demand:RetirementDemand)->RetainedCloneGrant{
     RetainedCloneGrant{
         maximum_items:1,
@@ -68,7 +66,7 @@ fn producer_grant(demand:RetirementDemand)->RetainedCloneGrant{
         maximum_depth:demand.depth.max(1),
     }
 }
-fn prepared(length:usize)->(NativeResultPages,Vec<TypedOperationResultPage>){
+fn prepared(caller:&mut OriginalJobFixtureCaller,length:usize)->(NativeResultPages,Vec<TypedOperationResultPage>){
     let mut pages=NativeResultPages::new();
     let mut producers=Vec::new();
     for (index,slot) in pages.slots.iter_mut().enumerate(){
@@ -76,7 +74,8 @@ fn prepared(length:usize)->(NativeResultPages,Vec<TypedOperationResultPage>){
         let mut producer=TypedOperationResultPage::from_original(token,TypedOperationResultLane::Diagnostic,vec![81;TYPED_OPERATION_RESULT_PAGE_BYTES],length);
         for _ in 0..65536{
             let grant=producer_grant(producer.presentation_demand().unwrap());
-            let ((page,progress),heap)=observe(||effect(grant,|effect|producer.present(effect)).unwrap());
+            let (presented,heap)=effect(caller,grant,|effect|producer.present(effect));
+            let (page,progress)=presented.unwrap();
             receipt(progress,heap,grant);
             if page.is_some(){slot.page=page;break}
             assert_ne!(progress,RetainedCloneProgress::default(),"original producer grant {grant:?}");
@@ -87,20 +86,19 @@ fn prepared(length:usize)->(NativeResultPages,Vec<TypedOperationResultPage>){
     assert_eq!(pages.slots.iter().filter(|slot|!slot.empty()).count(),fixture()["maximumPages"].as_u64().unwrap() as usize);
     (pages,producers)
 }
-fn close_producers(producers:&mut[TypedOperationResultPage]){
+fn close_producers(caller:&mut OriginalJobFixtureCaller,producers:&mut[TypedOperationResultPage]){
     let body=original().maximum_copy_bytes;
     for producer in producers{
         for _ in 0..65536{
             if producer.terminal_is_empty(){break}
             let grant=producer_grant(producer.next_close_demand(body).unwrap());
-            let (step,heap)=observe(||effect(grant,|effect|producer.close_step(effect)).unwrap());
-            receipt(step.progress(),heap,grant);
+            let (step,heap)=effect(caller,grant,|effect|producer.close_step(effect));
+            receipt(step.unwrap().progress(),heap,grant);
         }
         assert!(producer.terminal_is_empty());
     }
 }
-fn close_pages(pages:&mut NativeResultPages,g:RetainedCloneGrant){
-    let mut caller=caller(g);
+fn close_pages(caller:&mut OriginalJobFixtureCaller,pages:&mut NativeResultPages,g:RetainedCloneGrant){
     caller.cancel().cancel_now();
     caller.turn(g,|cx|{
         let denied=RetainedCloneGrant{maximum_items:0,..g};
@@ -119,26 +117,27 @@ fn close_pages(pages:&mut NativeResultPages,g:RetainedCloneGrant){
         assert_ne!(step.progress(),RetainedCloneProgress::default());
     }
     assert!(pages.terminal_is_empty(),"original Reactor page cancellation stalled");
-    caller.retire(g);
 }
 /// 📄️ A real pending page reports a reduced copy loan without discarding its owner.
 #[test]
 fn pending_page_reports_a_temporarily_short_close_loan(){
     let full=original();
-    let (mut pages,mut producers)=prepared(1);
+    let mut caller=caller(full);
+    let (mut pages,mut producers)=prepared(&mut caller,1);
     let short=RetainedCloneGrant{maximum_copy_bytes:0,..full};
     assert!(pages.close_loan_starved(short,full).unwrap());
     assert!(!pages.close_loan_starved(short,short).unwrap());
     assert!(!pages.close_loan_starved(full,full).unwrap());
-    close_pages(&mut pages,full);
-    close_producers(&mut producers);
+    close_pages(&mut caller,&mut pages,full);
+    close_producers(&mut caller,&mut producers);
+    caller.retire(full);
 }
-fn retire_effects(effects:Vec<Effect>,g:RetainedCloneGrant){
+fn retire_effects(caller:&mut OriginalJobFixtureCaller,effects:Vec<Effect>,g:RetainedCloneGrant){
     let mut owner=ControlledRetirement::new(effects).unwrap_or_else(|_|panic!("typed effects declare controlled retirement"));
     for _ in 0..1000{
         if owner.terminal_is_empty(){return}
-        let (step,heap)=observe(||effect(g,|effect|semio_framework_actor::typed_operation_page::poll_step(owner.step(g.maximum_copy_bytes,effect))).unwrap());
-        receipt(step.progress(),heap,g);
+        let (step,heap)=effect(caller,g,|effect|semio_framework_actor::typed_operation_page::poll_step(owner.step(g.maximum_copy_bytes,effect)));
+        receipt(step.unwrap().progress(),heap,g);
     }
     panic!("original renderer destination retirement stalled");
 }
@@ -149,9 +148,9 @@ fn native_page_batch_preserves_eight_original_loans_through_funded_receiving(){
     let g=original();
     for row in fixture()["pageLengths"].as_array().unwrap(){
         let length=row.as_u64().unwrap() as usize;
-        let (mut pages,mut producers)=prepared(length);
-        let mut effects=Vec::new();
         let mut caller=caller(g);
+        let (mut pages,mut producers)=prepared(&mut caller,length);
+        let mut effects=Vec::new();
         for _ in 0..1000{
             if pages.terminal_is_empty(){break}
             caller.turn(g,|cx|{
@@ -191,8 +190,8 @@ fn native_page_batch_preserves_eight_original_loans_through_funded_receiving(){
             assert_eq!(payload.len(),header+30+length);
             assert!(payload[header+30..].iter().all(|byte|*byte==81));
         }
-        close_producers(&mut producers);
-        retire_effects(effects,g);
+        close_producers(&mut caller,&mut producers);
+        retire_effects(&mut caller,effects,g);
         caller.retire(g);
         let (_,heap)=observe(||drop(pages));
         assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
@@ -207,19 +206,21 @@ fn native_page_batch_cancellation_preserves_original_source_and_partial_destinat
         let length=row.as_u64().unwrap() as usize;
         for cut in fixture()["cancellationPrefixes"].as_array().unwrap(){
             let cut=cut.as_u64().unwrap() as usize;
-            let (mut pages,mut producers)=prepared(length);
+            let mut caller=caller(g);
+            let (mut pages,mut producers)=prepared(&mut caller,length);
             let pointers:Vec<_>=producers.iter().map(|page|page.bytes().as_ptr()).collect();
             for _ in 0..cut{
                 for slot in &mut pages.slots{
                     if !slot.ready(){
-                        let (progress,heap)=observe(||effect(g,|effect|slot.advance(effect)).unwrap());
-                        receipt(progress,heap,g);
+                        let (progress,heap)=effect(&mut caller,g,|effect|slot.advance(effect));
+                        receipt(progress.unwrap(),heap,g);
                     }
                 }
             }
             for (producer,pointer) in producers.iter().zip(&pointers){assert_eq!(producer.bytes().as_ptr(),*pointer);}
-            close_pages(&mut pages,g);
-            close_producers(&mut producers);
+            close_pages(&mut caller,&mut pages,g);
+            close_producers(&mut caller,&mut producers);
+            caller.retire(g);
             let (_,heap)=observe(||drop(pages));
             assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
         }
@@ -230,17 +231,17 @@ fn native_page_batch_cancellation_preserves_original_source_and_partial_destinat
 #[test]
 fn native_page_publication_cancel_after_birth_keeps_destination_before_ack(){
     let g=original();
-    let (mut pages,mut producers)=prepared(4096);
+    let mut caller=caller(g);
+    let (mut pages,mut producers)=prepared(&mut caller,4096);
     for slot in &mut pages.slots{
         for _ in 0..1000{
             if slot.ready(){break}
-            let (progress,heap)=observe(||effect(g,|effect|slot.advance(effect)).unwrap());
-            receipt(progress,heap,g);
+            let (progress,heap)=effect(&mut caller,g,|effect|slot.advance(effect));
+            receipt(progress.unwrap(),heap,g);
         }
         assert!(slot.ready());
     }
     let mut effects=Vec::new();
-    let mut caller=caller(g);
     caller.turn(g,|cx|{
         let (result,heap)=observe(||publish(&mut pages.slots[0],7,&mut effects,64,cx));
         let (born,progress)=result?;
@@ -253,9 +254,9 @@ fn native_page_publication_cancel_after_birth_keeps_destination_before_ack(){
     assert!(pages.slots[0].receiver.is_none());
     let Effect::SendMessage{payload,..}=pages.slots[0].publication.as_ref().unwrap()else{panic!("original destination missing")};
     assert_eq!(payload.len(),TypedOperationResultPage::RENDERER_PAGE_MAGIC.len()+30+4096);
-    close_pages(&mut pages,g);
-    close_producers(&mut producers);
-    retire_effects(effects,g);
+    close_pages(&mut caller,&mut pages,g);
+    close_producers(&mut caller,&mut producers);
+    retire_effects(&mut caller,effects,g);
     caller.retire(g);
     let (_,heap)=observe(||drop(pages));
     assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));

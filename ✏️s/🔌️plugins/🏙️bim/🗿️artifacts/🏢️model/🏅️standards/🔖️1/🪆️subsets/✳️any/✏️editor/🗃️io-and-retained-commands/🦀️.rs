@@ -96,8 +96,18 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for BimCommandWork {
         let emit = crate::editor::bim::refresh_scope::scoped(input.command, &ctx.window_kind, &before, ctx.transient_out.as_ref(), emit);
         semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::record_mutations(Some(&self.owner), input.snapshot, &emit.artifact_mutations);
         self.completed = true;
+        if ctx.ghosts_dropped {
+            self.owner.with_mut::<semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner, _>(|owner| {
+                owner.drop_ghosts(before.generation());
+                Ok(())
+            })?;
+        }
         let window_transient = match (ctx.transient_out.take(), view) {
-            (Some(transient), Some(view)) => vec![semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::addressed(view, transient)?],
+            (Some(transient), Some(view)) if semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::holds(&ctx.window_kind) => {
+                let tick = self.owner.with_mut::<semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner, _>(|owner| Ok(owner.tick(before.generation())))?;
+                let transient = transient.stamped(&before, ctx.stepped, ctx.entry_ended, tick);
+                vec![semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::addressed(view, transient)?]
+            }
             _ => Vec::new(),
         };
         Ok(if ctx.presence_out.is_empty() && window_transient.is_empty() { ArtifactCommandWorkStep::Complete(emit) } else { ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { presence: ctx.presence_out, transient: Vec::new(), window_transient } } })

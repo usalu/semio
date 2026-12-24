@@ -98,6 +98,7 @@ impl UiTree {
             return false;
         }
         target.state = source.state.clone();
+        target.follow_published_line(&source.spec);
         for flag in [NodeFlags::HOVERED, NodeFlags::HOVER_OWNER, NodeFlags::ACTIVE, NodeFlags::FOCUSED, NodeFlags::FOCUS_VISIBLE, NodeFlags::OVERLAY] {
             target.flags.set(flag, source.flags.contains(flag));
         }

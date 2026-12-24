@@ -1235,6 +1235,7 @@
       },
       {
         "name": "tracing",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1938,8 +1939,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the start of the wall axis · s thickness · j justification", "de": "Beginn der Wandachse anklicken · s Dicke · j Lage"},
-              "reuse": {"en": "Click the start of the wall axis · s thickness · j justification", "de": "Beginn der Wandachse anklicken · s Dicke · j Lage"}
+              "native": {
+                "en": "Click or drag from the start of the wall axis",
+                "de": "Ab dem Anfang der Wandachse klicken oder ziehen"
+              },
+              "reuse": {
+                "en": "Click or drag from the start of the wall axis",
+                "de": "Ab dem Anfang der Wandachse klicken oder ziehen"
+              }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },
@@ -1966,12 +1973,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the next corner on a 45° direction · o free angle · f pours · c closes · u back",
-                "de": "Nächste Ecke in 45°-Richtung anklicken · o freier Winkel · f betonieren · c schließen · u zurück"
+                "en": "Click or drag to the next corner",
+                "de": "Zur nächsten Ecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the next corner on a 45° direction · o free angle · f pours · c closes · u back",
-                "de": "Nächste Ecke in 45°-Richtung anklicken · o freier Winkel · f betonieren · c schließen · u zurück"
+                "en": "Click or drag to the next corner",
+                "de": "Zur nächsten Ecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1983,12 +1990,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the next corner · o 45° · f pours · c closes · u back",
-                "de": "Nächste Ecke anklicken · o 45° · f betonieren · c schließen · u zurück"
+                "en": "Click or drag to the next corner",
+                "de": "Zur nächsten Ecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the next corner · o 45° · f pours · c closes · u back",
-                "de": "Nächste Ecke anklicken · o 45° · f betonieren · c schließen · u zurück"
+                "en": "Click or drag to the next corner",
+                "de": "Zur nächsten Ecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

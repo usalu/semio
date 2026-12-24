@@ -1,0 +1,39 @@
+{
+  "document": {
+    "positions": [{ "id": "p", "label": "Depot", "kind": "marker", "lon": 8.5, "lat": 47.4 }],
+    "routes": [{ "id": "r", "label": "Tour", "points": [[8.5, 47.4], [8.6, 47.5], [8.8, 47.5]] }],
+    "regions": [{ "id": "g", "label": "Park", "points": [[8.0, 47.0], [8.1, 47.0], [8.1, 47.1], [8.0, 47.1]] }]
+  },
+  "cases": [
+    {
+      "id": "statistics",
+      "granularity": "feature",
+      "ids": [],
+      "contains": { "all": ["gis2d-play-inspector.total-length", "gis2d-play-inspector.bounds-latitude"], "en": ["Total area", "28.45 km"], "de": ["Gesamtfläche", "28,45 km"] }
+    },
+    {
+      "id": "route",
+      "granularity": "feature",
+      "ids": ["r"],
+      "contains": { "all": ["gis2d-play-inspector.feature.vertices", "renameFeature", "deleteFeature"], "en": ["Route", "Delete Feature"], "de": ["Route", "Objekt löschen"] }
+    },
+    {
+      "id": "position-properties",
+      "granularity": "feature",
+      "ids": ["p"],
+      "contains": { "all": ["gis2d-play-inspector.feature.property.kind", "setFeatureProperty", "gis2d-play-inspector.feature.color", "gis2d-play-inspector.feature.width", "gis2d-play-inspector.feature.opacity", "setFeatureStyle"], "en": ["Longitude", "Colour", "Opacity"], "de": ["Längengrad", "Farbe", "Deckkraft"] }
+    },
+    {
+      "id": "multiple",
+      "granularity": "feature",
+      "ids": ["p", "r", "g"],
+      "contains": { "all": ["gis2d-play-inspector.selection.area", "deleteSelection"], "en": ["Delete Selection"], "de": ["Auswahl löschen"] }
+    },
+    {
+      "id": "layer",
+      "granularity": "layer",
+      "ids": ["water"],
+      "contains": { "all": ["gis2d-play-inspector.layer.visible"], "en": ["Water", "Yes"], "de": ["Wasser", "Ja"] }
+    }
+  ]
+}

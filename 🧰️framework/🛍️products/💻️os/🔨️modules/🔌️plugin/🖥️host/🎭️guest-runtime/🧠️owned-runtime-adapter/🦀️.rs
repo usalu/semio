@@ -5,7 +5,7 @@ use super::*;
 //#region 🎭️GuestRuntime
 //#region 🧠️OwnedRuntime
 /// 🧠️ The owned compiled guest of `compiled`; a handle another runtime compiled has none.
-pub(crate) fn owned_compiled(compiled: &CompiledHandle) -> Result<&OwnedCompiledGuest, PluginHostError> {
+pub fn owned_compiled(compiled: &CompiledHandle) -> Result<&OwnedCompiledGuest, PluginHostError> {
     compiled.owned.as_ref().ok_or_else(|| PluginHostError::Plugin("CompiledHandle has no repository-owned actor artifact".to_string()))
 }
 

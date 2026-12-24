@@ -19,7 +19,7 @@ mod utility_node_wire_format_tests {
     }
 
     fn spec(id: &str, group: Option<&str>) -> DerivedUtilitySpec {
-        DerivedUtilitySpec { id: id.into(), label: id.to_uppercase(), icon_id: IconName::CircleDot, group: group.map(str::to_string), category: None }
+        DerivedUtilitySpec { id: id.into(), label: id.to_uppercase(), icon_id: IconName::CircleDot, group_label: None, group: group.map(str::to_string), category: None }
     }
 
     #[semio_framework_async_macros::async_test]
@@ -41,6 +41,15 @@ mod utility_node_wire_format_tests {
                 assert_eq!(*pressed, Some(true));
             }
             other => panic!("expected toggle, got {other:?}"),
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn derive_utility_nodes_names_a_group_by_its_declared_label() {
+        let named = DerivedUtilitySpec { group_label: Some("Shapes".into()), ..spec("rect", Some("shapes")) };
+        match &derive_utility_nodes("ctrl", &[spec("line", Some("shapes")), named], None)[0] {
+            UtilityNode::Collection { label, title, .. } => assert_eq!((label.as_deref(), title.as_deref()), (Some("Shapes"), Some("Shapes"))),
+            other => panic!("expected collection, got {other:?}"),
         }
     }
 

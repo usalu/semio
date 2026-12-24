@@ -1,4 +1,4 @@
-"""🪞️ Makes the frozen Rust copy ~/.l/lp servable as a page: root manifests, node_modules whose workspace links point into the copy, and clones of the built browser files. Repeatable; writes nothing into the live tree."""
+"""🪞️ Makes the frozen Rust copy ~/.lp/src servable as a page: root manifests, node_modules whose workspace links point into the copy, and clones of the built browser files. Repeatable; writes nothing into the live tree."""
 import ctypes
 import os
 import shutil
@@ -7,7 +7,7 @@ import sys
 import time
 
 LIVE = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../../.."))
-COPY = os.path.expanduser("~/.l/lp")
+COPY = os.path.expanduser("~/.lp/src")
 SOURCES = ("✏️s", "🧰️framework", "🌎️hub")
 MANIFESTS = ("package.json", "bun.lock", "tsconfig.json", "bunfig.toml", "nx.json")
 BUILT = ".cache/b/p/m"

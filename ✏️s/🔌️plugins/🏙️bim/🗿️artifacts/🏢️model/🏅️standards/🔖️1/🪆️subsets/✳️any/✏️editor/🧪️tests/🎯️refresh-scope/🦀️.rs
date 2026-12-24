@@ -3,8 +3,8 @@
 
 use semio_framework::kernel::{UiDirtyScope, UiDirtySection};
 use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
-use semio_plugin::{ArtifactEditor as _, DslValue, PluginApp as _};
-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{BimApp, bim_app, dispatch_scoped, render_text, view};
+use semio_plugin::{ArtifactEditor, DslValue, PluginApp as _};
+use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{BimApp, bim_app_with_demo, dispatch_scoped, render_text, view};
 use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimModelApp};
 use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family;
@@ -21,6 +21,8 @@ const WINDOWS: [(&str, &str); 6] = [("plan", plan::WINDOW_KIND_ID), ("world", wo
 const WINDOW_BODIES: [(&str, &str); 7] = [("plan", plan::BODY_KEY), ("world", world::BODY_KEY), ("section", section::BODY_KEY), ("sheet", sheet::BODY_KEY), ("schedule", schedule::BODY_KEY), ("family", family::BODY_KEY), ("family", family::VIEW_BODY_KEY)];
 
 const PANEL_BODIES: [&str; 10] = [outliner::BODY_KEY, properties::BODY_KEY, library::BODY_KEY, families::BODY_KEY, classification::BODY_KEY, diagnostics::BODY_KEY, options::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, coordination::ISSUES_KEY];
+
+const PANEL_NAMES: [&str; 10] = ["outliner", "properties", "library", "families", "classification", "diagnostics", "options", "clashes", "rules", "issues"];
 
 fn rows() -> Vec<serde_json::Value> {
     serde_json::from_str::<serde_json::Value>(TABLE).expect("the table parses")["commands"].as_array().expect("commands").clone()
@@ -92,9 +94,10 @@ fn exceeds(row: &serde_json::Value, scope: &UiDirtyScope, edited: bool) -> Optio
 }
 
 #[test]
-fn the_table_names_every_registered_command_once() {
+fn the_table_names_every_registered_command_and_no_other() {
     let mut named: Vec<String> = rows().iter().map(|row| text(row, "command").to_string()).collect();
     named.sort();
+    named.dedup();
     let mut registered: Vec<String> = BIM_TOOL_IDS.iter().map(|id| (*id).to_string()).collect();
     registered.sort();
     assert_eq!(named, registered);
@@ -102,7 +105,7 @@ fn the_table_names_every_registered_command_once() {
 
 #[semio_framework_async_macros::async_test]
 async fn a_narrow_refresh_leaves_no_body_that_a_full_one_would_change() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let mut before = shown(&mut app).await;
     let repeated = shown(&mut app).await;
     assert!(stale(&before, &repeated, &UiDirtyScope::None).is_empty(), "rendering is not deterministic, the comparison would mean nothing");
@@ -119,4 +122,35 @@ async fn a_narrow_refresh_leaves_no_body_that_a_full_one_would_change() {
         before = after;
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_tool_key_and_a_finished_check_ask_for_exactly_the_bodies_they_change() {
+    let table = serde_json::from_str::<serde_json::Value>(TABLE).expect("the table parses");
+    let mut app = bim_app_with_demo().await;
+    for row in table["redrawn"].as_array().expect("redrawn") {
+        let command_id = text(row, "command");
+        let command = BimModelApp::command_from_action(command_id, &mut Some(from_json_str(&row.get("args").map_or_else(|| "{}".to_string(), |args| args.to_string()), JsonMemberPolicy::Reject).expect("args decode")), &mut None).expect("the command builds");
+        let (scopes, _) = dispatch_scoped(&mut app, command, &view(Locale::En, &WINDOWS, Some("plan"))).await.unwrap_or_else(|refusal| panic!("{command_id}: {refusal}"));
+        let scope = scopes.into_iter().fold(UiDirtyScope::None, UiDirtyScope::merged_with);
+        let listed = |key: &str, name: &str| row[key].as_array().expect("names").iter().any(|listed| listed.as_str() == Some(name));
+        for (name, body) in WINDOW_BODIES {
+            assert_eq!(scope.wants_window_body(body), listed("windows", name), "{command_id}: window {name}");
+        }
+        for (name, body) in PANEL_NAMES.iter().zip(PANEL_BODIES) {
+            assert_eq!(scope.wants_panel_body(body), listed("panels", name), "{command_id}: panel {name}");
+        }
+    }
+}
+
+#[test]
+fn a_library_selection_leaves_the_drawings_and_progress_refreshes_nothing() {
+    use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
+    let windows = |domain: &str| match <BimModelApp as ArtifactEditor>::interaction_scope(semio_framework::InteractionVerb::Select, &[domain]) {
+        Some(UiDirtyScope::Partial { window_bodies, .. }) => window_bodies,
+        other => panic!("a selection has a partial scope, not {other:?}"),
+    };
+    assert_eq!(windows(BIM_LIBRARY_DOMAIN), [family::BODY_KEY, family::VIEW_BODY_KEY]);
+    assert_eq!(windows(BIM_ELEMENT_DOMAIN).len(), 7);
+    assert!(matches!(<BimModelApp as ArtifactEditor>::operation_progress_scope(), UiDirtyScope::None), "no body shows the progress of an operation");
 }

@@ -1,5 +1,7 @@
 //! 🧰️ BIM editor kit: the UI admission helpers every taxonomy node shares, the id mint, and the window-config declaration macro.
 
+use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::tree_item_with_action;
 use semio_plugin::ActionId;
 use semio_plugin::BuiltNode;
@@ -220,6 +222,26 @@ pub fn gesture_record(running: bool, cycles: bool) -> Option<DslValue> {
     (!flags.is_empty()).then(|| DslValue::object([("id".to_string(), text("meta:gesture")), ("role".to_string(), text("meta"))].into_iter().chain(flags)))
 }
 
+/// 🈳️ The meta record of a canvas with nothing to show: the host draws `message` centred over the canvas and one button per start, each an action of the app (or `loadExample`) with its label and arguments.
+pub fn empty_record(message: &str, starts: Vec<(&str, &str, Option<DslValue>)>) -> DslValue {
+    DslValue::object([("id".to_string(), text("meta:empty")), ("role".to_string(), text("meta")), ("emptyState".to_string(), empty_state(message, starts))])
+}
+
+/// 🫙️ What a surface with nothing to show says, with one button per start: the `emptyState` of a canvas meta record or of a 3D scene's selection.
+pub fn empty_state(message: &str, starts: Vec<(&str, &str, Option<DslValue>)>) -> DslValue {
+    let actions = starts.into_iter().map(|(action, label, args)| DslValue::object([("action".to_string(), text(action)), ("label".to_string(), text(label))].into_iter().chain(args.map(|args| ("args".to_string(), args)))));
+    DslValue::object([("message".to_string(), text(message)), ("actions".to_string(), DslValue::Array(actions.collect()))])
+}
+
+/// 🌱️ What a model without storeys offers to begin with: a ground floor, an example or a file.
+pub fn model_starts<'a>(snapshot: &ModelSnapshot, labels: &'a BimLabels) -> Vec<(&'a str, &'a str, Option<DslValue>)> {
+    if !snapshot.storeys.is_empty() {
+        return Vec::new();
+    }
+    let storey = DslValue::object([("kind".to_string(), DslValue::String("storey".to_string()))]);
+    vec![("createEntity", labels.action_start_ground_floor.as_str(), Some(storey)), ("loadExample", labels.action_load_example.as_str(), None), ("openArtifactFile", labels.action_open_file.as_str(), None)]
+}
+
 /// 🖼️ Publishes the records as the window's canvas surface, framed on `bounds` until the author has navigated.
 pub fn canvas_surface(surface_id: &str, viewport: store::Viewport2d, framing: Option<semio_plugin::Canvas2dFraming>, records: &[DslValue], name: &str) -> UiAssemblyResult<BuiltNode> {
     canvas_surface_json(surface_id, viewport, framing, semio_framework_pack_json::to_json_string(&records.to_vec()), name)
@@ -237,7 +259,7 @@ pub fn canvas_surface_json(surface_id: &str, viewport: store::Viewport2d, framin
 }
 //#endregion 🔖️CanvasRecords
 
-pub use semio_s_artifact_bim_model_window_config::{OptionSelection, WorksetVisibility};
+pub use semio_s_artifact_bim_model_window_config::{recalled_pose, remember_pose, OptionSelection, ViewPose, WorksetVisibility};
 pub use semio_s_artifact_bim_model_window_config::window_config;
 
 /// 🎚️ The selected option for one group in a window.

@@ -1,6 +1,6 @@
 use super::*;
 use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, LineCap, LineJoin, StrokeStyle};
-use neural_engine::{output_notices, ColdOwner, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
+use neural_engine::{output_notices, ColdOwner, ColdRetire, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
 use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_pack_json::{object, parse, JsonMemberPolicy, Value as Json};
 use semio_framework_value::{RetainedCloneGrant as Grant, RetirementDemand};
@@ -8,6 +8,17 @@ use semio_framework_value::{RetainedCloneGrant as Grant, RetirementDemand};
 const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
 const DIRECT: &str = include_str!("../🧫️fixtures/☝️direct/🔣️.json");
 const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
+
+impl ColdRetire for Row {
+    fn retire_cold(self) {
+        self.inputs.retire_cold();
+        self.outputs.retire_cold();
+    }
+}
+
+fn rows() -> ColdOwner<Vec<Row>> {
+    ColdOwner::new(table())
+}
 
 fn kernel_read_guard() -> std::sync::RwLockReadGuard<'static, ()> {
     KERNEL_TEST_LOCK.read().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -40,13 +51,14 @@ fn value_of(source: &Json) -> Value {
 }
 
 /// ▶️ Evaluates an operator the way the engine does: channel defaults first, then the connected values; `null` disconnects.
-fn evaluate(op: &str, inputs: Option<&Json>) -> Result<Dictionary, EvalError> {
+fn evaluate(op: &str, inputs: Option<&Json>) -> Result<ColdOwner<Dictionary>, EvalError> {
     let registry = neural_engine::ColdOwner::new(module_registry());
-    registry.dispatch_cold(op, inputs_of(op, inputs)).map(ColdOwner::into_inner)
+    registry.dispatch_cold(op, inputs_of(op, inputs))
 }
 
 fn inputs_of(op: &str, inputs: Option<&Json>) -> Dictionary {
-    let row = table().into_iter().find(|row| row.id == op).unwrap_or_else(|| panic!("unknown operator {op}"));
+    let rows = rows();
+    let row = rows.iter().find(|row| row.id == op).unwrap_or_else(|| panic!("unknown operator {op}"));
     let given = inputs.and_then(Json::as_object);
     let mut input = Dictionary::new();
     for channel in &row.inputs {
@@ -136,7 +148,7 @@ fn plain(value: &Value) -> Json {
     };
     match dictionary.schema() {
         Some("draw.drawing") => summary(dictionary),
-        Some("list") => Json::Array(flow_extension_sdk::authoring::read_items(&Dictionary::new().insert("list", value.clone()), "list").expect("list").into_iter().map(plain).collect()),
+        Some("list") => Json::Array(flow_extension_sdk::authoring::read_items(&ColdOwner::new(Dictionary::new().insert("list", value.clone())), "list").expect("list").into_iter().map(plain).collect()),
         Some("point" | "vector") => record([("x", plain(dictionary.get("x").expect("x"))), ("y", plain(dictionary.get("y").expect("y")))]),
         _ => plain(dictionary.get("value").expect("value")),
     }
@@ -201,7 +213,7 @@ fn handles_of(value: &Value, handles: &mut Vec<String>) {
     let Some(dictionary) = value.as_dictionary() else { return };
     match dictionary.schema() {
         Some("draw.drawing") => handles.extend(dictionary.get("handle").and_then(Value::as_atom).and_then(|atom| atom.as_str()).map(str::to_string)),
-        Some("list") => flow_extension_sdk::authoring::read_items(&Dictionary::new().insert("list", value.clone()), "list").expect("list").into_iter().for_each(|item| handles_of(item, handles)),
+        Some("list") => flow_extension_sdk::authoring::read_items(&ColdOwner::new(Dictionary::new().insert("list", value.clone())), "list").expect("list").into_iter().for_each(|item| handles_of(item, handles)),
         _ => {}
     }
 }
@@ -247,7 +259,7 @@ fn every_operator_is_described_translated_and_covered() {
     let cases = json(CASES);
     let cases = cases.as_array().expect("cases");
     let translations = json(TRANSLATIONS);
-    let rows = table();
+    let rows = rows();
     let unique = |values: Vec<&str>, what: &str| {
         let mut sorted = values.clone();
         sorted.sort_unstable();
@@ -257,7 +269,7 @@ fn every_operator_is_described_translated_and_covered() {
     unique(rows.iter().map(|row| row.id).collect(), "id");
     unique(rows.iter().map(|row| row.icon).collect(), "icon");
     assert_eq!(translations.as_object().expect("translations").iter().count(), rows.len());
-    for row in &rows {
+    for row in rows.iter() {
         let id = row.id;
         assert!(id.starts_with("draw.") && row.icon.starts_with("emoji:") && !row.group.is_empty(), "{id}");
         assert!(!row.summary.is_empty() && row.summary.chars().count() <= 80, "{id} summary");
@@ -463,7 +475,7 @@ fn an_announced_call_gives_what_direct_evaluation_gives() {
             OperatorJobStep::Cancelled(_) => panic!("{op} cancelled without a request"),
         });
         close(job.as_mut(), &mut caller);
-        assert_eq!(*output.expect("the call finishes"), expected, "{op}");
+        assert_eq!(*output.expect("the call finishes"), *expected, "{op}");
         let stock = caller.stock();
         caller.retire(stock);
     }
@@ -531,7 +543,7 @@ fn disposing_a_drawing_removes_its_handle() {
 #[test]
 fn manifest_lists_every_draw_operator() {
     let manifest = extension_manifest_json();
-    for row in table() {
+    for row in rows().iter() {
         assert!(manifest.contains(row.id), "{} is missing", row.id);
     }
 }
@@ -606,12 +618,11 @@ async fn bundle_contributes_the_draw_manifest_once() {
 
 #[test]
 fn drawing_response_carries_the_authoritative_portable_stroked_rectangle(){
- use neural_engine::ColdRetire;
  let fixture=semio_framework_pack_json::parse(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
  let mut store=DrawingStore::new();let rect=store.rect(0.0,0.0,30.0,10.0).unwrap();
  let styled=store.set_stroke(&rect,StrokeStyle{color:[0.0,0.0,0.0,1.0],width:1.0,cap:LineCap::Butt,join:LineJoin::Miter,dash:Vec::new()}).unwrap();
  let output=values::drawing_dict(&store,&styled,None).unwrap();
- drop(store); let other=DrawingStore::new(); assert!(other.entry(&styled).is_err(),"remote component has no sender-local store entry");
+ drop(store); let other=DrawingStore::new(); assert!(other.flatten_scene_sync(&styled).is_err(),"remote component has no sender-local store entry");
  let wire=output.get("projection").and_then(Value::as_atom).and_then(Atom::as_str).unwrap();
  let view=flow_extension_sdk::decode_rectangle_projection(wire).expect("portable rectangle");
  assert_eq!([view.x,view.y,view.width,view.height],[0.0,0.0,30.0,10.0]);assert_eq!(view.stroke.unwrap().color,[0.0,0.0,0.0,1.0]);

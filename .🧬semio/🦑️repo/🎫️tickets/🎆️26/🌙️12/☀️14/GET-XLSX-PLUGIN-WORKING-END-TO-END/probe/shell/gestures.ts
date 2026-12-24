@@ -1,36 +1,76 @@
-/** 🎢️ Pulls past the visible edge (handle, fill, plain selection) and the format shortcut around the page preview, in the real browser. Phone and tablet by finger, desktop by mouse. */
-export default async (j: any, { touch, width }: any) => {
-  const lines: string[] = [], finger = width < 1000, wait = (ms: number) => j.page.waitForTimeout(ms);
-  const law = async (name: string, run: () => Promise<string | void>) => { let timer: ReturnType<typeof setTimeout> | undefined; try { lines.push(`PASS ${name} ${(await Promise.race([run(), new Promise<never>((_, refuse) => { timer = setTimeout(() => refuse(new Error("took longer than 40 s")), 40_000); })])) ?? ""}`); } catch (error) { lines.push(`FAIL ${name} ${String(error).slice(0, 300)}`); await j.shot(`FAIL-${name.replace(/\W+/gu, "-")}`); } finally { clearTimeout(timer); } };
+import { appendFileSync } from "node:fs";
+/** ⚖️ The laws of the shell around the grid, checked in the real browser: one PASS or FAIL per fault of 23 December. Runs at 375 and 768 px (touch) and 1440 px (mouse) in English and German. */
+const limited = async (j: any, name: string, seconds: number, run: () => Promise<string | void>) => { let timer: ReturnType<typeof setTimeout> | undefined; try { return await Promise.race([run(), new Promise<never>((_, refuse) => { timer = setTimeout(() => refuse(new Error(`took longer than ${seconds} s`)), seconds * 1000); })]); } finally { clearTimeout(timer); } };
+export default async (j: any, { touch, centre, width, open }: any) => {
+  const lines: string[] = [];
+  const told = lines.push.bind(lines);
+  lines.push = (line: string) => { appendFileSync(`/Users/ueli/.l/3f08/xlsx-work/shell/out/laws-progress.txt`, `${width} ${j.locale} ${line}\n`); return told(line); };
+  const finger = width < 1000;
+  const law = async (name: string, run: () => Promise<string | void>) => { if (await j.page.getByRole("menu").count()) { lines.push("  a menu was left open"); await j.page.keyboard.press("Escape"); await j.page.waitForTimeout(300); } try { lines.push(`PASS ${name} ${(await limited(j, name, 150, run)) ?? ""}`); } catch (error) { lines.push(`FAIL ${name} ${String(error).slice(0, 300)}`); await j.shot(`FAIL-${name.replace(/\W+/gu, "-")}`); } };
   const must = (held: unknown, message: string) => { if (!held) throw new Error(message); };
-  const at = () => j.scroller("Data").evaluate((e: Element) => [e.scrollLeft, e.scrollTop].map(Math.round));
-  const top = async () => { await j.scroller("Data").evaluate((e: Element) => { e.scrollTop = 0; e.scrollLeft = 0; }); await wait(400); };
-  const box = async () => (await j.scroller("Data").boundingBox())!;
-  const pull = async (from: readonly [number, number], to: readonly [number, number], hold: number) => {
-    const step = async (x: number, y: number) => (finger ? touch("touchMove", x, y) : j.page.mouse.move(x, y));
-    if (finger) await touch("touchStart", ...from); else { await j.page.mouse.move(...from); await j.page.mouse.down(); }
-    for (let part = 1; part <= 8; part += 1) { await step(from[0] + ((to[0] - from[0]) * part) / 8, from[1] + ((to[1] - from[1]) * part) / 8); await wait(25); }
-    await wait(hold); const seen = await at(); if (finger) await touch("touchEnd"); else await j.page.mouse.up(); await wait(700); return seen;
-  };
-  const pick = async (cell: string) => { const b = (await j.cell("Data", cell).boundingBox())!, [x, y] = [b.x + b.width / 2, b.y + b.height / 2]; if (finger) { await touch("touchStart", x, y); await touch("touchEnd"); } else await j.page.mouse.click(x, y); await wait(900); return [x, y] as const; };
-  const middle = async (selector: string) => { const b = (await j.page.locator(selector).last().boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
-  const last = (told: string) => Number(/:[A-Z]+(\d+)/u.exec(told)?.[1] ?? 0);
-  const down = async () => { const b = await box(); return [b.x + b.width / 2, finger ? b.y + b.height - 6 : b.y + b.height + 40] as const; };
-  if (finger) await law("a selection handle pulled to the lower edge scrolls on and selects", async () => { await top(); await pick("B2"); const seen = await pull(await middle("[data-table-selection-handle]"), await down(), 1_500), told = await j.selection("Data"); must(seen[1] > 200 && last(told) > 18, `${seen} ${told}`); const ended = await at(); await wait(400); const after = await at(); must(after[1] === ended[1], `goes on after the end: ${ended} -> ${after}`); return `${told}, scrolled ${seen[1]} px`; });
-  else await law("a selection pulled below the grid scrolls on and selects", async () => { await top(); const from = await pick("B2"), seen = await pull(from, await down(), 1_500), told = await j.selection("Data"); must(seen[1] > 200 && last(told) > 40, `${seen} ${told}`); const ended = await at(); await wait(400); must((await at())[1] === ended[1], "goes on after the end"); return `${told}, scrolled ${seen[1]} px`; });
-  if (!finger) await law("a selection pulled past the right edge scrolls sideways, and back to the start past the left one", async () => { await top(); const from = await pick("C3"), b = await box(), seen = await pull(from, [b.x + b.width + 40, from[1]], 1_200), told = await j.selection("Data"); must(seen[0] > 100, `${seen} ${told}`); const back = await pull([b.x + b.width / 2, from[1]], [b.x - 60, from[1]], 2_500); must(back[0] < 5, `back to ${back}`); return `${told}, ${seen[0]} px`; });
-  await law("the fill handle pulled past the lower edge fills what was scrolled in", async () => { await top(); await pick("C2"); await j.s.clearNotices(); const seen = await pull(await middle("[data-table-fill-handle]"), await down(), 1_200), told = await j.selection("Data"); must(seen[1] > 100, `${seen} ${told}`); await wait(2_500); await top(); const near = await j.shown("Data", "C5"); must(near === "14" || near === "17", `C5 shows ${near}`); await j.page.keyboard.press("ControlOrMeta+z"); await wait(1_500); must((await j.shown("Data", "C5")) === "50", `undo leaves C5 at ${await j.shown("Data", "C5")}`); return `${told}, scrolled ${seen[1]} px`; });
-  if (!finger) {
-    const chip = () => j.page.locator('[data-slot="window"]').filter({ has: j.page.locator("[data-cell-grid]") }).locator('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"]').first().getAttribute("aria-expanded");
-    const focus = () => j.page.evaluate(() => (document.activeElement?.closest('[role="gridcell"]') ? "cell" : (document.activeElement?.id ?? "")));
-    await law("Ctrl+1 folds the pane again on Escape and on a click into the grid", async () => {
-      await top(); await pick("B4"); await j.page.keyboard.press("ControlOrMeta+1"); await wait(900); must((await focus()).endsWith("number-format"), await focus()); await j.page.keyboard.press("Escape"); await wait(600); must((await chip()) === "false" && (await focus()) === "cell", `${await chip()} ${await focus()}`);
-      await j.page.keyboard.press("ControlOrMeta+1"); await wait(900); const b = await box(); await j.page.mouse.click(b.x + 250, b.y + b.height - 60); await wait(700); must((await chip()) === "false" && (await focus()) === "cell", `after the click: ${await chip()} ${await focus()}`); must(/^[A-Z]+\d+$/u.test((await j.selection("Data")).split(" ")[0]), `a press selected ${await j.selection("Data")}`);
-    });
-    for (const pause of [0, 150, 400, 2_000]) await law(`Ctrl+1 ${pause} ms after "Close preview" is not lost`, async () => {
-      await top(); await pick("B4"); await j.page.keyboard.press("ControlOrMeta+p"); const shut = j.page.getByRole("button", { name: "Close preview" }).first(); await shut.waitFor({ timeout: 15_000 }); await wait(500); await shut.click(); if (pause) await wait(pause);
-      await j.page.keyboard.press("ControlOrMeta+1"); await wait(1_500); const now = await focus(); must(now.endsWith("number-format"), `focus ${now}`); await j.page.keyboard.press("Escape"); await wait(500); must((await focus()) === "cell", `back at ${await focus()}`);
-    });
-  }
+  const wait = (ms: number) => j.page.waitForTimeout(ms);
+  const tap = async (x: number, y: number) => { if (finger) { await touch("touchStart", x, y); await touch("touchEnd"); } else await j.page.mouse.click(x, y); };
+  const top = () => j.scroller("Data").evaluate((e: Element) => { e.scrollTop = 0; e.scrollLeft = 0; });
+  await law("the opened file is in front", async () => { const told = await open(); must(/grid visible true/u.test(told), told); });
+  await law("every control of the grid is free and has its size", async () => {
+    await j.s.clearNotices(); await wait(400); await tap(...(await centre("B2") as [number, number])); await wait(1000);
+    const told = await j.page.evaluate((finger: boolean) => {
+      const name = (e: Element) => (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 24), bad: string[] = [];
+      const visible = (e: Element) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden" && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; };
+      const controls = [...document.querySelectorAll('[data-table-name-box], [data-table-formula-bar] input, [data-table-tools] > summary, [data-slot="window-pane-chrome-toggle"], [data-slot="window-engagement-quick-actions"] button, [data-slot="mode-dock-tab"] button, [data-slot="navbar"] button, [data-context-menu-trigger]')].filter(visible).filter((e) => !e.closest('[role="dialog"]'));
+      for (const e of controls) {
+        const b = e.getBoundingClientRect(), x = Math.min(innerWidth - 2, Math.max(1, b.x + b.width / 2)), on = document.elementFromPoint(x, b.y + b.height / 2);
+        const row = e.closest('[data-slot="window-engagement-quick-actions"]')?.getBoundingClientRect();
+        if (row && (x < row.left || x > row.right)) continue;
+        if (!(e.contains(on) || on?.contains(e))) bad.push(`${name(e)} lies under ${on ? name(on) : "nothing"}`);
+        if (finger && Math.min(b.width, b.height) < 43.5) bad.push(`${name(e)} ${Math.round(b.width)}x${Math.round(b.height)}`);
+        if (e.scrollWidth > e.clientWidth + 2 && e.tagName === "BUTTON") bad.push(`${name(e)} is cut`);
+      }
+      for (const word of document.querySelectorAll('[data-icon-kind="text"]')) if (visible(word) && word.scrollWidth > word.clientWidth + 1) bad.push(`${word.textContent} is cut`);
+      return { count: controls.length, bad };
+    }, finger);
+    must(told.bad.length === 0, told.bad.join("; ")); return `${told.count} controls`;
+  });
+  await law("the last format button can be reached and pressed", async () => {
+    const last = j.page.locator('[data-slot="window-engagement-quick-actions"] button').last();
+    for (let swipe = 0; swipe < 9; swipe += 1) {
+      const box = (await last.boundingBox())!; if (box.x >= 0 && box.x + box.width <= width + 1) return `${swipe} swipes`;
+      const row = (await j.page.locator('[data-slot="window-engagement-quick-actions"]').first().boundingBox())!, y = row.y + row.height / 2, from = Math.min(width, row.x + row.width) - 30;
+      if (finger) { await touch("touchStart", from, y); for (let part = 1; part <= 8; part += 1) { await touch("touchMove", from - (row.width / 11) * part, y); await wait(16); } await touch("touchEnd"); } else { await j.page.mouse.move(from, y); await j.page.mouse.wheel(300, 0); }
+      await wait(450);
+    }
+    must(false, "never comes on screen");
+  });
+  await law(finger ? "a double tap edits" : "a double click edits", async () => {
+    await top(); await wait(400); await tap(...(await centre("A5") as [number, number])); await wait(900);
+    const [x, y] = await centre("B2");
+    if (finger) { await tap(x, y); await wait(90); await tap(x, y); } else await j.page.mouse.dblclick(x, y);
+    await wait(1300);
+    const mode = await j.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.closest('[role="gridcell"]')?.getAttribute("data-cell-mode")}`);
+    must(mode === "INPUT edit", mode); await j.page.keyboard.press("Escape"); await wait(400);
+  });
+  await law(finger ? "a long press opens the menu, which stays" : "a right click opens the menu", async () => {
+    const [x, y] = await centre("B3");
+    if (finger) { await touch("touchStart", x, y); await wait(800); await touch("touchEnd"); } else await j.page.mouse.click(x, y, { button: "right" });
+    await wait(1200);
+    const items = await j.page.locator('[role="menu"] [role^="menuitem"]').count(); must(items > 5, `${items} rows`);
+    const raw = (await j.page.locator('[role="menu"] [role^="menuitem"]').allTextContents()).filter((text: string) => /mod\+|menu\.|shell-menu/u.test(text)); must(raw.length === 0, `raw text ${raw}`);
+    const box = (await j.page.getByRole("menu").first().boundingBox())!; must(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1, `menu at ${JSON.stringify(box)}`);
+    await j.shot("menu"); await j.page.keyboard.press("Escape"); await wait(400);
+    must((await j.page.locator('[role="menu"] [role^="menuitem"]').count()) === 0, "Escape leaves it open"); return `${items} rows`;
+  });
+  if (finger) await law("a handle pulls the selection over several cells", async () => {
+    await top(); await wait(400); await tap(...(await centre("B2") as [number, number])); await wait(900);
+    const handle = (await j.page.locator("[data-table-selection-handle]").last().boundingBox())!, goal = width < 600 ? "B6" : "C6", [a, b] = await centre(goal), [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+    await touch("touchStart", x, y); for (let part = 1; part <= 8; part += 1) { await touch("touchMove", x + ((a - x) * part) / 8, y + ((b - y) * part) / 8); await wait(30); } await touch("touchEnd"); await wait(700);
+    const told = await j.selection("Data"); must(told.startsWith(`B2:${goal}`), told); return told;
+  });
+  if (finger) await law("a swipe scrolls and selects nothing", async () => {
+    const before = await j.selection("Data"), [x, y] = await centre("A8"), at = () => j.scroller("Data").evaluate((e: Element) => e.scrollTop), from = await at();
+    await touch("touchStart", x, y); for (let part = 1; part <= 8; part += 1) { await touch("touchMove", x, y - 25 * part); await wait(16); } await touch("touchEnd"); await wait(900);
+    must((await at()) > from + 50 && (await j.selection("Data")) === before, `${from} -> ${await at()}, ${before} -> ${await j.selection("Data")}`); await top();
+  });
+  await law("the page is not wider than the screen", async () => { const wide = await j.page.evaluate(() => document.documentElement.scrollWidth - innerWidth); must(wide <= 0, `${wide} px`); });
+  await j.shot("end");
   return lines.join("\n");
 };

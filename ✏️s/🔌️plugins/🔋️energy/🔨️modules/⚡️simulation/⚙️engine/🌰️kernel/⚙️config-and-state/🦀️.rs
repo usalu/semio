@@ -72,40 +72,58 @@ impl Default for SimulationConfig {
 // #endregion 🔖️Config
 
 // #region 🔖️DeliveredEnergy
-/// ⚡️ Delivered energy per timestep for metering.
+/// ⚡️ Mean powers of one hour. `heating_w` and `cooling_w` are all heat delivered to zones, the `equipment_` pair the
+/// part delivered by modelled zone equipment; every other field is energy purchased, generated or stored.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct DeliveredEnergy {
     pub heating_w: f64,
     pub cooling_w: f64,
+    pub equipment_heating_w: f64,
+    pub equipment_cooling_w: f64,
     pub fan_w: f64,
     pub pump_w: f64,
-    pub compressor_w: f64,
-    pub gas_w: f64,
+    pub heating_electric_w: f64,
+    pub cooling_electric_w: f64,
+    pub heating_gas_w: f64,
     pub pv_generation_w: f64,
     pub battery_charge_w: f64,
+    pub battery_discharge_w: f64,
+    /// 🌡️ Electricity lost in charging and discharging.
+    pub battery_loss_w: f64,
+    /// 🔋️ Change of the energy stored in the batteries, negative while they give up more than they take.
+    pub battery_stored_w: f64,
+    pub grid_import_w: f64,
+    pub grid_export_w: f64,
     pub shw_electric_w: f64,
-    pub shw_gas_w: f64,
     pub refrigeration_w: f64,
     pub water_pump_w: f64,
 }
 
 impl DeliveredEnergy {
-    pub fn total_electric_w(&self) -> f64 {
-        self.heating_w + self.cooling_w + self.fan_w + self.pump_w + self.compressor_w + self.shw_electric_w + self.refrigeration_w + self.water_pump_w - self.pv_generation_w + self.battery_charge_w
+    /// 🧾️ What the building-level systems bought.
+    pub fn facility_purchases(&self) -> [(Carrier, EndUse, f64); 3] {
+        [(Carrier::Electricity, EndUse::Pumps, self.pump_w + self.water_pump_w), (Carrier::Electricity, EndUse::WaterSystems, self.shw_electric_w), (Carrier::Electricity, EndUse::Refrigeration, self.refrigeration_w)]
     }
 
     pub(super) fn scaled(&self, factor: f64) -> Self {
         Self {
             heating_w: self.heating_w * factor,
             cooling_w: self.cooling_w * factor,
+            equipment_heating_w: self.equipment_heating_w * factor,
+            equipment_cooling_w: self.equipment_cooling_w * factor,
             fan_w: self.fan_w * factor,
             pump_w: self.pump_w * factor,
-            compressor_w: self.compressor_w * factor,
-            gas_w: self.gas_w * factor,
+            heating_electric_w: self.heating_electric_w * factor,
+            cooling_electric_w: self.cooling_electric_w * factor,
+            heating_gas_w: self.heating_gas_w * factor,
             pv_generation_w: self.pv_generation_w * factor,
             battery_charge_w: self.battery_charge_w * factor,
+            battery_discharge_w: self.battery_discharge_w * factor,
+            battery_loss_w: self.battery_loss_w * factor,
+            battery_stored_w: self.battery_stored_w * factor,
+            grid_import_w: self.grid_import_w * factor,
+            grid_export_w: self.grid_export_w * factor,
             shw_electric_w: self.shw_electric_w * factor,
-            shw_gas_w: self.shw_gas_w * factor,
             refrigeration_w: self.refrigeration_w * factor,
             water_pump_w: self.water_pump_w * factor,
         }
@@ -126,12 +144,29 @@ pub struct ZoneState {
     pub unmet_heating_w: f64,
     pub unmet_cooling_w: f64,
     pub delivered: DeliveredEnergy,
+    pub lighting_w: f64,
+    pub equipment_w: f64,
+    pub internal_gains_w: f64,
+    pub convective_gains_w: f64,
     pub hour_temperature_sum_c: f64,
     pub hour_delivered: DeliveredEnergy,
     pub hour_steps: u32,
 }
 
 impl ZoneState {
+    /// 🧾️ Everything the zone bought in the completed hour, before the zone multiplier. The ledger books and the
+    /// electrical balance sums exactly this list, together with [`DeliveredEnergy::facility_purchases`].
+    pub fn purchases(&self) -> [(Carrier, EndUse, f64); 6] {
+        [
+            (Carrier::Electricity, EndUse::InteriorLighting, self.lighting_w),
+            (Carrier::Electricity, EndUse::InteriorEquipment, self.equipment_w),
+            (Carrier::Electricity, EndUse::Fans, self.delivered.fan_w),
+            (Carrier::Electricity, EndUse::Heating, self.delivered.heating_electric_w),
+            (Carrier::NaturalGas, EndUse::Heating, self.delivered.heating_gas_w),
+            (Carrier::Electricity, EndUse::Cooling, self.delivered.cooling_electric_w),
+        ]
+    }
+
     pub fn new(temp_c: f64, humidity_ratio: f64) -> Self {
         Self {
             air: ZoneAirState::new(temp_c, humidity_ratio),
@@ -142,6 +177,10 @@ impl ZoneState {
             unmet_heating_w: 0.0,
             unmet_cooling_w: 0.0,
             delivered: DeliveredEnergy::default(),
+            lighting_w: 0.0,
+            equipment_w: 0.0,
+            internal_gains_w: 0.0,
+            convective_gains_w: 0.0,
             hour_temperature_sum_c: 0.0,
             hour_delivered: DeliveredEnergy::default(),
             hour_steps: 0,
@@ -227,8 +266,17 @@ pub struct SimulationModel {
     pub warmup_complete: bool,
     pub hour: u32,
     pub delivered_total: DeliveredEnergy,
-    pub(crate) battery_soc: f64,
+    pub(crate) battery_soc: Vec<f64>,
     pub(crate) plant_supply_c: f64,
+}
+
+impl SimulationModel {
+    /// 🔋️ One state of charge per battery, each starting half full.
+    pub fn admit_batteries(&mut self, batteries: usize) -> Result<(), std::collections::TryReserveError> {
+        self.battery_soc.try_reserve_exact(batteries.saturating_sub(self.battery_soc.len()))?;
+        self.battery_soc.resize(batteries, 0.5);
+        Ok(())
+    }
 }
 
 impl Default for SimulationModel {
@@ -242,7 +290,7 @@ impl Default for SimulationModel {
             warmup_complete: false,
             hour: 0,
             delivered_total: DeliveredEnergy::default(),
-            battery_soc: 0.5,
+            battery_soc: Vec::new(),
             plant_supply_c: 55.0,
         }
     }

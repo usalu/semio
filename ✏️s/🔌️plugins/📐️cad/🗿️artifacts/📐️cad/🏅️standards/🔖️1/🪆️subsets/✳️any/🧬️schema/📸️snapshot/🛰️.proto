@@ -12,8 +12,15 @@ message CadSnapshot {
   repeated semio.framework.schema.artifact_child.ArtifactChild breps = 8;
   map<string, CadReferenceList> references_by_model_definition_id = 9;
   repeated CadNode nodes = 10;
+  repeated CadAnnotation annotations = 11;
+  repeated CadConstructionPlane construction_planes = 12;
+  repeated CadLayer layers = 13;
 }
 message CadNode { string id = 1; string label = 2; string kind = 3; }
+message CadLayer { string id = 1; string name = 2; optional string color = 3; optional string material = 4; bool hidden = 5; bool locked = 6; }
+message CadAnnotationAnchor { string object_id = 1; repeated double fraction = 2; repeated double point = 3; }
+message CadAnnotation { string id = 1; string model_definition_id = 2; string kind = 3; repeated CadAnnotationAnchor anchors = 4; repeated double offset = 5; repeated double axis = 6; string text = 7; string layer = 8; }
+message CadConstructionPlane { string id = 1; string label = 2; repeated double origin = 3; repeated double x_axis = 4; repeated double y_axis = 5; string layer = 6; }
 message CadReference {
   string id = 1;
   string source_url = 2;

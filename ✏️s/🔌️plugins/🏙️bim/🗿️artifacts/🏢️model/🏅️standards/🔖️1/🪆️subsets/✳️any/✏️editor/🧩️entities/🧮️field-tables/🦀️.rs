@@ -5,6 +5,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
 use crate::editor::bim::entities::*;
+use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::{FieldRow, InferredRow};
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{number, parse_number, point, parse_point, parse_int, parse_optional_number, parse_text, axis_text, parse_axis, parse_location, top_text, parse_top, join_text, parse_join, slope_text, loop_text, parse_loop, holes_text, parse_holes, roof_shape_text, parse_roof_shape, opening_text, type_sill, parse_flag, flight_text, parse_flight, stringer_text, parse_stringer, parse_riser, profile_text, parse_profile, baluster_text, parse_baluster, infill_text, parse_infill, parse_category, parse_count, parse_leaves, parse_swing};
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::{phasing, frame};
@@ -42,6 +43,33 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_wall_type_of;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_window_type;
 
+//#region 🔖️Choices
+/// 🏬️ The wall types a wall can take: every type of the library by its id and name.
+pub fn wall_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String, String)> {
+    snapshot.wall_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
+}
+
+/// 🏬️ The column types a column can take: every type of the library by its id and name.
+pub fn column_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String, String)> {
+    snapshot.column_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
+}
+
+/// 🏬️ The beam types a beam can take: every type of the library by its id and name.
+pub fn beam_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String, String)> {
+    snapshot.beam_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
+}
+
+/// 🏬️ The slab types a slab can take: every type of the library by its id and name.
+pub fn slab_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String, String)> {
+    snapshot.slab_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
+}
+
+/// 🏬️ The roof types a roof can take: every type of the library by its id and name.
+pub fn roof_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String, String)> {
+    snapshot.roof_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
+}
+//#endregion 🔖️Choices
+
 //#region 🔖️Fields
 pub static SITE_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.sites.get(id).map(|row| row.name.clone()), rename),
@@ -78,7 +106,7 @@ pub static WALL_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.walls.get(id).map(|row| row.name.clone()), rename),
     field!("storey", field_storey, Text, |s, id| s.walls.get(id).map(|row| row.storey.clone()), choices: phasing::storey_choices, write: phasing::write_storey),
     field!("phase", field_phase, Text, |s, id| s.walls.get(id).map(|row| format!("{:?}", row.phase)), choices: phasing::phase_choices, write: phasing::write_phase),
-    field!("wall_type", field_wall_type, Text, |s, id| s.walls.get(id).map(|row| row.wall_type.clone()), parse_text => set_wall_type_of::SetWallTypeOf),
+    field!("wall_type", field_wall_type, Text, |s, id| s.walls.get(id).map(|row| row.wall_type.clone()), choices: wall_type_choices, parse_text => set_wall_type_of::SetWallTypeOf),
     field!("axis", field_axis, Text, |s, id| s.walls.get(id).map(|row| axis_text(&row.axis)), parse_axis => set_wall_axis::SetWallAxis),
     field!("location", field_location, Text, |s, id| s.walls.get(id).map(|row| format!("{:?}", row.location)), parse_location => set_wall_location::SetWallLocation),
     field!("base_offset", field_base_offset, Number, |s, id| s.walls.get(id).map(|row| number(row.base_offset)), parse_number => set_wall_base_offset::SetWallBaseOffset),
@@ -105,7 +133,7 @@ pub static COLUMN_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.columns.get(id).map(|row| row.name.clone()), rename),
     field!("storey", field_storey, Text, |s, id| s.columns.get(id).map(|row| row.storey.clone()), choices: phasing::storey_choices, write: phasing::write_storey),
     field!("phase", field_phase, Text, |s, id| s.columns.get(id).map(|row| format!("{:?}", row.phase)), choices: phasing::phase_choices, write: phasing::write_phase),
-    field!("column_type", field_column_type, Text, |s, id| s.columns.get(id).map(|row| row.column_type.clone()), parse_text => set_column::SetColumn),
+    field!("column_type", field_column_type, Text, |s, id| s.columns.get(id).map(|row| row.column_type.clone()), choices: column_type_choices, parse_text => set_column::SetColumn),
     field!("position", field_position, Text, |s, id| s.columns.get(id).map(|row| point(row.position.x, row.position.y)), parse_point => set_column::SetColumn),
     field!("rotation", field_rotation, Number, |s, id| s.columns.get(id).map(|row| number(row.rotation)), parse_number => set_column::SetColumn),
     field!("tilt", field_tilt, Text, |s, id| s.columns.get(id).map(|row| slope_text(row.tilt)), |s, id, value| frame::write_tilt(s, id, value)),
@@ -117,7 +145,7 @@ pub static BEAM_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.beams.get(id).map(|row| row.name.clone()), rename),
     field!("storey", field_storey, Text, |s, id| s.beams.get(id).map(|row| row.storey.clone()), choices: phasing::storey_choices, write: phasing::write_storey),
     field!("phase", field_phase, Text, |s, id| s.beams.get(id).map(|row| format!("{:?}", row.phase)), choices: phasing::phase_choices, write: phasing::write_phase),
-    field!("beam_type", field_beam_type, Text, |s, id| s.beams.get(id).map(|row| row.beam_type.clone()), parse_text => set_beam::SetBeam),
+    field!("beam_type", field_beam_type, Text, |s, id| s.beams.get(id).map(|row| row.beam_type.clone()), choices: beam_type_choices, parse_text => set_beam::SetBeam),
     field!("axis", field_axis, Text, |s, id| s.beams.get(id).map(|row| axis_text(&row.axis)), |s, id, value| frame::write_beam_axis(s, id, value)),
     field!("top_offset", field_offset, Number, |s, id| s.beams.get(id).map(|row| number(row.top_offset)), parse_number => set_beam::SetBeam),
     field!("end_top_offset", field_end_offset, Number, |s, id| s.beams.get(id).map(|row| row.end_top_offset.map_or_else(String::new, number)), |s, id, value| frame::write_end_offset(s, id, value)),
@@ -127,7 +155,7 @@ pub static SLAB_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.slabs.get(id).map(|row| row.name.clone()), rename),
     field!("storey", field_storey, Text, |s, id| s.slabs.get(id).map(|row| row.storey.clone()), choices: phasing::storey_choices, write: phasing::write_storey),
     field!("phase", field_phase, Text, |s, id| s.slabs.get(id).map(|row| format!("{:?}", row.phase)), choices: phasing::phase_choices, write: phasing::write_phase),
-    field!("slab_type", field_slab_type, Text, |s, id| s.slabs.get(id).map(|row| row.slab_type.clone()), parse_text => set_slab::SetSlab),
+    field!("slab_type", field_slab_type, Text, |s, id| s.slabs.get(id).map(|row| row.slab_type.clone()), choices: slab_type_choices, parse_text => set_slab::SetSlab),
     field!("offset", field_offset, Number, |s, id| s.slabs.get(id).map(|row| number(row.offset)), parse_number => set_slab::SetSlab),
     field!("boundary", field_boundary, Text, |s, id| s.slabs.get(id).map(|row| loop_text(&row.boundary)), |s, id, value| Some(ModelMutation::SetSlabBoundary(semio_s_artifact_bim_model_mut_any_5::standards::v1::subsets::any::schema::mutations::set_slab_boundary::SetSlabBoundary { id: id.into(), boundary: parse_loop(value)?, holes: s.slabs.get(id)?.holes.clone() }))),
     field!("holes", field_holes, Text, |s, id| s.slabs.get(id).map(|row| holes_text(&row.holes)), |s, id, value| Some(ModelMutation::SetSlabBoundary(semio_s_artifact_bim_model_mut_any_5::standards::v1::subsets::any::schema::mutations::set_slab_boundary::SetSlabBoundary { id: id.into(), boundary: s.slabs.get(id)?.boundary.clone(), holes: parse_holes(value)? }))),
@@ -137,7 +165,7 @@ pub static ROOF_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.roofs.get(id).map(|row| row.name.clone()), rename),
     field!("storey", field_storey, Text, |s, id| s.roofs.get(id).map(|row| row.storey.clone()), choices: phasing::storey_choices, write: phasing::write_storey),
     field!("phase", field_phase, Text, |s, id| s.roofs.get(id).map(|row| format!("{:?}", row.phase)), choices: phasing::phase_choices, write: phasing::write_phase),
-    field!("roof_type", field_roof_type, Text, |s, id| s.roofs.get(id).map(|row| row.roof_type.clone()), parse_text => set_roof_type_of::SetRoofTypeOf),
+    field!("roof_type", field_roof_type, Text, |s, id| s.roofs.get(id).map(|row| row.roof_type.clone()), choices: roof_type_choices, parse_text => set_roof_type_of::SetRoofTypeOf),
     field!("shape", field_shape, Text, |s, id| s.roofs.get(id).map(|row| roof_shape_text(&row.shape)), parse_roof_shape => set_roof_shape::SetRoofShape),
     field!("footprint", field_footprint, Text, |s, id| s.roofs.get(id).map(|row| loop_text(&row.footprint)), parse_loop => set_roof_footprint::SetRoofFootprint),
     field!("overhang", field_overhang, Number, |s, id| s.roofs.get(id).map(|row| number(row.overhang)), parse_number => set_roof_shape::SetRoofShape),
@@ -162,8 +190,8 @@ pub static OPENING_FIELDS: &[FieldRow] = &[
     field!("kind", field_kind, Text, |s, id| s.openings.get(id).map(|row| opening_text(&row.kind)), |s, id, value| opening_kind(s, id, value)),
     field!("offset", field_offset, Number, |s, id| s.openings.get(id).map(|row| number(row.offset)), parse_number => move_opening::MoveOpening),
     field!("sill_override", field_sill, Number, |s, id| s.openings.get(id).map(|row| number(row.sill_override.unwrap_or_else(|| type_sill(s, &row.kind)))), |_, id, value| set!(set_opening::SetOpening, id, "sill_override", &Assigned::new(parse_optional_number(value)?))),
-    field!("width", field_width, Number, |s, id| s.openings.get(id).and_then(|row| row.width).map(number), |_, id, value| set!(set_opening::SetOpening, id, "width", &Assigned::new(Some(parse_number(value)?)))),
-    field!("height", field_height, Number, |s, id| s.openings.get(id).and_then(|row| row.height).map(number), |_, id, value| set!(set_opening::SetOpening, id, "height", &Assigned::new(Some(parse_number(value)?)))),
+    field!("width", field_width, Number, |s, id| s.openings.get(id).map(|row| row.width.map(number).unwrap_or_default()), |_, id, value| set!(set_opening::SetOpening, id, "width", &Assigned::new(parse_optional_number(value)?))),
+    field!("height", field_height, Number, |s, id| s.openings.get(id).map(|row| row.height.map(number).unwrap_or_default()), |_, id, value| set!(set_opening::SetOpening, id, "height", &Assigned::new(parse_optional_number(value)?))),
     field!("flip_hand", field_flip_hand, Text, |s, id| s.openings.get(id).map(|row| row.flip_hand.to_string()), parse_flag => set_opening::SetOpening),
     field!("flip_facing", field_flip_facing, Text, |s, id| s.openings.get(id).map(|row| row.flip_facing.to_string()), parse_flag => set_opening::SetOpening),
     field!("reveal_depth", field_reveal_depth, Number, |s, id| wall_sweeps::reveal_depth_text(s, id), |s, id, value| wall_sweeps::write_reveal_depth(s, id, value)),
@@ -221,6 +249,7 @@ pub static SPACE_FIELDS: &[FieldRow] = &[
     field!("heating_setpoint", field_heating_setpoint, Number, |s, id| energy::condition(s, id, |c| c.heating_setpoint.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "heating_setpoint", &Assigned::new(parse_optional_number(value)?))),
     field!("cooling_setpoint", field_cooling_setpoint, Number, |s, id| energy::condition(s, id, |c| c.cooling_setpoint.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "cooling_setpoint", &Assigned::new(parse_optional_number(value)?))),
     field!("ventilation_rate", field_ventilation_rate, Number, |s, id| energy::condition(s, id, |c| c.ventilation_rate.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "ventilation_rate", &Assigned::new(parse_optional_number(value)?))),
+    field!("air_change_rate", field_air_change_rate, Number, |s, id| energy::condition(s, id, |c| c.air_change_rate.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "air_change_rate", &Assigned::new(parse_optional_number(value)?))),
     field!("lighting_power_density", field_lighting_power_density, Number, |s, id| energy::condition(s, id, |c| c.lighting_power_density.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "lighting_power_density", &Assigned::new(parse_optional_number(value)?))),
     field!("equipment_power_density", field_equipment_power_density, Number, |s, id| energy::condition(s, id, |c| c.equipment_power_density.map(number)), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "equipment_power_density", &Assigned::new(parse_optional_number(value)?))),
     field!("schedule", field_schedule_profile, Text, |s, id| energy::condition(s, id, |c| c.schedule.clone()), |_, id, value| set!(set_space_conditions::SetSpaceConditions, id, "schedule", &Assigned::new(energy::stated(value)))),
@@ -273,6 +302,7 @@ pub static WINDOW_TYPE_FIELDS: &[FieldRow] = &[
     field!("material", field_material, Text, |s, id| s.window_types.get(id).map(|row| row.material.clone()), parse_text => set_window_type::SetWindowType),
     field!("u_value", field_u_value, Number, |s, id| s.window_types.get(id).map(|row| row.u_value.map_or_else(String::new, number)), |_, id, value| set!(set_type_thermal_data::SetTypeThermalData, id, "u_value", &Assigned::new(parse_optional_number(value)?))),
     field!("g_value", field_g_value, Number, |s, id| s.window_types.get(id).map(|row| row.g_value.map_or_else(String::new, number)), |_, id, value| set!(set_type_thermal_data::SetTypeThermalData, id, "g_value", &Assigned::new(parse_optional_number(value)?))),
+    field!("visible_transmittance", field_visible_transmittance, Number, |s, id| s.window_types.get(id).map(|row| row.visible_transmittance.map_or_else(String::new, number)), |_, id, value| set!(set_type_thermal_data::SetTypeThermalData, id, "visible_transmittance", &Assigned::new(parse_optional_number(value)?))),
     field!("frame_fraction", field_frame_fraction, Number, |s, id| s.window_types.get(id).map(|row| row.frame_fraction.map_or_else(String::new, number)), |_, id, value| set!(set_type_thermal_data::SetTypeThermalData, id, "frame_fraction", &Assigned::new(parse_optional_number(value)?))),
 ];
 

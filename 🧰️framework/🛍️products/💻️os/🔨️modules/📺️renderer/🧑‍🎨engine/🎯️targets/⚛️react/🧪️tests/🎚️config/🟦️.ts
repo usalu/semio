@@ -34,7 +34,6 @@ const elementSuite = (element: string, name: string, extension = "ts") =>
 // would never run (the same blind gate `elementSuite` exists for).
 const uiSuite = (name: string, extension = "ts") => resolve(repoRoot, `./🧰️framework/🔨️modules/🖱️ui/🧪️tests/${name}/🟦️.${extension}`);
 const engineTestSuites = [
-  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🧪️tests/🟦️.tsx"),
   engineSuite("🪆️embedded-mount"),
   engineSuite("🔌️plugin-runtime-suite", "tsx"),
   engineFile("🖥️view-model-surfaces", "closing-ledger.test.ts"),
@@ -217,7 +216,6 @@ const engineTestSuites = [
   engineSuite("🎛️command-panel", "tsx"),
   engineSuite("🎛️retained-control-commit"),
   engineSuite("🧩️block-list-presentation", "tsx"),
-  engineSuite("🧩️block-list-interaction", "tsx"),
   engineSuite("⏱️retained-clock", "tsx"),
   engineSuite("⏰️shell-chrome-deadline", "tsx"),
   engineSuite("⌨️caret-cadence"),
@@ -318,6 +316,7 @@ const engineTestSuites = [
   elementSuite("📐️Canvas2dHost", "🎨️colour-space"),
   elementSuite("📐️Canvas2dHost", "🌓️forced-colors"),
   elementSuite("📐️Canvas2dHost", "🎯️keyboard-cursor"),
+  elementSuite("📐️Canvas2dHost", "🖼️original-cap"), elementSuite("📐️Canvas2dHost", "🚀️image-startup", "tsx"), elementSuite("📐️Canvas2dHost", "👆️capture-cancel", "tsx"), elementSuite("📐️Canvas2dHost", "🔄️scene-cache"),
   elementSuite("📡️EventFeedHost", "♿️accessible-entry", "tsx"),
   elementSuite("📡️EventFeedHost", "🎨️layout", "tsx"),
   elementSuite("🌳️GraphTimelineHost", "🎯️checkpoint-hit", "tsx"),

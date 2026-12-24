@@ -800,19 +800,29 @@ pub fn lowpoly_vanished_target(object_id: &str, reason: String) -> protocol::Mut
     protocol::MutationOutcome::new(LowpolyDiff::default()).absorb_messages([protocol::MutationMessage::warning("mutation.no-op", reason).at([object_id.to_string()])])
 }
 
+/// 🌊️ A leaf whose target another person's edit changed underneath it folds as a warned no-op on every replica: its absolute
+/// records or vertex indices describe a state that is gone, so nothing is written and the history row says why.
+pub fn lowpoly_drifted_target(target_id: &str, reason: String) -> protocol::MutationOutcome<LowpolyDiff> {
+    protocol::MutationOutcome::new(LowpolyDiff::default()).absorb_messages([protocol::MutationMessage::warning("mutation.precondition-drifted", reason).at([target_id.to_string()])])
+}
+
 /// 🔺️ The sparse diff of applying an invariant-clean `motion` to `vertex_ids` (every vertex when empty) of `object_id`'s
 /// persisted mesh: one absolute position row per vertex the motion actually moves, computed from the BASE vertex positions and
 /// the motion alone — no mesh is cloned or edited, and the mesh handle is re-derived by the central applier. Each leaf's diff
 /// refuses its own payload invariant first; here Fatal `invariant` is a motion that degenerates the mesh, Warning `no-op` (see [`lowpoly_vanished_target`])
-/// an absent object, mesh or every named vertex, Warning `partial` the named vertices it skips and Warning `no-op` a motion that
+/// an absent object, mesh or every named vertex, Warning `precondition-drifted` (see [`lowpoly_drifted_target`]) a mesh whose `topology`
+/// is no longer the one the vertex indices were read from, Warning `partial` the named vertices it skips and Warning `no-op` a motion that
 /// moves nothing.
-pub fn lowpoly_selection_motion_diff(base: &LowpolySnapshot, object_id: &str, vertex_ids: &[u32], motion: &LowpolySelectionMotion) -> protocol::MutationOutcome<LowpolyDiff> {
+pub fn lowpoly_selection_motion_diff(base: &LowpolySnapshot, object_id: &str, vertex_ids: &[u32], topology: Option<&str>, motion: &LowpolySelectionMotion) -> protocol::MutationOutcome<LowpolyDiff> {
     let Some(object) = base.objects.iter().find(|object| object.id == object_id) else {
         return lowpoly_vanished_target(object_id, format!("Object \"{object_id}\" does not exist."));
     };
     let Some(state) = object.mesh.as_ref().and(object.mesh_state.as_ref()) else {
         return lowpoly_vanished_target(object_id, format!("Object \"{object_id}\" carries no mesh."));
     };
+    if object.renumbered_since(topology) {
+        return lowpoly_drifted_target(object_id, format!("The vertices of object \"{object_id}\" were renumbered since this motion was made."));
+    }
     let count = u32::try_from(state.vertices.len()).unwrap_or(u32::MAX);
     let (present, skipped): (Vec<u32>, Vec<u32>) = if vertex_ids.is_empty() { ((0..count).collect(), Vec::new()) } else { vertex_ids.iter().partition(|id| **id < count) };
     if present.is_empty() {

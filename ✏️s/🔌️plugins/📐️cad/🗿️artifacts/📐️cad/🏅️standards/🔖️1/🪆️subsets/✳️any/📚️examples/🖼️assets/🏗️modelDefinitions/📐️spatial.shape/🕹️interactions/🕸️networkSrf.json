@@ -411,8 +411,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter or F to create the surface", "de": "Enter oder F drücken, um die Fläche zu erzeugen"},
-              "reuse": {"en": "Press Enter or F to create the surface", "de": "Enter oder F drücken, um die Fläche zu erzeugen"}
+              "native": {"en": "Press Enter to create the surface", "de": "Enter drücken, um die Fläche zu erzeugen"},
+              "reuse": {"en": "Press Enter to create the surface", "de": "Enter drücken, um die Fläche zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

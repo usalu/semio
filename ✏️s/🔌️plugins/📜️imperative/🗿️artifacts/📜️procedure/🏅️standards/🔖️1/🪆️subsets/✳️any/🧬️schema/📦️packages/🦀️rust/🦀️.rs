@@ -37,6 +37,8 @@ pub mod standards {
                     pub mod text {
                         pub use semio_s_artifact_imperative_procedure_snapshot::standards::v1::subsets::any::io::text::diff;
                     }
+                    #[path = "../../../🚪️io/🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
                     #[path = "../../../🚪️io/💾️binary/🦀️.rs"]
                     pub mod binary;
                     #[path = "."]
@@ -52,6 +54,42 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             #[path = "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod md {
+                                    #[path = "."]
+                                    pub mod v_commonmark {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod docx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📜️docx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod html {
+                                    #[path = "."]
+                                    pub mod v_5 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🌐️html/🔖️5/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }

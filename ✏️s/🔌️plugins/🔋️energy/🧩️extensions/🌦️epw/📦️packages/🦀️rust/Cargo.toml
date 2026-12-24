@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "bestest-energyplus"
+path = "../../🧪️tests/🏛️bestest-energyplus/🦀️.rs"
+
 [dependencies]
 semio-s-artifact-stdio-epw = { workspace = true }
 semio-s-plugin-energy-engine-bestest = { workspace = true }

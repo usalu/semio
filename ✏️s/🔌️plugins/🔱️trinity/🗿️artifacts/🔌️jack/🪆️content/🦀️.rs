@@ -167,12 +167,15 @@ pub fn retire_owned_to_terminal<T: RetireOwned>(value: T) -> Result<(), ValueErr
 }
 /// 📢️ The localized notices of jack's own refusal codes (design §20.12).
 pub fn jack_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&str, semio_ui_locale::LocalizedLabel); 5]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, semio_ui_locale::LocalizedLabel); 8]> = std::sync::LazyLock::new(|| {
         [
             ("trinity.jack.content-missing", semio_ui_locale::LocalizedLabel::native("The component graph of this Jack document is not loaded.", "Der Bauteilgraph dieses Jack-Dokuments ist nicht geladen.")),
             ("trinity.jack.content-dialect", semio_ui_locale::LocalizedLabel::native("The component graph of this Jack document is not supported by its graph composition.", "Der Bauteilgraph dieses Jack-Dokuments ist wird von seiner Graph-Komposition nicht unterstützt.")),
             ("trinity.jack.content-unreadable", semio_ui_locale::LocalizedLabel::native("The component graph holds a value Jack cannot read.", "Der Bauteilgraph enthält einen Wert, den Jack nicht lesen kann.")),
             ("trinity.jack.layout-run.start", semio_ui_locale::LocalizedLabel::native("The reorganize run could not start.", "Der Neuanordnungslauf konnte nicht starten.")),
+            ("jack.exchange.format", semio_ui_locale::LocalizedLabel::native("This graph file format is not supported.", "Dieses Graphdateiformat wird nicht unterstützt.")),
+            ("jack.exchange.unreadable", semio_ui_locale::LocalizedLabel::native("The file is not a graph this editor can read.", "Die Datei ist kein Graph, den dieser Editor lesen kann.")),
+            ("jack.exchange.unwritable", semio_ui_locale::LocalizedLabel::native("The document could not be written in this format.", "Das Dokument konnte nicht in diesem Format geschrieben werden.")),
             ("trinity.jack.retained-capacity", semio_ui_locale::LocalizedLabel::native("This edit is too large to apply in one step.", "Diese Änderung ist zu groß, um sie in einem Schritt anzuwenden.")),
         ]
     });

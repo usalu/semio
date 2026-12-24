@@ -1,11 +1,13 @@
 //! 🧬️ The model to epJSON encoder: schedules, materials, constructions, zones, surfaces, gains, hvac and outputs.
 
 use super::*;
+use crate::report::notice;
+use semio_framework_diagnostic::notice::Notice;
 
 //#region 🔖️Encoder
 /// 📤️ Encodes one [`Model`] as an EnergyPlus 25.2 epJSON document, together with everything the
 /// covered object subset could not carry.
-pub fn encode_model_with_diagnostics(model: &Model) -> (Value, Vec<EpJsonDiagnostic>) {
+pub fn encode_model_with_diagnostics(model: &Model) -> (Value, Vec<Notice>) {
     let mut diagnostics = Vec::new();
     let mut document = Object::new();
     let zone_name_of = |id: EntityId| model.zones.iter().find(|zone| zone.id == id).map(|zone| entity_name("Zone", zone.id, &zone.name));
@@ -88,13 +90,15 @@ pub fn encode_model_with_diagnostics(model: &Model) -> (Value, Vec<EpJsonDiagnos
     );
 
     encode_schedules(model, &mut document, &mut diagnostics);
-    encode_materials(model, &mut document);
+    encode_materials(model, &mut document, &mut diagnostics);
     encode_constructions(model, &mut document, &material_name_of, &mut diagnostics);
     encode_zones(model, &mut document);
     encode_surfaces(model, &mut document, &zone_name_of, &construction_name_of, &mut diagnostics);
     encode_gains(model, &mut document, &zone_name_of, &mut diagnostics);
     encode_hvac(model, &mut document, &zone_name_of, &mut diagnostics);
+    encode_shading(model, &mut document);
     encode_outputs(model, &mut document);
+    report_unwritten(model, &mut diagnostics);
     (Value::Object(document), diagnostics)
 }
 
@@ -103,7 +107,7 @@ pub fn encode_model(model: &Model) -> Value {
     encode_model_with_diagnostics(model).0
 }
 
-fn encode_schedules(model: &Model, document: &mut Object, diagnostics: &mut Vec<EpJsonDiagnostic>) {
+fn encode_schedules(model: &Model, document: &mut Object, diagnostics: &mut Vec<Notice>) {
     let schedules = &model.schedules;
     let mut limits = vec![entry(SCHEDULE_LIMITS_ANY, [field("numeric_type", "Continuous"), field("unit_type", "Dimensionless")])];
     let thermostat = !model.thermostats.is_empty();
@@ -124,35 +128,87 @@ fn encode_schedules(model: &Model, document: &mut Object, diagnostics: &mut Vec<
         .daily
         .iter()
         .map(|daily| {
-            let mut data = vec![Value::Object(Object::from_iter([field("field", "Through: 12/31")])), Value::Object(Object::from_iter([field("field", "For: AllDays")]))];
-            for (hour, value) in daily.hourly_values.iter().enumerate() {
-                let clamped = daily.limits.map_or(*value, |limit| value.clamp(limit.min, limit.max));
-                data.push(Value::Object(Object::from_iter([field("field", format!("Until: {:02}:00", hour + 1))])));
-                data.push(Value::Object(Object::from_iter([field("field", semio_framework_pack_json_float::format_f64(clamped))])));
-            }
+            let mut data = vec![compact_row("Through: 12/31"), compact_row("For: AllDays")];
+            data.extend(day_rows(schedules, daily.id, daily.id, diagnostics));
             entry(schedule_name(daily.id), [field("schedule_type_limits_name", SCHEDULE_LIMITS_ANY), ("data".to_string(), Value::Array(data))])
         })
         .collect();
+    let mut compact = compact;
+    for weekly in &schedules.weekly {
+        let mut data = vec![compact_row("Through: 12/31")];
+        for (slot, day) in WEEKDAY_NAMES.iter().enumerate() {
+            data.push(compact_row(&format!("For: {day}")));
+            data.extend(day_rows(schedules, weekly.daily_schedule_ids[slot], weekly.id, diagnostics));
+        }
+        data.push(compact_row("For: AllOtherDays"));
+        data.extend(day_rows(schedules, weekly.daily_schedule_ids[0], weekly.id, diagnostics));
+        compact.push(entry(schedule_name(weekly.id), [field("schedule_type_limits_name", SCHEDULE_LIMITS_ANY), ("data".to_string(), Value::Array(data))]));
+    }
+    for annual in &schedules.annual {
+        if !annual.holiday_dates.is_empty() {
+            diagnostics.push(notice("epjson.schedule.holidays-dropped", "Schedule", &schedule_name(annual.id), "the holiday dates are not written; holidays follow the date rules", "die Feiertage werden nicht geschrieben; an Feiertagen gelten die Datumsregeln"));
+        }
+        let mut data = Vec::new();
+        for (month, day, daily) in year_spans(annual) {
+            data.push(compact_row(&format!("Through: {month}/{day}")));
+            data.push(compact_row("For: AllDays"));
+            data.extend(day_rows(schedules, daily, annual.id, diagnostics));
+        }
+        compact.push(entry(schedule_name(annual.id), [field("schedule_type_limits_name", SCHEDULE_LIMITS_ANY), ("data".to_string(), Value::Array(data))]));
+    }
     if !compact.is_empty() {
         document.insert("Schedule:Compact", Value::Object(Object::from_iter(compact)));
     }
 
-    for weekly in &schedules.weekly {
-        diagnostics.push(EpJsonDiagnostic::new("epjson.schedule.weekly-unsupported", schedule_name(weekly.id), "a weekly schedule is not written to epJSON: this codec does not emit Schedule:Week:Daily. daily_schedule_ids are Sunday through Saturday, slot 0 Sunday"));
-    }
-    for annual in &schedules.annual {
-        diagnostics.push(EpJsonDiagnostic::new(
-            "epjson.schedule.annual-unsupported",
-            schedule_name(annual.id),
-            "an annual rule schedule is not written to epJSON: its holiday-date overrides have no Schedule:Compact equivalent without a RunPeriodControl:SpecialDays projection",
-        ));
-    }
     for series in &schedules.time_series {
-        diagnostics.push(EpJsonDiagnostic::new("epjson.schedule.time-series-unsupported", schedule_name(series.id), "a time-series schedule is not written to epJSON: Schedule:File needs an out-of-band CSV this synchronous codec cannot publish"));
+        diagnostics.push(notice("epjson.schedule.time-series-unsupported", "Schedule", &schedule_name(series.id), "a time-series schedule is not written; Schedule:File needs a separate CSV file", "eine Zeitreihe wird nicht geschrieben; Schedule:File braucht eine eigene CSV-Datei"));
     }
 }
 
-fn encode_materials(model: &Model, document: &mut Object) {
+/// 📅️ EnergyPlus day names in the slot order of a [`crate::schedule::WeeklySchedule`].
+pub const WEEKDAY_NAMES: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+fn compact_row(text: &str) -> Value {
+    Value::Object(Object::from_iter([field("field", text)]))
+}
+
+/// 🕰️ The `Until:` rows of one day profile, which is a day schedule or a constant.
+fn day_rows(schedules: &crate::schedule::ScheduleSet, id: ScheduleId, owner: ScheduleId, diagnostics: &mut Vec<Notice>) -> Vec<Value> {
+    let hourly = match (schedules.daily.iter().find(|daily| daily.id == id), schedules.constant_value(id)) {
+        (Some(daily), _) => daily.hourly_values.map(|value| daily.limits.map_or(value, |limit| value.clamp(limit.min, limit.max))),
+        (None, Some(value)) => [value; 24],
+        (None, None) => {
+            diagnostics.push(notice("epjson.schedule.day-unsupported", "Schedule", &schedule_name(owner), format!("it refers to day schedule {}, which the model does not define", id.0), format!("er verweist auf den Tagesgang {}, den das Modell nicht enthält", id.0)));
+            [0.0; 24]
+        }
+    };
+    hourly.iter().enumerate().flat_map(|(hour, value)| [compact_row(&format!("Until: {:02}:00", hour + 1)), compact_row(&semio_framework_pack_json_float::format_f64(*value))]).collect()
+}
+
+/// 🗓️ The `(end month, end day, day schedule)` spans that cover a non-leap year in order; the first matching rule of a date wins, as in the engine.
+fn year_spans(annual: &crate::schedule::AnnualSchedule) -> Vec<(u8, u8, ScheduleId)> {
+    let mut spans: Vec<(u8, u8, ScheduleId)> = Vec::new();
+    for (month, days) in [31u8, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].into_iter().enumerate() {
+        let month = month as u8 + 1;
+        for day in 1..=days {
+            let daily = annual
+                .rules
+                .iter()
+                .find(|rule| {
+                    let (start, end, date) = ((rule.start_month, rule.start_day), (rule.end_month, rule.end_day), (month, day));
+                    if start <= end { date >= start && date <= end } else { date >= start || date <= end }
+                })
+                .map_or(annual.default_daily_schedule_id, |rule| rule.daily_schedule_id);
+            match spans.last_mut() {
+                Some(last) if last.2 == daily => (last.0, last.1) = (month, day),
+                _ => spans.push((month, day, daily)),
+            }
+        }
+    }
+    spans
+}
+
+fn encode_materials(model: &Model, document: &mut Object, diagnostics: &mut Vec<Notice>) {
     let mut massive: Vec<(String, Value)> = Vec::new();
     let mut massless: Vec<(String, Value)> = Vec::new();
     for material in &model.materials {
@@ -160,11 +216,14 @@ fn encode_materials(model: &Model, document: &mut Object) {
         let optical = [field("thermal_absorptance", material.thermal_absorptance), field("solar_absorptance", material.solar_absorptance), field("visible_absorptance", material.visible_absorptance)];
         if is_massless(material) {
             let resistance = if material.conductivity_w_m_k > 0.0 { material.thickness_m / material.conductivity_w_m_k } else { 0.001 };
-            massless.push(entry(name, [field("roughness", "Rough"), field("thermal_resistance", resistance.max(0.001))].into_iter().chain(optical)));
+            if resistance < 0.001 {
+                diagnostics.push(notice("epjson.material.resistance-raised", "Material:NoMass", &name, "the thermal resistance is raised to the EnergyPlus minimum of 0.001 m2K/W", "der Wärmedurchlasswiderstand wird auf das EnergyPlus-Minimum 0,001 m2K/W angehoben"));
+            }
+            massless.push(entry(name, [field("roughness", roughness_name(material.roughness)), field("thermal_resistance", resistance.max(0.001))].into_iter().chain(optical)));
         } else {
             massive.push(entry(
                 name,
-                [field("roughness", "Rough"), field("thickness", material.thickness_m), field("conductivity", material.conductivity_w_m_k), field("density", material.density_kg_m3), field("specific_heat", material.specific_heat_j_kg_k)]
+                [field("roughness", roughness_name(material.roughness)), field("thickness", material.thickness_m), field("conductivity", material.conductivity_w_m_k), field("density", material.density_kg_m3), field("specific_heat", material.specific_heat_j_kg_k)]
                     .into_iter()
                     .chain(optical),
             ));
@@ -208,6 +267,19 @@ fn encode_materials(model: &Model, document: &mut Object) {
     }
 }
 
+/// 🪨️ EnergyPlus's spelling of one surface roughness.
+pub fn roughness_name(roughness: crate::model::SurfaceRoughness) -> &'static str {
+    use crate::model::SurfaceRoughness;
+    match roughness {
+        SurfaceRoughness::VeryRough => "VeryRough",
+        SurfaceRoughness::Rough => "Rough",
+        SurfaceRoughness::MediumRough => "MediumRough",
+        SurfaceRoughness::MediumSmooth => "MediumSmooth",
+        SurfaceRoughness::Smooth => "Smooth",
+        SurfaceRoughness::VerySmooth => "VerySmooth",
+    }
+}
+
 /// 🌫️ EnergyPlus's `WindowMaterial:Gas` `gas_type` spelling of one [`GasKind`].
 pub fn gas_kind_name(gas: GasKind) -> &'static str {
     match gas {
@@ -218,18 +290,14 @@ pub fn gas_kind_name(gas: GasKind) -> &'static str {
     }
 }
 
-fn encode_constructions(model: &Model, document: &mut Object, material_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<EpJsonDiagnostic>) {
+fn encode_constructions(model: &Model, document: &mut Object, material_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<Notice>) {
     const LAYER_KEYS: [&str; 10] = ["outside_layer", "layer_2", "layer_3", "layer_4", "layer_5", "layer_6", "layer_7", "layer_8", "layer_9", "layer_10"];
     let mut glazing: Vec<(String, Value)> = Vec::new();
     let mut constructions: Vec<(String, Value)> = Vec::new();
     for construction in &model.constructions {
         let name = entity_name("Construction", construction.id, &construction.name);
         if construction.layer_material_ids.len() > LAYER_KEYS.len() {
-            diagnostics.push(EpJsonDiagnostic::new(
-                "epjson.construction.too-many-layers",
-                name.clone(),
-                format!("EnergyPlus Construction carries at most {} layers, this one has {}; the surplus is dropped", LAYER_KEYS.len(), construction.layer_material_ids.len()),
-            ));
+            diagnostics.push(notice("epjson.construction.too-many-layers", "Construction", &name, format!("only {} of {} layers are written", LAYER_KEYS.len(), construction.layer_material_ids.len()), format!("nur {} von {} Schichten werden geschrieben", LAYER_KEYS.len(), construction.layer_material_ids.len())));
         }
         let layers: Vec<(String, Value)> = construction
             .layer_material_ids
@@ -239,7 +307,7 @@ fn encode_constructions(model: &Model, document: &mut Object, material_name_of: 
             .filter_map(|(index, id)| match material_name_of(*id) {
                 Some(material) => Some(field(LAYER_KEYS[index], material)),
                 None => {
-                    diagnostics.push(EpJsonDiagnostic::new("epjson.construction.unknown-layer", name.clone(), format!("layer {index} references material {} which the model does not define", id.0)));
+                    diagnostics.push(notice("epjson.construction.unknown-layer", "Construction", &name, format!("layer {index} refers to material {}, which the model does not define", id.0), format!("Schicht {index} verweist auf das Material {}, das das Modell nicht enthält", id.0)));
                     None
                 }
             })
@@ -252,20 +320,12 @@ fn encode_constructions(model: &Model, document: &mut Object, material_name_of: 
         glazing.push(entry(material.clone(), [field("u_factor", window.u_value_w_m2k), field("solar_heat_gain_coefficient", window.shgc), field("visible_transmittance", window.vlt)]));
         if glazing_stack(model, window).is_none() {
             if let Some(missing) = window.glazing_construction_id {
-                diagnostics.push(EpJsonDiagnostic::new(
-                    "epjson.fenestration.dangling-glazing-construction",
-                    name.clone(),
-                    format!("glazing construction {} is not defined by the model; the window is written with its fallback simple glazing", missing.0),
-                ));
+                diagnostics.push(notice("epjson.fenestration.dangling-glazing-construction", "FenestrationSurface:Detailed", &name, format!("glazing construction {} is missing; the window is written with its simple glazing values", missing.0), format!("der Verglasungsaufbau {} fehlt; das Fenster wird mit seinen einfachen Verglasungswerten geschrieben", missing.0)));
             }
             constructions.push(entry(glazing_construction_name(&name), [field("outside_layer", material)]));
         }
         if window.frame_conductance_w_k > 0.0 || window.divider_conductance_w_k > 0.0 {
-            diagnostics.push(EpJsonDiagnostic::new(
-                "epjson.fenestration.frame-dropped",
-                name,
-                "frame/divider conductance has no WindowMaterial:SimpleGlazingSystem equivalent and is not written; use WindowProperty:FrameAndDivider once the schema carries frame geometry",
-            ));
+            diagnostics.push(notice("epjson.fenestration.frame-dropped", "FenestrationSurface:Detailed", &name, "the frame and divider conductance is not written", "der Leitwert von Rahmen und Sprossen wird nicht geschrieben"));
         }
     }
     if !glazing.is_empty() {
@@ -298,18 +358,86 @@ fn encode_zones(model: &Model, document: &mut Object) {
     if !zones.is_empty() {
         document.insert("Zone", Value::Object(Object::from_iter(zones)));
     }
+    let spaces: Vec<(String, Value)> = model
+        .spaces
+        .iter()
+        .filter_map(|space| {
+            let zone = model.zones.iter().find(|zone| zone.id == space.zone_id)?;
+            Some(entry(entity_name("Space", space.id, &space.name), [field("zone_name", entity_name("Zone", zone.id, &zone.name)), field("floor_area", space.floor_area_m2)]))
+        })
+        .collect();
+    if !spaces.is_empty() {
+        document.insert("Space", Value::Object(Object::from_iter(spaces)));
+    }
 }
 
-fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, construction_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<EpJsonDiagnostic>) {
+fn encode_shading(model: &Model, document: &mut Object) {
+    let shades: Vec<(String, Value)> = model
+        .shading_surfaces
+        .iter()
+        .map(|shade| {
+            let mut fields = vec![("vertices".to_string(), Value::Array(shade.vertices_m.iter().copied().map(vertex_value).collect()))];
+            if let Some(schedule) = shade.transmittance_schedule_id {
+                fields.push(field("transmittance_schedule_name", schedule_name(schedule)));
+            }
+            entry(entity_name("Shading", shade.id, &shade.name), fields)
+        })
+        .collect();
+    if !shades.is_empty() {
+        document.insert("Shading:Building:Detailed", Value::Object(Object::from_iter(shades)));
+    }
+}
+
+/// 🚫️ Reports every entity of a collection the written object subset has no counterpart for.
+fn report_unwritten(model: &Model, diagnostics: &mut Vec<Notice>) {
+    let mut unwritten = |kind: &str, names: Vec<String>| {
+        for name in names {
+            diagnostics.push(notice("epjson.entity.not-written", kind, &name, "is not written to the EnergyPlus file", "wird nicht in die EnergyPlus-Datei geschrieben"));
+        }
+    };
+    let id = |value: EntityId| value.0.to_string();
+    for space in &model.spaces {
+        if !model.zones.iter().any(|zone| zone.id == space.zone_id) {
+            unwritten("Space", vec![entity_name("Space", space.id, &space.name)]);
+        }
+    }
+    unwritten("Humidistat", model.humidistats.iter().map(|row| id(row.id)).collect());
+    unwritten("SetpointManager", model.setpoint_managers.iter().map(|row| entity_name("SetpointManager", row.id, &row.name)).collect());
+    unwritten("ZoneEquipment", model.zone_equipment.iter().map(|row| id(row.id)).collect());
+    unwritten("AirLoop", model.air_loops.iter().map(|row| entity_name("AirLoop", row.id, &row.name)).collect());
+    unwritten("PlantLoop", model.plant_loops.iter().map(|row| entity_name("PlantLoop", row.id, &row.name)).collect());
+    unwritten("OutdoorAirSystem", model.outdoor_air_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("MechanicalVentilation", model.mechanical_ventilations.iter().map(|row| id(row.id)).collect());
+    unwritten("SpaceList", model.space_lists.iter().map(|row| entity_name("SpaceList", row.id, &row.name)).collect());
+    unwritten("ThermalEnclosure", model.thermal_enclosures.iter().map(|row| entity_name("ThermalEnclosure", row.id, &row.name)).collect());
+    unwritten("AirflowNetwork", model.airflow_network.iter().map(|_| "1".to_string()).collect());
+    unwritten("ElectricalLoadCenter", model.electrical_load_centers.iter().map(|row| entity_name("ElectricalLoadCenter", row.id, &row.name)).collect());
+    unwritten("PvSystem", model.pv_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("Battery", model.battery_storage.iter().map(|row| id(row.id)).collect());
+    unwritten("ServiceHotWater", model.shw_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("SolarThermal", model.solar_thermal_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("Refrigeration", model.refrigeration_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("WaterSystem", model.water_systems.iter().map(|row| id(row.id)).collect());
+    unwritten("Fault", model.faults.iter().map(|row| id(row.id)).collect());
+    unwritten("DaylightZone", model.daylight_zones.iter().map(|row| id(row.id)).collect());
+    unwritten("RoomAirModel", model.room_air_models.iter().map(|row| id(row.zone_id)).collect());
+    for zone in &model.zones {
+        if zone.conditioned && !model.ideal_loads.iter().any(|system| system.zone_id == zone.id) {
+            diagnostics.push(notice("epjson.zone.conditioning-dropped", "Zone", &entity_name("Zone", zone.id, &zone.name), "is marked conditioned but has no ideal loads system, so EnergyPlus will not condition it", "ist als konditioniert markiert, hat aber kein ideales Lastsystem, EnergyPlus konditioniert sie daher nicht"));
+        }
+    }
+}
+
+fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, construction_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<Notice>) {
     let mut surfaces: Vec<(String, Value)> = Vec::new();
     for surface in &model.surfaces {
         let name = entity_name("Surface", surface.id, &surface.name);
         let (Some(zone), Some(construction)) = (zone_name_of(surface.zone_id), construction_name_of(surface.construction_id)) else {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.surface.dangling-reference", name, "the surface references a zone or construction the model does not define and is not written"));
+            diagnostics.push(notice("epjson.surface.dangling-reference", "BuildingSurface:Detailed", &name, "not written, its zone or construction is missing", "nicht geschrieben, Zone oder Aufbau fehlt"));
             continue;
         };
         if surface.multiplier > 1 {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.surface.multiplier-dropped", name.clone(), "BuildingSurface:Detailed has no multiplier field; repeat the surface geometry instead"));
+            diagnostics.push(notice("epjson.surface.multiplier-dropped", "BuildingSurface:Detailed", &name, "the multiplier is not written, the surface counts once", "der Multiplikator wird nicht geschrieben, die Fläche zählt einmal"));
         }
         let mut fields = vec![
             field("surface_type", surface_type(surface.class)),
@@ -325,7 +453,10 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
                     fields[3] = field("outside_boundary_condition", "Surface");
                     fields.push(field("outside_boundary_condition_object", entity_name("Surface", peer.id, &peer.name)));
                 }
-                None => diagnostics.push(EpJsonDiagnostic::new("epjson.surface.dangling-interzone", name.clone(), format!("the interzone partner surface {} is not defined; the surface is written as Adiabatic", other.0))),
+                None => {
+                    fields[3] = field("outside_boundary_condition", "Adiabatic");
+                    diagnostics.push(notice("epjson.surface.dangling-interzone", "BuildingSurface:Detailed", &name, format!("partner surface {} is missing; written as adiabatic", other.0), format!("die Partnerfläche {} fehlt; als adiabat geschrieben", other.0)));
+                }
             }
         }
         fields.push(("vertices".to_string(), Value::Array(upper_left_first(&surface.vertices_m).into_iter().map(vertex_value).collect())));
@@ -343,18 +474,14 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
         for (index, window) in hosted.iter().enumerate() {
             let name = entity_name("Fenestration", window.id, &window.name);
             let Some(rectangle) = aperture_rectangle(surface, window, index, hosted.len()) else {
-                diagnostics.push(EpJsonDiagnostic::new("epjson.fenestration.undetermined-geometry", name, "the host surface is degenerate or the aperture area is non-positive, so no rectangle could be placed"));
+                diagnostics.push(notice("epjson.fenestration.undetermined-geometry", "FenestrationSurface:Detailed", &name, "not written, no rectangle fits the host surface and area", "nicht geschrieben, aus Trägerfläche und Fläche ergibt sich kein Rechteck"));
                 continue;
             };
             let construction = glazing_stack(model, window).map_or_else(|| glazing_construction_name(&name), |stack| entity_name("Construction", stack.id, &stack.name));
             let mut fields = vec![field("surface_type", "Window"), field("construction_name", construction), field("building_surface_name", entity_name("Surface", surface.id, &surface.name))];
             if rectangle.len() != 4 {
                 fields.push(field("number_of_vertices", rectangle.len() as f64));
-                diagnostics.push(EpJsonDiagnostic::new(
-                    "epjson.fenestration.non-rectangular",
-                    name.clone(),
-                    format!("the aperture carries its own {}-vertex polygon; FenestrationSurface:Detailed accepts four corners, so EnergyPlus will refuse this object", rectangle.len()),
-                ));
+                diagnostics.push(notice("epjson.fenestration.non-rectangular", "FenestrationSurface:Detailed", &name, format!("has {} corners; EnergyPlus accepts at most four and will refuse it", rectangle.len()), format!("hat {} Ecken; EnergyPlus erlaubt höchstens vier und wird das Objekt ablehnen", rectangle.len())));
             }
             for (corner, vertex) in upper_left_first(&rectangle).iter().enumerate() {
                 fields.push(field(&format!("vertex_{}_x_coordinate", corner + 1), vertex[0]));
@@ -398,7 +525,7 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
     }
     for window in &model.fenestrations {
         if !model.surfaces.iter().any(|surface| surface.id == window.surface_id) {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.fenestration.dangling-host", entity_name("Fenestration", window.id, &window.name), format!("host surface {} is not defined by the model", window.surface_id.0)));
+            diagnostics.push(notice("epjson.fenestration.dangling-host", "FenestrationSurface:Detailed", &entity_name("Fenestration", window.id, &window.name), "not written, its host surface is missing", "nicht geschrieben, die Trägerfläche fehlt"));
         }
     }
     if !apertures.is_empty() {
@@ -412,23 +539,19 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
     }
 }
 
-fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<EpJsonDiagnostic>) {
+fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<Notice>) {
     let mut infiltrations: Vec<(String, Value)> = Vec::new();
     for infiltration in &model.infiltrations {
         let name = entity_name("Infiltration", infiltration.id, "");
         let Some(zone) = zone_name_of(infiltration.zone_id) else {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.infiltration.dangling-zone", name, "the infiltration object references an undefined zone"));
+            diagnostics.push(notice("epjson.infiltration.dangling-zone", "ZoneInfiltration:DesignFlowRate", &name, "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
             continue;
         };
         let (method, magnitude) = match infiltration.method {
             InfiltrationMethod::ScheduledAch => ("AirChanges/Hour", field("air_changes_per_hour", infiltration.design_flow_ach)),
             InfiltrationMethod::PerExteriorArea => ("Flow/ExteriorArea", field("flow_rate_per_exterior_surface_area", infiltration.flow_per_exterior_area_m3_s_m2)),
             InfiltrationMethod::EffectiveLeakageArea | InfiltrationMethod::WindAndStack => {
-                diagnostics.push(EpJsonDiagnostic::new(
-                    "epjson.infiltration.method-unsupported",
-                    name,
-                    "EffectiveLeakageArea and WindAndStack map onto ZoneInfiltration:EffectiveLeakageArea / :FlowCoefficient, which this codec does not write; the object is refused rather than approximated as a design flow rate",
-                ));
+                diagnostics.push(notice("epjson.infiltration.method-unsupported", "ZoneInfiltration:DesignFlowRate", &name, "the leakage-area and wind-and-stack methods cannot be written", "die Methoden mit Leckagefläche und Wind und Auftrieb können nicht geschrieben werden"));
                 continue;
             }
         };
@@ -453,7 +576,13 @@ fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Enti
 
     let mut people: Vec<(String, Value)> = Vec::new();
     for occupancy in &model.people {
-        let Some(zone) = zone_name_of(occupancy.zone_id) else { continue };
+        let Some(zone) = zone_name_of(occupancy.zone_id) else {
+            diagnostics.push(notice("epjson.gain.zone-missing", "People", &occupancy.id.0.to_string(), "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
+            continue;
+        };
+        if occupancy.latent_fraction != 0.0 && (occupancy.sensible_fraction + occupancy.latent_fraction - 1.0).abs() > 1e-9 {
+            diagnostics.push(notice("epjson.gain.latent-derived", "People", &format!("{zone} People {}", occupancy.id.0), "EnergyPlus derives the latent fraction from the sensible fraction", "EnergyPlus leitet den latenten Anteil aus dem sensiblen ab"));
+        }
         people.push(entry(
             format!("{zone} People {}", occupancy.id.0),
             [
@@ -473,7 +602,10 @@ fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Enti
 
     let mut lights: Vec<(String, Value)> = Vec::new();
     for lighting in &model.lighting {
-        let Some(zone) = zone_name_of(lighting.zone_id) else { continue };
+        let Some(zone) = zone_name_of(lighting.zone_id) else {
+            diagnostics.push(notice("epjson.gain.zone-missing", "Lights", &lighting.id.0.to_string(), "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
+            continue;
+        };
         lights.push(entry(
             format!("{zone} Lights {}", lighting.id.0),
             [
@@ -493,7 +625,10 @@ fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Enti
 
     let mut equipment: Vec<(String, Value)> = Vec::new();
     for gain in &model.equipment {
-        let Some(zone) = zone_name_of(gain.zone_id) else { continue };
+        let Some(zone) = zone_name_of(gain.zone_id) else {
+            diagnostics.push(notice("epjson.gain.zone-missing", "ElectricEquipment", &gain.id.0.to_string(), "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
+            continue;
+        };
         equipment.push(entry(
             format!("{zone} Equipment {}", gain.id.0),
             [
@@ -512,20 +647,16 @@ fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Enti
     }
 }
 
-fn encode_hvac(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<EpJsonDiagnostic>) {
+fn encode_hvac(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<Notice>) {
     let mut setpoints: Vec<(String, Value)> = Vec::new();
     let mut controls: Vec<(String, Value)> = Vec::new();
     for thermostat in &model.thermostats {
         let Some(zone) = zone_name_of(thermostat.zone_id) else {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.thermostat.dangling-zone", entity_name("Thermostat", thermostat.id, ""), "the thermostat references an undefined zone"));
+            diagnostics.push(notice("epjson.thermostat.dangling-zone", "ZoneControl:Thermostat", &entity_name("Thermostat", thermostat.id, ""), "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
             continue;
         };
         if thermostat.heating_throttle_range_k != 0.0 || thermostat.cooling_throttle_range_k != 0.0 {
-            diagnostics.push(EpJsonDiagnostic::new(
-                "epjson.thermostat.throttle-range-dropped",
-                zone.clone(),
-                "ThermostatSetpoint:DualSetpoint has no throttling range; EnergyPlus applies its own deadband, so the model's throttle ranges are not written",
-            ));
+            diagnostics.push(notice("epjson.thermostat.throttle-range-dropped", "ZoneControl:Thermostat", &thermostat_name(&zone), "the throttling ranges are not written", "die Regelbereiche werden nicht geschrieben"));
         }
         setpoints.push(entry(
             dual_setpoint_name(&zone),
@@ -547,15 +678,11 @@ fn encode_hvac(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Entit
     let mut node_lists: Vec<(String, Value)> = Vec::new();
     for ideal in &model.ideal_loads {
         let Some(zone) = zone_name_of(ideal.zone_id) else {
-            diagnostics.push(EpJsonDiagnostic::new("epjson.ideal-loads.dangling-zone", entity_name("IdealLoads", ideal.id, ""), "the ideal loads system references an undefined zone"));
+            diagnostics.push(notice("epjson.ideal-loads.dangling-zone", "ZoneHVAC:IdealLoadsAirSystem", &entity_name("IdealLoads", ideal.id, ""), "not written, its zone is missing", "nicht geschrieben, die Zone fehlt"));
             continue;
         };
         if ideal.outdoor_air_per_person_m3_s > 0.0 || ideal.outdoor_air_per_area_m3_s_m2 > 0.0 {
-            diagnostics.push(EpJsonDiagnostic::new(
-                "epjson.ideal-loads.outdoor-air-dropped",
-                zone.clone(),
-                "outdoor-air rates need a DesignSpecification:OutdoorAir object, which this codec does not write; the system is emitted without mechanical outdoor air",
-            ));
+            diagnostics.push(notice("epjson.ideal-loads.outdoor-air-dropped", "ZoneHVAC:IdealLoadsAirSystem", &ideal_loads_name(&zone), "the outdoor air rates are not written, the system runs without outdoor air", "die Außenluftraten werden nicht geschrieben, das System läuft ohne Außenluft"));
         }
         let mut fields =
             vec![field("zone_supply_air_node_name", supply_node_name(&zone)), field("maximum_heating_supply_air_temperature", ideal.max_heating_supply_air_temp_c), field("minimum_cooling_supply_air_temperature", ideal.min_cooling_supply_air_temp_c)];
@@ -609,6 +736,9 @@ fn encode_hvac(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Entit
         document.insert("NodeList", Value::Object(Object::from_iter(node_lists)));
     }
 
+    for object in &model.sizing_objects {
+        diagnostics.push(notice("epjson.sizing.settings-approximated", "Sizing:Zone", &zone_name_of(object.zone_id).unwrap_or_else(|| object.id.0.to_string()), "written with fixed design supply temperatures and humidity ratios", "mit festen Auslegungswerten für Zulufttemperatur und Feuchte geschrieben"));
+    }
     let sizing: Vec<(String, Value)> = model
         .sizing_objects
         .iter()

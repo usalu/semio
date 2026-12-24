@@ -1,0 +1,98 @@
+{
+  "classifications": {
+    "cp-0-1-0": {
+      "entry": "Created",
+      "value": {
+        "cs-uniclass": "EF_25_10"
+      }
+    }
+  },
+  "openings": {
+    "cp-0-1-1": {
+      "entry": "Created",
+      "value": {
+        "flip_facing": false,
+        "flip_hand": false,
+        "host": "cp-0-1-0",
+        "kind": {
+          "Door": {
+            "door_type": "dt-1"
+          }
+        },
+        "name": "Door",
+        "offset": 1.5
+      }
+    },
+    "cp-0-1-2": {
+      "entry": "Created",
+      "value": {
+        "flip_facing": false,
+        "flip_hand": false,
+        "host": "cp-0-1-0",
+        "kind": {
+          "Window": {
+            "window_type": "win-1"
+          }
+        },
+        "name": "Window",
+        "offset": 5.5
+      }
+    }
+  },
+  "properties": {
+    "cp-0-1-0": {
+      "entry": "Created",
+      "value": {
+        "Pset_WallCommon": {
+          "FireRating": {
+            "Text": {
+              "value": "F90"
+            }
+          }
+        }
+      }
+    },
+    "cp-0-1-2": {
+      "entry": "Created",
+      "value": {
+        "Pset_WindowCommon": {
+          "ThermalTransmittance": {
+            "Real": {
+              "value": 1.1
+            }
+          }
+        }
+      }
+    }
+  },
+  "walls": {
+    "cp-0-1-0": {
+      "entry": "Created",
+      "value": {
+        "axis": {
+          "Line": {
+            "end": {
+              "x": 8,
+              "y": 0
+            },
+            "start": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        },
+        "base_offset": 0,
+        "location": "Center",
+        "name": "South",
+        "phase": "New",
+        "storey": "st-first",
+        "top": {
+          "StoreyTop": {
+            "offset": 0
+          }
+        },
+        "wall_type": "wt-300"
+      }
+    }
+  }
+}

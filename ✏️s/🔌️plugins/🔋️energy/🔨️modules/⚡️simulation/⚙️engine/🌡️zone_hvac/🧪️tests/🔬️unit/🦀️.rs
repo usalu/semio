@@ -1,76 +1,35 @@
 use super::*;
-use crate::curves::PerformanceCurve;
-use crate::fans::FanType;
-use crate::units::P_STD;
 
-#[test]
-fn baseboard_delivers_heat() {
-    let eq = ZoneEquipment::Baseboard { heating: HeatingCoil::Electric { capacity_w: 5000.0, efficiency: 1.0 } };
-    let req = ZoneEquipmentRequest {
-        zone_temperature_c: 18.0,
-        zone_humidity_ratio: 0.008,
-        heating_load_w: 3000.0,
-        cooling_load_w: 0.0,
-        outdoor_temperature_c: 5.0,
-        outdoor_humidity_ratio: 0.005,
-        outdoor_pressure_pa: P_STD,
-        supply_air_temp_c: 20.0,
-        supply_air_humidity_ratio: 0.008,
-        supply_mass_flow_kg_s: 0.0,
-    };
-    let out = eq.simulate(&req);
-    assert!(out.delivered_heating_w > 0.0);
+fn unit(outdoor_air_m3_s: f64) -> ZoneEquipment {
+    let heater = Heater { capacity_w: 3000.0, source: HeatSource::Gas { efficiency: 0.8 } };
+    let cooler = DxCooler { capacity_w: 4000.0, cop: 3.0, sensible_heat_ratio: 0.75 };
+    ZoneEquipment::ForcedAir { heater: Some(heater), cooler: Some(cooler), fan: UnitFan { flow_m3_s: 0.2, pressure_rise_pa: 300.0, total_efficiency: 0.6 }, outdoor_air_m3_s }
 }
 
 #[test]
-fn vrf_respects_capacity() {
-    let eq = ZoneEquipment::VrfTerminal { heating_cap_w: 2000.0, cooling_cap_w: 2500.0, cop_heating: 3.5, cop_cooling: 3.0 };
-    let req = ZoneEquipmentRequest {
-        zone_temperature_c: 24.0,
-        zone_humidity_ratio: 0.01,
-        heating_load_w: 0.0,
-        cooling_load_w: 5000.0,
-        outdoor_temperature_c: 32.0,
-        outdoor_humidity_ratio: 0.015,
-        outdoor_pressure_pa: P_STD,
-        supply_air_temp_c: 16.0,
-        supply_air_humidity_ratio: 0.009,
-        supply_mass_flow_kg_s: 0.3,
-    };
-    let out = eq.simulate(&req);
-    assert!((out.delivered_cooling_w - 2500.0).abs() < 1.0);
-    assert!(out.compressor_power_w > 0.0);
+fn heating_conserves_coil_fan_and_outdoor_air_energy() {
+    for load in [500.0, 2000.0, 9000.0] {
+        let out = unit(0.05).simulate(&ZoneEquipmentRequest { zone_temperature_c: 20.0, outdoor_temperature_c: -5.0, heating_load_w: load, cooling_load_w: 0.0 });
+        assert!((out.delivered_heating_w - (out.heating_coil_w + out.fan_w - out.outdoor_air_loss_w)).abs() < 1e-9);
+        assert!(out.delivered_heating_w <= load + 1e-9 && out.part_load_ratio <= 1.0);
+        assert!((out.gas_w * 0.8 - out.heating_coil_w).abs() < 1e-9);
+        assert_eq!((out.electric_heating_w, out.compressor_w), (0.0, 0.0));
+    }
 }
 
 #[test]
-fn fan_coil_runs_coils_and_fan() {
-    let eq = ZoneEquipment::FanCoil {
-        heating: None,
-        cooling: Some(CoolingCoil::DxSingleSpeed { rated_capacity_w: 8000.0, rated_shr: 0.75, cop_curve: PerformanceCurve::Constant(1.0) }),
-        fan: Fan {
-            fan_type: FanType::OnOff,
-            max_flow_m3_s: 0.4,
-            max_pressure_rise_pa: 400.0,
-            motor_efficiency: 0.85,
-            pressure_curve: PerformanceCurve::Constant(1.0),
-            efficiency_curve: PerformanceCurve::Constant(0.6),
-            part_load_curve: PerformanceCurve::Constant(1.0),
-        },
-        max_flow_m3_s: 0.35,
-    };
-    let req = ZoneEquipmentRequest {
-        zone_temperature_c: 26.0,
-        zone_humidity_ratio: 0.012,
-        heating_load_w: 0.0,
-        cooling_load_w: 4000.0,
-        outdoor_temperature_c: 30.0,
-        outdoor_humidity_ratio: 0.014,
-        outdoor_pressure_pa: P_STD,
-        supply_air_temp_c: 18.0,
-        supply_air_humidity_ratio: 0.009,
-        supply_mass_flow_kg_s: 0.35,
-    };
-    let out = eq.simulate(&req);
-    assert!(out.delivered_cooling_w > 0.0);
-    assert!(out.fan_power_w > 0.0);
+fn cooling_conserves_sensible_coil_fan_and_outdoor_air_energy() {
+    for load in [500.0, 2000.0, 9000.0] {
+        let out = unit(0.05).simulate(&ZoneEquipmentRequest { zone_temperature_c: 26.0, outdoor_temperature_c: 32.0, heating_load_w: 0.0, cooling_load_w: load });
+        assert!((out.delivered_cooling_w - (out.cooling_coil_sensible_w - out.fan_w + out.outdoor_air_loss_w)).abs() < 1e-9);
+        assert!(out.delivered_cooling_w <= load + 1e-9 && out.outdoor_air_loss_w < 0.0);
+        assert!((out.compressor_w * 3.0 * 0.75 - out.cooling_coil_sensible_w).abs() < 1e-9);
+        assert_eq!(out.gas_w, 0.0);
+    }
+}
+
+#[test]
+fn an_idle_unit_consumes_nothing() {
+    let out = unit(0.05).simulate(&ZoneEquipmentRequest { zone_temperature_c: 22.0, outdoor_temperature_c: 10.0, heating_load_w: 0.0, cooling_load_w: 0.0 });
+    assert_eq!(out, ZoneEquipmentOutput::default());
 }

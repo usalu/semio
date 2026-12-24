@@ -32,20 +32,23 @@ macro_rules! refusals {
 }
 
 refusals! {
+    DegenerateAnnotation => "degenerate-annotation", "the picked points span nothing to dimension", "die gewählten Punkte spannen nichts zum Bemaßen auf";
+    DegenerateWorkPlane => "degenerate-work-plane", "the picked points define no plane", "die gewählten Punkte bestimmen keine Ebene";
+    NoteNeedsText => "note-needs-text", "type the text of the note", "gib den Text der Notiz ein";
     NothingToCommit => "nothing-to-commit", "nothing to commit", "nichts zu übernehmen";
     NothingToBuild => "nothing-to-build", "there is nothing to build", "es gibt nichts zu bauen";
-    InvalidBox => "invalid-box", "a part or opening has no finite, positive box", "ein Bauteil oder eine Öffnung hat keinen endlichen, positiven Quader";
-    PickHost => "pick-host", "pick a host", "wähle ein Trägerelement";
+    InvalidBox => "invalid-box", "every part and opening needs a width, depth and height above zero", "jedes Bauteil und jede Öffnung braucht Breite, Tiefe und Höhe größer als null";
+    PickHost => "pick-host", "click a host such as a wall first", "klicke zuerst ein Trägerelement an, etwa eine Wand";
     PickHostPoint => "pick-host-point", "pick a point on the host", "wähle einen Punkt auf dem Trägerelement";
     NotInDocument => "not-in-document", "{subject} is not in the document", "{subject} ist nicht im Dokument";
     NotSolid => "not-solid", "{subject} is not a solid", "{subject} ist kein Volumenkörper";
-    NoKernelSolid => "no-kernel-solid", "{subject} has no kernel solid", "{subject} hat keinen Volumenkörper im Geometriekern";
+    NoKernelSolid => "no-kernel-solid", "{subject} has no solid shape to work on", "{subject} hat keine Volumenform zum Bearbeiten";
     OpeningMissesHost => "opening-misses-host", "an opening misses its host", "eine Öffnung liegt außerhalb ihres Trägerelements";
     OpeningOverlaps => "opening-overlaps", "the opening overlaps an existing opening of {subject}", "die Öffnung überschneidet eine vorhandene Öffnung in {subject}";
     OpeningSplitsHost => "opening-splits-host", "the opening would split {subject} into separate bodies", "die Öffnung würde {subject} in getrennte Körper teilen";
-    Kernel => "kernel", "the geometry kernel could not build this shape", "der Geometriekern konnte diese Form nicht erzeugen";
+    Kernel => "kernel", "this shape cannot be built: change a point or a value", "diese Form lässt sich nicht erzeugen: ändere einen Punkt oder Wert";
     EmptyShape => "empty-shape", "the operation produced an empty shape", "die Operation ergab eine leere Form";
-    LostSolid => "lost-solid", "a solid was lost while the result was split", "beim Aufteilen des Ergebnisses ging ein Volumenkörper verloren";
+    LostSolid => "lost-solid", "splitting the result lost a solid: try another cut", "beim Aufteilen ging ein Volumenkörper verloren: versuche einen anderen Schnitt";
     UnknownAction => "unknown-action", "unknown commit action {subject}", "unbekannte Abschlussaktion {subject}";
     SelectCurvesOrSolids => "select-curves-or-solids", "select curves or solids", "wähle Kurven oder Volumenkörper";
     MirrorNeedsLine => "mirror-needs-line", "mirroring needs a mirror line and a selection", "Spiegeln braucht eine Spiegelachse und eine Auswahl";
@@ -88,6 +91,19 @@ refusals! {
     TwoDifferentCurves => "two-different-curves", "the corner needs two different curves", "die Ecke braucht zwei verschiedene Kurven";
     CornerTooLarge => "corner-too-large", "the corner size exceeds the curves; the largest that fits is {subject}", "das Eckmaß ist größer als die Kurven; höchstens {subject}";
     DegenerateCorner => "degenerate-corner", "the corner is degenerate", "die Ecke ist entartet";
+    PickSolidEdges => "pick-solid-edges", "pick edges of a solid, or a flat face without openings", "wähle Kanten eines Körpers oder eine ebene Fläche ohne Öffnungen";
+    EdgesOneSolid => "edges-one-solid", "all edges must belong to one solid", "alle Kanten müssen zum selben Körper gehören";
+    NoEdges => "no-edges", "pick at least one edge", "wähle mindestens eine Kante";
+    EdgeGone => "edge-gone", "a picked edge is no longer part of the solid", "eine gewählte Kante gehört nicht mehr zum Körper";
+    RadiusTooLarge => "radius-too-large", "the size must be at most {subject}", "das Maß darf höchstens {subject} sein";
+    EdgeCurved => "edge-curved", "only straight edges and full circles can be blended yet", "bisher lassen sich nur gerade Kanten und volle Kreise runden oder fasen";
+    FaceCurved => "face-curved", "only edges between flat faces, or of a cylinder standing square to one, can be blended yet", "bisher lassen sich nur Kanten zwischen ebenen Flächen oder an einem senkrecht stehenden Zylinder runden oder fasen";
+    FacesFlat => "faces-flat", "the two faces of this edge are level with each other", "die beiden Flächen dieser Kante liegen in einer Ebene";
+    CornerMixed => "corner-mixed", "a corner with inward and outward edges cannot be blended yet", "eine Ecke mit inneren und äußeren Kanten lässt sich noch nicht runden oder fasen";
+    CornerUnequal => "corner-unequal", "these two edges meet at different angles: add the third edge or drop one", "diese beiden Kanten treffen unter verschiedenen Winkeln zusammen: nimm die dritte Kante dazu oder eine weg";
+    CornerSkewed => "corner-skewed", "this corner is too skewed to blend all three edges", "diese Ecke ist zu schief, um alle drei Kanten zu runden oder zu fasen";
+    CornerCrowded => "corner-crowded", "more than three edges meet at a corner", "in einer Ecke treffen mehr als drei Kanten zusammen";
+    EdgeHoleRim => "edge-hole-rim", "edges on the rim of an opening cannot be rounded or cut yet", "Kanten am Rand einer Öffnung können noch nicht abgerundet oder gefast werden";
     SelectFace => "select-face", "select a face", "wähle eine Fläche";
     SelectSolid => "select-solid", "select a solid", "wähle einen Volumenkörper";
     VertexNotInDocument => "vertex-not-in-document", "vertex {subject} is not in the document", "Eckpunkt {subject} ist nicht im Dokument";
@@ -117,6 +133,20 @@ refusals! {
     SectionOffRail => "section-off-rail", "the cross section must sit at an end of the rail", "der Querschnitt muss an einem Ende der Leitkurve liegen";
     NetworkCornersAmbiguous => "network-corners-ambiguous", "the patch corners are ambiguous: select four boundary curves", "die Ecken der Fläche sind mehrdeutig: wähle vier Randkurven";
     MeshCannotMirror => "mesh-cannot-mirror", "the mesh {subject} cannot be mirrored", "das Netz {subject} kann nicht gespiegelt werden";
+    PickOneSolid => "pick-one-solid", "pick one solid", "wähle genau einen Volumenkörper";
+    PickFlatFaces => "pick-flat-faces", "pick flat faces without openings on one solid", "wähle ebene Flächen ohne Öffnungen an einem Körper";
+    WallThickness => "wall-thickness", "enter a wall thickness greater than zero", "gib eine Wandstärke größer als null ein";
+    DraftAngle => "draft-angle", "enter a draft angle other than zero, below 89 degrees", "gib einen Schrägungswinkel ungleich null unter 89 Grad ein";
+    AxisTooShort => "axis-too-short", "pick two different points for the axis", "wähle zwei verschiedene Punkte für die Achse";
+    TurnAngle => "turn-angle", "enter an angle other than zero, at most 360 degrees", "gib einen Winkel ungleich null bis höchstens 360 Grad ein";
+    PipeTooThick => "pipe-too-thick", "the pipe radius must be smaller than the bend radius", "der Rohrradius muss kleiner als der Biegeradius sein";
+    TubeTooThick => "tube-too-thick", "the tube radius must be smaller than the ring radius", "der Rohrradius muss kleiner als der Ringradius sein";
+    SideCount => "side-count", "the number of sides must be a whole number from 3 to 64", "die Seitenzahl muss eine ganze Zahl von 3 bis 64 sein";
+    BoreTooWide => "bore-too-wide", "the inner radius must be smaller than the outer radius", "der Innenradius muss kleiner als der Außenradius sein";
+    OffsetCollapses => "offset-collapses", "the offset is larger than the curve allows", "der Versatz ist größer, als die Kurve zulässt";
+    OffsetFreeform => "offset-freeform", "only lines, arcs and circles can be offset", "nur Linien, Bögen und Kreise lassen sich versetzen";
+    HelixPitch => "helix-pitch", "enter a pitch other than zero", "gib eine Steigung ungleich null ein";
+    HelixTurns => "helix-turns", "the number of turns must be greater than zero", "die Zahl der Windungen muss größer als null sein";
     MeshCannotShear => "mesh-cannot-shear", "the mesh {subject} cannot be scaled along a slanted axis", "das Netz {subject} kann nicht entlang einer schrägen Achse skaliert werden";
 }
 
@@ -138,7 +168,7 @@ impl CommitRefusal {
     /// 🗣️ The words shown to the user, a measured subject with the locale's decimal separator.
     pub fn text(&self, terminology: Terminology, locale: Locale) -> String {
         let mut subject = self.subject.clone().unwrap_or_default();
-        if matches!((self.reason, locale), (RefusalReason::CornerTooLarge, Locale::De)) {
+        if matches!((self.reason, locale), (RefusalReason::CornerTooLarge | RefusalReason::RadiusTooLarge, Locale::De)) {
             subject = subject.replace('.', ",");
         }
         self.reason.label().resolve(terminology, locale).replace("{subject}", &subject)
@@ -167,6 +197,9 @@ impl From<RefusalReason> for CommitRefusal {
 
 impl From<BrepError> for CommitRefusal {
     fn from(error: BrepError) -> Self {
-        RefusalReason::Kernel.of(error)
+        match error {
+            BrepError::EmptyResult => RefusalReason::EmptyShape.into(),
+            other => RefusalReason::Kernel.of(other),
+        }
     }
 }

@@ -1,0 +1,181 @@
+{
+  "mutations": [
+    {
+      "mutation": "createLayer",
+      "layer": {
+        "id": "layer-1",
+        "name": "Walls",
+        "hidden": false,
+        "locked": false
+      }
+    },
+    {
+      "mutation": "createLayer",
+      "layer": {
+        "id": "layer-2",
+        "name": "Roof",
+        "color": "#336699",
+        "hidden": false,
+        "locked": false
+      }
+    },
+    {
+      "mutation": "createLayer",
+      "layer": {
+        "id": "layer-3",
+        "name": "",
+        "hidden": false,
+        "locked": false
+      },
+      "index": 0
+    },
+    {
+      "mutation": "renameLayer",
+      "layerId": "layer-1",
+      "newName": "Outer walls"
+    },
+    {
+      "mutation": "reorderLayer",
+      "layerId": "layer-2",
+      "newIndex": 0
+    },
+    {
+      "mutation": "changeLayerColor",
+      "layerId": "layer-1",
+      "newColor": "#aa0000"
+    },
+    {
+      "mutation": "changeLayerMaterial",
+      "layerId": "layer-1",
+      "newMaterial": "brick"
+    },
+    {
+      "mutation": "changeLayerHidden",
+      "layerId": "layer-2",
+      "newHidden": true
+    },
+    {
+      "mutation": "changeLayerLocked",
+      "layerId": "layer-1",
+      "newLocked": true
+    },
+    {
+      "mutation": "deleteLayer",
+      "layerId": "layer-3"
+    }
+  ],
+  "expectedLayers": [
+    {
+      "id": "layer-2",
+      "name": "Roof",
+      "color": "#336699",
+      "hidden": true,
+      "locked": false
+    },
+    {
+      "id": "layer-1",
+      "name": "Outer walls",
+      "color": "#aa0000",
+      "material": "brick",
+      "hidden": false,
+      "locked": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "on-walls",
+      "label": {
+        "kind": "literal",
+        "text": "on-walls"
+      },
+      "typology": "spatial.shape.primitive.box",
+      "styling": {
+        "layer": "layer-1"
+      }
+    },
+    {
+      "id": "on-roof",
+      "label": {
+        "kind": "literal",
+        "text": "on-roof"
+      },
+      "typology": "spatial.shape.primitive.box",
+      "styling": {
+        "layer": "layer-2"
+      }
+    },
+    {
+      "id": "own-colour",
+      "label": {
+        "kind": "literal",
+        "text": "own-colour"
+      },
+      "typology": "spatial.shape.primitive.box",
+      "styling": {
+        "layer": "layer-1",
+        "color": "#00ff00"
+      }
+    },
+    {
+      "id": "unassigned",
+      "label": {
+        "kind": "literal",
+        "text": "unassigned"
+      },
+      "typology": "spatial.shape.primitive.box"
+    },
+    {
+      "id": "on-deleted",
+      "label": {
+        "kind": "literal",
+        "text": "on-deleted"
+      },
+      "typology": "spatial.shape.primitive.box",
+      "styling": {
+        "layer": "layer-3"
+      }
+    }
+  ],
+  "presented": [
+    {
+      "id": "on-walls",
+      "visible": true,
+      "locked": true,
+      "pickable": false,
+      "color": "#aa0000",
+      "material": "brick"
+    },
+    {
+      "id": "on-roof",
+      "visible": false,
+      "locked": false,
+      "pickable": false,
+      "color": "#336699",
+      "material": null
+    },
+    {
+      "id": "own-colour",
+      "visible": true,
+      "locked": true,
+      "pickable": false,
+      "color": "#00ff00",
+      "material": "brick"
+    },
+    {
+      "id": "unassigned",
+      "visible": true,
+      "locked": false,
+      "pickable": true,
+      "color": null,
+      "material": null
+    },
+    {
+      "id": "on-deleted",
+      "visible": true,
+      "locked": false,
+      "pickable": true,
+      "color": null,
+      "material": null
+    }
+  ]
+}

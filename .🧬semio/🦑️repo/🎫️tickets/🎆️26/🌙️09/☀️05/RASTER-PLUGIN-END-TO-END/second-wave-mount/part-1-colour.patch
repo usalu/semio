@@ -4717,3 +4717,16 @@
      registerLeftoverSelectionPortV1({
        subscribe: (listener) => subscribeLeftoverWorldSelectionV1(listener),
        overlay: () => leftoverWorldSelectionOverlayV1(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🖊️presets/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🖊️presets/🦀️.rs
+@@ -73,8 +73,8 @@
+ pub fn save_brush_preset(text: &str, brush: &BrushPreset) -> Option<String> {
+     let mut presets = parse_brush_presets(text)?;
+     if !valid_name(&brush.name) { return None; }
+-    match presets.iter_mut().find(|preset| preset.name == brush.name) {
+-        Some(preset) => *preset = brush.clone(),
++    match presets.iter().position(|preset| preset.name == brush.name) {
++        Some(at) => presets[at] = brush.clone(),
+         None if presets.len() < RASTER_BRUSH_PRESET_MAXIMUM => presets.push(brush.clone()),
+         None => return None,
+     }

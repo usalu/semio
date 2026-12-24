@@ -1,15 +1,11 @@
 //! 🧪️ Language-neutral vectors, the independent conformance suite and seeded random inputs.
+use semio_framework_value_derive::FromValue;
 use semio_s_trinity_port_graph_rewriting::{from_json_str, BinaryOperator as Binary, Edge, JsonMemberPolicy, MatchSearch, Node, PatternEdge, PatternGraph, PatternNode, PortGraph, Rule};
 use semio_s_trinity_rewriting_expression::*;
 use serde_json::{json, Value as Json};
 
 fn vectors() -> Json {
     serde_json::from_str(include_str!("../🧫️vectors/🔣️.json")).unwrap()
-}
-
-fn conformance(name: &str) -> Json {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/GRAPH-REWRITING-PRODUCTION-READY-FOR-PORT-GRAPHS/conformance/expressions/");
-    serde_json::from_str(&std::fs::read_to_string(format!("{folder}{name}")).unwrap()).unwrap()
 }
 
 fn cases(value: &Json) -> &Vec<Json> {
@@ -151,7 +147,7 @@ fn values_match_the_oracle() {
 
 #[test]
 fn conformance_values_hold() {
-    let suite = conformance("values.json");
+    let suite = serde_json::from_str::<Json>(include_str!("../🧫️vectors/values.json")).unwrap();
     let nodes = cases(&suite["graph"]["nodes"]).iter().map(read::<Node>).collect();
     let edges: Vec<Edge> = cases(&suite["graph"]["edges"]).iter().map(read::<Edge>).collect();
     let graph = PortGraph::from_parts(nodes, edges).unwrap();
@@ -171,28 +167,49 @@ fn conformance_values_hold() {
     }
 }
 
-fn signed(tree: &Json) -> Json {
-    let negated = &tree["unary"]["operand"]["literal"];
-    if tree["unary"]["operator"] == "negate" && negated.is_number() {
-        return json!({"literal": -negated.as_f64().unwrap()});
-    }
+#[derive(FromValue)]
+struct Syntax {
+    accept: Vec<Accepted>,
+    reject: Vec<Rejected>,
+}
+
+#[derive(FromValue)]
+struct Accepted {
+    text: String,
+    ast: Expression,
+}
+
+#[derive(FromValue)]
+struct Rejected {
+    text: String,
+}
+
+fn signed(tree: Expression) -> Expression {
+    let boxed = |tree: Box<Expression>| Box::new(signed(*tree));
+    let list = |trees: Vec<Expression>| trees.into_iter().map(signed).collect();
     match tree {
-        Json::Object(members) => Json::Object(members.iter().map(|(key, value)| (key.clone(), signed(value))).collect()),
-        Json::Array(items) => items.iter().map(signed).collect(),
-        other => other.clone(),
+        Expression::Unary { operator: UnaryOperator::Negate, operand } => match *operand {
+            Expression::Literal(PropertyValue::Number(number)) => Expression::Literal(PropertyValue::Number(-number)),
+            operand => Expression::Unary { operator: UnaryOperator::Negate, operand: Box::new(signed(operand)) },
+        },
+        Expression::Unary { operator, operand } => Expression::Unary { operator, operand: boxed(operand) },
+        Expression::Binary { operator, left, right } => Expression::Binary { operator, left: boxed(left), right: boxed(right) },
+        Expression::In { value, options } => Expression::In { value: boxed(value), options: list(options) },
+        Expression::Call { function, arguments } => Expression::Call { function, arguments: list(arguments) },
+        leaf => leaf,
     }
 }
 
 #[test]
 fn conformance_syntax_holds() {
-    let suite = conformance("syntax.json");
-    for case in cases(&suite["accept"]) {
-        let source = case["text"].as_str().unwrap();
-        let parsed = parse(source).unwrap_or_else(|error| panic!("{source}: {error:?}"));
-        assert_eq!(parsed, read::<Expression>(&signed(&case["ast"])), "{source}");
+    let suite: Syntax = from_json_str(include_str!("../🧫️vectors/syntax.json"), JsonMemberPolicy::Reject).unwrap();
+    assert!(!suite.accept.is_empty() && !suite.reject.is_empty());
+    for Accepted { text, ast } in suite.accept {
+        let parsed = parse(&text).unwrap_or_else(|error| panic!("{text}: {error:?}"));
+        assert_eq!(parsed, signed(ast), "{text}");
     }
-    for case in cases(&suite["reject"]) {
-        assert!(parse(case["text"].as_str().unwrap()).is_err(), "{case}");
+    for Rejected { text } in suite.reject {
+        assert!(parse(&text).is_err(), "{text}");
     }
 }
 

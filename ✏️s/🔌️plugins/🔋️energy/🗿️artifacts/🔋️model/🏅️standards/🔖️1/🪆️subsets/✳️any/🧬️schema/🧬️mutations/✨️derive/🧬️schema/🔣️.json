@@ -150,6 +150,8 @@
           "Spaces",
           "Constructions",
           "Materials",
+          "GlazingMaterials",
+          "GasMaterials",
           "IdealLoads",
           "AirLoops",
           "DailySchedules",
@@ -284,6 +286,8 @@
                 "Spaces",
                 "Constructions",
                 "Materials",
+                "GlazingMaterials",
+                "GasMaterials",
                 "IdealLoads",
                 "AirLoops",
                 "DailySchedules",
@@ -505,13 +509,36 @@
       "type": "boolean"
     },
     "memberReference": {
-      "enum": [
-        null,
-        "Zones",
-        "Spaces",
-        "Materials",
-        "PvSystems",
-        "Batteries"
+      "anyOf": [
+        {
+          "enum": [
+            null,
+            "Zones",
+            "Spaces",
+            "Materials",
+            "GlazingMaterials",
+            "GasMaterials",
+            "PvSystems",
+            "Batteries"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Zones",
+              "Spaces",
+              "Materials",
+              "GlazingMaterials",
+              "GasMaterials",
+              "PvSystems",
+              "Batteries"
+            ]
+          }
+        }
       ]
     },
     "slotCount": {

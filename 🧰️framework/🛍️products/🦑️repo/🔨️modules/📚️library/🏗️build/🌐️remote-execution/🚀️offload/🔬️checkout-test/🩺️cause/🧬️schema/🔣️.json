@@ -1,0 +1,177 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:repo:checkout-test:promotion-cause:v1",
+ "title": "Why a promotion failed",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "tailCharacters": 65536,
+    "errorCharacters": 200,
+    "retry": {
+     "initialMilliseconds": 60000,
+     "maximumMilliseconds": 900000
+    },
+    "kinds": [
+     {
+      "kind": "disk",
+      "pattern": "ENOSPC|No space left on device|os error 28"
+     },
+     {
+      "kind": "memory",
+      "pattern": "out of memory|ENOMEM|did not get its memory|no sealed group covers"
+     },
+     {
+      "kind": "seal",
+      "pattern": "seal(ed)? (refused|blocked)|Versiegelung (verweigert|blockiert)|promotion (is )?blocked|tree is blocked"
+     },
+     {
+      "kind": "bundle",
+      "pattern": "Export named|Could not resolve|SyntaxError|bundl(e|ing) failed|Transform failed|Cannot find module"
+     }
+    ],
+    "kernel": "⌨️command/(?:[^/\\s'\"]+/)*?([^/\\s'\":]+)/🟦️\\.ts",
+    "location": "((?:[^\\s:'\"()]+/)+[^\\s:'\"()/]+\\.(?:ts|tsx|mts|mjs|js|rs|json)):(\\d+)",
+    "drop": [
+     "^\\s*(?:Run|Lauf) \\S+",
+     "^\\s*\\[(?:capacity|implementation)\\]",
+     "^\\s+at \\S",
+     "^\\s*\\d+ \\|",
+     "^\\s*\\^+\\s*$",
+     "^\\s*Bun v\\d"
+    ],
+    "redact": [
+     {
+      "pattern": "\\b(Bearer|Basic)\\s+\\S+",
+      "replace": "$1 <redacted>"
+     },
+     {
+      "pattern": "([a-z][a-z0-9+.-]*://)[^\\s/@]+@",
+      "replace": "$1<redacted>@"
+     },
+     {
+      "pattern": "\\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL)[A-Za-z0-9_]*)\\s*[=:]\\s*\\S+",
+      "replace": "$1=<redacted>"
+     },
+     {
+      "pattern": "\\b([A-Z][A-Z0-9_]{2,})=\\S+",
+      "replace": "$1=<redacted>"
+     },
+     {
+      "pattern": "\\b[A-Za-z0-9+_-]{32,}={0,2}",
+      "replace": "<redacted>"
+     }
+    ],
+    "texts": {
+     "en": {
+      "kinds": {
+       "disk": "no disk space",
+       "memory": "not enough memory",
+       "seal": "the seal was refused",
+       "bundle": "the bundle failed",
+       "killed": "the process was killed",
+       "timeout": "the time limit passed",
+       "error": "an error",
+       "exit": "it exited without an error line",
+       "waiting": "waiting for the rest of a change"
+      },
+      "line": "{kind}{kernel}{at}: {error}; failing since {since}, {attempts} attempt(s)",
+      "kernel": ", kernel {kernel}",
+      "at": ", at {at}",
+      "waiting": "waiting for the rest of a change to {file}: {error}; since {since}"
+     },
+     "de": {
+      "kinds": {
+       "disk": "kein Speicherplatz",
+       "memory": "zu wenig Arbeitsspeicher",
+       "seal": "die Versiegelung wurde verweigert",
+       "bundle": "das Bündeln ist fehlgeschlagen",
+       "killed": "der Prozess wurde beendet",
+       "timeout": "die Zeitgrenze ist abgelaufen",
+       "error": "ein Fehler",
+       "exit": "Ende ohne Fehlerzeile",
+       "waiting": "wartet auf den Rest einer Änderung"
+      },
+      "line": "{kind}{kernel}{at}: {error}; fehlgeschlagen seit {since}, {attempts} Versuch(e)",
+      "kernel": ", Kernel {kernel}",
+      "at": ", bei {at}",
+      "waiting": "wartet auf den Rest einer Änderung an {file}: {error}; seit {since}"
+     }
+    },
+    "settleMilliseconds": 180000,
+    "missing": [
+     {
+      "pattern": "Export named '[^']+' not found in module '([^']+)'",
+      "file": 1,
+      "from": 0
+     },
+     {
+      "pattern": "Cannot find module '([^']+)' from '([^']+)'",
+      "file": 1,
+      "from": 2
+     },
+     {
+      "pattern": "ENOENT: no such file or directory, \\w+ '([^']+)'",
+      "file": 1,
+      "from": 0
+     }
+    ]
+   }
+  },
+  "Cause": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "kernel",
+    "at",
+    "file",
+    "error",
+    "sinceMs",
+    "attempts"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "disk",
+      "memory",
+      "seal",
+      "bundle",
+      "killed",
+      "timeout",
+      "error",
+      "exit",
+      "waiting"
+     ]
+    },
+    "kernel": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "error": {
+     "type": "string"
+    },
+    "sinceMs": {
+     "type": "integer"
+    },
+    "attempts": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "file": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Downloads the crates that new dependencies need into the isolated store, then refreshes and lands every stale Cargo.lock from the same stage. Usage: fetch-then-lock.sh <stage> [workspace...]. Coordinator only.
+# Downloads the crates that new dependencies need into the isolated store, then refreshes every stale Cargo.lock in the same stage and copies it into the live tree. Usage: fetch-then-lock.sh <stage> [workspace...]. Coordinator only.
 cd "$(dirname "$0")" && T="$PWD" && cd "$(git rev-parse --show-toplevel)" || exit 1
 stage="$1"; shift
 lock="$T/🗑️generated/locks.running"
@@ -13,6 +13,5 @@ for workspace in "$@"; do
   echo "## $workspace: status $?"
 done
 repo stage lock "$stage" --stale; verdict=$?
-repo land check "$stage" &&
-repo land "$stage" --rebase --title="Refresh stale Cargo locks after importer and exporter dependencies" || exit 1
+python3 "$T/apply-locks.py" "$stage"
 exit "$verdict"

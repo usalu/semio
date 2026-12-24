@@ -80,7 +80,7 @@ pub fn view_of(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &ViewInp
     let view = &resolved(snapshot, view);
     let mut drawing = drawn_at(snapshot, id, view, inputs);
     if is_annotated(snapshot, id, view) {
-        let scales: BTreeSet<u32> = snapshot.viewports.values().filter(|viewport| viewport.view == id && viewport.scale != view.scale).map(|viewport| viewport.scale).collect();
+        let scales: BTreeSet<u32> = snapshot.viewports.values().filter(|viewport| viewport.draws(id) && viewport.scale != view.scale).map(|viewport| viewport.scale).collect();
         drawing.rescaled = scales.into_iter().map(|scale| ScaledLines { scale, lines: drawn_at(snapshot, id, &View { scale, ..view.clone() }, inputs).lines }).collect();
     }
     drawing
@@ -152,7 +152,7 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
         ("storey_annotations", view.storey.as_deref().map_or(DslValue::Null, |storey| annotation_layout::dependency(snapshot, storey))),
         ("annotations", annotation_layout::hosted_dependency(snapshot, &AnnotationHost::View { view: id.to_string() })),
         ("markers", markers::dependency(snapshot, id, view)),
-        ("print_scales", dep_value(&snapshot.viewports.values().filter(|viewport| viewport.view == id).map(|viewport| viewport.scale).collect::<BTreeSet<u32>>().into_iter().collect::<Vec<u32>>())),
+        ("print_scales", dep_value(&snapshot.viewports.values().filter(|viewport| viewport.draws(id)).map(|viewport| viewport.scale).collect::<BTreeSet<u32>>().into_iter().collect::<Vec<u32>>())),
     ])
 }
 

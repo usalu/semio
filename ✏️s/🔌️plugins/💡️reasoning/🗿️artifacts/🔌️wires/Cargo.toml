@@ -58,6 +58,13 @@ path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract
 [workspace.dependencies.semio-s-artifact-stdio-csv]
 path = "../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
 
+[workspace.dependencies.base64_codec]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+package = "semio-framework-io-base64"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-graph]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-md]
 path = "../../../🗄️stdio/🗿️artifacts/📝️md/📦️packages/🦀️rust"
 

@@ -325,7 +325,7 @@ fn file_of(folder: &str) -> String {
 fn committed_export(name: &str) {
     let (folder, model) = case(name);
     let (bytes, notes) = export_ifc4(&model).unwrap_or_else(|error| panic!("{name}: {error}"));
-    assert!(notes.iter().all(|note| !note.is_empty()), "{name}: {notes:?}");
+    assert!(notes.iter().all(|note| !note.code.is_empty()), "{name}: {notes:?}");
     let file = file_of(folder);
     if std::env::var("BIM_BLESS").is_ok() {
         std::fs::create_dir_all(std::path::Path::new(&file).parent().expect("a folder")).expect("the fixture folder");

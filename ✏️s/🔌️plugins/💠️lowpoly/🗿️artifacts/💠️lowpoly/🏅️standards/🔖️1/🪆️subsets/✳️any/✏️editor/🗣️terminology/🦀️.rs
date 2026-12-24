@@ -5,6 +5,20 @@
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the lowpoly mesh editor; one field per label makes every locale combination compile-checked.
     pub struct LowpolyLabels {
+        loss_picture: native_en "the model (only a picture)", native_de "das Modell (nur ein Bild)", reuse_en "the model (only a picture)", reuse_de "das Modell (nur ein Bild)";
+        loss_ngons: native_en "n-gons (split into triangles)", native_de "N-Ecke (in Dreiecke geteilt)", reuse_en "n-gons (split into triangles)", reuse_de "N-Ecke (in Dreiecke geteilt)";
+        loss_names: native_en "object names", native_de "Objektnamen", reuse_en "object names", reuse_de "Objektnamen";
+        loss_transforms: native_en "separate transforms (baked into the points)", native_de "eigene Transformationen (in die Punkte eingerechnet)", reuse_en "separate transforms (baked into the points)", reuse_de "eigene Transformationen (in die Punkte eingerechnet)";
+        loss_uvs: native_en "UV coordinates", native_de "UV-Koordinaten", reuse_en "UV coordinates", reuse_de "UV-Koordinaten";
+        loss_colors: native_en "vertex colours", native_de "Eckpunktfarben", reuse_en "vertex colours", reuse_de "Eckpunktfarben";
+        loss_paint: native_en "paint", native_de "Bemalung", reuse_en "paint", reuse_de "Bemalung";
+        loss_textures: native_en "separate textures", native_de "getrennte Texturen", reuse_en "separate textures", reuse_de "getrennte Texturen";
+        loss_smoothing: native_en "smooth shading", native_de "weiche Schattierung", reuse_en "smooth shading", reuse_de "weiche Schattierung";
+        loss_options: native_en "the up axis and triangulation options", native_de "die Optionen Hochachse und Triangulieren", reuse_en "the up axis and triangulation options", reuse_de "die Optionen Hochachse und Triangulieren";
+        export_losses: native_en "{name} does not keep: {losses}.", native_de "{name} enthält nicht: {losses}.", reuse_en "{name} does not keep: {losses}.", reuse_de "{name} enthält nicht: {losses}.";
+        import_skipped: native_en "{count} elements without a surface were skipped ({kinds}).", native_de "{count} Elemente ohne Fläche wurden übersprungen ({kinds}).", reuse_en "{count} elements without a surface were skipped ({kinds}).", reuse_de "{count} Elemente ohne Fläche wurden übersprungen ({kinds}).";
+        import_dropped_faces: native_en "{count} unusable faces were left out.", native_de "{count} unbrauchbare Flächen wurden weggelassen.", reuse_en "{count} unusable faces were left out.", reuse_de "{count} unbrauchbare Flächen wurden weggelassen.";
+        import_merged_parts: native_en "{count} parts were merged into one object.", native_de "{count} Teile wurden zu einem Objekt zusammengefasst.", reuse_en "{count} parts were merged into one object.", reuse_de "{count} Teile wurden zu einem Objekt zusammengefasst.";
         failed_model: native_en "Failed to load lowpoly document", native_de "Lowpoly-Dokument konnte nicht geladen werden", reuse_en "Failed to load lowpoly document", reuse_de "Lowpoly-Dokument konnte nicht geladen werden";
         failed_uv: native_en "Failed to load UV canvas", native_de "UV-Leinwand konnte nicht geladen werden", reuse_en "Failed to load UV canvas", reuse_de "UV-Leinwand konnte nicht geladen werden";
         surface_main: native_en "Model view", native_de "Modellansicht", reuse_en "Model view", reuse_de "Modellansicht";

@@ -66,7 +66,6 @@ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 
 [dev-dependencies]
-semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-s-artifact-forms-forms-commands-try = { path = "../../🎮️commands/↩️reset-try/📦️packages/🦀️rust", features = ["serde-oracle"] }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-value-dictionary = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧾️dictionary/📦️packages/🦀️rust" }

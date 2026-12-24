@@ -125,10 +125,19 @@ const escapeSurfaces = new Set<EscapeSurfaceV1>();
 /** 🫧️ The open popup layers that own their Escape: a popover, the content of an open select and an open context menu. While one is in the document the arbiter lets the key reach it, so Escape closes only that layer and never the pane or panel behind it. */
 export const ESCAPE_OWNING_POPUPS_V1 = '[data-popover-boundary],[data-select-boundary],[role="menu"]';
 
+const escapeKeepers = new Set<(event: KeyboardEvent) => boolean>();
+
+/** 🛡️ Registers content that uses Escape itself, such as a canvas with a running gesture: while `keeps` answers true no surface closes and the key travels on. Returns the unregister function. */
+export function registerEscapeKeeperV1(keeps: (event: KeyboardEvent) => boolean): () => void {
+  escapeKeepers.add(keeps);
+  return () => void escapeKeepers.delete(keeps);
+}
+
 const onEscapeKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || document.querySelector(ESCAPE_OWNING_POPUPS_V1) !== null) return;
   const target = event.target;
   if (target instanceof Element && target.matches('input[data-draft-dirty="true"],textarea[data-draft-dirty="true"]')) return;
+  if ([...escapeKeepers].some((keeps) => keeps(event))) return;
   if (escapeSurfaceClaimV1([...escapeSurfaces], event) === null) return;
   event.preventDefault();
   event.stopPropagation();

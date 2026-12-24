@@ -10,7 +10,6 @@ import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
-import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 import { formatNumber, Input } from "../✏️Input/🟦️.tsx";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
@@ -19,6 +18,7 @@ import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
 import { dialAngle, dialPosition, sliderAxisPosition, sliderAxisValue, sliderKeyValue, sliderPointerValue, uiNumberCrossedBound, uiNumberDisplayText, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
 import { formatUiNumber } from "@semio-tech/ui-contract/presentation/number-format";
 import type { SliderAppearance, UiNumberLimits, UiNumberScale } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
+import { controlFieldValidation } from "../📝️Field/🔗️association/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 🏩️Slider
@@ -208,12 +208,15 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
     clampToReady = false,
     thumbClassName,
     "aria-valuetext": ariaValueText,
+    "aria-describedby": fieldDescribedBy,
+    "aria-required": fieldRequired,
+    "aria-invalid": fieldInvalid,
+    "aria-errormessage": fieldErrorMessage,
     ...props
   },
   forwardedRef,
 ) {
   const thumbPresentationClassName = cn(sliderThumbBaseClassName, thumbClassName ?? "size-small");
-  const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
   const [isEditing, setIsEditing] = reactHostPort.useState(false);
   const [isDragging, setIsDragging] = reactHostPort.useState(false);
   const pointerIdRef = reactHostPort.useRef<number | null>(null);
@@ -233,6 +236,11 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
     if (!isEditing && returnFocusRef.current) { returnFocusRef.current = false; readoutRef.current?.focus(); }
   }, [isEditing]);
   const [refusal, setRefusal] = reactHostPort.useState<{ readonly message: string | null } | null>(null);
+  const requiredLabel = useLabel("ui.blockList.required");
+  const requiredId = React.useId();
+  const required = fieldRequired === true || fieldRequired === "true";
+  const validation = controlFieldValidation({ "aria-describedby": fieldDescribedBy, "aria-invalid": fieldInvalid === true || fieldInvalid === "true", "aria-errormessage": fieldErrorMessage }, !!refusal, id ? `${id}-refusal` : undefined, refusal?.message, fieldErrorMessage ? globalThis.document?.getElementById(fieldErrorMessage)?.textContent : undefined, required ? requiredId : undefined);
+  const validationAria = { "aria-invalid": validation["aria-invalid"], "aria-describedby": validation["aria-describedby"], "aria-errormessage": validation["aria-errormessage"] };
   const range = reactHostPort.useMemo(() => normalizeSliderRange(min, max, step), [max, min, step]);
   const snaps = reactHostPort.useMemo(() => snapValues ?? [], [snapValues]);
   const settle = reactHostPort.useCallback((value: number): number => (snaps.includes(value) ? value : precision != null ? Math.min(range.max, Math.max(range.min, value)) : normalizeSliderValue(value, range)), [precision, range, snaps]);
@@ -550,6 +558,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
           <span key={snap} data-slot="slider-tick" data-snap={snap} data-orientation={orientation} aria-hidden="true" className={sliderTickClassName} style={orientation === "horizontal" ? { left: `${physicalPercent(snap)}%` } : { bottom: `${physicalPercent(snap)}%` }} />
         ))}
       </div>
+      {required ? <span id={requiredId} hidden>{requiredLabel}</span> : null}
       {_values.map((sliderValue, index) => {
         const thumbId = thumbIdsRef.current[index]!;
         const dialThumb = appearance === "dial" ? dialAngle(axisShare(sliderValue)) : null;
@@ -564,6 +573,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
             aria-valuenow={spoken(sliderValue)}
             aria-valuetext={ariaValueText}
             aria-orientation={orientation}
+            {...validationAria}
             aria-label={props["aria-label"] ?? sliderTitle}
             aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]}
             data-slot="slider-thumb"
@@ -598,8 +608,8 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
 
   const contentClassName = showLabel ? undefined : className;
   const sliderContent = showValue ? (
-    <div data-slot="slider-content" data-detail-panel-control="fill" data-dim style={{ opacity: isInPropertyValueColumn && !hasBeenEdited ? 0.6 : 1, transition: "opacity 150ms" }} className={cn("flex-1 min-w-0", contentClassName)}>
-      <div data-slot="slider-row" className="grid h-medium grid-cols-[minmax(0,1fr)_var(--size-large)] items-center gap-x-tiny">
+    <div data-slot="slider-content" data-detail-panel-control="fill" data-dim className={cn("flex-1 min-w-0", contentClassName)}>
+      <div data-slot="slider-row" className="grid min-h-medium grid-cols-[minmax(0,1fr)_var(--size-large)] items-center gap-x-tiny">
         <div data-slot="slider-track-cell" className="min-w-0">
           {sliderElement}
         </div>
@@ -618,13 +628,13 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
             min={editorBound(limits ? limits.min : { value: range.min })}
             max={editorBound(limits ? limits.max : { value: range.max })}
             className="w-large min-w-large border-0 px-0 text-end text-xs"
-            aria-invalid={refusal ? true : undefined}
-            aria-describedby={refusal?.message && id ? `${id}-refusal` : undefined}
+            {...validationAria}
+            aria-required={required || undefined}
             autoFocus
             id={id}
           />
         ) : (
-          <span ref={readoutRef} {...sharedBorderlessBoxProps} data-slot="slider-value" className={sliderValueClassName} role="button" tabIndex={disabled || readOnly ? -1 : 0} aria-disabled={disabled || readOnly || undefined} aria-label={props["aria-label"] ?? sliderTitle} aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]} aria-keyshortcuts="Enter F2 Space" onDoubleClick={handleValueClick} onKeyDown={(event) => {
+          <span ref={readoutRef} {...sharedBorderlessBoxProps} data-slot="slider-value" className={sliderValueClassName} role="button" tabIndex={disabled || readOnly ? -1 : 0} aria-disabled={disabled || readOnly || undefined} aria-label={props["aria-label"] ?? sliderTitle} aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]} aria-keyshortcuts="Enter F2 Space" {...validationAria} onDoubleClick={handleValueClick} onKeyDown={(event) => {
             if (disabled || readOnly || !["Enter", "F2", " "].includes(event.key)) return;
             event.preventDefault();
             event.stopPropagation();
@@ -635,7 +645,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
         )}
       </div>
       {refusal?.message ? (
-        <span id={id ? `${id}-refusal` : undefined} role="alert" data-slot="slider-refusal" className={sliderRefusalClassName}>
+        <span id={id ? `${id}-refusal` : undefined} role={validation.announce ? "alert" : undefined} data-slot="slider-refusal" className={sliderRefusalClassName}>
           {refusal.message}
         </span>
       ) : null}

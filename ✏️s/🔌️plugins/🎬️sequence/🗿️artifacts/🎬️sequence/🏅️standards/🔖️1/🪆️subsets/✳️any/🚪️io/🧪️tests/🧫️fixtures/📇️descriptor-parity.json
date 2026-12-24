@@ -119,6 +119,62 @@
         "subset": "*"
       },
       "into": {
+        "artifactKind": "s.stdio.tsv",
+        "standard": "iana",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.tsv",
+        "standard": "iana",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
         "artifactKind": "s.stdio.semio",
         "standard": "v1",
         "subset": "flow"

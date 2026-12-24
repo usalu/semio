@@ -251,4 +251,4 @@ pub mod part_2;
 
 #[path = "🧾️artifact-definition/🦀️.rs"]
 mod artifact_definition;
-pub use artifact_definition::{artifact_kind, definition, package_descriptor, ARTIFACT_DEFINITION_SCHEMA, ISO16757_DIALECT, ISO16757_DOCUMENT_SCHEMA};
+pub use artifact_definition::{ISO16757_EXPORT_STDIO_KINDS, ISO16757_IMPORT_STDIO_KINDS, artifact_kind, definition, package_descriptor, ARTIFACT_DEFINITION_SCHEMA, ISO16757_DIALECT, ISO16757_DOCUMENT_SCHEMA};

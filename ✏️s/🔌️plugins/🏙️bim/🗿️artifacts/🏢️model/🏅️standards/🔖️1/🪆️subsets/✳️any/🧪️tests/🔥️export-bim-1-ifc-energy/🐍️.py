@@ -5,7 +5,7 @@ IfcOpenShell has never seen this repository's writer. It opens the committed fil
 `ThermalTransmittance` on a wall and on a window) and:
 
 * reads the thermal property sets of every product (`Pset_SpaceThermalRequirements`, `Pset_WallCommon`, `Pset_SlabCommon`, `Pset_RoofCommon`, `Pset_WindowCommon`, `Pset_DoorCommon`,
-  `Pset_DoorWindowGlazingType`) with their IFC value types, the `Conditions` and `DerivedRows` bookkeeping rows and the `UValue`/`GValue`/`FrameFraction` rows of the window and door types;
+  `Pset_DoorWindowGlazingType`) with their IFC value types, the `Conditions` and `DerivedRows` bookkeeping rows and the `UValue`/`GValue`/`VisibleTransmittance`/`FrameFraction` rows of the window and door types;
 * checks every written property against the official property set templates shipped with IfcOpenShell (`Pset_IFC2X3.ifc`, `Pset_IFC4_ADD2.ifc`): the set exists, the property is part of it and the
   value type is the template's primary measure type;
 * restates the rules from the snapshot alone: set points in kelvin (`SpaceTemperatureMin` and `WinterMin` = heating, `Max` and `SummerMax` = cooling), air conditioning when a cooling set point is stated, the
@@ -101,7 +101,7 @@ def measure(path):
             continue
         for kind in found:
             authoring = property_sets(kind).get("Semio_Authoring", {})
-            rows = {name: authoring[name][1] for name in ("UValue", "GValue", "FrameFraction") if name in authoring}
+            rows = {name: authoring[name][1] for name in ("UValue", "GValue", "VisibleTransmittance", "FrameFraction") if name in authoring}
             if rows:
                 types[kind.Tag or kind.Name] = rows
     return model, {"schema": model.schema, "elements": elements, "derived": derived, "conditions": conditions, "types": types}
@@ -247,9 +247,13 @@ def rules_problems(snapshot, table, model):
             glazing = elements.get(opening_id, {}).get("Pset_DoorWindowGlazingType", {}).get("SolarHeatGainTransmittance")
             if glazing is None or not close(glazing[1], record["g_value"]):
                 problems.append("%s: SolarHeatGainTransmittance is %s, not %s" % (opening_id, glazing, record["g_value"]))
+        if v4 and common == "Pset_WindowCommon" and record.get("visible_transmittance") is not None and authored(snapshot, holders, "Pset_DoorWindowGlazingType", "VisibleLightTransmittance") is None:
+            visible = elements.get(opening_id, {}).get("Pset_DoorWindowGlazingType", {}).get("VisibleLightTransmittance")
+            if visible is None or not close(visible[1], record["visible_transmittance"]):
+                problems.append("%s: VisibleLightTransmittance is %s, not %s" % (opening_id, visible, record["visible_transmittance"]))
     for type_id, record in {**snapshot["window_types"], **snapshot["door_types"]}.items():
         written = table["types"].get(type_id, {})
-        for prop, key in (("UValue", "u_value"), ("GValue", "g_value"), ("FrameFraction", "frame_fraction")):
+        for prop, key in (("UValue", "u_value"), ("GValue", "g_value"), ("VisibleTransmittance", "visible_transmittance"), ("FrameFraction", "frame_fraction")):
             if key in record and (prop not in written or not close(written[prop], record[key])):
                 problems.append("%s: the type row %s is %s, not %s" % (type_id, prop, written.get(prop), record[key]))
             if key not in record and prop in written:

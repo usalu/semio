@@ -1,0 +1,33 @@
+{
+  "anchors": [
+    { "tileWidth": 1000, "segments": [[[0, 0, 10], [300, 0, 10]], [[300, 0, 10], [300, 100, 10]]], "anchor": [200, 0, 10] },
+    { "tileWidth": 1000, "segments": [[[0, 0, 5], [100, 0, 5]], [[100, 0, 5], [100, 300, 5]]], "anchor": [100, 100, 5] },
+    { "tileWidth": 1000, "segments": [[[0, 0, 0], [100, 0, 0]], [[400, 0, 0], [700, 0, 0]]], "anchor": [500, 0, 0] },
+    { "tileWidth": 1000, "segments": [[[0, 0, 0], [20, 0, 0]]], "anchor": null },
+    { "tileWidth": 1000, "segments": [], "anchor": null }
+  ],
+  "texts": [
+    { "elevation": 400, "en": "400 m", "de": "400 m" },
+    { "elevation": 12.5, "en": "12.5 m", "de": "12,5 m" },
+    { "elevation": -25, "en": "-25 m", "de": "-25 m" },
+    { "elevation": 2400, "en": "2400 m", "de": "2400 m" },
+    { "elevation": 0.30000000000000004, "en": "0.3 m", "de": "0,3 m" }
+  ],
+  "declutter": [
+    { "candidates": [{ "id": "a", "length": 100, "rect": [0, 0, 40, 10] }, { "id": "b", "length": 300, "rect": [30, 5, 40, 10] }, { "id": "c", "length": 200, "rect": [65, 0, 40, 10] }, { "id": "d", "length": 50, "rect": [70, 5, 10, 10] }], "kept": [1, 3] },
+    { "candidates": [{ "id": "a", "length": 100, "rect": [0, 0, 40, 10] }, { "id": "b", "length": 300, "rect": [50, 0, 40, 10] }, { "id": "c", "length": 200, "rect": [90, 0, 40, 10] }], "kept": [0, 1, 2] },
+    { "candidates": [{ "id": "z", "length": 100, "rect": [0, 0, 40, 10] }, { "id": "a", "length": 100, "rect": [10, 0, 40, 10] }], "kept": [1] },
+    { "candidates": [{ "id": "a", "length": 100, "rect": [10, 0, 40, 10] }, { "id": "a", "length": 100, "rect": [0, 0, 40, 10] }], "kept": [1] },
+    { "candidates": [], "kept": [] }
+  ],
+  "occlusion": {
+    "grid": { "spacing": 100, "heights": [[0, 0, 200, 0, 0], [0, 0, 200, 0, 0], [0, 0, 200, 0, 0], [0, 0, 200, 0, 0]] },
+    "cases": [
+      { "camera": [-200, 150, 100], "anchor": [400, 150, 0], "hit": [123.076923, 150, 46.153846], "hidden": true },
+      { "camera": [-200, 150, 100], "anchor": [50, 150, 0], "hit": [50, 150, 0], "hidden": false },
+      { "camera": [-200, 150, 100], "anchor": [150, 150, 100], "hit": [150, 150, 100], "hidden": false },
+      { "camera": [350, 150, 1000], "anchor": [350, 150, 0], "hit": [350, 150, 0], "hidden": false },
+      { "camera": [-200, 150, 100], "anchor": [-50, 150, 20], "hit": null, "hidden": false }
+    ]
+  }
+}

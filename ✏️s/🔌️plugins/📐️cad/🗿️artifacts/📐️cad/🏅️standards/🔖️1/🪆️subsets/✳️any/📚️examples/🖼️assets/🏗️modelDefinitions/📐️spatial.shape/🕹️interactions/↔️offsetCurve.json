@@ -1,0 +1,1588 @@
+{
+  "schema": "spatial.interaction",
+  "id": "curve.offset",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Offset Curve",
+      "de": "Kurve versetzen"
+    },
+    "reuse": {
+      "en": "Offset Curve",
+      "de": "Kurve versetzen"
+    }
+  },
+  "key": "co",
+  "produces": {
+    "typology": "spatial.shape.curve.polyline"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "distance"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "fieldCurves",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "curves"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "max"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherCurves",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "curves"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "curves"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesCurves",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherCurves"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "curves"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "eitherCurvesStart",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "curves"
+              },
+              {
+                "kind": "index",
+                "index": 0
+              },
+              {
+                "kind": "field",
+                "name": "start"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "curves"
+            },
+            {
+              "kind": "index",
+              "index": 0
+            },
+            {
+              "kind": "field",
+              "name": "start"
+            }
+          ]
+        },
+        "else": {
+          "kind": "definition",
+          "name": "fieldCurves"
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_curves",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherCurves"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "distance_valid",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "distance"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "distance_distance",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "value"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "curves"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "corner"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "bothSides"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "corner"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": "sharp"
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "bothSides"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": false
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_curves",
+        "selection": {
+          "accept": [
+            "wire",
+            "edge"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick the curves to offset, then press Enter",
+              "de": "Die zu versetzenden Kurven wählen, dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the curves to offset, then press Enter",
+              "de": "Die zu versetzenden Kurven wählen, dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "curves"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "distance",
+                "guard": "has_curves",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "distance",
+                "guard": "has_curves",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "distance",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "distance",
+                      "a": {
+                        "kind": "definition",
+                        "name": "eitherCurvesStart"
+                      },
+                      "b": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "cursor"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "distance_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "distance_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.distance",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "distance_distance",
+                "key": "d",
+                "label": {
+                  "native": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  },
+                  "reuse": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "corner.sharp",
+            "transitions": [
+              {
+                "key": "p",
+                "label": {
+                  "native": {
+                    "en": "Sharp corners",
+                    "de": "Spitze Ecken"
+                  },
+                  "reuse": {
+                    "en": "Sharp corners",
+                    "de": "Spitze Ecken"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "corner"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": "sharp"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "corner.round",
+            "transitions": [
+              {
+                "key": "r",
+                "label": {
+                  "native": {
+                    "en": "Round corners",
+                    "de": "Runde Ecken"
+                  },
+                  "reuse": {
+                    "en": "Round corners",
+                    "de": "Runde Ecken"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "corner"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": "round"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "corner.chamfer",
+            "transitions": [
+              {
+                "key": "c",
+                "label": {
+                  "native": {
+                    "en": "Chamfered corners",
+                    "de": "Gefaste Ecken"
+                  },
+                  "reuse": {
+                    "en": "Chamfered corners",
+                    "de": "Gefaste Ecken"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "corner"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": "chamfer"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "toggle.bothSides",
+            "transitions": [
+              {
+                "key": "b",
+                "label": {
+                  "native": {
+                    "en": "Both sides",
+                    "de": "Beide Seiten"
+                  },
+                  "reuse": {
+                    "en": "Both sides",
+                    "de": "Beide Seiten"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "bothSides"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "bothSides"
+                          }
+                        ]
+                      },
+                      "then": {
+                        "kind": "const",
+                        "value": false
+                      },
+                      "else": {
+                        "kind": "const",
+                        "value": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "toggle.side",
+            "transitions": [
+              {
+                "key": "i",
+                "label": {
+                  "native": {
+                    "en": "Other side",
+                    "de": "Andere Seite"
+                  },
+                  "reuse": {
+                    "en": "Other side",
+                    "de": "Andere Seite"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {
+                        "kind": "const",
+                        "value": 0
+                      },
+                      "right": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "distance"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_curves",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the curves to offset, then press Enter",
+                "de": "Die zu versetzenden Kurven wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the curves to offset, then press Enter",
+                "de": "Die zu versetzenden Kurven wählen, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "curves-picked",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCurves"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherCurves"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "distance",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the distance, or type it (D); negative takes the right side. Corners: R round, C chamfer, P sharp; B both sides",
+                "de": "Abstand anklicken oder eingeben (D); negativ nimmt die rechte Seite. Ecken: R rund, C gefast, P spitz; B beide Seiten"
+              },
+              "reuse": {
+                "en": "Click the distance, or type it (D); negative takes the right side. Corners: R round, C chamfer, P sharp; B both sides",
+                "de": "Abstand anklicken oder eingeben (D); negativ nimmt die rechte Seite. Ecken: R rund, C gefast, P spitz; B beide Seiten"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The distance must not be zero",
+                "de": "Der Abstand darf nicht null sein"
+              },
+              "reuse": {
+                "en": "The distance must not be zero",
+                "de": "Der Abstand darf nicht null sein"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "exists",
+                "target": {
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "warn"
+                    }
+                  ]
+                }
+              },
+              "then": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "cursor"
+                  }
+                ]
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "source",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCurves"
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "reach",
+            "role": "guide",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 33
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "definition",
+                    "name": "eitherCurvesStart"
+                  },
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "call",
+                          "function": "max",
+                          "args": [
+                            {
+                              "kind": "abs",
+                              "arg": {
+                                "kind": "path",
+                                "root": "context",
+                                "segments": [
+                                  {
+                                    "kind": "field",
+                                    "name": "distance"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "const",
+                              "value": 0
+                            }
+                          ]
+                        },
+                        "y": {
+                          "kind": "const",
+                          "value": 0
+                        },
+                        "z": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "var",
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "const",
+                          "value": 0.19634954084936207
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "dimension",
+            "id": "distance-size",
+            "role": "measure",
+            "from": {
+              "kind": "definition",
+              "name": "eitherCurvesStart"
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            },
+            "offset": {
+              "kind": "const",
+              "value": 0.3
+            },
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "distance",
+                "label": {
+                  "native": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  },
+                  "reuse": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "distance"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "corner-round",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "Round corners",
+                "de": "Runde Ecken"
+              },
+              "reuse": {
+                "en": "Round corners",
+                "de": "Runde Ecken"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "corner"
+                    }
+                  ]
+                },
+                "right": {
+                  "kind": "const",
+                  "value": "round"
+                }
+              },
+              "then": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "cursor"
+                  }
+                ]
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "corner-chamfer",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "Chamfered corners",
+                "de": "Gefaste Ecken"
+              },
+              "reuse": {
+                "en": "Chamfered corners",
+                "de": "Gefaste Ecken"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "corner"
+                    }
+                  ]
+                },
+                "right": {
+                  "kind": "const",
+                  "value": "chamfer"
+                }
+              },
+              "then": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "cursor"
+                  }
+                ]
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "both",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "Both sides",
+                "de": "Beide Seiten"
+              },
+              "reuse": {
+                "en": "Both sides",
+                "de": "Beide Seiten"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "bothSides"
+                  }
+                ]
+              },
+              "then": {
+                "kind": "definition",
+                "name": "eitherCurvesStart"
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "curve.offset",
+      "params": {
+        "curves": {
+          "kind": "definition",
+          "name": "seriesCurves"
+        },
+        "distance": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "distance"
+            }
+          ]
+        },
+        "corner": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "corner"
+            }
+          ]
+        },
+        "bothSides": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "bothSides"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -53,3 +53,10 @@ None yet. `cargo check` of the `cad` and `model` hub crates is queued. A fleet c
 4. `semio-s-artifact-stdio-gltf-model-schema`, `semio-s-artifact-stdio-obj-inferences` (glTF buffers/transforms/materials and OBJ `.mtl` are written).
 5. Only then: mesh leaves use the glTF/OBJ helpers (`default_scene_mesh_instances`, `gltf_material`, `resolve_external_buffers`, `face_materials`, `parse_mtl`, `write_mtl`); binary STL/PLY and GLB export; brep DXF.
 - GIF export: opaque black no longer shares the transparent palette entry (reported by `wfc-fem`); test `opaque_black_stays_opaque_next_to_transparent_pixels` in `semio-s-artifact-stdio-semio-image-export` checks it with the `gif` decoder behind `image`; written, not yet run.
+- 🔺️mesh/🚪️io released by mesh-gis (2026-12-24): StlBinary/PlyBinary/Glb/encode_mesh_reporting are this package's, after the written codecs pass. Mesh DXF leaves (theirs) never compiled. Keep the dxf dependency in the mesh export Cargo.toml.
+
+## Fleet runs, 2026-12-24
+- glTF import unit: not run (test file not yet on the workers).
+- LAS natural unit: compile error in the oracle call (`las` 0.11 has no `Reader::points`), fixed, resubmitted.
+- BMP headers unit: not run. `semio-s-artifact-stdio-bmp` mutation and canonical tests (not this package's files) no longer compile: `PaintDirectRegion::{diff,inverse}` missing, `RetainedWorkPoll::unwrap`, borrow of `decode_steps`.
+- TIFF document unit: not run (scheduler had no registration for g1-m10), resubmitted.

@@ -14,7 +14,7 @@ import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { type UiLabel, uiDataLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 import { borderElementClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
-import { formControlResetClass, uiFormControlBrowserDefaultProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
+import { formControlResetClass, uiFormControlBrowserProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
 import { useIdLabel, useLabel, Label } from "../🏷️Label/🟦️.tsx";
 import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
@@ -27,6 +27,8 @@ import { ChevronDownIcon } from "../🔣️Icons/🟦️.tsx";
 
 // #region 📨️Input Collapse Helpers
 
+/** 🫥️ The real, focusable control under its collapsed presentation: invisible, never removed from the accessibility tree. */
+const collapsedFieldControlClassName = "absolute inset-0 h-full max-h-none min-h-0 resize-none overflow-hidden opacity-0";
 const COLLAPSED_FIELD_ELLIPSIS = "...";
 const collapsedFieldOverflowEpsilonPx = 0.5;
 const collapsedFieldWhitespacePattern = /\s+/g;
@@ -172,7 +174,6 @@ interface CollapsedFieldDisplayProps {
   allowStackedOverflow?: boolean;
   className?: string;
   disabled?: boolean;
-  id?: string;
   mixed?: boolean;
   onActivate: () => void;
   placeholder?: UiLabel;
@@ -180,7 +181,7 @@ interface CollapsedFieldDisplayProps {
   value: string;
 }
 
-function CollapsedFieldDisplay({ allowStackedOverflow = false, className, disabled, id, mixed, onActivate, placeholder, slot, value }: CollapsedFieldDisplayProps) {
+function CollapsedFieldDisplay({ allowStackedOverflow = false, className, disabled, mixed, onActivate, placeholder, slot, value }: CollapsedFieldDisplayProps) {
   const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
   const displayRef = reactHostPort.useRef<HTMLDivElement>(null);
   const lineRef = reactHostPort.useRef<HTMLSpanElement>(null);
@@ -277,12 +278,6 @@ function CollapsedFieldDisplay({ allowStackedOverflow = false, className, disabl
     return () => resizeObserver.disconnect();
   }, [updateCollapsedValue]);
 
-  const activate = () => {
-    if (!disabled) {
-      onActivate();
-    }
-  };
-
   const showStackedOverflow = stackedOverflowEnabled && displayState.layoutKind === "stacked-overflow";
 
   return (
@@ -292,33 +287,25 @@ function CollapsedFieldDisplay({ allowStackedOverflow = false, className, disabl
       data-collapsed="true"
       data-overflowing={displayState.isOverflowing ? "true" : undefined}
       data-overflow-layout={showStackedOverflow ? "stacked" : "single-line"}
-      id={id}
       className={cn(
         "text-element flex w-full min-w-0 overflow-hidden border bg-transparent text-base transition-[color,border-color] outline-none md:text-sm",
-        showStackedOverflow ? "h-auto min-h-0 flex-col px-single" : "h-medium items-center px-single whitespace-nowrap",
+        showStackedOverflow ? "h-auto min-h-0 flex-col px-single" : "min-h-medium items-center px-single whitespace-nowrap",
         "flex-1 cursor-text",
         disabled && "cursor-not-allowed opacity-50",
-        mixed && !displayState.value && "italic text-muted-foreground/70",
+        mixed && !displayState.value && "italic text-muted-foreground",
         className,
       )}
-      tabIndex={disabled ? -1 : 0}
-      role="textbox"
-      aria-readonly="true"
-      aria-disabled={disabled ? "true" : undefined}
-      onClick={activate}
-      onFocus={activate}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          activate();
-        }
+      aria-hidden="true"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        if (!disabled) onActivate();
       }}
     >
-      <span ref={lineRef} data-slot="collapsed-field-line" className={cn("flex min-w-0 overflow-hidden whitespace-nowrap", showStackedOverflow ? "h-medium w-full items-center" : "w-full items-center")}>
+      <span ref={lineRef} data-slot="collapsed-field-line" className={cn("flex min-w-0 overflow-hidden whitespace-nowrap", showStackedOverflow ? "min-h-medium w-full items-center" : "w-full items-center")}>
         {displayState.value ? (
           <span className={cn("block min-w-0 overflow-hidden whitespace-nowrap", !showStackedOverflow && "text-ellipsis")}>{displayState.value}</span>
         ) : (
-          <span className={cn("block min-w-0 truncate", mixed ? "italic text-muted-foreground/70" : "text-muted-foreground")}>{placeholder}</span>
+          <span className={cn("block min-w-0 truncate", mixed ? "italic text-muted-foreground" : "text-muted-foreground")}>{placeholder}</span>
         )}
       </span>
       {showStackedOverflow ? (
@@ -366,7 +353,6 @@ interface InputProps extends Omit<React.ComponentProps<"input">, "value" | "onCh
  * 📦️ Input holds the data fields for a Input record.
  **/
 function Input({ className, type, lazy, value: externalValue, defaultValue, onChange, onLazyChange, onFocus, onBlur, onKeyDown, interactionId, id, placeholderId, placeholder, showLabel, mixed, rootClassName, rootStyle, ...props }: InputProps) {
-  const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
   const scalarInputValue = (value: string | number | readonly string[] | undefined): string | number => {
     if (typeof value === "number") return value;
     if (typeof value === "string") return value;
@@ -485,47 +471,45 @@ function Input({ className, type, lazy, value: externalValue, defaultValue, onCh
   const showCollapsedDisplay = !!showLabel && !isFocused && isCollapsibleInputType(type);
   const allowStackedOverflow = isStackedOverflowInputType(type);
 
-  const inputEmptyOpacity = isInPropertyValueColumn && !inputDisplayValue && !isFocused ? 0.6 : 1;
 
   const inputElement = (
-    <div ref={borderRef} data-slot="input-root" data-shared-border-frame="" data-shared-border-edges="top right bottom left" aria-disabled={props.disabled || undefined} data-detail-panel-control="fill" data-dim className={cn("relative flex min-w-0 w-full flex-1 items-stretch", rootClassName)} style={{ opacity: inputEmptyOpacity, transition: "opacity 150ms", ...rootStyle }}>
+    <div ref={borderRef} data-slot="input-root" data-shared-border-frame="" data-shared-border-edges="top right bottom left" aria-disabled={props.disabled || undefined} data-detail-panel-control="fill" data-dim className={cn("relative flex min-w-0 w-full flex-1 items-stretch", rootClassName)} style={rootStyle}>
+      <input
+        ref={inputRef}
+        type={type}
+        data-slot="input"
+        data-mixed={mixed ? "true" : undefined}
+        id={id}
+        className={cn(
+          `file:text-element placeholder:text-muted-foreground text-element flex min-h-medium w-full min-w-0 border bg-transparent p-single text-base ${borderElementClass} file:inline-flex file:h-medium file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 md:text-sm`,
+          formControlResetClass,
+          "flex-1",
+          mixed && "placeholder:italic",
+          type === "number" && "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]",
+          className,
+          showCollapsedDisplay && collapsedFieldControlClassName,
+        )}
+        value={type === "file" ? undefined : mixed && !isFocused && !inputValue ? "" : inputValue}
+        onChange={handleChange}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        placeholder={computedPlaceholder}
+        {...uiFormControlBrowserProps(props.autoComplete)}
+        {...props}
+      />
       {showCollapsedDisplay ? (
         <CollapsedFieldDisplay
           allowStackedOverflow={allowStackedOverflow}
           className={className}
           disabled={props.disabled}
-          id={id}
           mixed={mixed}
-          onActivate={() => setIsFocused(true)}
+          onActivate={() => inputRef.current?.focus()}
           placeholder={computedPlaceholder}
           slot="input"
           value={mixed && !inputDisplayValue ? "" : inputDisplayValue}
         />
-      ) : (
-        <input
-          ref={inputRef}
-          type={type}
-          data-slot="input"
-          data-mixed={mixed ? "true" : undefined}
-          id={id}
-          className={cn(
-            `file:text-element placeholder:text-muted-foreground text-element flex h-medium w-full min-w-0 border bg-transparent p-single text-base ${borderElementClass} file:inline-flex file:h-medium file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 md:text-sm`,
-            formControlResetClass,
-            "flex-1",
-            mixed && "placeholder:italic placeholder:text-muted-foreground/70",
-            type === "number" && "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]",
-            className,
-          )}
-          value={type === "file" ? undefined : mixed && !isFocused && !inputValue ? "" : inputValue}
-          onChange={handleChange}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          placeholder={computedPlaceholder}
-          {...uiFormControlBrowserDefaultProps}
-          {...props}
-        />
-      )}
+      ) : null}
     </div>
   );
 
@@ -540,6 +524,6 @@ function Input({ className, type, lazy, value: externalValue, defaultValue, onCh
   return inputElement;
 }
 
-export { Input, CollapsedFieldDisplay, fitCollapsedFieldText, resolveCollapsedFieldDisplayState, COLLAPSED_FIELD_ELLIPSIS };
+export { Input, CollapsedFieldDisplay, collapsedFieldControlClassName, fitCollapsedFieldText, resolveCollapsedFieldDisplayState, COLLAPSED_FIELD_ELLIPSIS };
 
 // #endregion 🩺️Input

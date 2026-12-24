@@ -19,6 +19,7 @@ pub struct EngagementSubmit {
 pub fn handle(payload: &EngagementSubmit, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let emit = run_typed(ctx, doc, &payload.value)?;
     keep_entry(ctx, "");
+    ctx.end_entry();
     Ok(emit)
 }
 

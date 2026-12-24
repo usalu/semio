@@ -1,7 +1,8 @@
 /** 🛰️ Published page delivery: root-relative asset paths are prefixed with the CDN page that publishes them, and same-origin asset fetches are
  * relocated the same way. The route map is injected by a production build as `SEMIO_PLAY_PAGE_ORIGINS`. A root-relative path no CDN page claims
  * is placed below the runtime base route, the directory the bundle is served from, so one build runs under any sub-path; at the domain root,
- * and under a dev server, every function is the identity. */
+ * and under a dev server, every function is the identity. A tile route a build may not copy is injected as `SEMIO_DIRECT_ROUTES` and resolves to
+ * its upstream, so the visitor's browser requests it. */
 /// <reference types="vite/client" />
 
 /** 📖️ CDN page origins keyed by root route. Empty unless a production build injects them. */
@@ -12,6 +13,26 @@ export function readPublishedPageOrigins(): Readonly<Record<string, string>> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("SEMIO_PLAY_PAGE_ORIGINS must be a route map");
   return Object.freeze(parsed as Record<string, string>);
+}
+
+/** 🛰️ Upstream URL templates keyed by the tile route a static build does not copy. Empty unless a build injects them. */
+export function readDirectRoutes(): Readonly<Record<string, string>> {
+  let raw: string | undefined;
+  try { raw = import.meta.env.SEMIO_DIRECT_ROUTES as string | undefined; } catch { return {}; }
+  if (!raw) return {};
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("SEMIO_DIRECT_ROUTES must be a route map");
+  return Object.freeze(parsed as Record<string, string>);
+}
+
+/** 🎯️ The upstream URL of a `{route}/{z}/{x}/{y}.{ext}` path, or of its template, below a direct route; `undefined` for every other path. */
+export function directRouteUrl(path: string, routes: Readonly<Record<string, string>> = readDirectRoutes()): string | undefined {
+  for (const [route, template] of Object.entries(routes)) {
+    if (!path.startsWith(`${route}/`)) continue;
+    const tile = /^\/(\{z\}|\d+)\/(\{x\}|\d+)\/(\{y\}|\d+)\.\w+(?:[?#].*)?$/u.exec(path.slice(route.length));
+    if (tile) return template.replace("{z}", tile[1]!).replace("{x}", tile[2]!).replace("{y}", tile[3]!);
+  }
+  return undefined;
 }
 
 /** 🧭️ The runtime base route: the directory path the bundle is served from, always ending in `/`. A document derives it from its base URL;
@@ -42,9 +63,11 @@ function belowRuntimeBase(path: string, pathname: string, base: string): string 
   return base === "/" || pathname === prefix || pathname.startsWith(base) ? path : `${prefix}${path}`;
 }
 
-/** 🌐️ Prefix a root-relative asset path with the CDN page that publishes it, else with the runtime base route. Absolute URLs stay put. */
-export function publishedPageUrl(path: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath()): string {
+/** 🌐️ Resolve a root-relative asset path to its direct upstream, else to the CDN page that publishes it, else below the runtime base route. Absolute URLs stay put. */
+export function publishedPageUrl(path: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: Readonly<Record<string, string>> = readDirectRoutes()): string {
   if (!path.startsWith("/") || path.startsWith("//")) return path;
+  const direct = directRouteUrl(path, routes);
+  if (direct !== undefined) return direct;
   const encoded = path.split(/[?#]/, 1)[0]!;
   if (/%(?:2f|5c)/iu.test(encoded)) return path;
   let pathname: string;
@@ -55,7 +78,7 @@ export function publishedPageUrl(path: string, origins: Readonly<Record<string, 
 }
 
 /** 📍️ Points a same-origin asset request at the CDN page that publishes that route. */
-export function relocatePublishedRequestUrl(url: string, pageOrigin: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath()): string {
+export function relocatePublishedRequestUrl(url: string, pageOrigin: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: Readonly<Record<string, string>> = readDirectRoutes()): string {
   let path = url;
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
     let parsed: URL;
@@ -63,7 +86,7 @@ export function relocatePublishedRequestUrl(url: string, pageOrigin: string, ori
     if (parsed.origin !== pageOrigin) return url;
     path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
   }
-  const next = publishedPageUrl(path, origins, base);
+  const next = publishedPageUrl(path, origins, base, routes);
   return next === path ? url : next;
 }
 
@@ -73,7 +96,7 @@ const publishedFetchInstalled = Symbol.for("semio.publishedPageFetch");
 export function installPublishedPageFetch(): void {
   const origins = readPublishedPageOrigins();
   const scope = globalThis as typeof globalThis & { fetch?: typeof fetch; location?: { origin: string } };
-  if ((Object.keys(origins).length === 0 && readRuntimeBasePath() === "/") || typeof scope.fetch !== "function" || typeof scope.location?.origin !== "string") return;
+  if ((Object.keys(origins).length === 0 && Object.keys(readDirectRoutes()).length === 0 && readRuntimeBasePath() === "/") || typeof scope.fetch !== "function" || typeof scope.location?.origin !== "string") return;
   const holder = scope as typeof scope & { [publishedFetchInstalled]?: true };
   if (holder[publishedFetchInstalled]) return;
   holder[publishedFetchInstalled] = true;

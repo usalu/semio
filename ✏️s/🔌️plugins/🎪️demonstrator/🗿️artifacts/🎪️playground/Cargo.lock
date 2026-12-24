@@ -9,6 +9,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
+dependencies = [
+ "derive_arbitrary",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -16,9 +25,9 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "bumpalo"
-version = "3.20.2"
+version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb"
+checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "cfg-if"
@@ -27,10 +36,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
+name = "crc32fast"
+version = "1.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
+name = "derive_arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+
+[[package]]
+name = "flate2"
+version = "1.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+dependencies = [
+ "zlib-rs",
+]
 
 [[package]]
 name = "foldhash"
@@ -94,7 +132,7 @@ checksum = "e835b70203e41293343137df5c0664546da5745f82ec9b84d40be8336958447b"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -190,9 +228,9 @@ checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
 
 [[package]]
 name = "log"
-version = "0.4.29"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "macro-string"
@@ -202,7 +240,7 @@ checksum = "59a9dbbfc75d2688ed057456ce8a3ee3f48d12eec09229f560f3643b9f275653"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -241,7 +279,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
 dependencies = [
  "proc-macro2",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -561,7 +599,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -609,7 +647,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -664,7 +702,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -1358,7 +1396,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -1467,6 +1505,7 @@ name = "semio-framework-manifest-plugin"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-io-schema",
  "semio-framework-kernel-identity",
  "semio-framework-manifest-actions",
  "semio-framework-manifest-app-surface",
@@ -1505,6 +1544,7 @@ name = "semio-framework-mesh-engine"
 version = "0.1.0"
 dependencies = [
  "semio-framework-dsl-record",
+ "semio-framework-geometry-solids",
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-mesh-component-references",
@@ -2116,13 +2156,17 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-mutation-diff",
  "semio-framework-pack-json",
  "semio-framework-replication-ids",
  "semio-framework-replication-wire-core",
  "semio-framework-schema-state",
  "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "serde",
 ]
 
 [[package]]
@@ -2270,7 +2314,7 @@ dependencies = [
  "quote",
  "semio-framework-schema-composition",
  "semio-framework-schema-state",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -2545,7 +2589,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "semio-framework-value-derive-expansion",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -2554,7 +2598,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -3418,6 +3462,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -3440,6 +3485,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -3677,6 +3723,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
@@ -3685,6 +3732,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel",
  "semio-os-store-codec-registry",
+ "semio-os-store-envelope",
  "semio-os-store-read",
  "semio-os-store-space-history",
  "semio-os-store-text-io",
@@ -3833,7 +3881,7 @@ dependencies = [
  "semio-framework-value",
  "semio-ui-locale",
  "serde_json",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -4010,6 +4058,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -5274,6 +5323,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
@@ -5282,6 +5332,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",
@@ -5476,6 +5527,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -5804,6 +5856,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-empty-state"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-composition",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin-ownership",
+ "semio-plugin-store-lifecycle",
+ "semio-plugin-transient-publication",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
@@ -5957,6 +6029,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication",
  "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
@@ -6011,6 +6084,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-framework-value-registry",
  "semio-os-kernel",
+ "semio-plugin-decl-empty-state",
  "semio-plugin-decl-tool-contract",
  "semio-plugin-interaction",
  "semio-plugin-mounted-owner",
@@ -6060,6 +6134,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-media",
  "semio-plugin-decl-views",
+ "semio-plugin-media-artifact",
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -6105,25 +6180,15 @@ name = "semio-plugin-guest-contract"
 version = "0.1.0"
 dependencies = [
  "semio-framework-actor",
- "semio-framework-actor-job-state",
- "semio-framework-actor-receipt",
  "semio-framework-artifact-reference",
- "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
- "semio-framework-job-fault-publication",
- "semio-framework-job-payload",
- "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
- "semio-framework-kernel-json",
- "semio-framework-pack-json-source",
- "semio-framework-pack-record-encode-cursor",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-store-codec-registry",
  "semio-plugin-abi",
- "semio-ui-contract",
+ "semio-plugin-original-actor-context",
  "serde",
  "serde_json",
 ]
@@ -6158,6 +6223,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-test-fixtures",
+ "semio-framework-time-travel",
  "semio-framework-tool-run",
  "semio-framework-trace",
  "semio-framework-value",
@@ -6477,6 +6543,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -6810,6 +6877,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-pack-json",
  "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -7076,6 +7144,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-media-artifact"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-ui-contract",
+]
+
+[[package]]
 name = "semio-plugin-mounted-owner"
 version = "0.1.0"
 dependencies = [
@@ -7100,6 +7182,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-original-actor-context"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-actor-job-state",
+ "semio-framework-actor-receipt",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-fault-publication",
+ "semio-framework-job-payload",
+ "semio-framework-job-return-escrow-publication",
+ "semio-framework-pack-record-encode-cursor",
+ "semio-framework-value",
+ "semio-plugin-abi",
+ "semio-plugin-original-turn-output",
+ "semio-ui-contract",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-plugin-original-job-ownership"
 version = "0.1.0"
 dependencies = [
@@ -7111,6 +7214,21 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-ownership",
+]
+
+[[package]]
+name = "semio-plugin-original-turn-output"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-job",
+ "semio-framework-kernel",
+ "semio-framework-kernel-identity",
+ "semio-framework-kernel-json",
+ "semio-framework-pack-json-source",
+ "semio-framework-value",
+ "semio-plugin-abi",
+ "semio-ui-contract",
 ]
 
 [[package]]
@@ -7488,6 +7606,7 @@ dependencies = [
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-core",
  "semio-plugin-reactor-extension-ingress",
+ "semio-plugin-reactor-jobs",
  "semio-plugin-reactor-lifecycle",
  "semio-plugin-reactor-patches",
  "semio-plugin-reactor-receiving-completed",
@@ -7791,8 +7910,10 @@ dependencies = [
  "semio-framework",
  "semio-framework-async",
  "semio-framework-job",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-plugin-abi",
  "semio-plugin-decl-app",
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
@@ -8553,6 +8674,7 @@ dependencies = [
  "semio-framework-dsl",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
@@ -8578,6 +8700,7 @@ dependencies = [
  "semio-ui-scene",
  "serde",
  "serde_json",
+ "zip",
 ]
 
 [[package]]
@@ -8891,6 +9014,7 @@ dependencies = [
 name = "semio-s-artifact-stdio-contract"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-diagnostic",
  "semio-framework-pack",
  "semio-framework-value",
@@ -9975,6 +10099,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-xlsx-base-calculation",
  "semio-s-artifact-stdio-xlsx-base-commands",
  "semio-s-artifact-stdio-xlsx-base-inferences",
  "semio-s-artifact-stdio-xlsx-base-io",
@@ -11464,6 +11589,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",
@@ -11551,7 +11677,7 @@ checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -11566,6 +11692,12 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "simd-adler32"
+version = "0.3.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "slab"
@@ -11595,6 +11727,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "syn"
+version = "3.0.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
+
+[[package]]
 name = "tokio"
 version = "1.52.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11616,7 +11759,7 @@ checksum = "385a6cb71ab9ab790c5fe8d67f1645e6c450a7ce006a33de03daa956cf70a496"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -11669,7 +11812,7 @@ dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
  "wasm-bindgen-shared",
 ]
 
@@ -11771,7 +11914,7 @@ dependencies = [
  "heck",
  "indexmap",
  "prettyplease",
- "syn",
+ "syn 2.0.117",
  "wasm-metadata",
  "wit-bindgen-core",
  "wit-component",
@@ -11788,7 +11931,7 @@ dependencies = [
  "prettyplease",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
  "wit-bindgen-core",
  "wit-bindgen-rust",
 ]
@@ -11832,7 +11975,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "zip"
+version = "6.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb2a05c7c36fde6c09b08576c9f7fb4cda705990f73b58fe011abf7dfb24168b"
+dependencies = [
+ "arbitrary",
+ "crc32fast",
+ "flate2",
+ "indexmap",
+ "memchr",
+ "zopfli",
+]
+
+[[package]]
+name = "zlib-rs"
+version = "0.6.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
+
+[[package]]
 name = "zmij"
 version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+
+[[package]]
+name = "zopfli"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aaf7fc5d30c28483d93805c4a5e12b05bbb52407fa67c5f8bd552374cd01fb11"
+dependencies = [
+ "bumpalo",
+ "crc32fast",
+ "log",
+ "simd-adler32",
+]

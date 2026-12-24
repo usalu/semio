@@ -3,6 +3,8 @@
 //! 📎 https://www.iso.org/standard/72482.html
 
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::title_block::column_edges;
+use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::tables::{characters, wrap, PlacedTable, HEADER_LINES, LEADING, PADDING};
+use std::collections::BTreeMap;
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, SheetLayout, TitleField};
 
 /// ↔️ Where a text stands on its x: it starts at, is centred on or ends at its position.
@@ -37,13 +39,19 @@ pub struct TitleLabels {
     pub revision_date: String,
     pub revision_description: String,
     pub revision_author: String,
+    /// 🏷️ The heading of a schedule column by field token; a field that is missing keeps its token, as in the CSV export.
+    pub headings: BTreeMap<String, String>,
+    /// 🏷️ The word of an enumerated cell by `field/token`; a value that is missing keeps its token.
+    pub values: BTreeMap<String, String>,
+    /// 🏷️ The label of the grand total row.
+    pub total: String,
 }
 
 impl TitleLabels {
     /// 🇬🇧 The English headings, the language of the serializer of the io mechanism, which has no locale to ask.
     pub fn english() -> Self {
         let text = |value: &str| value.to_string();
-        Self { project: text("Project"), number: text("Sheet no."), title: text("Title"), scale: text("Scale"), drawn_by: text("Drawn by"), checked_by: text("Checked by"), date: text("Date"), revision: text("Revision"), revision_mark: text("Mark"), revision_date: text("Date"), revision_description: text("Description"), revision_author: text("By") }
+        Self { project: text("Project"), number: text("Sheet no."), title: text("Title"), scale: text("Scale"), drawn_by: text("Drawn by"), checked_by: text("Checked by"), date: text("Date"), revision: text("Revision"), revision_mark: text("Mark"), revision_date: text("Date"), revision_description: text("Description"), revision_author: text("By"), headings: BTreeMap::new(), values: BTreeMap::new(), total: text("total") }
     }
 
     /// 🏷️ The heading of a title block cell.
@@ -70,6 +78,8 @@ impl TitleLabels {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SheetMarks {
     pub frame: Vec<Mark>,
+    /// 📋️ The marks of every placed schedule by viewport id.
+    pub schedules: Vec<(String, Vec<Mark>)>,
     pub captions: Vec<Mark>,
     pub title_block: Vec<Mark>,
     pub revisions: Vec<Mark>,
@@ -102,13 +112,64 @@ fn caption_text(label: &str, scale: u32) -> String {
     format!("{label}   1:{scale}")
 }
 
-/// ✒️ The marks of `layout`: the frame, a caption under every window, the title block with the text of its cells and the revision table. `labels` are the headings in the language of the export.
+/// ✒️ The marks of one placed schedule: per block its outline, the grid, the repeated headings and the cells; numbers end at the right edge of their column. A grand total is labelled in its first empty cell, as the CSV export does.
+fn table_marks(table: &PlacedTable, labels: &TitleLabels) -> Vec<Mark> {
+    let size = table.text_size;
+    let (pad, leading) = (PADDING * size, LEADING * size);
+    let mut marks = Vec::new();
+    for block in &table.blocks {
+        let rect = block.rect;
+        let mut lefts = Vec::with_capacity(table.columns.len());
+        let mut x = rect.x;
+        for column in &table.columns {
+            lefts.push(x);
+            x += column.width;
+        }
+        let at = |index: usize| if table.columns[index].numeric { (lefts[index] + table.columns[index].width - pad, Anchor::End) } else { (lefts[index] + pad, Anchor::Start) };
+        let baseline = |top: f64, line: usize| rect.y + top + pad / 2.0 + size + line as f64 * leading;
+        marks.push(Mark::Rect { class: "schedule", rect, width: OUTLINE_WIDTH });
+        for left in lefts.iter().skip(1) {
+            marks.push(Mark::Line { class: "schedule-column", from: (*left, rect.y), to: (*left, rect.bottom()), width: GRID_WIDTH });
+        }
+        marks.push(Mark::Line { class: "schedule-header", from: (rect.x, rect.y + block.header_height), to: (rect.right(), rect.y + block.header_height), width: OUTLINE_WIDTH });
+        for (index, column) in table.columns.iter().enumerate() {
+            let heading = column.field.as_ref().and_then(|field| labels.headings.get(field)).unwrap_or(&column.heading);
+            let (x, anchor) = at(index);
+            for (line, text) in wrap(heading, characters(column.width, size)).into_iter().take(HEADER_LINES).enumerate() {
+                marks.push(Mark::Text { class: "schedule-heading", x, y: baseline(0.0, line), size, bold: true, anchor, text });
+            }
+        }
+        for row in &block.lines {
+            let room = row.cells.iter().map(Vec::len).max().unwrap_or(1);
+            let total = row.total.then(|| row.cells.iter().position(|cell| cell.iter().all(String::is_empty))).flatten();
+            for (index, cell) in row.cells.iter().enumerate() {
+                let column = &table.columns[index];
+                let joined = cell.join(" ");
+                let lines = if total == Some(index) {
+                    vec![labels.total.clone()]
+                } else if let Some(word) = labels.values.get(&format!("{}/{joined}", column.key)) {
+                    wrap(word, characters(column.width, size)).into_iter().take(room).collect()
+                } else {
+                    cell.clone()
+                };
+                let (x, anchor) = at(index);
+                for (line, text) in lines.into_iter().enumerate().filter(|(_, text)| !text.is_empty()) {
+                    marks.push(Mark::Text { class: "schedule-cell", x, y: baseline(row.y, line), size, bold: row.total || row.group, anchor, text });
+                }
+            }
+            marks.push(Mark::Line { class: "schedule-row", from: (rect.x, rect.y + row.y + row.height), to: (rect.right(), rect.y + row.y + row.height), width: GRID_WIDTH });
+        }
+    }
+    marks
+}
+
+/// ✒️ The marks of `layout`: the frame, the placed schedules, a caption under every window, the title block with the text of its cells and the revision table. `labels` are the headings in the language of the export.
 pub fn sheet_marks(layout: &SheetLayout, labels: &TitleLabels) -> SheetMarks {
     let frame = vec![Mark::Rect { class: "frame", rect: layout.frame, width: FRAME_WIDTH }];
     let captions = layout
         .viewports
         .iter()
-        .map(|placed| Mark::Text { class: "caption", x: placed.window.x, y: placed.window.bottom() + CAPTION_GAP, size: CAPTION_SIZE, bold: true, anchor: Anchor::Start, text: caption_text(&placed.label, placed.scale) })
+        .map(|placed| Mark::Text { class: "caption", x: placed.window.x, y: placed.window.bottom() + CAPTION_GAP, size: CAPTION_SIZE, bold: true, anchor: Anchor::Start, text: if placed.table.is_some() { placed.label.clone() } else { caption_text(&placed.label, placed.scale) } })
         .collect();
     let mut title_block = vec![Mark::Rect { class: "title-block", rect: layout.title_block.rect, width: OUTLINE_WIDTH }];
     for cell in &layout.title_block.cells {
@@ -136,7 +197,8 @@ pub fn sheet_marks(layout: &SheetLayout, labels: &TitleLabels) -> SheetMarks {
             }
         }
     }
-    SheetMarks { frame, captions, title_block, revisions }
+    let schedules = layout.viewports.iter().filter_map(|placed| placed.table.as_ref().map(|table| (placed.viewport.clone(), table_marks(table, labels)))).collect();
+    SheetMarks { frame, schedules, captions, title_block, revisions }
 }
 
 

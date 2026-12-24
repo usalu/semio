@@ -28,3 +28,18 @@ n/a: import from csv, xlsx, svg, pdf, png (a table or drawing does not determine
 
 ## Open after compile
 Third-party check per artifact, `🟦️.ts` counterparts of the new leaves (none written), kinds constants for jack, rewriting, dag.
+
+## 2026-12-24 01:30
+- Exchange crate fleet run 20261224T001657601Z-56609-syx684: exit 1 before compile. `🏗️ifc/…/📚️catalog/📦️packages/🦀️rust/Cargo.toml` names 12 crates under `📚️catalog/🧩️components/`, which is absent. Not this package's file; reported to the coordinator.
+- jack: adapter, leaves, kinds, commands, tests and fixture written; content crate now re-exports the mapping from the adapter. Not compiled. Limits: name, manifest and camera have no mutation; export goes through a job capped at 262144 bytes (effect on large downloads unknown).
+- dag: adapter, leaves, kinds, commands, tests and fixture written. Not compiled. Limits: export file name is `dag<suffix>`; old json/txt registry leaves still write the child handle only.
+- rewriting: adapter, leaves, kinds, commands, tests and fixture written. Not compiled. Limit: import replaces only the working graph; rule, parameter values and layout stay (no replace mutation).
+- Seen, not fixed: jack `patchNodes` appears to lose its payload in `🪆️mutation-source` (from reading the code, untested).
+
+## Open state at 2026-12-24 04:10 (paused by the coordinator, weekly usage limit)
+- Written for all five (flow, wires, dag, jack, rewriting): adapter, format leaves, kinds, editor commands, tests. `mesh-matrix.py` reading is static only.
+- Nothing is compiled or tested, the shared exchange crate included. No cell is verified, so none is done.
+- Fleet: every submission of the exchange tests was refused or failed before compile (no eligible worker; earlier a worker lacked the IFC catalog crates).
+- Next, when resumed: submit `…/🧿️semio/🔁️exchange/🕸️graph/🧪️tests/🔬️unit/🦀️.rs`; then `cargo check` or tests per workspace in the order wires, flow, dag, jack, rewriting; run both manifest checks first.
+- Missing besides verification: `🟦️.ts` counterparts of the new leaves; `na` entries in the io-mesh matrix if any cell is judged n/a.
+- Locks: rewriting's operations manifest gained path dependencies (reported as manifests ready; refresh not confirmed).

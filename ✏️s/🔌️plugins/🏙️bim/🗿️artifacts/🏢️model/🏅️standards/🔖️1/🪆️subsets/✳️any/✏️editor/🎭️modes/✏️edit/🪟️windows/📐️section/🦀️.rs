@@ -8,7 +8,7 @@ pub mod config;
 pub mod pick;
 
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
+use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, empty_record, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -76,7 +76,7 @@ pub fn records(drawing: Option<&semio_s_artifact_bim_model_plan_linework::standa
     let mut records = vec![meta_record(utility)];
     match drawing {
         Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[], Medium::Screen)),
-        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0))),
+        None => records.push(empty_record(labels.empty_section.as_str(), Vec::new())),
     }
     records
 }
@@ -140,18 +140,22 @@ fn surface_name(locale: semio_plugin::Locale) -> &'static str {
 /// 📏️ The largest overlay, in bytes, that travels beside the pages as its own lane; a larger one (a selection of most of the model) is paged with the drawing.
 pub const OVERLAY_LANE_BYTES: usize = 64 * 1024;
 
-/// 🎬️ The scene of the window: the static drawing as the layers lane, the highlight of the selection and the authoring overlay as the overlay lane above it.
-#[allow(clippy::too_many_arguments)]
-fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, overlay: &[DslValue]) -> semio_plugin::Canvas2dScene {
-    let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
-    let filtered = drawing.map(|drawing| {
+/// 👓️ The drawing of the shown view as the window's hide and isolate lists, design options and worksets let it be drawn: what an edit must change for the unselected scene to change.
+pub fn shown_drawing(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig) -> Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework> {
+    active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view)).map(|drawing| {
         let mut drawing = drawing.clone();
         let visible = lets_show(snapshot, config);
         drawing.lines.regions.retain(|region| visible(&region.element));
         drawing.lines.polylines.retain(|line| visible(&line.element));
         drawing.lines.texts.retain(|text| visible(&text.element));
         drawing
-    });
+    })
+}
+
+/// 🎬️ The scene of the window: the static drawing as the layers lane, the highlight of the selection and the authoring overlay as the overlay lane above it.
+#[allow(clippy::too_many_arguments)]
+fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, overlay: &[DslValue]) -> semio_plugin::Canvas2dScene {
+    let filtered = shown_drawing(snapshot, inference, config);
     let drawing = filtered.as_ref();
     let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
     let mut records = records(drawing, utility, labels);

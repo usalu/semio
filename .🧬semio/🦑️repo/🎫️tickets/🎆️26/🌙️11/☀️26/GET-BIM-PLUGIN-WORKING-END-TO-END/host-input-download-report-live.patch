@@ -1,0 +1,177 @@
+diff --git a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧵️retained/🦀️.rs b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧵️retained/🦀️.rs
+index 170f5f6..3ce569c 100644
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧵️retained/🦀️.rs
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧵️retained/🦀️.rs
+@@ -203,7 +203,7 @@ impl ArtifactCommandWork<EditorApp<LayoutPlayApp>> for LayoutOriginalExportWork{
+   }
+   if self.image.as_ref().is_some_and(OriginalImage::terminal_is_empty){self.image.take();Self::consume(cx,demand,0)?;return Ok(Self::pending())}
+   if let Some(index)=self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.required_original_image(){self.prepare_image(index,input,cx)?;return Ok(Self::pending())}
+-  if self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.commit_ready(){let owners=self.owners.original_mut().ok_or_else(||invalid("export original output metadata is closing"))?;let metadata=owners.metadata.as_mut().ok_or_else(||invalid("export original output metadata disappeared"))?;let chunks=self.inner.as_mut().ok_or_else(||invalid("export inner absent"))?.output_chunks.take().ok_or_else(||invalid("export sealed output lost its actual supplied queue"))?;let download=ArtifactDownloadOutput{filename:std::mem::take(&mut metadata.filename),mime_type:std::mem::take(&mut metadata.mime_type),encoding:metadata.encoding.take(),chunks,media_export_handle:None,media_export_metadata:None};let report=LayoutExportReport::of(self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.losses());let ephemeral=EphemeralEmit{window_transient:report_publications(input,report).map_err(|_|invalid("export report window is not a mounted Blueprint window"))?,..Default::default()};self.completed=true;Self::consume(cx,demand,0)?;return Ok(WorkStep::CompleteDownload{download,ephemeral})}
++  if self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.commit_ready(){let owners=self.owners.original_mut().ok_or_else(||invalid("export original output metadata is closing"))?;let metadata=owners.metadata.as_mut().ok_or_else(||invalid("export original output metadata disappeared"))?;let chunks=self.inner.as_mut().ok_or_else(||invalid("export inner absent"))?.output_chunks.take().ok_or_else(||invalid("export sealed output lost its actual supplied queue"))?;let download=ArtifactDownloadOutput{filename:std::mem::take(&mut metadata.filename),mime_type:std::mem::take(&mut metadata.mime_type),encoding:metadata.encoding.take(),chunks,media_export_handle:None,media_export_metadata:None,report:None};let report=LayoutExportReport::of(self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.losses());let ephemeral=EphemeralEmit{window_transient:report_publications(input,report).map_err(|_|invalid("export report window is not a mounted Blueprint window"))?,..Default::default()};self.completed=true;Self::consume(cx,demand,0)?;return Ok(WorkStep::CompleteDownload{download,ephemeral})}
+   let required=self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.required_drawing_source();let turn=if required.is_none()&&self.kind==LayoutExportKind::Package{self.advance_package(input,cx)?}else if let Some(address)=required{if !self.prepare_drawing(address,input,cx)?{return Ok(Self::pending())}let owners=self.owners.original().ok_or_else(||invalid("export original sources are closing"))?;let index=self.sources[ordinal(address)?]-1;owners.drawings[index].advance_core(owners.parent.as_ref().ok_or_else(||invalid("export parent absent"))?,address,self.inner.as_mut().ok_or_else(||invalid("export inner absent"))?,cx)?}else{let inner=self.inner.as_mut().ok_or_else(||invalid("export inner absent"))?;loop{let turn=inner.advance_original_work(cx,None)?;if turn!=semio_s_artifact_layout_layout_engine_export::LayoutExportWorkTurn::Progress||cx.fuel_remaining()==0||cx.should_yield()||cx.is_cancelled()||inner.required_drawing_source().is_some()||inner.required_original_image().is_some()||inner.commit_ready(){break turn}}};
+   Ok(match turn{semio_s_artifact_layout_layout_engine_export::LayoutExportWorkTurn::Pending=>Self::pending(),semio_s_artifact_layout_layout_engine_export::LayoutExportWorkTurn::Progress|semio_s_artifact_layout_layout_engine_export::LayoutExportWorkTurn::Ready=>WorkStep::Progress{stage:"layout.export.original",preview:b""}})
+  }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-output/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-output/🧪️tests/🦀️.rs
+index 5f0e247..b3ddee0 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-output/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-output/🧪️tests/🦀️.rs
+@@ -40,7 +40,7 @@ fn funded_original_output_matches_canonical_ifc_bytes() {
+     }
+     let download = caller.turn(stock(), |cx| handoff.publish_authorized(cx)).expect("original publication").expect("sealed output");
+     assert_eq!((download.filename.as_str(), download.mime_type.as_str(), download.encoding.as_deref()), (fixture["filename"].as_str().unwrap(), fixture["mimeType"].as_str().unwrap(), None));
+-    let ArtifactDownloadOutput { filename, mime_type, encoding, chunks, media_export_handle, media_export_metadata } = download;
++    let ArtifactDownloadOutput { filename, mime_type, encoding, chunks, media_export_handle, media_export_metadata, report: _ } = download;
+     assert!(media_export_handle.is_none() && media_export_metadata.is_none());
+     let mut actual = Vec::new();
+     loop {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️step-output/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️step-output/🦀️.rs
+index 4d18f1b..4ceab85 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️step-output/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️step-output/🦀️.rs
+@@ -225,7 +225,7 @@ impl DownloadOutputHandoff {
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+         let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("STEP output owner is closed"))?;
+         self.published_release = Some(release.checked_sub(owners.source.capacity()).ok_or_else(|| ValueError::invariant("STEP download source liability underflow"))?);
+-        *output = Some(ArtifactDownloadOutput { filename: std::mem::take(&mut owners.filename), mime_type: std::mem::take(&mut owners.mime), encoding: None, chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None });
++        *output = Some(ArtifactDownloadOutput { filename: std::mem::take(&mut owners.filename), mime_type: std::mem::take(&mut owners.mime), encoding: None, chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None, report: None });
+         Ok(true)
+     }
+     /// 📏️ Returns measured queue, page and metadata release bytes at publication.
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
+index bb00c41..32db0a2 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
+@@ -114,7 +114,7 @@ impl RasterImageExportJob {
+         }
+         let grant=cx.retained_grant();let bytes=if self.download.is_some(){size_of::<ArtifactDownloadOutput>()}else{size_of::<ArtifactMediaExportResult>()};if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(())}
+         if self.download.is_none(){self.credit.as_ref().unwrap().credit_original(MEDIA_SCHEMA.len())?;}
+-        let(first,mime,third)=self.output_metadata.take().unwrap();let chunks=self.chunks.take().unwrap();if self.download.is_some(){self.rejected_download=Some(ArtifactDownloadOutput{filename:first,mime_type:mime,encoding:Some(third),chunks,media_export_handle:None,media_export_metadata:None});}else{*self.pending_result=Some(Ok(ArtifactMediaExportResult{media_type:MediaType{class:MediaClass::TwoD,form:MediaForm::Raster},schema:first,mime_type:mime,chunks}));}
++        let(first,mime,third)=self.output_metadata.take().unwrap();let chunks=self.chunks.take().unwrap();if self.download.is_some(){self.rejected_download=Some(ArtifactDownloadOutput{filename:first,mime_type:mime,encoding:Some(third),chunks,media_export_handle:None,media_export_metadata:None,report:None});}else{*self.pending_result=Some(Ok(ArtifactMediaExportResult{media_type:MediaType{class:MediaClass::TwoD,form:MediaForm::Raster},schema:first,mime_type:mime,chunks}));}
+         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+         Ok(())
+     }
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs
+index 121440d..ce5655f 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs
+@@ -390,7 +390,7 @@ fn original_download_completion_preserves_source_until_admitted_and_keeps_it_aft
+     let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut chunks=None;
+     caller.turn(loan(),|cx|ArtifactOutputChunks::original_birth_admit(law["outputPageBytes"].as_u64().unwrap()as usize,&mut chunks,cx)).unwrap();let chunks=chunks.unwrap();
+     caller.turn(loan(),|cx|chunks.seal_original(cx)).unwrap();
+-    let mut source=Some(ArtifactDownloadOutput{filename:law["filename"].as_str().unwrap().into(),mime_type:law["mimeType"].as_str().unwrap().into(),encoding:Some(law["encoding"].as_str().unwrap().into()),chunks,media_export_handle:None,media_export_metadata:None});
++    let mut source=Some(ArtifactDownloadOutput{filename:law["filename"].as_str().unwrap().into(),mime_type:law["mimeType"].as_str().unwrap().into(),encoding:Some(law["encoding"].as_str().unwrap().into()),chunks,media_export_handle:None,media_export_metadata:None,report:None});
+     let pointer=source.as_ref().unwrap().filename.as_ptr();let identity=source.as_ref().unwrap().chunks.original_identity();let mut published=false;
+     let copied=size_of::<ArtifactDownloadOutput>()+size_of::<EphemeralEmit<EditorApp<RasterPlayApp>>>()+size_of::<bool>();
+     for axis in law["deniedAxes"].as_array().unwrap(){let mut grant=loan();match axis.as_str().unwrap(){"items"=>grant.maximum_items=0,"copy"=>grant.maximum_copy_bytes=copied-1,"depth"=>grant.maximum_depth=0,_=>unreachable!()}caller.turn(grant,|cx|{assert!(!completion.complete_download_original(&mut source,&mut published,cx)?);Ok(())}).unwrap();assert_eq!(source.as_ref().unwrap().filename.as_ptr(),pointer);assert!(!published);}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
+index 4623c20..ee8847b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
+@@ -322,6 +322,9 @@ impl ArtifactMediaExportResult {
+     }
+ }
+ 
++/// 📏️ The most bytes of notes a download's report carries.
++pub const ARTIFACT_REPORT_BYTES: usize = 16 * 1024;
++
+ /// ⬇️ Segmented action output retained by the live app until the host takes every chunk.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct ArtifactDownloadOutput {
+@@ -331,6 +334,7 @@ pub struct ArtifactDownloadOutput {
+     pub chunks: ArtifactOutputChunks,
+     pub media_export_handle: Option<ArtifactMediaExportHandle>,
+     pub media_export_metadata: Option<(MediaType,String)>,
++    pub report: Option<String>,
+ }
+ 
+ impl ArtifactDownloadOutput {
+@@ -342,7 +346,38 @@ impl ArtifactDownloadOutput {
+         if filename.len() > ARTIFACT_OUTPUT_METADATA_BYTES || mime_type.len() > ARTIFACT_OUTPUT_METADATA_BYTES || marker_bytes.is_none_or(|bytes| bytes > ARTIFACT_OUTPUT_METADATA_BYTES) || !chunks.is_sealed() {
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-metadata"), "segmented download metadata is oversized or its chunks are unsealed"));
+         }
+-        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None })
++        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None,report:None })
++    }
++
++    /// 🧾️ States what the writer of the file left out or assumed: a `notify` of several lines (a title, then one note per line),
++    /// told once when the host has taken the download.
++    pub fn with_report(mut self, report: Option<String>) -> Self {
++        self.report = report.map(Self::bounded_report);
++        self
++    }
++
++    /// ✂️ Keeps the title and the notes that fit [`ARTIFACT_REPORT_BYTES`], then `+n` for the `n` lines left out.
++    fn bounded_report(report: String) -> String {
++        if report.len() <= ARTIFACT_REPORT_BYTES {
++            return report;
++        }
++        let mut kept = String::new();
++        let mut lines = 0;
++        for line in report.lines().take_while({
++            let mut bytes = 0;
++            move |line| {
++                bytes += line.len() + 1;
++                bytes <= ARTIFACT_REPORT_BYTES
++            }
++        }) {
++            if lines > 0 {
++                kept.push('\n');
++            }
++            kept.push_str(line);
++            lines += 1;
++        }
++        kept.push_str(&format!("\n+{}", report.lines().count() - lines));
++        kept
+     }
+ 
+     pub fn receive_media_export_original(handle:&mut Option<ArtifactMediaExportHandle>,source:&mut Option<ArtifactMediaExportPoll>,receiver:&mut Option<Self>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+@@ -354,7 +389,7 @@ impl ArtifactDownloadOutput {
+         let bytes=std::mem::size_of::<Self>()+std::mem::size_of::<ArtifactMediaExportPoll>()+std::mem::size_of::<ArtifactMediaExportHandle>();let grant=cx.retained_grant();
+         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
+         let Some(ArtifactMediaExportPoll::Complete(result))=source.take()else{unreachable!()};
+-        *receiver=Some(Self{filename:String::new(),mime_type:result.mime_type,encoding:None,chunks:result.chunks,media_export_handle:handle.take(),media_export_metadata:Some((result.media_type,result.schema))});
++        *receiver=Some(Self{filename:String::new(),mime_type:result.mime_type,encoding:None,chunks:result.chunks,media_export_handle:handle.take(),media_export_metadata:Some((result.media_type,result.schema)),report:None});
+         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+     }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs
+index a4c37c4..ee03fce 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs
+@@ -20,6 +20,11 @@ mod artifact_media_export_credit_tests {
+         let result = ArtifactMediaExportResult::structured(MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, "", "application/octet-stream", foreign.clone()).expect("sealed foreign result");
+         assert!(validate_media_export_structure(&result, &chunks, 4, 4).is_err());
+         let download = ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", Some("base64".into()), foreign).expect("bounded sealed download");
++        assert_eq!(download.report, None);
++        let download = download.with_report(Some("exact.bin\nwall w1: no layer".into()));
++        assert_eq!(download.report.as_deref(), Some("exact.bin\nwall w1: no layer"));
++        let download = download.with_report(Some(format!("exact.bin\n{}\nlast", "x".repeat(20_000))));
++        assert_eq!(download.report.as_deref(), Some("exact.bin\n+2"));
+         assert_eq!(download.handle_encoding(), "semio-segmented-handle-v1:base64");
+ 
+         assert_eq!(chunks.take_chunk().expect("sealed output"), Some(vec![1, 2, 3, 4]));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs
+index ed2aaa3..e43dd15 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs
+@@ -73,6 +73,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
+         if download_ack && (!self.media.segmented_downloads.can_insert(token.operation) || !self.media.segmented_closures.can_insert(token.operation) || self.tools.typed_completion_outbox.items.len() >= self.tools.typed_completion_outbox.capacity) {
+             return Ok(false);
+         }
++        if download_ack && !self.tools.typed_effect_outbox.can_push() && self.tools.tool_operations.get(token.operation).is_some_and(|operation| matches!(operation.publication.as_ref(), Some(ArtifactToolCompletionValue::Download(Ok(download), _)) if download.report.is_some())) {
++            return Ok(false);
++        }
+         let Some(operation) = self.tools.tool_operations.get_mut(token.operation) else { return Ok(false) };
+         let presented = operation.terminal_publication();
+         let accepted = operation.acknowledge_result_page(token)?;
+@@ -92,6 +95,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
+             operation.publication = Some(ArtifactToolCompletionValue::Download(Ok(download), ephemeral));
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-ephemeral"), "download ACK preceded retained ephemeral publication"));
+         }
++        let mut download = download;
++        if let Some(message) = download.report.take() {
++            let _ = self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(semio_framework::kernel::Effect::Notify { message }));
++        }
+         self.media.segmented_downloads.insert_admitted(token.operation, download);
+         let _ = self.tools.typed_completion_outbox.push(semio_plugin_job::TypedOperationCompletionWitness { operation: token.operation, ui_scope: UiDirtyScope::Full });
+         Ok(true)

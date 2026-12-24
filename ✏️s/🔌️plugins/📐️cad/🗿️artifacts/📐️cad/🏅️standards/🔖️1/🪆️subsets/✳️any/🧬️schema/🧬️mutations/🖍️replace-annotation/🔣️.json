@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖍️replace-annotation",
+  "semanticKind": "replace-annotation",
+  "displayName": "Replace Annotation",
+  "emoji": "🖍",
+  "aggregateVariant": "ReplaceAnnotation",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-annotation",
+  "binaryTag": 22,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

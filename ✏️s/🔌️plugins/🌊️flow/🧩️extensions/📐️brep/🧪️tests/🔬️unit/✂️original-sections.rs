@@ -35,7 +35,7 @@ fn original_oblique_box_split_publishes_two_exact_signed_planar_solids() {
             .insert("offset",Value::Dictionary(vector_dictionary(base)));
         let stock_geometry=run_live_query(&registry,"brep.xform.translate",translation,&mut caller,&mut born,&mut free);
         let (s,c)=angle.sin_cos();
-        let rotate=|[x,y,z]|[c*x-s*y,s*x+c*y,z];
+        let rotate=|[x,y,z]:[f64;3]|[c*x-s*y,s*x+c*y,z];
         let p=rotate(fixture_xyz(&row["point"]));
         let origin=std::array::from_fn(|i|p[i]+base[i]);
         let normal=rotate(fixture_xyz(&row["normal"]));
@@ -315,7 +315,7 @@ fn original_clipped_cylinder_section_publishes_mixed_trim_and_preview_labels() {
     use semio_os_flow_geometry::GeometryWorkIdentity;
     use semio_framework_3d_brep_curve::Curve3;
     use semio_framework_3d_brep_surface::Surface;
-    use semio_framework_3d_brep_vector::Pnt3;
+    use semio_framework_3d_brep_vector::{Pnt3,Vec3};
     use semio_s_spatial_kernel_semio_session::{point_dictionary,read_geometry,vector_dictionary};
     let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/✂️brep-intersect/🔣️.json")).unwrap();
     for (i,row) in corpus["retainedClippedCylinderSection"].as_array().unwrap().iter().enumerate(){
@@ -357,7 +357,7 @@ fn original_clipped_cylinder_section_publishes_mixed_trim_and_preview_labels() {
         assert!(faces.get("1").is_none());
         let handle=read_geometry(faces,"0").unwrap();
         let corners=row["capCorners"].as_array().unwrap();
-        let expected_normal=Pnt3::from_array(fixture_xyz(&row["normal"])).normalized().unwrap();
+        let expected_normal=Vec3::from_array(fixture_xyz(&row["normal"])).normalized().unwrap();
         let (labels,area)=session.with_kernel_read(|kernel|{
             let label=kernel.label_of(&handle).unwrap();
             let body=kernel.representation();
@@ -400,7 +400,7 @@ fn original_clipped_cylinder_section_publishes_mixed_trim_and_preview_labels() {
         mesh.validate_component_references().unwrap();
         assert!(!mesh.indices.is_empty());
         assert!(mesh.normals.chunks_exact(3).all(|n|{
-            let actual=Pnt3::new(n[0] as f64,n[1] as f64,n[2] as f64);
+            let actual=Vec3::new(n[0] as f64,n[1] as f64,n[2] as f64);
             (actual-expected_normal).norm()<1e-6
         }));
         assert_eq!(mesh.component_references["edge"].len(),labels.len());
@@ -415,7 +415,7 @@ fn original_cone_and_frustum_section_publish_funded_exact_contours() {
     use semio_os_flow_geometry::GeometryWorkIdentity;
     use semio_framework_3d_brep_curve::Curve3;
     use semio_framework_3d_brep_surface::Surface;
-    use semio_framework_3d_brep_vector::Pnt3;
+    use semio_framework_3d_brep_vector::{Pnt3,Vec3};
     use semio_s_spatial_kernel_semio_session::{point_dictionary,read_geometry,vector_dictionary};
     let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/✂️brep-intersect/🔣️.json")).unwrap();
     let rows=["retainedConicalSections","retainedParabolicSections","retainedHyperbolicSections","retainedApexSections"]
@@ -475,7 +475,7 @@ fn original_cone_and_frustum_section_publish_funded_exact_contours() {
         let output=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
         let faces=output.get("faces").and_then(Value::as_dictionary).unwrap();
         let handle=read_geometry(faces,"0").unwrap();
-        let n=Pnt3::from_array(fixture_xyz(&row["normal"])).normalized().unwrap();
+        let n=Vec3::from_array(fixture_xyz(&row["normal"])).normalized().unwrap();
         let points=row.get("points").and_then(serde_json::Value::as_array);
         let corner_count=points.or_else(||row["capCorners"].as_array()).unwrap().len();
         let (labels,area)=session.with_kernel_read(|kernel|{
@@ -536,7 +536,7 @@ fn original_cone_and_frustum_section_publish_funded_exact_contours() {
         let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
         mesh.validate_component_references().unwrap();
         assert!(!mesh.indices.is_empty());
-        assert!(mesh.normals.chunks_exact(3).all(|v|(Pnt3::new(v[0] as f64,v[1] as f64,v[2] as f64)-n).norm()<1e-6));
+        assert!(mesh.normals.chunks_exact(3).all(|v|(Vec3::new(v[0] as f64,v[1] as f64,v[2] as f64)-n).norm()<1e-6));
         assert!(labels.iter().all(|key|mesh.component_references["edge"].contains(key)));
         caller.retire(stock());
     }
@@ -928,7 +928,7 @@ fn original_section_publishes_disconnected_faces_together_and_rolls_back_private
         let mut staged = false;
         run(&mut caller, grant, &mut born, &mut free, |cx| {
             let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
-            let OperatorJobStep::Working(progress) = step else { panic!("private section opened early"); };
+            let neural_engine::OperatorJobStep::Working(progress) = step else { panic!("private section opened early"); };
             staged = progress.phase == "section-staged-claim";
             assert!(receipt.fits(grant));
             Ok(())

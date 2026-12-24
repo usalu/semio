@@ -1,25 +1,8 @@
 //! 🧪️ Laws of the catalog resource reader: the decoded declarations equal the language-neutral JSON under third-party `serde_json`, and hostile resources are refused.
 use super::pack::{decode_catalog_pack,CatalogPackError};
-use super::{IfcCatalog,IfcTypeExpression};
-use serde_json::{json,Map,Value};
-fn expression(value:&IfcTypeExpression)->Value{match value.item.as_deref(){None=>json!({"kind":value.kind,"name":value.name,"width":value.width,"fixed":value.fixed}),Some(item)=>json!({"kind":value.kind,"aggregate":value.aggregate,"lower":value.lower,"upper":value.upper,"lowerExpression":value.lower_expression,"upperExpression":value.upper_expression,"unique":value.unique,"optional":value.optional,"item":expression(item)})}}
-fn attribute(value:&super::IfcAttributeDeclaration)->Value{json!({"name":value.name,"typeExpr":expression(&value.type_expr),"optional":value.optional,"derived":value.derived,"declaredBy":value.declared_by})}
-pub fn catalog_value(catalog:&IfcCatalog)->Value{
-let entities:Map<String,Value>=catalog.entities.iter().map(|(key,e)|(key.clone(),json!({"name":e.name,"abstractEntity":e.abstract_entity,"supertype":e.supertype,"attributes":e.attributes.iter().map(attribute).collect::<Vec<_>>(),"allAttributes":e.all_attributes.iter().map(attribute).collect::<Vec<_>>(),"derived":e.derived.iter().map(|d|json!({"name":d.name,"typeExpr":expression(&d.type_expr),"redeclares":d.redeclares,"expression":d.expression})).collect::<Vec<_>>(),"inverse":e.inverse,"uniqueRules":e.unique_rules,"whereRules":e.where_rules,"supertypeExpression":e.supertype_expression}))).collect();
-let types:Map<String,Value>=catalog.types.iter().map(|(key,t)|{let mut row=json!({"name":t.name,"kind":t.kind,"members":t.members,"whereRules":t.where_rules});if let(Some(expr),Some(map))=(&t.type_expr,row.as_object_mut()){map.insert("typeExpr".into(),expression(expr));}(key.clone(),row)}).collect();
-json!({"schema":catalog.schema,"version":catalog.version,"source":{"url":catalog.source_url,"mirror":catalog.source_mirror,"sha256":catalog.source_sha256},"entities":entities,"types":types,"functions":catalog.functions,"rules":catalog.rules})
-}
-/// ⚖️ Assert the decoded catalog equals the retained-declaration JSON member for member, ignoring the generator-only `validation` facet.
-pub fn assert_catalog_matches_json(catalog:&IfcCatalog,json_text:&str){
-let mut expected:Value=serde_json::from_str(json_text).unwrap();
-expected.as_object_mut().unwrap().remove("validation");
-let actual=catalog_value(catalog);
-for member in ["schema","version","source","functions","rules","types"]{assert_eq!(actual[member],expected[member],"{member}");}
-let(actual_entities,expected_entities)=(actual["entities"].as_object().unwrap(),expected["entities"].as_object().unwrap());
-assert_eq!(actual_entities.len(),expected_entities.len());
-for(key,row)in expected_entities{assert_eq!(actual_entities.get(key),Some(row),"{key}");}
-assert_eq!(actual,expected);
-}
+use super::{IfcAttributeDeclaration,IfcCatalog,IfcTypeExpression};
+#[path="⚖️law/🦀️.rs"]mod law;
+use law::assert_catalog_matches_json;
 const MINIMAL_JSON:&str=include_str!("🧫️fixtures/minimal/🔣️.json");
 const MINIMAL_PACK:&[u8]=include_bytes!("🧫️fixtures/minimal/catalog.ifcpack");
 #[test]

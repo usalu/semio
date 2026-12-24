@@ -77,6 +77,7 @@ impl LayoutExportReport {
                 "layout.export.card-outlines" => pick("Card exported as outlines", "Karte als Umrisse exportiert"),
                 "layout.export.card-picture" => pick("Card exported as a picture", "Karte als Bild exportiert"),
                 "layout.export.original-unavailable" => pick("Original unavailable, exported from the preview", "Original nicht verfügbar, aus der Vorschau exportiert"),
+                "layout.export.layers-flattened" => pick("The layers of a page are merged into one", "Die Ebenen einer Seite werden zu einer zusammengeführt"),
                 "layout.export.other-pages-omitted" => pick("Only one page exported, the others are left out", "Nur eine Seite exportiert, die übrigen fehlen"),
                 "layout.import.drawing-as-picture" => pick("Drawing placed as a vector picture, its objects cannot be edited", "Zeichnung als Vektorbild platziert, ihre Objekte sind nicht bearbeitbar"),
                 "layout.import.drawing-adjusted" => pick("Parts of the drawing were adjusted or left out", "Teile der Zeichnung wurden angepasst oder ausgelassen"),

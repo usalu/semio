@@ -63,7 +63,12 @@
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "endpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "midpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "center"}},
-          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}}
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "intersection"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "quadrant"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "perpendicular"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "tangent"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "nearest"}}
         ]
       }
     },
@@ -857,12 +862,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the first point the curve passes through (C: closed curve)",
-                "de": "Ersten Punkt anklicken, durch den die Kurve läuft (C: geschlossene Kurve)"
+                "en": "Click the first point of the curve",
+                "de": "Ersten Punkt der Kurve anklicken"
               },
               "reuse": {
-                "en": "Click the first point the curve passes through (C: closed curve)",
-                "de": "Ersten Punkt anklicken, durch den die Kurve läuft (C: geschlossene Kurve)"
+                "en": "Click the first point of the curve",
+                "de": "Ersten Punkt der Kurve anklicken"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -888,12 +893,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the next point. Enter finishes, C closes, U removes a point",
-                "de": "Nächsten Punkt anklicken. Enter beendet, C schliesst, U entfernt einen Punkt"
+                "en": "Click the next point, or press Enter to finish",
+                "de": "Nächsten Punkt anklicken oder mit Enter beenden"
               },
               "reuse": {
-                "en": "Click the next point. Enter finishes, C closes, U removes a point",
-                "de": "Nächsten Punkt anklicken. Enter beendet, C schliesst, U entfernt einen Punkt"
+                "en": "Click the next point, or press Enter to finish",
+                "de": "Nächsten Punkt anklicken oder mit Enter beenden"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}

@@ -185,6 +185,9 @@ async fn command_text_and_binary_round_trip() {
         TrinityRewritingCommand::RuleFromSelection { ids },
         TrinityRewritingCommand::SelectMatch { to: "next".into() },
         TrinityRewritingCommand::CancelPreview,
+        TrinityRewritingCommand::ExportGraph { format: "graphml".into() },
+        TrinityRewritingCommand::ImportGraphRequest,
+        TrinityRewritingCommand::ImportGraph { name: "g.json".into(), payload: "{}".into() },
     ];
     for command in commands {
         assert_eq!(TrinityRewritingCommand::decode_op(&command.encode_op().expect("encode")).expect("decode"), command);

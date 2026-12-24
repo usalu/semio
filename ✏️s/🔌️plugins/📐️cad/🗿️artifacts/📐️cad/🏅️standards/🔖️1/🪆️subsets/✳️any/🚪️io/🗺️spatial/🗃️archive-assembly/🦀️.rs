@@ -109,7 +109,7 @@ impl SpatialArchiveAssembly {
             schema: CAD_PLAY_DOCUMENT_SCHEMA.into(), id: parent_id.take().expect("paid document ID"),
             shape_model: None, building_model: None, energy_model: None, structure_classic_model: None,
             drawings: Vec::new(), breps: Vec::with_capacity(self.topology_count),
-            references_by_model_definition_id: CadReferenceIndex::new(), nodes: Vec::new(),
+            references_by_model_definition_id: CadReferenceIndex::new(), nodes: Vec::new(), layers: Vec::new(), annotations: Vec::new(), construction_planes: Vec::new(),
         };
         let archive = DocumentArchivePack { parent_pack: Vec::new(), parent_spr: Vec::new(), members: Vec::with_capacity(self.roster_length) };
         *self.owners = Some(Owners { snapshot, archive: Some(archive) });

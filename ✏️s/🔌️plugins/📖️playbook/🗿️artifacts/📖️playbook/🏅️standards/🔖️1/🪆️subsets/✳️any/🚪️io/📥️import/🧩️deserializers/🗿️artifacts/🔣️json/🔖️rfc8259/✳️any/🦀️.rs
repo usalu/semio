@@ -1,28 +1,25 @@
-//! 📖️ playbook <- json
-//!
-//! 🩹️ `stdio_gap`/foreign-lag fix: `JsonSnapshot.value` was retyped from `serde_json::Value` to
-//! stdio's own lexeme-preserving `JsonValue` (own type, `#[serde(tag = "kind")]` — an intentional
-//! boundary per that schema's own doc comment, NOT structurally plain JSON) by a concurrent stdio
-//! wave, breaking this pre-existing leaf's compile. Fixed as a minimal lagging-call-site update
-//! (same shape as note's own fix for this exact leaf,
-//! `🗒️note/.../🔣️json/🔖️rfc8259/✳️any/🦀️.rs`): goes through stdio's own
-//! `JsonSnapshot::to_serde_value` bridge plus stdio's own real `parse_json_text`.
-use crate::{PlaybookSnapshot, PLAYBOOK_DOCUMENT_SCHEMA};
-use semio_s_artifact_stdio_json::schema::snapshot::{JsonSnapshot};
-use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::{parse_json_text};
-use semio_s_artifact_stdio_json::STDIO_JSON_DOCUMENT_SCHEMA;
-pub fn register() {}
+//! 📥️ A whole composed playbook as JSON.
 
-pub fn deserialize(from: &JsonSnapshot) -> Result<PlaybookSnapshot, String> {
-    let mut snap: PlaybookSnapshot = semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::from(&from.to_serde_value())).map_err(|e| e.to_string())?;
-    if snap.schema.is_empty() {
-        snap.schema = PLAYBOOK_DOCUMENT_SCHEMA.into();
+use crate::standards::v1::subsets::any::io::exchange::{io_refusal, leaf_snapshot, PlaybookFileFormat};
+use crate::PlaybookSnapshot;
+use semio_framework::io_schema::{IoFidelity, IoPayload, IoResult};
+use semio_os_kernel::io::io_mechanism::Deserializer;
+use semio_s_artifact_stdio_json::JsonSnapshot;
+
+pub const JSON_DIALECT: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.json", standard: semio_framework_artifact_reference::StandardId("rfc8259"), subset: semio_framework_artifact_reference::SubsetId("*") };
+
+//#region 🔖️Deserializer
+/// 📥️ Reads a playbook from json.
+pub struct JsonIntoPlaybook;
+impl Deserializer<PlaybookSnapshot> for JsonIntoPlaybook {
+    const FROM: semio_framework_artifact_reference::Dialect = JSON_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Exact;
+    async fn deserialize(payload: &IoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<PlaybookSnapshot> {
+        let IoPayload::Text(text) = payload else {
+            return Err(io_refusal("JsonIntoPlaybook", "unexpected payload kind"));
+        };
+        let json = <JsonSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| io_refusal("JsonIntoPlaybook", error))?;
+        leaf_snapshot(semio_framework_pack_json::to_string(&json.to_pack_value()).as_bytes(), PlaybookFileFormat::Json)
     }
-    let _ = STDIO_JSON_DOCUMENT_SCHEMA;
-    Ok(snap)
 }
-pub fn deserialize_bytes(bytes: &[u8]) -> Result<PlaybookSnapshot, String> {
-    let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-    let value = parse_json_text(text).map_err(|e| e.to_string())?;
-    deserialize(&JsonSnapshot::from_value(value))
-}
+//#endregion 🔖️Deserializer

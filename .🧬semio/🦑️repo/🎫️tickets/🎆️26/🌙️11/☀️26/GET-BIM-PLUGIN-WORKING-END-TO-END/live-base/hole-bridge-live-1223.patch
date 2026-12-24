@@ -1,0 +1,438 @@
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+index 03bca81..43d34b6 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+@@ -241,7 +241,7 @@ fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, hole: usize) {
+     let mut candidate = None;
+     for &e in &ring {
+         let (a, b) = (at(nodes, e), at(nodes, nodes.next[e]));
+-        if (a.y - mp.y) * (b.y - mp.y) <= 0.0 && a.y != b.y {
++        if a.y <= mp.y && mp.y <= b.y && a.y != b.y {
+             let x = a.x + (mp.y - a.y) / (b.y - a.y) * (b.x - a.x);
+             if x >= mp.x && x < best_x {
+                 best_x = x;
+@@ -254,20 +254,27 @@ fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, hole: usize) {
+     let intersection = Point::new(best_x, mp.y);
+     if target.x != intersection.x || target.y != intersection.y {
+         let (t1, t2) = if target.y < mp.y { (target, intersection) } else { (intersection, target) };
+-        let mut best_angle = f64::INFINITY;
++        let mut best = (f64::INFINITY, f64::INFINITY);
+         for &node in &ring {
+             let q = at(nodes, node);
+             if q.x < mp.x || !in_triangle(mp, t1, t2, q) || node == bridge {
+                 continue;
+             }
+             let (p, n) = (at(nodes, nodes.prev[node]), at(nodes, nodes.next[node]));
+-            let angle = (q.y - mp.y).abs().atan2(q.x - mp.x);
+-            if cross2(p, q, n) < 0.0 && angle < best_angle {
++            let reach = ((q.y - mp.y).abs().atan2(q.x - mp.x), (q.x - mp.x).powi(2) + (q.y - mp.y).powi(2));
++            if cross2(p, q, n) < 0.0 && reach < best {
+                 bridge = node;
+-                best_angle = angle;
++                best = reach;
+             }
+         }
+     }
++    let here = at(nodes, bridge);
++    let sees = |node: usize| {
++        let (p, q, n) = (at(nodes, nodes.prev[node]), at(nodes, node), at(nodes, nodes.next[node]));
++        let (into, out) = (cross2(p, q, mp) > 0.0, cross2(q, n, mp) > 0.0);
++        q.x == here.x && q.y == here.y && if cross2(p, q, n) > 0.0 { into && out } else { into || out }
++    };
++    let bridge = ring.iter().copied().find(|&node| sees(node)).unwrap_or(bridge);
+     let v2 = nodes.duplicate(bridge);
+     let m2 = nodes.duplicate(m);
+     let (bridge_next, m_prev) = (nodes.next[bridge], nodes.prev[m]);
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+index 62e36af..489036e 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+@@ -62,6 +62,19 @@ fn random_star_polygons_cover_their_exact_area() {
+     }
+ }
+ 
++#[test]
++fn plates_with_unequal_holes_keep_their_exact_area() {
++    let mut rng = Lcg(0x2545F4914F6CDD1D);
++    let plate = |x: f64, y: f64, w: f64, h: f64| vec![Point::new(x, y), Point::new(x + w, y), Point::new(x + w, y + h), Point::new(x, y + h)];
++    for case in 0..600 {
++        let count = 1 + case % 4;
++        let pitch = 11.0 / count as f64;
++        let holes: Vec<Vec<Point>> = (0..count).map(|k| plate(0.5 + k as f64 * pitch + rng.next() * 0.3, 0.2 + rng.next(), 0.4 + rng.next() * (pitch - 1.0), 0.4 + rng.next())).collect();
++        let expected = 36.0 - holes.iter().map(|hole| polygon_area(hole).abs()).sum::<f64>();
++        check(&format!("plate {case}"), &plate(0.0, 0.0, 12.0, 3.0), &holes, expected, Some(2 + 6 * count));
++    }
++}
++
+ #[test]
+ fn degenerate_inputs_produce_no_triangles() {
+     assert!(triangulate(&[], &[]).triangles.is_empty());
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json b/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
+index 306e69c..0f5b3a0 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
++++ b/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
+@@ -504,5 +504,364 @@
+   ],
+   "area": 98.805,
+   "triangles": 13
++ },
++ {
++  "name": "wall with two windows of unequal height",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    3.0
++   ],
++   [
++    0.0,
++    3.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     1.0,
++     1.0
++    ],
++    [
++     2.0,
++     1.0
++    ],
++    [
++     2.0,
++     2.0
++    ],
++    [
++     1.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     4.0,
++     0.5
++    ],
++    [
++     6.0,
++     0.5
++    ],
++    [
++     6.0,
++     2.0
++    ],
++    [
++     4.0,
++     2.0
++    ]
++   ]
++  ],
++  "area": 26.0,
++  "triangles": 14
++ },
++ {
++  "name": "wall with two windows, the lower one first",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    3.0
++   ],
++   [
++    0.0,
++    3.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     1.0,
++     0.25
++    ],
++    [
++     2.0,
++     0.25
++    ],
++    [
++     2.0,
++     1.25
++    ],
++    [
++     1.0,
++     1.25
++    ]
++   ],
++   [
++    [
++     4.0,
++     1.0
++    ],
++    [
++     6.0,
++     1.0
++    ],
++    [
++     6.0,
++     2.5
++    ],
++    [
++     4.0,
++     2.5
++    ]
++   ]
++  ],
++  "area": 26.0,
++  "triangles": 14
++ },
++ {
++  "name": "wall with three windows of unequal height",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    3.0
++   ],
++   [
++    0.0,
++    3.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     1.0,
++     1.0
++    ],
++    [
++     2.0,
++     1.0
++    ],
++    [
++     2.0,
++     2.0
++    ],
++    [
++     1.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     4.0,
++     0.5
++    ],
++    [
++     6.0,
++     0.5
++    ],
++    [
++     6.0,
++     2.0
++    ],
++    [
++     4.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     7.0,
++     0.75
++    ],
++    [
++     8.5,
++     0.75
++    ],
++    [
++     8.5,
++     1.75
++    ],
++    [
++     7.0,
++     1.75
++    ]
++   ]
++  ],
++  "area": 24.5,
++  "triangles": 20
++ },
++ {
++  "name": "wall with stacked windows",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    3.0
++   ],
++   [
++    0.0,
++    3.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     1.0,
++     0.25
++    ],
++    [
++     3.0,
++     0.25
++    ],
++    [
++     3.0,
++     1.0
++    ],
++    [
++     1.0,
++     1.0
++    ]
++   ],
++   [
++    [
++     1.5,
++     1.5
++    ],
++    [
++     2.5,
++     1.5
++    ],
++    [
++     2.5,
++     2.5
++    ],
++    [
++     1.5,
++     2.5
++    ]
++   ],
++   [
++    [
++     5.0,
++     0.5
++    ],
++    [
++     7.0,
++     0.5
++    ],
++    [
++     7.0,
++     2.5
++    ],
++    [
++     5.0,
++     2.5
++    ]
++   ]
++  ],
++  "area": 23.5,
++  "triangles": 20
++ },
++ {
++  "name": "plate with three holes whose corners lie on one ray",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    8.0
++   ],
++   [
++    0.0,
++    8.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     7.0,
++     4.0
++    ],
++    [
++     8.0,
++     4.0
++    ],
++    [
++     8.0,
++     7.0
++    ],
++    [
++     7.0,
++     7.0
++    ]
++   ],
++   [
++    [
++     5.0,
++     3.0
++    ],
++    [
++     6.0,
++     3.0
++    ],
++    [
++     6.0,
++     6.0
++    ],
++    [
++     5.0,
++     6.0
++    ]
++   ],
++   [
++    [
++     2.0,
++     1.0
++    ],
++    [
++     4.0,
++     1.0
++    ],
++    [
++     4.0,
++     2.0
++    ],
++    [
++     2.0,
++     2.0
++    ]
++   ]
++  ],
++  "area": 72.0,
++  "triangles": 20
+  }
+ ]

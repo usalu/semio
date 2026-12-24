@@ -28,6 +28,9 @@ pub struct BimDispatchCtx<'a> {
     pub gestures: Option<semio_plugin::ArtifactInstanceOperationOwnerHandle>,
     pub window_transient: crate::editor::bim::transient::BimWindowTransient,
     pub transient_out: Option<crate::editor::bim::transient::BimWindowTransient>,
+    pub stepped: bool,
+    pub entry_ended: bool,
+    pub ghosts_dropped: bool,
     pub concealed: Vec<String>,
     pub visibility_out: Option<(String, Vec<String>, Vec<String>)>,
 }
@@ -62,6 +65,9 @@ impl<'a> BimDispatchCtx<'a> {
             gestures: None,
             window_transient: Default::default(),
             transient_out: None,
+            stepped: false,
+            entry_ended: false,
+            ghosts_dropped: false,
             concealed: Vec::new(),
             visibility_out: None,
         };
@@ -100,3 +106,26 @@ pub fn grouped(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::su
 }
 
 //#endregion 🔖️Dispatch
+
+impl BimDispatchCtx<'_> {
+    /// 🧹️ Ends the entry line of the addressed window: published empty and stamped even where the captured line already was, so a typed write still on its way cannot bring it back.
+    pub fn end_entry(&mut self) {
+        if self.view.as_ref().is_none_or(|view| view.window_id.is_none()) {
+            return;
+        }
+        self.transient_out.get_or_insert_with(|| self.window_transient.clone()).engagement_input.clear();
+        self.entry_ended = true;
+    }
+
+    /// 👻️ Drops the gesture and its ghost from the addressed window under a new stamp, and every ghost any window showed until now, the addressed one holding a gesture or not.
+    pub fn drop_ghost(&mut self) {
+        self.ghosts_dropped = true;
+        if self.view.as_ref().is_none_or(|view| view.window_id.is_none()) {
+            return;
+        }
+        let transient = self.transient_out.get_or_insert_with(|| self.window_transient.clone());
+        transient.preview = Default::default();
+        transient.gesture = Default::default();
+        self.stepped = true;
+    }
+}

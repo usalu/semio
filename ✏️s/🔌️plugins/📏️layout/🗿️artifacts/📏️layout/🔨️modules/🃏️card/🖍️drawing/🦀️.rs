@@ -134,10 +134,10 @@ impl CardDrawing {
     /// ⚖️ Retained heap bytes.
     pub fn bytes(&self) -> usize {
         fn nodes(list: &[CardNode]) -> usize {
-            list.iter().map(|node| std::mem::size_of::<CardNode>() + match node {
-                CardNode::Path(path) => std::mem::size_of_val(path.segments.as_slice()),
+            list.iter().map(|node| size_of::<CardNode>() + match node {
+                CardNode::Path(path) => size_of_val(path.segments.as_slice()),
                 CardNode::Image(image) => image.pixels.len(),
-                CardNode::Group { clip, children, .. } => clip.as_ref().map_or(0, |clip| std::mem::size_of_val(clip.segments.as_slice())) + nodes(children),
+                CardNode::Group { clip, children, .. } => clip.as_ref().map_or(0, |clip| size_of_val(clip.segments.as_slice())) + nodes(children),
             }).sum()
         }
         nodes(&self.nodes)

@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState, type ReactElement } from "../../⚛️react-port/🟦️.ts";
 
 import { NodeGraphHost } from "@semio-tech/framework-renderer-react";
-import type { ActionDescriptor, NodeGraphScene, UiComponentSceneNode } from "@semio-tech/framework";
+import { NODE_GRAPH_MARK_TONES, type ActionDescriptor, type NodeGraphScene, type UiComponentSceneNode } from "@semio-tech/framework";
 
 //#region SceneFixtures
 /** 🕸️ Two connected workflow nodes, matching the shape `framework/os/renderer/js/react/index.test.ts` exercises for `NodeGraphHost`. */
@@ -51,6 +51,15 @@ const FLOW_GRAPH_SCENE: NodeGraphScene = {
   editable: true,
   capabilitiesJson: '{"engine":"flow"}',
   hostSnapshotJson: FLOW_HOST_DOCUMENT_JSON,
+};
+/** 🎨️ One node per tone in precedence order, a removed wire and an added port. */
+const MARKED_SCENE: NodeGraphScene = {
+  nodes: NODE_GRAPH_MARK_TONES.map((tone, index) => ({ id: tone, label: tone, x: (index % 4) * 240 - 360, y: Math.floor(index / 4) * 160 - 80, width: 180, height: 80, inputs: [{ id: "in" }], outputs: [{ id: "out" }] })),
+  edges: [{ id: "edge-1", sourceNodeId: "focused", sourcePortId: "out", targetNodeId: "forbidden", targetPortId: "in" }],
+  viewport: { x: 0, y: 0, zoom: 1 },
+  editable: true,
+  capabilitiesJson: '{"editRows":{"insert":true,"insertWired":{"neuronKind":"node","inputPortId":"in","outputPortId":"out"},"delete":true}}',
+  marks: [...NODE_GRAPH_MARK_TONES.map((tone) => ({ target: tone, tone, label: `${tone} node` })), { target: "edge-1", tone: "removed" as const, label: "removed wire" }, { target: "added@out", tone: "added" as const, label: "added port" }],
 };
 //#endregion SceneFixtures
 
@@ -98,4 +107,10 @@ export const Workflow: Story = {
 export const FlowGraph: Story = {
   args: { scene: FLOW_GRAPH_SCENE, controllerId: "flow-play", surfaceId: "flow.play.canvas" },
   parameters: { wasm: ["flow"] },
+};
+
+/** 🏷️ Every mark tone on a node, plus a marked wire and a marked port; hover an element for its label, switch the theme for both palettes. */
+export const Marks: Story = {
+  args: { scene: MARKED_SCENE, controllerId: "s-play", surfaceId: "s.play.marks" },
+  parameters: { wasm: ["node-graph"] },
 };

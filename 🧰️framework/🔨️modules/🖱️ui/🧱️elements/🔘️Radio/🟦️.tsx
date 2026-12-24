@@ -5,6 +5,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { reportMissingName } from "../🏷️Label/🚨️missing-name/🟦️.ts";
 import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { SharedBorderRow, type SharedBorderRowProps } from "../🪢️SharedBorderRow/🟦️.tsx";
@@ -12,7 +13,7 @@ import { SharedBorderRow, type SharedBorderRowProps } from "../🪢️SharedBord
 
 // #region 🔘️Radio
 /** 🔘️ Props of {@link RadioGroup}: the cells of one choice. `orientation` is the direction the cells follow each other; the group is named by `aria-label` or `aria-labelledby`. */
-export interface RadioGroupProps extends Omit<SharedBorderRowProps, "as" | "defaultValue" | "onChange" | "orientation" | "overlay" | "role"> {
+interface RadioGroupBaseProps extends Omit<SharedBorderRowProps, "as" | "defaultValue" | "onChange" | "orientation" | "overlay" | "role" | "aria-label" | "aria-labelledby"> {
   readonly name?: string;
   readonly value?: string;
   readonly defaultValue?: string;
@@ -21,6 +22,9 @@ export interface RadioGroupProps extends Omit<SharedBorderRowProps, "as" | "defa
   readonly disabled?: boolean;
   readonly required?: boolean;
 }
+
+/** 📛️ A radio group is always named: by its own text or by a visible element. */
+export type RadioGroupProps = RadioGroupBaseProps & ({ readonly "aria-label": string; readonly "aria-labelledby"?: string } | { readonly "aria-label"?: string; readonly "aria-labelledby": string });
 
 /** 🔘️ Props of {@link Radio}: one cell. `description` is a second line in muted ink; `reason` explains a disabled cell in a second line and is read by assistive technology. */
 export interface RadioProps extends Omit<React.ComponentProps<"label">, "children" | "onChange" | "ref"> {
@@ -54,6 +58,7 @@ const enabledRadios = (group: HTMLElement): HTMLInputElement[] => [...group.quer
  * @see ../🪢️SharedBorderRow/🟦️.tsx
  */
 export function RadioGroup({ name, value, defaultValue, onValueChange, orientation = "vertical", disabled = false, required = false, className, children, onKeyDown, ...props }: RadioGroupProps) {
+  if (!props["aria-label"]?.trim() && !props["aria-labelledby"]?.trim()) reportMissingName("RadioGroup has no accessible name: pass aria-label or aria-labelledby");
   const generated = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const current = value ?? uncontrolled;

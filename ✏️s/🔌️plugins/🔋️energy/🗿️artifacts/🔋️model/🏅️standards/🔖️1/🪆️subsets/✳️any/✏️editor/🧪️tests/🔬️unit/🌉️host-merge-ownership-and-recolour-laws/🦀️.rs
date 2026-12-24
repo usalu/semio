@@ -188,7 +188,7 @@ fn painted_bands(body: &str) -> std::collections::BTreeSet<usize> {
 /// 🎨️ THE recolour law (W1-D §10). Every hop between the kernel accumulator and a painted surface is
 /// unit-tested in isolation; this is the only law that drives the WHOLE chain through the route the
 /// shell uses — `toolRunStart` → the framework ledger's tick ingest → `ArtifactView::tool_run()` →
-/// `surface_energy_from_run` → `surface_colors` → the World3d scene's per-vertex colours — and so the
+/// `surface_colors` → the World3d scene's per-vertex colours — and so the
 /// only one that can catch the payload being dropped in the middle of it.
 ///
 /// It exists because the browser timeline (`🗑️generated/energy-results-w5/timeline.txt`) recorded

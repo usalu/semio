@@ -75,7 +75,7 @@ impl ArtifactEditor for Block3dPlayApp {
         artifact_schema: "block.3d",
         factory: "Block3dRetainedCommandJobFactory",
         factory_type: Block3dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
+        contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
         tools: [
             "patchObjectKind",
             "addRepresentation",
@@ -98,7 +98,10 @@ impl ArtifactEditor for Block3dPlayApp {
             "worldSurfaceLeave",
             "worldSurfacePlace",
             "setCamera",
-            "patchRepresentation"
+            "patchRepresentation",
+            "exportSnapshot",
+            "openImportSnapshot",
+            "importSnapshot"
         ]
     }
 
@@ -120,8 +123,9 @@ impl ArtifactEditor for Block3dPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "block3d-retained-command-tool-mismatch").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block3dCommand::command_id, BLOCK3D_RETAINED_RAW_BYTES, BLOCK3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block3dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK3D_RETAINED_RAW_BYTES }, BLOCK3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
             "worldSurfaceHover" | "worldSurfaceLeave" | "worldSurfacePlace" => Box::new(crate::Block3dWindowPreviewWork::new(tool_id)),
+            "exportSnapshot" | "openImportSnapshot" | "importSnapshot" => Box::new(crate::Block3dFileWork::new(tool_id)),
             _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block3d_retained_reduce, block3d_retained_extent)),
         } })
     }
@@ -192,6 +196,9 @@ impl ArtifactEditor for Block3dPlayApp {
             "patchRepresentation" => {
                 Ok(Block3dCommand::PatchRepresentation(patch_representation::PatchRepresentation { id: str_field("id").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: str_field("value").unwrap_or_default() }))
             }
+            "exportSnapshot" => Ok(Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "openImportSnapshot" => Ok(Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
+            "importSnapshot" => Ok(Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             "setCamera" => Ok(Block3dCommand::SetCamera(set_camera::SetCamera {
                 camera: BlockCamera3d {
                     position: f64_vec3_field(args, "position").unwrap_or([0.0, 0.0, 0.0]),
@@ -201,6 +208,11 @@ impl ArtifactEditor for Block3dPlayApp {
             })),
             other => Err(Fault::new(FaultOrigin::App, FaultCode::new("block3d.unhandled-action"), format!("action '{other}' is not a framework-reserved action — surface actions are dispatched exclusively through the typed command channel"))),
         }
+    }
+
+    /// 📥️ Only an import carries a whole file over the wire.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.command_id() == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
     }
 
     fn handle(

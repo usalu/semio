@@ -65,6 +65,45 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/delete-brep/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/create-annotation/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/replace-annotation/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/delete-annotation/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/create-construction-plane/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/delete-construction-plane/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/create-layer/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/delete-layer/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/rename-layer/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/reorder-layer/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/change-layer-hidden/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/change-layer-locked/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/change-layer-color/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/change-layer-material/schema.json"
     }
   ]
 }

@@ -4,7 +4,7 @@
 use semio_framework_artifact_flow_flow::FlowHostSnapshot;
 use semio_os_flow::neural::EvalChannels;
 
-use crate::formats::{DrawingWriter, ExportFormat, ExportedFile, Noticed, WriterStep};
+use crate::formats::{DrawingWriter, ExportFormat, ExportSource, ExportedFile, Noticed, WriterStep};
 use crate::selector::delivered_drawing_handles;
 
 /// 🚫️ The evaluation the export reads did not complete.
@@ -53,7 +53,8 @@ impl ExportSteps {
         if self.handles.is_empty() {
             return Err(NO_DRAWING.into());
         }
-        let writer = self.writer.get_or_insert_with(format.writer);
+        let ExportSource::Drawing(writer) = format.source else { return Err(NO_DRAWING.into()) };
+        let writer = self.writer.get_or_insert_with(writer);
         if let Some(handle) = self.handles.get(self.rendered) {
             writer.push_scene(&scene(handle))?;
             self.rendered += 1;

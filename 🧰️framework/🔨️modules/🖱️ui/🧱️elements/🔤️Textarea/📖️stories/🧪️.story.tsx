@@ -10,6 +10,12 @@
 
 import { Textarea } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "textarea-default": "Notes" } },
+  de: { translation: { "textarea-default": "Notizen" } },
+});
 
 const NAKAGIN_DESCRIPTION = "The digital shadow of the former Nakagin Capsule Tower — a mixed-use residential and office tower designed by architect Kisho Kurokawa in Shimbashi, Tokyo. Completed in 1972, it exemplified Japanese Metabolism.";
 

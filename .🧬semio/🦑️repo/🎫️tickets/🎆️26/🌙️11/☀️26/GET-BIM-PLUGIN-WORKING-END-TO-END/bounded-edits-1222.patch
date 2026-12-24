@@ -1,0 +1,2723 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs	2026-12-22 15:39:09
+@@ -1,7 +1,7 @@
+ //! 📋️ The keyboard and menu actions of the element clipboard: paste in place, duplicate, select all placed elements, select all of a type and copy to storeys. Each writes at most one
+ //! history row and leaves its result selected.
+ 
+-use crate::editor::bim::clipboard::{self, placed_elements, visible, Clipping, Placed, EMPTY, STOREY_MISSING};
++use crate::editor::bim::clipboard::{self, placed_elements, visible, Clipping, Placed, Refused, EMPTY, STOREY_MISSING};
+ use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, id_taken, kind_holding};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+@@ -66,8 +66,8 @@
+     IdMint::seeded(seed).mint("copy", |id| id_taken(doc.snapshot, id))
+ }
+ 
+-fn placed(result: Result<Placed, &'static str>) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    result.map(Placed::emit).map_err(clipboard::refusal)
++fn placed(result: Result<Placed, Refused>) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    result.map(Placed::emit).map_err(clipboard::refused)
+ }
+ 
+ fn selecting(snapshot: &ModelSnapshot, ids: impl IntoIterator<Item = String>) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs	2026-12-22 15:38:50
+@@ -11,6 +11,7 @@
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ use std::collections::{BTreeMap, BTreeSet};
+ use value_derive::{FromValue, ToValue};
++use crate::editor::bim::clipboard::{admitted, OVERSIZE};
+ 
+ /// 🪪️ The action that takes the file.
+ pub const ACTION: &str = "importIssues";
+@@ -44,6 +45,7 @@
+     NoElements,
+     NothingNew,
+     TooLarge,
++    Unsyncable,
+ }
+ 
+ impl Refusal {
+@@ -55,6 +57,7 @@
+             Self::NoElements => "bim.bcf.no-elements",
+             Self::NothingNew => "bim.bcf.nothing-new",
+             Self::TooLarge => "bim.bcf.too-large",
++            Self::Unsyncable => "bim.bcf.edit-too-large",
+         }
+     }
+ 
+@@ -113,6 +116,10 @@
+         }
+         if mutations.is_empty() {
+             return Err(Refusal::NothingNew.error());
++        }
++        if let Err(refused) = admitted(&mutations) {
++            self.notice = (refused.code == OVERSIZE).then(|| refused.params.iter().fold(NaturalFileNotice::new(OVERSIZE, Severity::Error), |notice, (name, value)| notice.with(name, value)));
++            return Err(Refusal::Unsyncable.error());
+         }
+         let created = mutations.iter().filter(|mutation| matches!(mutation, ModelMutation::CreateIssue(_))).count();
+         let skipped = imported.issues.iter().count() - created;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗑️delete-selection/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗑️delete-selection/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗑️delete-selection/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗑️delete-selection/🦀️.rs	2026-12-22 15:39:09
+@@ -98,7 +98,7 @@
+         }
+     }
+     single.sort_by(|left, right| left.0.cmp(&right.0));
+-    let fits = |batch: &[ModelMutation]| store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(batch).is_ok();
++    let fits = |batch: &[ModelMutation]| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::admitted(batch).is_ok();
+     let (chunks, oversize) = if bulk.is_empty() { (Vec::new(), Vec::new()) } else { parts(snapshot, &bulk) };
+     plan.remaining.extend(oversize);
+     for chunk in chunks {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs	2026-12-22 15:39:09
+@@ -1,18 +1,17 @@
+ //! 📋️ The element clipboard of the editor: what copy, cut, paste, duplicate and copy-to-storeys share. A clipping is the elements by id and the model they were taken from, so a
+ //! cut can still be pasted. Placing a clipping translates it in plan metres and stands it on a storey: the elements keep their level offsets from the lowest storey of the
+-//! clipping, their tops and references follow, openings, wall sweeps, panel overrides, properties and classifications come with their hosts, and the result is plain `create-*`
+-//! mutations of one gesture, so one history row.
++//! clipping, their tops and references follow, openings, wall sweeps, panel overrides, properties and classifications come with their hosts, and the result is one history row: one
++//! `copy-elements-to-storeys` naming the elements while the model still holds them as they were taken, else plain `create-*` mutations.
+ //!
+ //! The last clipping is the session clipboard (process memory, never persisted); the platform clipboard carries the same clipping as JSON text.
+ 
+-use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{flatten, translate, P};
+-use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::{duplicate, sources, Map};
+-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, restorey, storey_of};
++use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::{rebased, sources, Part, Rebase};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, storey_of};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, TopConstraint, Vertex};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, Vertex};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{accepts_on, Pick, Step, Tool, ToolContext, ToolEvent};
+@@ -26,6 +25,8 @@
+ use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_os_kernel::{ColdMutation as _, Mutation as _};
++pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{admitted, Refused, OVERSIZE, TOO_LARGE};
++use semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::CopyElementsToStoreys;
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::sync::{Arc, Mutex};
+ 
+@@ -39,9 +40,6 @@
+ pub const REJECTED: &str = "bim.clipboard.rejected";
+ /// 🚫️ A railing that only follows its host would move to another storey without it.
+ pub const HOST_LEFT: &str = "bim.clipboard.host-left";
+-/// 🚫️ The copies do not fit one history row.
+-pub const TOO_LARGE: &str = "bim.clipboard.too-large";
+-
+ /// 🪪️ The schema of a clipping fragment.
+ const SCHEMA: &str = "bim.model.clipping.v1";
+ /// 📏️ The flattening tolerance of a preview arc, in metres.
+@@ -201,7 +199,7 @@
+     let target = clipping.storey().filter(|storey| !doc.snapshot.storeys.contains_key(storey)).and_then(|_| doc.snapshot.storeys.iter().min_by_key(|(_, row)| row.level).map(|(id, _)| id.clone()));
+     let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+     let prefix = IdMint::seeded(seed).mint("paste", |id| id_taken(doc.snapshot, id));
+-    let placed = place(doc.snapshot, &clipping, vector, &[target], &prefix).map_err(|code| ClipboardError::Refused(refusal(code)))?;
++    let placed = place(doc.snapshot, &clipping, vector, &[target], &prefix).map_err(|refused| ClipboardError::Refused(self::refused(refused)))?;
+     keep(clipping);
+     Ok(placed.emit())
+ }
+@@ -211,6 +209,11 @@
+     fault(code, "the clipboard could not place the elements")
+ }
+ 
++/// 🚫️ The refusal as the fault of a command.
++pub fn refused(refused: Refused) -> Fault {
++    refused.params.into_iter().fold(refusal(refused.code), |fault, (name, value)| fault.with_param(name, value))
++}
++
+ impl Placed {
+     /// 🧱️ The emission of a placement: its mutations as one history row and the placed elements selected.
+     pub fn emit(self) -> Emit<ModelMutation, BimConfigMutation> {
+@@ -279,134 +282,52 @@
+ //#endregion 🔖️Outlines
+ 
+ //#region 🔖️Placing
+-/// 🪜️ The level order index of `storey` in its building, read from the first model that knows it.
+-fn level_of(models: &[&ModelSnapshot], storey: &str) -> Option<(String, i64)> {
+-    models.iter().find_map(|model| {
+-        let building = &model.storeys.get(storey)?.building;
+-        let at = ordered_storeys(model, building).iter().position(|candidate| candidate == storey)?;
+-        Some((building.clone(), i64::try_from(at).ok()?))
+-    })
+-}
+-
+-/// 🪜️ Where an element of `from` stands when the storey `base` of the clipping goes to `target`: the same number of levels away, on the target itself across buildings.
+-fn shifted(doc: &ModelSnapshot, records: &ModelSnapshot, from: &str, base: &str, target: &str) -> Option<String> {
+-    let models = [doc, records];
+-    let (Some((building, at)), Some((anchor, origin)), Some((goal, to))) = (level_of(&models, from), level_of(&models, base), level_of(&[doc], target)) else {
+-        return doc.storeys.contains_key(target).then(|| target.to_string());
+-    };
+-    if building != anchor {
+-        return Some(target.to_string());
+-    }
+-    usize::try_from(to + at - origin).ok().and_then(|index| ordered_storeys(doc, &goal).get(index).cloned())
+-}
+-
+-fn free_name<'a>(name: &str, used: impl Iterator<Item = &'a str>) -> String {
+-    let used: BTreeSet<&str> = used.collect();
+-    if !used.contains(name) {
+-        return name.to_string();
+-    }
+-    let number = name.parse::<u64>().ok();
+-    (1u64..).map(|step| number.map_or_else(|| format!("{name}-{step}"), |number| number.saturating_add(step).to_string())).find(|candidate| !used.contains(candidate.as_str())).unwrap_or_default()
+-}
+-
+-macro_rules! edit {
+-    ($model:ident, $field:ident, $id:expr, $row:ident => $body:block) => {
+-        if let Some(mut $row) = $model.$field.get($id).cloned() {
+-            $body
+-            $model.$field.cold_insert($id.to_string(), $row);
+-        }
+-    };
+-}
+-
+-/// 🔝️ The top of a copy that moved storeys: a storey above follows by the same levels, an attachment to an element that was not copied becomes the top of its storey.
+-fn retop(top: &mut TopConstraint, copies: &BTreeMap<String, String>, storey: &impl Fn(&str) -> Option<String>, moved: bool) {
+-    let next = match top {
+-        TopConstraint::Storey { storey: named, offset } if moved => Some(storey(named).map_or(TopConstraint::StoreyTop { offset: *offset }, |storey| TopConstraint::Storey { storey, offset: *offset })),
+-        TopConstraint::Roof { roof: named, offset } | TopConstraint::Slab { slab: named, offset } | TopConstraint::Ceiling { ceiling: named, offset } => match copies.get(named.as_str()) {
+-            Some(copy) => {
+-                *named = copy.clone();
+-                None
+-            }
+-            None => moved.then_some(TopConstraint::StoreyTop { offset: *offset }),
+-        },
+-        _ => None,
+-    };
+-    if let Some(next) = next {
+-        *top = next;
+-    }
+-}
+-
+-/// ➡️ Places the clipping once per target storey (none keeps every element on its storey), translated by `vector`, with ids minted from `prefix`. The result is checked against
+-/// `doc` mutation by mutation, so it applies as a whole or is refused.
+-pub fn place(doc: &ModelSnapshot, clipping: &Clipping, vector: P, targets: &[Option<String>], prefix: &str) -> Result<Placed, &'static str> {
++/// 🧾️ The placement as `create-*` rows, each checked against `doc` as it stands after the rows before it, with the parts they came from.
++pub fn recorded(doc: &ModelSnapshot, clipping: &Clipping, vector: P, targets: &[Option<String>], prefix: &str) -> Result<(Placed, Vec<Part>), Refused> {
+     let records = clipping.records.as_ref();
+     let found = sources(records, &clipping.ids).map_err(|_| EMPTY)?;
+-    let base = clipping.storey();
++    let built = rebased(doc, records, &clipping.ids, Point2 { x: vector[0], y: vector[1] }, targets, prefix).map_err(|refused| match refused {
++        Rebase::Selection(_) => REJECTED,
++        Rebase::StoreyMissing(_) => STOREY_MISSING,
++        Rebase::HostLeft(_) => HOST_LEFT,
++    })?;
+     let mut placed = Placed::default();
+     let mut after = doc.clone();
+-    for (ordinal, target) in targets.iter().enumerate() {
+-        let built = duplicate(records, &clipping.ids, &format!("{prefix}-{ordinal}"), &[Map::Translate(Point2 { x: vector[0], y: vector[1] })]).map_err(|_| REJECTED)?;
+-        let mut copy = records.clone();
+-        copy = semio_os_kernel::apply_diff_cold(&built.diff, &copy).map_err(|_| REJECTED)?;
+-        let copies: BTreeMap<String, String> = found.elements.iter().cloned().zip(built.roots.iter().cloned()).collect();
+-        for (source, id) in &copies {
+-            let Some(from) = storey_of(records, source) else { continue };
+-            let storey = |named: &str| match target {
+-                Some(target) => shifted(doc, records, named, base.as_deref().unwrap_or(named), target),
+-                None => Some(named.to_string()),
+-            };
+-            let to = storey(&from).filter(|to| doc.storeys.contains_key(to)).ok_or(STOREY_MISSING)?;
+-            let moved = to != from;
+-            if let Some(diff) = restorey(&copy, id, &to).filter(|_| moved) {
+-                copy = semio_os_kernel::apply_diff_cold(&diff, &copy).map_err(|_| REJECTED)?;
+-            }
+-            edit!(copy, walls, id, row => {
+-                retop(&mut row.top, &copies, &storey, moved);
+-                row.base_slab = row.base_slab.and_then(|slab| copies.get(&slab).cloned().or((!moved).then_some(slab)));
+-            });
+-            edit!(copy, curtain_walls, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+-            edit!(copy, columns, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+-            edit!(copy, stairs, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+-            edit!(copy, ramps, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+-            edit!(copy, components, id, row => {
+-                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| copy == host)) {
+-                    row.host = None;
+-                }
+-            });
+-            edit!(copy, railings, id, row => {
+-                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| *copy == host.element)) {
+-                    if row.path.len() < 2 {
+-                        return Err(HOST_LEFT);
+-                    }
+-                    row.host = None;
+-                }
+-            });
+-            edit!(copy, spaces, id, row => {
+-                let original = records.spaces.get(source).map_or_else(|| row.number.clone(), |space| space.number.clone());
+-                row.number = free_name(&original, after.spaces.values().filter(|space| space.storey == row.storey).map(|space| space.number.as_str()));
+-            });
+-        }
+-        for (source, id) in &copies {
+-            edit!(copy, grids, id, row => {
+-                let original = records.grids.get(source).map_or_else(|| row.label.clone(), |grid| grid.label.clone());
+-                row.label = free_name(&original, after.grids.values().filter(|grid| grid.building == row.building).map(|grid| grid.label.as_str()));
+-            });
+-        }
+-        let mut rows: Vec<ModelMutation> = cascade::closure(&copy, &built.roots).map_err(|_| REJECTED)?.inverse(&copy);
++    for part in &built.parts {
++        let added = semio_os_kernel::apply_diff_cold(&part.diff, &after).map_err(|_| REJECTED)?;
++        let mut rows: Vec<ModelMutation> = cascade::closure(&added, &part.roots).map_err(|_| REJECTED)?.inverse(&added);
+         rows.reverse();
+         for row in &rows {
+             if !accepts_on(&after, row) {
+-                return Err(REJECTED);
++                return Err(REJECTED.into());
+             }
+             let (diff, _) = row.diff(&after).into_parts();
+             after = semio_os_kernel::apply_diff_cold(&diff, &after).map_err(|_| REJECTED)?;
+         }
+         placed.mutations.extend(rows);
+-        placed.targets.extend(found.elements.iter().zip(built.roots).filter_map(|(source, root)| kind_holding(records, source).map(|row| (row.kind.to_string(), root))));
++        placed.targets.extend(found.elements.iter().zip(&part.roots).filter_map(|(source, root)| kind_holding(records, source).map(|row| (row.kind.to_string(), root.clone()))));
+     }
+-    if semio_os_kernel::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(&placed.mutations).is_err() {
+-        return Err(TOO_LARGE);
++    Ok((placed, built.parts))
++}
++
++/// 🗜️ The one operation that names the elements instead of carrying their records, when `doc` makes of it exactly the `parts` of the clipping.
++fn named(doc: &ModelSnapshot, clipping: &Clipping, vector: P, targets: &[Option<String>], prefix: &str, parts: &[Part]) -> Option<ModelMutation> {
++    let storeys: Vec<String> = targets.iter().flatten().cloned().collect();
++    if storeys.len() != targets.len() && targets != [None] {
++        return None;
+     }
++    let vector = Point2 { x: vector[0], y: vector[1] };
++    let same = rebased(doc, doc, &clipping.ids, vector, targets, prefix).ok()?;
++    (same.parts == parts).then(|| ModelMutation::CopyElementsToStoreys(CopyElementsToStoreys { ids: clipping.ids.clone(), storeys, vector, prefix: prefix.to_string() }))
++}
++
++/// ➡️ Places the clipping once per target storey (none keeps every element on its storey), translated by `vector`, with ids minted from `prefix`, as a whole or not at all.
++pub fn place(doc: &ModelSnapshot, clipping: &Clipping, vector: P, targets: &[Option<String>], prefix: &str) -> Result<Placed, Refused> {
++    let (mut placed, parts) = recorded(doc, clipping, vector, targets, prefix)?;
++    if let Some(one) = named(doc, clipping, vector, targets, prefix, &parts) {
++        placed.mutations = vec![one];
++    }
++    admitted(&placed.mutations)?;
+     Ok(placed)
+ }
+ //#endregion 🔖️Placing
+@@ -426,7 +347,7 @@
+         let prefix = ctx.mint("paste");
+         match place(ctx.snapshot, &clipping, [at[0] - anchor[0], at[1] - anchor[1]], &[Some(storey)], &prefix) {
+             Ok(placed) => Step { pick: Some(Pick { targets: placed.targets, merge: "replace" }), ..Step::mutate(placed.mutations) },
+-            Err(code) => Step::refuse(code),
++            Err(refused) => Step { params: refused.params, ..Step::refuse(refused.code) },
+         }
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 15:40:40
+@@ -1,11 +1,13 @@
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::{room, Rig};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolEvent;
+-use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::{self, place, placeable, Clipping};
++use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::{self, admitted, place, placeable, recorded, Clipping, OVERSIZE};
+ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::clipboard_actions::targets_of;
+ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::flip_openings::flipped;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
+-use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation;
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation, ModelMutation};
++use semio_os_kernel::OpBinary as _;
++use semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan as deletion;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, HostSide, RailingHost};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, Stair};
+ 
+@@ -145,7 +147,7 @@
+         let targets = if targets.is_empty() { vec![None] } else { targets };
+         let placed = place(&before, &clipping, [0.0, 0.0], &targets, "case");
+         if let Some(code) = case["code"].as_str() {
+-            assert_eq!(placed.err(), Some(code), "{case}");
++            assert_eq!(placed.err().map(|refused| refused.code), Some(code), "{case}");
+             continue;
+         }
+         let after = placed.expect("the copies fit").mutations.iter().fold(before.clone(), |model, mutation| apply_model_mutation(&model, mutation).expect("a placed mutation applies"));
+@@ -166,5 +168,78 @@
+         let mut ctx = BimDispatchCtx { window_kind: plan::WINDOW_KIND_ID.into(), ..BimDispatchCtx::default() };
+         ctx.plan.hidden_elements = hidden.clone();
+         assert_eq!(!clipboard::visible(&model, &ctx, std::slice::from_ref(&id)).is_empty(), reached, "{hidden:?}");
++    }
++}
++
++const HOUSE: &str = include_str!("../../../../🖼️assets/🏡️house/📸️snapshot.json");
++const OFFICE: &str = include_str!("../../../../🖼️assets/🏢️office/📸️snapshot.json");
++
++fn asset(name: &str) -> ModelSnapshot {
++    let text = if name == "house" { HOUSE } else { OFFICE };
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the asset decodes")
++}
++
++fn replayed(model: &ModelSnapshot, mutations: &[ModelMutation]) -> ModelSnapshot {
++    mutations.iter().fold(model.clone(), |model, mutation| apply_model_mutation(&model, mutation).expect("a placed mutation applies"))
++}
++
++fn canonical(model: &ModelSnapshot) -> serde_json::Value {
++    serde_json::from_str(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(model))).expect("a snapshot is JSON")
++}
++
++#[semio_framework_async_macros::async_test]
++async fn naming_the_elements_places_what_their_records_would_and_undoes() {
++    for case in cases("named") {
++        let before = asset(case["asset"].as_str().expect("asset"));
++        let from = case["from"].as_str().expect("from");
++        let ids = placeable(&before, &clipboard::placed_elements(&before, Some(from))).expect("elements to copy");
++        let clipping = Clipping::of(&before, &ids).expect("a clipping");
++        let targets: Vec<Option<String>> = targets_of(&before, &clipping, &texts(&case["storeys"]), case["range"].as_str().expect("range")).into_iter().map(Some).collect();
++        let targets = if targets.is_empty() { vec![None] } else { targets };
++        let rows = recorded(&before, &clipping, [0.0, 0.0], &targets, "case").expect("the rows").0;
++        let placed = place(&before, &clipping, [0.0, 0.0], &targets, "case").expect("the copies fit");
++        assert!(matches!(placed.mutations.as_slice(), [ModelMutation::CopyElementsToStoreys(_)]), "{case}");
++        assert_eq!(placed.targets, rows.targets, "{case}");
++        let after = replayed(&before, &placed.mutations);
++        assert_eq!(canonical(&after), canonical(&replayed(&before, &rows.mutations)), "{case}");
++        let undo = protocol::Mutation::inverse(&placed.mutations[0], &before).expect("an inverse");
++        assert_eq!(canonical(&replayed(&after, &undo)), canonical(&before), "{case}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_paste_from_another_document_that_cannot_synchronise_names_both_sizes() {
++    for case in cases("oversize") {
++        let source = room();
++        let mut records = source.clone();
++        let wall = records.walls.get("w-south").expect("a wall").clone();
++        let ids: Vec<String> = (0..case["walls"].as_u64().expect("walls")).map(|index| format!("w-far-{index}")).collect();
++        for id in &ids {
++            records.walls.cold_insert(id.clone(), wall.clone());
++        }
++        let clipping = Clipping::of(&records, &ids).expect("a clipping");
++        let refused = place(&source, &clipping, [0.0, 0.0], &[None], "case").expect_err("too large to synchronise");
++        assert_eq!(refused.code, OVERSIZE);
++        let value = |name: &str| refused.params.iter().find(|(known, _)| *known == name).and_then(|(_, value)| value.parse::<u64>().ok()).expect("a size");
++        assert!(value("size") > value("limit"), "{refused:?}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_large_deletion_is_admitted_by_what_it_sends_and_keeps_its_records_for_undo() {
++    for case in cases("deletions") {
++        let mut model = room();
++        let wall = model.walls.get("w-south").expect("a wall").clone();
++        let ids: Vec<String> = (0..case["walls"].as_u64().expect("walls")).map(|index| format!("w-far-{index}")).collect();
++        for id in &ids {
++            model.walls.cold_insert(id.clone(), wall.clone());
++        }
++        let planned = deletion(&model, &ids);
++        assert!(planned.remaining.is_empty() && planned.mutations.len() == 1, "{case}");
++        let delete = planned.mutations[0].clone();
++        assert!(admitted(std::slice::from_ref(&delete)).is_ok(), "{case}");
++        let bytes = |mutations: &[ModelMutation]| mutations.iter().map(|mutation| mutation.encode_op().expect("encodes").len() as u64).sum::<u64>();
++        assert!(bytes(std::slice::from_ref(&delete)) < case["sentBelow"].as_u64().expect("sent"), "{case}");
++        assert!(bytes(&protocol::Mutation::inverse(&delete, &model).expect("an inverse")) > case["keptAbove"].as_u64().expect("kept"), "{case}");
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧫️fixtures/🔣️.json	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧫️fixtures/🔣️.json	2026-12-22 15:40:20
+@@ -1,4 +1,15 @@
+ {
++  "named": [
++    { "asset": "house", "from": "st-ground", "storeys": ["st-upper"], "range": "" },
++    { "asset": "house", "from": "st-ground", "storeys": [], "range": "duplicate" },
++    { "asset": "office", "from": "st-1", "storeys": [], "range": "all" }
++  ],
++  "oversize": [
++    { "walls": 2500 }
++  ],
++  "deletions": [
++    { "walls": 2500, "sentBelow": 131072, "keptAbove": 262144 }
++  ],
+   "placements": [
+     { "name": "a wall copied to the storey above keeps its plan position", "select": ["w-south"], "vector": [0, 0], "storeys": ["st-first"], "walls": [{ "storey": "st-first", "start": [0, 0], "end": [8, 0] }] },
+     { "name": "a wall duplicated aside stays on its storey", "select": ["w-south"], "vector": [0.5, -0.5], "storeys": [], "walls": [{ "storey": "st-ground", "start": [0.5, -0.5], "end": [8.5, -0.5] }] },
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-22 15:38:50
+@@ -25,6 +25,8 @@
+     "bim.bcf.no-elements" => fault_bcf_no_elements;
+     "bim.bcf.nothing-new" => fault_bcf_nothing_new;
+     "bim.bcf.too-large" => fault_bcf_too_large;
++    "bim.bcf.edit-too-large" => fault_bcf_edit_too_large;
++    "bim.edit.too-large" => fault_edit_too_large;
+     "bim.create.kind-unknown" => fault_create_kind_unknown;
+     "bim.create.unsupported" => fault_create_unsupported;
+     "bim.create.site-missing" => fault_create_site_missing;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 15:38:50
+@@ -174,6 +174,8 @@
+     fault_bcf_no_elements: "The BCF file names no element of this model. Is it from another model?", "Die BCF-Datei nennt kein Element dieses Modells. Stammt sie aus einem anderen Modell?";
+     fault_bcf_nothing_new: "Nothing to import: every issue and comment of this BCF file is already in the model.", "Nichts zu importieren: alle Anliegen und Kommentare dieser BCF-Datei sind bereits im Modell.";
+     fault_bcf_too_large: "The BCF file is larger than 64 MB. Export fewer issues or smaller snapshots, then import again.", "Die BCF-Datei ist größer als 64 MB. Exportieren Sie weniger Anliegen oder kleinere Bildschirmfotos und importieren Sie erneut.";
++    fault_bcf_edit_too_large: "The issues of this file are too many to synchronise in one step. Export fewer issues and import them in parts.", "Die Anliegen dieser Datei sind zu viele, um in einem Schritt synchronisiert zu werden. Exportieren Sie weniger Anliegen und importieren Sie sie in Teilen.";
++    fault_edit_too_large: "This step is {size} KB and at most {limit} KB synchronise at once. Use fewer elements, or go storey by storey.", "Dieser Schritt ist {size} KB groß, höchstens {limit} KB werden auf einmal synchronisiert. Wählen Sie weniger Bauteile oder gehen Sie Geschoss für Geschoss vor.";
+     fault_analyse_inference: "The model could not be analysed.", "Das Modell konnte nicht analysiert werden.";
+     fault_analyse_cancelled: "The analysis was cancelled; what was analysed so far is kept.", "Die Analyse wurde abgebrochen; das bisher Analysierte bleibt erhalten.";
+     fault_export_format_unknown: "That is not a file format the model can be exported to.", "In dieses Dateiformat kann das Modell nicht exportiert werden.";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 15:38:50
+@@ -591,7 +591,7 @@
+ /// 🧱️ The emit of a step: its mutations as one history row, its selection request and the utility it arms; a refused step is the command's fault.
+ pub fn emit_of(step: Step, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     if let Some(code) = step.refused {
+-        return Err(fault(code, "the authoring tool could not write what the pointer meant"));
++        return Err(step.params.into_iter().fold(fault(code, "the authoring tool could not write what the pointer meant"), |fault, (name, value)| fault.with_param(name, value)));
+     }
+     let opened: Vec<Effect> = step
+         .mutations
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 15:39:21
+@@ -399,6 +399,53 @@
+ }
+ 
+ //#region 🔖️Step
++/// 🚫️ The mutations do not fit one history row.
++pub const TOO_LARGE: &str = "bim.clipboard.too-large";
++/// 🚫️ The edit is larger than one synchronisation carries; its notice names both sizes in KB.
++pub const OVERSIZE: &str = "bim.edit.too-large";
++/// 📨️ The bytes the store charges for the envelope of one operation beside its payload.
++const ENVELOPE_BYTES: usize = 512;
++/// 📦️ The most bytes one operation may take through the plugin port.
++const PORT_OPERATION_BYTES: usize = 262_144;
++/// 📚️ The most bytes all operations of one edit may take, envelopes included.
++const EDIT_BYTES: usize = 983_040;
++
++/// 🚫️ Why mutations are refused: the code of the notice and the values it names.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Refused {
++    pub code: &'static str,
++    pub params: Vec<(&'static str, String)>,
++}
++
++impl From<&'static str> for Refused {
++    fn from(code: &'static str) -> Self {
++        Self { code, params: Vec::new() }
++    }
++}
++
++fn oversized(bytes: usize, capacity: usize) -> Refused {
++    Refused { code: OVERSIZE, params: vec![("size", bytes.div_ceil(1024).to_string()), ("limit", (capacity / 1024).to_string())] }
++}
++
++/// ⚖️ Whether `mutations` can be recorded as one history row that synchronises: the largest operation, the whole edit and the staged rows are counted before anything is written.
++pub fn admitted(mutations: &[ModelMutation]) -> Result<(), Refused> {
++    use semio_os_kernel::OpBinary as _;
++    let (mut largest, mut sum) = (0usize, 0usize);
++    for mutation in mutations {
++        let bytes = mutation.encode_op().map_err(|_| Refused::from(TOO_LARGE))?.len();
++        largest = largest.max(bytes);
++        sum = sum.saturating_add(bytes + ENVELOPE_BYTES);
++    }
++    let operation = PORT_OPERATION_BYTES.min(semio_os_kernel::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES);
++    if largest > operation {
++        return Err(oversized(largest, operation));
++    }
++    if sum > EDIT_BYTES {
++        return Err(oversized(sum, EDIT_BYTES));
++    }
++    semio_os_kernel::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(mutations).map(|_| ()).map_err(|_| TOO_LARGE.into())
++}
++
+ /// 🎯️ A selection request: the `(granularity, id)` targets and the framework merge mode.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Pick {
+@@ -413,6 +460,7 @@
+     pub pick: Option<Pick>,
+     pub arm: Option<String>,
+     pub refused: Option<&'static str>,
++    pub params: Vec<(&'static str, String)>,
+     pub enter: Option<String>,
+     pub edit: Option<semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit>,
+ }
+@@ -435,6 +483,9 @@
+         self.mutations.extend(next.mutations);
+         self.pick = next.pick.or(self.pick);
+         self.arm = next.arm.or(self.arm);
++        if self.refused.is_none() {
++            self.params = next.params;
++        }
+         self.refused = self.refused.or(next.refused);
+         self.enter = next.enter.or(self.enter);
+         self.edit = next.edit.or(self.edit);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 15:38:50
+@@ -7319,6 +7319,21 @@
+           ]
+         },
+         {
++          "mutationId": "copy-elements-to-storeys",
++          "sourceMutationDirectoryName": "🪜️copy-elements-to-storeys",
++          "mutationDirectoryName": "🪜️copy-elements-to-storeys",
++          "scenarios": [
++            {
++              "id": "copies-walls-to-the-storey-above",
++              "directoryName": "✅️copies-walls-to-the-storey-above"
++            },
++            {
++              "id": "unknown-storey",
++              "directoryName": "⛔️unknown-storey"
++            }
++          ]
++        },
++        {
+           "mutationId": "mirror-elements",
+           "sourceMutationDirectoryName": "🔀️mirror-elements",
+           "mutationDirectoryName": "🔀️mirror-elements",
+@@ -8533,6 +8548,7 @@
+         "delete-issue-comment",
+         "set-wall-end-join",
+         "copy-elements",
++        "copy-elements-to-storeys",
+         "mirror-elements",
+         "array-elements",
+         "align-elements",
+@@ -12081,6 +12097,26 @@
+             "operation": "copy-elements",
+             "bridgeVersion": 1,
+             "variant": "CopyElements"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "bim-1-mutate",
++              "qualifyingKind": "third-party-library"
++            }
++          ]
++        },
++        {
++          "id": "copy-elements-to-storeys",
++          "capability": "bim-1-mutate",
++          "payloadSchema": "🧬️schema/🔣️.json",
++          "outcomes": [
++            "applied",
++            "rejected"
++          ],
++          "productionDispatch": {
++            "operation": "copy-elements-to-storeys",
++            "bridgeVersion": 1,
++            "variant": "CopyElementsToStoreys"
+           },
+           "oracleRequirements": [
+             {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 15:38:50
+@@ -450,3 +450,5 @@
+ field payload bytes
+ record delete-group tag=25011
+ field payload bytes
++record copy-elements-to-storeys tag=25012
++field payload bytes
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🗣️mutations.grammar.semio b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🗣️mutations.grammar.semio
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🗣️mutations.grammar.semio	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🗣️mutations.grammar.semio	2026-12-22 15:38:50
+@@ -5,5 +5,5 @@
+ 
+ artifact-mark = "bim.model-op"
+ mutation = artifact-mark model-op+
+-model-op = "create-site" | "delete-site" | "create-building" | "delete-building" | "create-storey" | "rename-storey" | "set-storey-height" | "set-storey-level" | "delete-storey" | "create-wall" | "delete-wall" | "set-wall-top" | "set-storey-cut-height" | "create-material" | "delete-material" | "set-material" | "create-wall-type" | "delete-wall-type" | "set-wall-type" | "create-slab-type" | "delete-slab-type" | "set-slab-type" | "create-roof-type" | "delete-roof-type" | "set-roof-type" | "create-column-type" | "delete-column-type" | "set-column-type" | "create-beam-type" | "delete-beam-type" | "set-beam-type" | "create-window-type" | "delete-window-type" | "set-window-type" | "create-door-type" | "delete-door-type" | "set-door-type" | "set-project-info" | "set-site" | "set-building" | "create-grid-line" | "delete-grid-line" | "set-grid-line" | "set-wall-axis" | "set-wall-base-offset" | "set-wall-type-of" | "set-wall-location" | "flip-wall" | "split-wall" | "create-curtain-wall" | "delete-curtain-wall" | "set-curtain-wall" | "create-column" | "delete-column" | "set-column" | "create-beam" | "delete-beam" | "set-beam" | "create-slab" | "delete-slab" | "set-slab-boundary" | "set-slab" | "create-roof" | "delete-roof" | "set-roof-footprint" | "set-roof-shape" | "set-roof-type-of" | "create-opening" | "delete-opening" | "move-opening" | "set-opening" | "create-stair" | "delete-stair" | "set-stair" | "create-railing" | "delete-railing" | "set-railing" | "create-space" | "delete-space" | "set-space" | "move-elements" | "rotate-elements" | "delete-elements" | "rename-element" | "set-element-property" | "remove-element-property" | "set-element-classification" | "remove-element-classification" | "place-elements" | "set-element-storey" | "set-element-phase" | "set-wall-end-join" | "copy-elements" | "mirror-elements" | "array-elements" | "align-elements" | "offset-wall" | "trim-extend-wall" | "split-slab" | "split-beam" | "create-ceiling-type" | "delete-ceiling-type" | "set-ceiling-type" | "create-ceiling" | "delete-ceiling" | "set-ceiling-boundary" | "set-ceiling" | "create-zone" | "set-zone" | "delete-zone" | "create-area-scheme" | "set-area-scheme" | "delete-area-scheme" | "create-wall-sweep" | "set-wall-sweep" | "delete-wall-sweep" | "set-wall-base-slab" | "create-ramp" | "set-ramp" | "delete-ramp" | "create-component" | "set-component" | "delete-component" | "set-component-override" | "remove-component-override" | "create-mep-element" | "set-mep-element" | "delete-mep-element" | "create-dimension" | "delete-dimension" | "set-dimension" | "create-tag" | "delete-tag" | "set-tag" | "create-text-note" | "delete-text-note" | "set-text-note" | "create-leader" | "delete-leader" | "set-leader" | "create-annotation-style" | "delete-annotation-style" | "set-annotation-style" | "create-view" | "set-view" | "delete-view" | "create-schedule" | "set-schedule" | "delete-schedule" | "create-sheet" | "set-sheet" | "delete-sheet" | "create-viewport" | "set-viewport" | "delete-viewport" | "create-sheet-revision" | "set-sheet-revision" | "delete-sheet-revision" | "create-clash-set" | "set-clash-set" | "delete-clash-set" | "create-rule" | "set-rule" | "delete-rule" | "create-issue" | "set-issue" | "delete-issue" | "create-issue-comment" | "set-issue-comment" | "delete-issue-comment" | "create-property-template" | "set-property-template" | "delete-property-template" | "create-classification-system" | "set-classification-system" | "delete-classification-system" | "set-beam-axis" | "set-column-tilt" | "create-curtain-wall-type" | "set-curtain-wall-type" | "delete-curtain-wall-type" | "set-curtain-wall-type-of" | "set-curtain-wall-grid" | "create-curtain-panel-override" | "set-curtain-panel-override" | "delete-curtain-panel-override" | "set-space-conditions" | "remove-space-conditions" | "set-type-thermal-data" | "create-family" | "delete-family" | "set-family" | "set-family-parameter" | "remove-family-parameter" | "create-family-solid" | "delete-family-solid" | "set-family-solid" | "create-group" | "set-group" | "delete-group" field+
++model-op = "create-site" | "delete-site" | "create-building" | "delete-building" | "create-storey" | "rename-storey" | "set-storey-height" | "set-storey-level" | "delete-storey" | "create-wall" | "delete-wall" | "set-wall-top" | "set-storey-cut-height" | "create-material" | "delete-material" | "set-material" | "create-wall-type" | "delete-wall-type" | "set-wall-type" | "create-slab-type" | "delete-slab-type" | "set-slab-type" | "create-roof-type" | "delete-roof-type" | "set-roof-type" | "create-column-type" | "delete-column-type" | "set-column-type" | "create-beam-type" | "delete-beam-type" | "set-beam-type" | "create-window-type" | "delete-window-type" | "set-window-type" | "create-door-type" | "delete-door-type" | "set-door-type" | "set-project-info" | "set-site" | "set-building" | "create-grid-line" | "delete-grid-line" | "set-grid-line" | "set-wall-axis" | "set-wall-base-offset" | "set-wall-type-of" | "set-wall-location" | "flip-wall" | "split-wall" | "create-curtain-wall" | "delete-curtain-wall" | "set-curtain-wall" | "create-column" | "delete-column" | "set-column" | "create-beam" | "delete-beam" | "set-beam" | "create-slab" | "delete-slab" | "set-slab-boundary" | "set-slab" | "create-roof" | "delete-roof" | "set-roof-footprint" | "set-roof-shape" | "set-roof-type-of" | "create-opening" | "delete-opening" | "move-opening" | "set-opening" | "create-stair" | "delete-stair" | "set-stair" | "create-railing" | "delete-railing" | "set-railing" | "create-space" | "delete-space" | "set-space" | "move-elements" | "rotate-elements" | "delete-elements" | "rename-element" | "set-element-property" | "remove-element-property" | "set-element-classification" | "remove-element-classification" | "place-elements" | "set-element-storey" | "set-element-phase" | "set-wall-end-join" | "copy-elements" | "copy-elements-to-storeys" | "mirror-elements" | "array-elements" | "align-elements" | "offset-wall" | "trim-extend-wall" | "split-slab" | "split-beam" | "create-ceiling-type" | "delete-ceiling-type" | "set-ceiling-type" | "create-ceiling" | "delete-ceiling" | "set-ceiling-boundary" | "set-ceiling" | "create-zone" | "set-zone" | "delete-zone" | "create-area-scheme" | "set-area-scheme" | "delete-area-scheme" | "create-wall-sweep" | "set-wall-sweep" | "delete-wall-sweep" | "set-wall-base-slab" | "create-ramp" | "set-ramp" | "delete-ramp" | "create-component" | "set-component" | "delete-component" | "set-component-override" | "remove-component-override" | "create-mep-element" | "set-mep-element" | "delete-mep-element" | "create-dimension" | "delete-dimension" | "set-dimension" | "create-tag" | "delete-tag" | "set-tag" | "create-text-note" | "delete-text-note" | "set-text-note" | "create-leader" | "delete-leader" | "set-leader" | "create-annotation-style" | "delete-annotation-style" | "set-annotation-style" | "create-view" | "set-view" | "delete-view" | "create-schedule" | "set-schedule" | "delete-schedule" | "create-sheet" | "set-sheet" | "delete-sheet" | "create-viewport" | "set-viewport" | "delete-viewport" | "create-sheet-revision" | "set-sheet-revision" | "delete-sheet-revision" | "create-clash-set" | "set-clash-set" | "delete-clash-set" | "create-rule" | "set-rule" | "delete-rule" | "create-issue" | "set-issue" | "delete-issue" | "create-issue-comment" | "set-issue-comment" | "delete-issue-comment" | "create-property-template" | "set-property-template" | "delete-property-template" | "create-classification-system" | "set-classification-system" | "delete-classification-system" | "set-beam-axis" | "set-column-tilt" | "create-curtain-wall-type" | "set-curtain-wall-type" | "delete-curtain-wall-type" | "set-curtain-wall-type-of" | "set-curtain-wall-grid" | "create-curtain-panel-override" | "set-curtain-panel-override" | "delete-curtain-panel-override" | "set-space-conditions" | "remove-space-conditions" | "set-type-thermal-data" | "create-family" | "delete-family" | "set-family" | "set-family-parameter" | "remove-family-parameter" | "create-family-solid" | "delete-family-solid" | "set-family-solid" | "create-group" | "set-group" | "delete-group" field+
+ field = IDENT "=" TEXT
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🥒️.feature b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🥒️.feature
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🥒️.feature	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🥒️.feature	2026-12-22 15:38:50
+@@ -202,6 +202,7 @@
+       | delete-issue-comment          | {"mutation":"deleteIssueComment","id":"c-2"}                                                                                                                                                                                                                                                                                                                                                                                                           | 💭️delete-issue-comment          | ✅️removes                              |
+       | set-wall-end-join             | {"mutation":"setWallEndJoin","id":"w-south","end":"Start","join":"Butt"}                                                                                                                                                                                                                                                                                                                                                                               | 🧷️set-wall-end-join             | ✅️butts-the-start                      |
+       | copy-elements                 | {"mutation":"copyElements","ids":["w-south"],"vector":{"x":0,"y":-4},"prefix":"cp"}                                                                                                                                                                                                                                                                                                                                                                    | 👯️copy-elements                 | ✅️copies-a-wall-with-its-openings      |
++      | copy-elements-to-storeys      | {"mutation":"copyElementsToStoreys","ids":["w-south"],"storeys":["st-first"],"vector":{"x":0,"y":0},"prefix":"cp"}                                                                                                                                                                                                                                                                                                                                     | 🪜️copy-elements-to-storeys      | ✅️copies-walls-to-the-storey-above     |
+       | mirror-elements               | {"mutation":"mirrorElements","ids":["w-south","w-east"],"line_start":{"x":4,"y":-1},"line_end":{"x":4,"y":7}}                                                                                                                                                                                                                                                                                                                                          | 🔀️mirror-elements               | ✅️mirrors-walls-and-their-openings     |
+       | array-elements                | {"mutation":"arrayElements","ids":["c-1"],"prefix":"ar","pattern":{"Linear":{"count":3,"spacing":{"x":3,"y":0}}}}                                                                                                                                                                                                                                                                                                                                      | 💠️array-elements                | ✅️arrays-a-column-in-a-row             |
+       | align-elements                | {"mutation":"alignElements","ids":["w-south","w-east"],"axis":"X","edge":"Min","target":2}                                                                                                                                                                                                                                                                                                                                                             | 📋️align-elements                | ✅️aligns-walls-to-a-line               |
+@@ -418,6 +419,7 @@
+       | delete-issue-comment          | {"mutation":"deleteIssueComment","id":"c-2"}                                                                                                                                                                                                                                                                                                                                                                                                           | 💭️delete-issue-comment          | ✅️removes                              |
+       | set-wall-end-join             | {"mutation":"setWallEndJoin","id":"w-south","end":"Start","join":"Butt"}                                                                                                                                                                                                                                                                                                                                                                               | 🧷️set-wall-end-join             | ✅️butts-the-start                      |
+       | copy-elements                 | {"mutation":"copyElements","ids":["w-south"],"vector":{"x":0,"y":-4},"prefix":"cp"}                                                                                                                                                                                                                                                                                                                                                                    | 👯️copy-elements                 | ✅️copies-a-wall-with-its-openings      |
++      | copy-elements-to-storeys      | {"mutation":"copyElementsToStoreys","ids":["w-south"],"storeys":["st-first"],"vector":{"x":0,"y":0},"prefix":"cp"}                                                                                                                                                                                                                                                                                                                                     | 🪜️copy-elements-to-storeys      | ✅️copies-walls-to-the-storey-above     |
+       | mirror-elements               | {"mutation":"mirrorElements","ids":["w-south","w-east"],"line_start":{"x":4,"y":-1},"line_end":{"x":4,"y":7}}                                                                                                                                                                                                                                                                                                                                          | 🔀️mirror-elements               | ✅️mirrors-walls-and-their-openings     |
+       | array-elements                | {"mutation":"arrayElements","ids":["c-1"],"prefix":"ar","pattern":{"Linear":{"count":3,"spacing":{"x":3,"y":0}}}}                                                                                                                                                                                                                                                                                                                                      | 💠️array-elements                | ✅️arrays-a-column-in-a-row             |
+       | align-elements                | {"mutation":"alignElements","ids":["w-south","w-east"],"axis":"X","edge":"Min","target":2}                                                                                                                                                                                                                                                                                                                                                             | 📋️align-elements                | ✅️aligns-walls-to-a-line               |
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🦀️.rs	2026-12-22 15:36:30
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏙️mutate-model-1-any/🦀️.rs	2026-12-22 15:38:50
+@@ -184,6 +184,7 @@
+     "delete-issue-comment",
+     "set-wall-end-join",
+     "copy-elements",
++    "copy-elements-to-storeys",
+     "mirror-elements",
+     "array-elements",
+     "align-elements",
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/👪️groups/🟦️.ts b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/👪️groups/🟦️.ts
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/👪️groups/🟦️.ts	2026-12-22 15:39:09
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/👪️groups/🟦️.ts	2026-12-22 15:39:21
+@@ -12,6 +12,7 @@
+ test("group fixtures obey the schemas and the membership rules",()=>{
+  let count=0;
+  for(const leaf of readdirSync(fixtures))for(const name of readdirSync(fixtures+"/"+leaf)){
++  if(!leaf.startsWith("👪️")&&!name.startsWith("👪️"))continue;
+   const at=fixtures+"/"+leaf+"/"+name;
+   const mutation=read(at+"/🦠️mutation/🔣️.json");
+   if(leaf.endsWith("-group")&&leaf.startsWith("👪️")){
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🎯️outcome/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🎯️outcome/🔣️.json	2026-12-22 15:39:09
+@@ -0,0 +1,7 @@
++{
++  "status": "rejected",
++  "code": "mutation.target-missing",
++  "path": [
++    "st-gone"
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/➡️after/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/➡️after/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,292 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {
++    "name": "Model",
++    "description": "",
++    "author": "",
++    "organization": "",
++    "phase_names": []
++  },
++  "materials": {
++    "m-brick": {
++      "name": "Brick",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-steel": {
++      "name": "Steel",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-glass": {
++      "name": "Glass",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    }
++  },
++  "wall_types": {
++    "wt-300": {
++      "name": "Brick 300",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.3,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "slab_types": {
++    "slt-200": {
++      "name": "Slab 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "roof_types": {
++    "rt-200": {
++      "name": "Roof 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "column_types": {
++    "ct-400": {
++      "name": "Column 400",
++      "profile": {
++        "Rectangle": {
++          "width": 0.4,
++          "depth": 0.4
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "beam_types": {
++    "bt-30x50": {
++      "name": "Beam 30x50",
++      "profile": {
++        "Rectangle": {
++          "width": 0.3,
++          "depth": 0.5
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "window_types": {
++    "win-1": {
++      "name": "Window",
++      "width": 1.2,
++      "height": 1.2,
++      "sill": 0.9,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "panes": 2,
++      "material": "m-brick"
++    }
++  },
++  "door_types": {
++    "dt-1": {
++      "name": "Door",
++      "width": 0.9,
++      "height": 2.1,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "leaves": "Single",
++      "swing": "Left",
++      "material": "m-brick"
++    }
++  },
++  "sites": {
++    "site-1": {
++      "name": "Plot",
++      "latitude": 47,
++      "longitude": 8,
++      "elevation": 100,
++      "true_north": 0,
++      "boundary": []
++    }
++  },
++  "buildings": {
++    "bldg-1": {
++      "site": "site-1",
++      "name": "House",
++      "origin": {
++        "x": 0,
++        "y": 0
++      },
++      "rotation": 0,
++      "elevation": 0
++    }
++  },
++  "storeys": {
++    "st-ground": {
++      "building": "bldg-1",
++      "name": "Ground",
++      "level": 0,
++      "height": 3
++    },
++    "st-first": {
++      "building": "bldg-1",
++      "name": "First",
++      "level": 1,
++      "height": 2.8
++    }
++  },
++  "grids": {},
++  "walls": {
++    "w-south": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 0
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "South"
++    },
++    "w-east": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 8,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 6
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 2.4
++        }
++      },
++      "phase": "New",
++      "name": "East"
++    }
++  },
++  "curtain_walls": {},
++  "columns": {},
++  "beams": {},
++  "slabs": {},
++  "roofs": {},
++  "openings": {
++    "o-door": {
++      "host": "w-south",
++      "kind": {
++        "Door": {
++          "door_type": "dt-1"
++        }
++      },
++      "offset": 1.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Door"
++    },
++    "o-window": {
++      "host": "w-south",
++      "kind": {
++        "Window": {
++          "window_type": "win-1"
++        }
++      },
++      "offset": 5.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Window"
++    }
++  },
++  "stairs": {},
++  "railings": {},
++  "spaces": {},
++  "properties": {
++    "w-south": {
++      "Pset_WallCommon": {
++        "FireRating": {
++          "Text": {
++            "value": "F90"
++          }
++        }
++      }
++    },
++    "o-window": {
++      "Pset_WindowCommon": {
++        "ThermalTransmittance": {
++          "Real": {
++            "value": 1.1
++          }
++        }
++      }
++    }
++  },
++  "classifications": {
++    "w-south": {
++      "cs-uniclass": "EF_25_10"
++    }
++  },
++  "classification_systems": {
++    "cs-uniclass": {
++      "name": "Uniclass",
++      "edition": "",
++      "entries": [
++        {
++          "code": "EF_25_10",
++          "title": "Walls"
++        }
++      ]
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/⬅️before/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/📸️snapshot/⬅️before/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,292 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {
++    "name": "Model",
++    "description": "",
++    "author": "",
++    "organization": "",
++    "phase_names": []
++  },
++  "materials": {
++    "m-brick": {
++      "name": "Brick",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-steel": {
++      "name": "Steel",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-glass": {
++      "name": "Glass",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    }
++  },
++  "wall_types": {
++    "wt-300": {
++      "name": "Brick 300",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.3,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "slab_types": {
++    "slt-200": {
++      "name": "Slab 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "roof_types": {
++    "rt-200": {
++      "name": "Roof 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "column_types": {
++    "ct-400": {
++      "name": "Column 400",
++      "profile": {
++        "Rectangle": {
++          "width": 0.4,
++          "depth": 0.4
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "beam_types": {
++    "bt-30x50": {
++      "name": "Beam 30x50",
++      "profile": {
++        "Rectangle": {
++          "width": 0.3,
++          "depth": 0.5
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "window_types": {
++    "win-1": {
++      "name": "Window",
++      "width": 1.2,
++      "height": 1.2,
++      "sill": 0.9,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "panes": 2,
++      "material": "m-brick"
++    }
++  },
++  "door_types": {
++    "dt-1": {
++      "name": "Door",
++      "width": 0.9,
++      "height": 2.1,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "leaves": "Single",
++      "swing": "Left",
++      "material": "m-brick"
++    }
++  },
++  "sites": {
++    "site-1": {
++      "name": "Plot",
++      "latitude": 47,
++      "longitude": 8,
++      "elevation": 100,
++      "true_north": 0,
++      "boundary": []
++    }
++  },
++  "buildings": {
++    "bldg-1": {
++      "site": "site-1",
++      "name": "House",
++      "origin": {
++        "x": 0,
++        "y": 0
++      },
++      "rotation": 0,
++      "elevation": 0
++    }
++  },
++  "storeys": {
++    "st-ground": {
++      "building": "bldg-1",
++      "name": "Ground",
++      "level": 0,
++      "height": 3
++    },
++    "st-first": {
++      "building": "bldg-1",
++      "name": "First",
++      "level": 1,
++      "height": 2.8
++    }
++  },
++  "grids": {},
++  "walls": {
++    "w-south": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 0
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "South"
++    },
++    "w-east": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 8,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 6
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 2.4
++        }
++      },
++      "phase": "New",
++      "name": "East"
++    }
++  },
++  "curtain_walls": {},
++  "columns": {},
++  "beams": {},
++  "slabs": {},
++  "roofs": {},
++  "openings": {
++    "o-door": {
++      "host": "w-south",
++      "kind": {
++        "Door": {
++          "door_type": "dt-1"
++        }
++      },
++      "offset": 1.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Door"
++    },
++    "o-window": {
++      "host": "w-south",
++      "kind": {
++        "Window": {
++          "window_type": "win-1"
++        }
++      },
++      "offset": 5.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Window"
++    }
++  },
++  "stairs": {},
++  "railings": {},
++  "spaces": {},
++  "properties": {
++    "w-south": {
++      "Pset_WallCommon": {
++        "FireRating": {
++          "Text": {
++            "value": "F90"
++          }
++        }
++      }
++    },
++    "o-window": {
++      "Pset_WindowCommon": {
++        "ThermalTransmittance": {
++          "Real": {
++            "value": 1.1
++          }
++        }
++      }
++    }
++  },
++  "classifications": {
++    "w-south": {
++      "cs-uniclass": "EF_25_10"
++    }
++  },
++  "classification_systems": {
++    "cs-uniclass": {
++      "name": "Uniclass",
++      "edition": "",
++      "entries": [
++        {
++          "code": "EF_25_10",
++          "title": "Walls"
++        }
++      ]
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🔺️diff/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🔺️diff/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1 @@
++{}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🦠️mutation/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/⛔️unknown-storey/🦠️mutation/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,14 @@
++{
++  "mutation": "copyElementsToStoreys",
++  "ids": [
++    "w-south"
++  ],
++  "storeys": [
++    "st-gone"
++  ],
++  "vector": {
++    "x": 0,
++    "y": 0
++  },
++  "prefix": "cp"
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🎯️outcome/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🎯️outcome/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,3 @@
++{
++  "status": "applied"
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/➡️after/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/➡️after/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,362 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {
++    "name": "Model",
++    "description": "",
++    "author": "",
++    "organization": "",
++    "phase_names": []
++  },
++  "materials": {
++    "m-brick": {
++      "name": "Brick",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-steel": {
++      "name": "Steel",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-glass": {
++      "name": "Glass",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    }
++  },
++  "wall_types": {
++    "wt-300": {
++      "name": "Brick 300",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.3,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "slab_types": {
++    "slt-200": {
++      "name": "Slab 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "roof_types": {
++    "rt-200": {
++      "name": "Roof 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "column_types": {
++    "ct-400": {
++      "name": "Column 400",
++      "profile": {
++        "Rectangle": {
++          "width": 0.4,
++          "depth": 0.4
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "beam_types": {
++    "bt-30x50": {
++      "name": "Beam 30x50",
++      "profile": {
++        "Rectangle": {
++          "width": 0.3,
++          "depth": 0.5
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "window_types": {
++    "win-1": {
++      "name": "Window",
++      "width": 1.2,
++      "height": 1.2,
++      "sill": 0.9,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "panes": 2,
++      "material": "m-brick"
++    }
++  },
++  "door_types": {
++    "dt-1": {
++      "name": "Door",
++      "width": 0.9,
++      "height": 2.1,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "leaves": "Single",
++      "swing": "Left",
++      "material": "m-brick"
++    }
++  },
++  "sites": {
++    "site-1": {
++      "name": "Plot",
++      "latitude": 47,
++      "longitude": 8,
++      "elevation": 100,
++      "true_north": 0,
++      "boundary": []
++    }
++  },
++  "buildings": {
++    "bldg-1": {
++      "site": "site-1",
++      "name": "House",
++      "origin": {
++        "x": 0,
++        "y": 0
++      },
++      "rotation": 0,
++      "elevation": 0
++    }
++  },
++  "storeys": {
++    "st-ground": {
++      "building": "bldg-1",
++      "name": "Ground",
++      "level": 0,
++      "height": 3
++    },
++    "st-first": {
++      "building": "bldg-1",
++      "name": "First",
++      "level": 1,
++      "height": 2.8
++    }
++  },
++  "grids": {},
++  "walls": {
++    "w-south": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 0
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "South"
++    },
++    "w-east": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 8,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 6
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 2.4
++        }
++      },
++      "phase": "New",
++      "name": "East"
++    },
++    "cp-0-1-0": {
++      "axis": {
++        "Line": {
++          "end": {
++            "x": 8,
++            "y": 0
++          },
++          "start": {
++            "x": 0,
++            "y": 0
++          }
++        }
++      },
++      "base_offset": 0,
++      "location": "Center",
++      "name": "South",
++      "phase": "New",
++      "storey": "st-first",
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "wall_type": "wt-300"
++    }
++  },
++  "curtain_walls": {},
++  "columns": {},
++  "beams": {},
++  "slabs": {},
++  "roofs": {},
++  "openings": {
++    "o-door": {
++      "host": "w-south",
++      "kind": {
++        "Door": {
++          "door_type": "dt-1"
++        }
++      },
++      "offset": 1.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Door"
++    },
++    "o-window": {
++      "host": "w-south",
++      "kind": {
++        "Window": {
++          "window_type": "win-1"
++        }
++      },
++      "offset": 5.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Window"
++    },
++    "cp-0-1-1": {
++      "flip_facing": false,
++      "flip_hand": false,
++      "host": "cp-0-1-0",
++      "kind": {
++        "Door": {
++          "door_type": "dt-1"
++        }
++      },
++      "name": "Door",
++      "offset": 1.5
++    },
++    "cp-0-1-2": {
++      "flip_facing": false,
++      "flip_hand": false,
++      "host": "cp-0-1-0",
++      "kind": {
++        "Window": {
++          "window_type": "win-1"
++        }
++      },
++      "name": "Window",
++      "offset": 5.5
++    }
++  },
++  "stairs": {},
++  "railings": {},
++  "spaces": {},
++  "properties": {
++    "w-south": {
++      "Pset_WallCommon": {
++        "FireRating": {
++          "Text": {
++            "value": "F90"
++          }
++        }
++      }
++    },
++    "o-window": {
++      "Pset_WindowCommon": {
++        "ThermalTransmittance": {
++          "Real": {
++            "value": 1.1
++          }
++        }
++      }
++    },
++    "cp-0-1-0": {
++      "Pset_WallCommon": {
++        "FireRating": {
++          "Text": {
++            "value": "F90"
++          }
++        }
++      }
++    },
++    "cp-0-1-2": {
++      "Pset_WindowCommon": {
++        "ThermalTransmittance": {
++          "Real": {
++            "value": 1.1
++          }
++        }
++      }
++    }
++  },
++  "classifications": {
++    "w-south": {
++      "cs-uniclass": "EF_25_10"
++    },
++    "cp-0-1-0": {
++      "cs-uniclass": "EF_25_10"
++    }
++  },
++  "classification_systems": {
++    "cs-uniclass": {
++      "name": "Uniclass",
++      "edition": "",
++      "entries": [
++        {
++          "code": "EF_25_10",
++          "title": "Walls"
++        }
++      ]
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/⬅️before/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/📸️snapshot/⬅️before/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,292 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {
++    "name": "Model",
++    "description": "",
++    "author": "",
++    "organization": "",
++    "phase_names": []
++  },
++  "materials": {
++    "m-brick": {
++      "name": "Brick",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-steel": {
++      "name": "Steel",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    },
++    "m-glass": {
++      "name": "Glass",
++      "category": "Masonry",
++      "color": {
++        "r": 0.7,
++        "g": 0.35,
++        "b": 0.25
++      },
++      "density": 1800,
++      "conductivity": 0.8,
++      "specific_heat": 900
++    }
++  },
++  "wall_types": {
++    "wt-300": {
++      "name": "Brick 300",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.3,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "slab_types": {
++    "slt-200": {
++      "name": "Slab 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "roof_types": {
++    "rt-200": {
++      "name": "Roof 200",
++      "layers": [
++        {
++          "material": "m-brick",
++          "thickness": 0.2,
++          "function": "Structure"
++        }
++      ]
++    }
++  },
++  "column_types": {
++    "ct-400": {
++      "name": "Column 400",
++      "profile": {
++        "Rectangle": {
++          "width": 0.4,
++          "depth": 0.4
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "beam_types": {
++    "bt-30x50": {
++      "name": "Beam 30x50",
++      "profile": {
++        "Rectangle": {
++          "width": 0.3,
++          "depth": 0.5
++        }
++      },
++      "material": "m-brick"
++    }
++  },
++  "window_types": {
++    "win-1": {
++      "name": "Window",
++      "width": 1.2,
++      "height": 1.2,
++      "sill": 0.9,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "panes": 2,
++      "material": "m-brick"
++    }
++  },
++  "door_types": {
++    "dt-1": {
++      "name": "Door",
++      "width": 0.9,
++      "height": 2.1,
++      "frame_width": 0.07,
++      "frame_depth": 0.12,
++      "leaves": "Single",
++      "swing": "Left",
++      "material": "m-brick"
++    }
++  },
++  "sites": {
++    "site-1": {
++      "name": "Plot",
++      "latitude": 47,
++      "longitude": 8,
++      "elevation": 100,
++      "true_north": 0,
++      "boundary": []
++    }
++  },
++  "buildings": {
++    "bldg-1": {
++      "site": "site-1",
++      "name": "House",
++      "origin": {
++        "x": 0,
++        "y": 0
++      },
++      "rotation": 0,
++      "elevation": 0
++    }
++  },
++  "storeys": {
++    "st-ground": {
++      "building": "bldg-1",
++      "name": "Ground",
++      "level": 0,
++      "height": 3
++    },
++    "st-first": {
++      "building": "bldg-1",
++      "name": "First",
++      "level": 1,
++      "height": 2.8
++    }
++  },
++  "grids": {},
++  "walls": {
++    "w-south": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 0,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 0
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "StoreyTop": {
++          "offset": 0
++        }
++      },
++      "phase": "New",
++      "name": "South"
++    },
++    "w-east": {
++      "storey": "st-ground",
++      "wall_type": "wt-300",
++      "axis": {
++        "Line": {
++          "start": {
++            "x": 8,
++            "y": 0
++          },
++          "end": {
++            "x": 8,
++            "y": 6
++          }
++        }
++      },
++      "location": "Center",
++      "base_offset": 0,
++      "top": {
++        "Unconnected": {
++          "height": 2.4
++        }
++      },
++      "phase": "New",
++      "name": "East"
++    }
++  },
++  "curtain_walls": {},
++  "columns": {},
++  "beams": {},
++  "slabs": {},
++  "roofs": {},
++  "openings": {
++    "o-door": {
++      "host": "w-south",
++      "kind": {
++        "Door": {
++          "door_type": "dt-1"
++        }
++      },
++      "offset": 1.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Door"
++    },
++    "o-window": {
++      "host": "w-south",
++      "kind": {
++        "Window": {
++          "window_type": "win-1"
++        }
++      },
++      "offset": 5.5,
++      "flip_hand": false,
++      "flip_facing": false,
++      "name": "Window"
++    }
++  },
++  "stairs": {},
++  "railings": {},
++  "spaces": {},
++  "properties": {
++    "w-south": {
++      "Pset_WallCommon": {
++        "FireRating": {
++          "Text": {
++            "value": "F90"
++          }
++        }
++      }
++    },
++    "o-window": {
++      "Pset_WindowCommon": {
++        "ThermalTransmittance": {
++          "Real": {
++            "value": 1.1
++          }
++        }
++      }
++    }
++  },
++  "classifications": {
++    "w-south": {
++      "cs-uniclass": "EF_25_10"
++    }
++  },
++  "classification_systems": {
++    "cs-uniclass": {
++      "name": "Uniclass",
++      "edition": "",
++      "entries": [
++        {
++          "code": "EF_25_10",
++          "title": "Walls"
++        }
++      ]
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🔺️diff/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🔺️diff/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,98 @@
++{
++  "classifications": {
++    "cp-0-1-0": {
++      "entry": "Created",
++      "value": {
++        "cs-uniclass": "EF_25_10"
++      }
++    }
++  },
++  "openings": {
++    "cp-0-1-1": {
++      "entry": "Created",
++      "value": {
++        "flip_facing": false,
++        "flip_hand": false,
++        "host": "cp-0-1-0",
++        "kind": {
++          "Door": {
++            "door_type": "dt-1"
++          }
++        },
++        "name": "Door",
++        "offset": 1.5
++      }
++    },
++    "cp-0-1-2": {
++      "entry": "Created",
++      "value": {
++        "flip_facing": false,
++        "flip_hand": false,
++        "host": "cp-0-1-0",
++        "kind": {
++          "Window": {
++            "window_type": "win-1"
++          }
++        },
++        "name": "Window",
++        "offset": 5.5
++      }
++    }
++  },
++  "properties": {
++    "cp-0-1-0": {
++      "entry": "Created",
++      "value": {
++        "Pset_WallCommon": {
++          "FireRating": {
++            "Text": {
++              "value": "F90"
++            }
++          }
++        }
++      }
++    },
++    "cp-0-1-2": {
++      "entry": "Created",
++      "value": {
++        "Pset_WindowCommon": {
++          "ThermalTransmittance": {
++            "Real": {
++              "value": 1.1
++            }
++          }
++        }
++      }
++    }
++  },
++  "walls": {
++    "cp-0-1-0": {
++      "entry": "Created",
++      "value": {
++        "axis": {
++          "Line": {
++            "end": {
++              "x": 8,
++              "y": 0
++            },
++            "start": {
++              "x": 0,
++              "y": 0
++            }
++          }
++        },
++        "base_offset": 0,
++        "location": "Center",
++        "name": "South",
++        "phase": "New",
++        "storey": "st-first",
++        "top": {
++          "StoreyTop": {
++            "offset": 0
++          }
++        },
++        "wall_type": "wt-300"
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🦠️mutation/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🪜️copy-elements-to-storeys/✅️copies-walls-to-the-storey-above/🦠️mutation/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,14 @@
++{
++  "mutation": "copyElementsToStoreys",
++  "ids": [
++    "w-south"
++  ],
++  "storeys": [
++    "st-first"
++  ],
++  "vector": {
++    "x": 0,
++    "y": 0
++  },
++  "prefix": "cp"
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️element-operations/🟦️.ts b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️element-operations/🟦️.ts
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️element-operations/🟦️.ts	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️element-operations/🟦️.ts	2026-12-22 15:38:50
+@@ -77,6 +77,14 @@
+   prefix: string;
+ }
+ 
++export interface CopyElementsToStoreys {
++  mutation: "copyElementsToStoreys";
++  ids: string[];
++  storeys: string[];
++  vector: Point2;
++  prefix: string;
++}
++
+ export interface MirrorElements {
+   mutation: "mirrorElements";
+   ids: string[];
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust/🦀️.rs	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👯️copy-elements/📦️packages/🦀️rust/🦀️.rs	2026-12-22 15:38:50
+@@ -19,6 +19,8 @@
+                     pub mod mutations {
+                         #[path = "../../🦀️.rs"]
+                         pub mod copy_elements;
++                        #[path = "../../../🪜️copy-elements-to-storeys/🦀️.rs"]
++                        pub mod copy_elements_to_storeys;
+                     }
+                 }
+             }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 15:38:50
+@@ -544,6 +544,13 @@
+   prefix: String!
+ }
+ 
++type CopyElementsToStoreys {
++  ids: [String!]!
++  storeys: [String!]!
++  vector: Point2!
++  prefix: String!
++}
++
+ type MirrorElements {
+   ids: [String!]!
+   line_start: Point2!
+@@ -1207,7 +1214,7 @@
+   offset: ExprPoint3
+ }
+ 
+-union ModelMutation = CreateSupport | SetSupport | DeleteSupport | CreateLoadCase | SetLoadCase | DeleteLoadCase | CreateLoad | SetLoad | DeleteLoad |  CreateSite | DeleteSite | CreateBuilding | DeleteBuilding | CreateStorey | RenameStorey | SetStoreyHeight | SetStoreyLevel | DeleteStorey | CreateWall | DeleteWall | SetWallTop | SetStoreyCutHeight | CreateMaterial | DeleteMaterial | SetMaterial | CreateWallType | DeleteWallType | SetWallType | CreateSlabType | DeleteSlabType | SetSlabType | CreateRoofType | DeleteRoofType | SetRoofType | CreateColumnType | DeleteColumnType | SetColumnType | CreateBeamType | DeleteBeamType | SetBeamType | CreateWindowType | DeleteWindowType | SetWindowType | CreateDoorType | DeleteDoorType | SetDoorType | SetProjectInfo | SetSite | SetBuilding | CreateGridLine | DeleteGridLine | SetGridLine | SetWallAxis | SetWallBaseOffset | SetWallTypeOf | SetWallLocation | FlipWall | SplitWall | CreateCurtainWall | DeleteCurtainWall | SetCurtainWall | CreateColumn | DeleteColumn | SetColumn | CreateBeam | DeleteBeam | SetBeam | CreateSlab | DeleteSlab | SetSlabBoundary | SetSlab | CreateRoof | DeleteRoof | SetRoofFootprint | SetRoofShape | SetRoofTypeOf | CreateOpening | DeleteOpening | MoveOpening | SetOpening | CreateStair | DeleteStair | SetStair | CreateRailing | DeleteRailing | SetRailing | CreateSpace | DeleteSpace | SetSpace | MoveElements | RotateElements | DeleteElements | RenameElement | SetElementProperty | RemoveElementProperty | SetElementClassification | RemoveElementClassification | PlaceElements | SetElementStorey | SetElementPhase | SetWallEndJoin | CopyElements | MirrorElements | ArrayElements | AlignElements | OffsetWall | TrimExtendWall | SplitSlab | SplitBeam | CreateCeilingType | DeleteCeilingType | SetCeilingType | CreateCeiling | DeleteCeiling | SetCeilingBoundary | SetCeiling | CreateZone | SetZone | DeleteZone | CreateAreaScheme | SetAreaScheme | DeleteAreaScheme | CreateGroup | SetGroup | DeleteGroup | CreateWallSweep | SetWallSweep | DeleteWallSweep | SetWallBaseSlab | CreateRamp | SetRamp | DeleteRamp | CreateComponent | SetComponent | DeleteComponent | SetComponentOverride | RemoveComponentOverride | CreateMepElement | SetMepElement | DeleteMepElement | CreateDimension | DeleteDimension | SetDimension | CreateTag | DeleteTag | SetTag | CreateTextNote | DeleteTextNote | SetTextNote | CreateLeader | DeleteLeader | SetLeader | CreateAnnotationStyle | DeleteAnnotationStyle | SetAnnotationStyle | CreateView | SetView | DeleteView | CreateSchedule | SetSchedule | DeleteSchedule | CreateSheet | SetSheet | DeleteSheet | CreateViewport | SetViewport | DeleteViewport | CreateSheetRevision | SetSheetRevision | DeleteSheetRevision | CreateClashSet | SetClashSet | DeleteClashSet | CreateRule | SetRule | DeleteRule | CreateIssue | SetIssue | DeleteIssue | CreateIssueComment | SetIssueComment | DeleteIssueComment | CreatePropertyTemplate | SetPropertyTemplate | DeletePropertyTemplate | CreateClassificationSystem | SetClassificationSystem | DeleteClassificationSystem | SetBeamAxis | SetColumnTilt | CreateCurtainWallType | SetCurtainWallType | DeleteCurtainWallType | SetCurtainWallTypeOf | SetCurtainWallGrid | CreateCurtainPanelOverride | SetCurtainPanelOverride | DeleteCurtainPanelOverride | SetSpaceConditions | RemoveSpaceConditions | SetTypeThermalData | CreateFamily | DeleteFamily | SetFamily | SetFamilyParameter | RemoveFamilyParameter | CreateFamilySolid | DeleteFamilySolid | SetFamilySolid
++union ModelMutation = CreateSupport | SetSupport | DeleteSupport | CreateLoadCase | SetLoadCase | DeleteLoadCase | CreateLoad | SetLoad | DeleteLoad |  CreateSite | DeleteSite | CreateBuilding | DeleteBuilding | CreateStorey | RenameStorey | SetStoreyHeight | SetStoreyLevel | DeleteStorey | CreateWall | DeleteWall | SetWallTop | SetStoreyCutHeight | CreateMaterial | DeleteMaterial | SetMaterial | CreateWallType | DeleteWallType | SetWallType | CreateSlabType | DeleteSlabType | SetSlabType | CreateRoofType | DeleteRoofType | SetRoofType | CreateColumnType | DeleteColumnType | SetColumnType | CreateBeamType | DeleteBeamType | SetBeamType | CreateWindowType | DeleteWindowType | SetWindowType | CreateDoorType | DeleteDoorType | SetDoorType | SetProjectInfo | SetSite | SetBuilding | CreateGridLine | DeleteGridLine | SetGridLine | SetWallAxis | SetWallBaseOffset | SetWallTypeOf | SetWallLocation | FlipWall | SplitWall | CreateCurtainWall | DeleteCurtainWall | SetCurtainWall | CreateColumn | DeleteColumn | SetColumn | CreateBeam | DeleteBeam | SetBeam | CreateSlab | DeleteSlab | SetSlabBoundary | SetSlab | CreateRoof | DeleteRoof | SetRoofFootprint | SetRoofShape | SetRoofTypeOf | CreateOpening | DeleteOpening | MoveOpening | SetOpening | CreateStair | DeleteStair | SetStair | CreateRailing | DeleteRailing | SetRailing | CreateSpace | DeleteSpace | SetSpace | MoveElements | RotateElements | DeleteElements | RenameElement | SetElementProperty | RemoveElementProperty | SetElementClassification | RemoveElementClassification | PlaceElements | SetElementStorey | SetElementPhase | SetWallEndJoin | CopyElements | CopyElementsToStoreys | MirrorElements | ArrayElements | AlignElements | OffsetWall | TrimExtendWall | SplitSlab | SplitBeam | CreateCeilingType | DeleteCeilingType | SetCeilingType | CreateCeiling | DeleteCeiling | SetCeilingBoundary | SetCeiling | CreateZone | SetZone | DeleteZone | CreateAreaScheme | SetAreaScheme | DeleteAreaScheme | CreateGroup | SetGroup | DeleteGroup | CreateWallSweep | SetWallSweep | DeleteWallSweep | SetWallBaseSlab | CreateRamp | SetRamp | DeleteRamp | CreateComponent | SetComponent | DeleteComponent | SetComponentOverride | RemoveComponentOverride | CreateMepElement | SetMepElement | DeleteMepElement | CreateDimension | DeleteDimension | SetDimension | CreateTag | DeleteTag | SetTag | CreateTextNote | DeleteTextNote | SetTextNote | CreateLeader | DeleteLeader | SetLeader | CreateAnnotationStyle | DeleteAnnotationStyle | SetAnnotationStyle | CreateView | SetView | DeleteView | CreateSchedule | SetSchedule | DeleteSchedule | CreateSheet | SetSheet | DeleteSheet | CreateViewport | SetViewport | DeleteViewport | CreateSheetRevision | SetSheetRevision | DeleteSheetRevision | CreateClashSet | SetClashSet | DeleteClashSet | CreateRule | SetRule | DeleteRule | CreateIssue | SetIssue | DeleteIssue | CreateIssueComment | SetIssueComment | DeleteIssueComment | CreatePropertyTemplate | SetPropertyTemplate | DeletePropertyTemplate | CreateClassificationSystem | SetClassificationSystem | DeleteClassificationSystem | SetBeamAxis | SetColumnTilt | CreateCurtainWallType | SetCurtainWallType | DeleteCurtainWallType | SetCurtainWallTypeOf | SetCurtainWallGrid | CreateCurtainPanelOverride | SetCurtainPanelOverride | DeleteCurtainPanelOverride | SetSpaceConditions | RemoveSpaceConditions | SetTypeThermalData | CreateFamily | DeleteFamily | SetFamily | SetFamilyParameter | RemoveFamilyParameter | CreateFamilySolid | DeleteFamilySolid | SetFamilySolid
+ 
+ # 🦴️ Authored structural analysis schema
+ type StructuralLocation { Point: PointLocation, Line: LineLocation, Area: Boolean }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 15:38:50
+@@ -283,6 +283,9 @@
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements/schema.json"
+     },
+     {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements-to-storeys/schema.json"
++    },
++    {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/mirror-elements/schema.json"
+     },
+     {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 15:38:50
+@@ -547,6 +547,13 @@
+   string prefix = 3;
+ }
+ 
++message CopyElementsToStoreys {
++  repeated string ids = 1;
++  repeated string storeys = 2;
++  Point2 vector = 3;
++  string prefix = 4;
++}
++
+ message MirrorElements {
+   repeated string ids = 1;
+   Point2 line_start = 2;
+@@ -1314,6 +1321,7 @@
+     SetElementPhase set_element_phase = 4002;
+     SetWallEndJoin set_wall_end_join = 5001;
+     CopyElements copy_elements = 5002;
++    CopyElementsToStoreys copy_elements_to_storeys = 25012;
+     MirrorElements mirror_elements = 5003;
+     ArrayElements array_elements = 5004;
+     AlignElements align_elements = 5005;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 15:38:50
+@@ -2,7 +2,7 @@
+ import type { CreateAreaScheme, CreateBuilding, CreateGridLine, CreateGroup, CreateSite, CreateSpace, CreateStorey, CreateZone, DeleteAreaScheme, DeleteBuilding, DeleteGridLine, DeleteGroup, DeleteSite, DeleteSpace, DeleteStorey, DeleteZone, RemoveSpaceConditions, RenameStorey, SetAreaScheme, SetBuilding, SetGridLine, SetGroup, SetProjectInfo, SetSite, SetSpace, SetSpaceConditions, SetStoreyCutHeight, SetStoreyHeight, SetStoreyLevel, SetZone } from "./🌐️spatial-structure/🟦️.ts";
+ import type { CreateBeam, CreateCeiling, CreateColumn, CreateCurtainPanelOverride, CreateCurtainWall, CreateLoad, CreateLoadCase, CreateOpening, CreateRailing, CreateRamp, CreateRoof, CreateSlab, CreateStair, CreateSupport, CreateWall, CreateWallSweep, DeleteBeam, DeleteCeiling, DeleteColumn, DeleteCurtainPanelOverride, DeleteCurtainWall, DeleteLoad, DeleteLoadCase, DeleteOpening, DeleteRailing, DeleteRamp, DeleteRoof, DeleteSlab, DeleteStair, DeleteSupport, DeleteWall, DeleteWallSweep, FlipWall, MoveOpening, OffsetWall, SetBeam, SetBeamAxis, SetCeiling, SetCeilingBoundary, SetColumn, SetColumnTilt, SetCurtainPanelOverride, SetCurtainWall, SetCurtainWallGrid, SetCurtainWallTypeOf, SetLoad, SetLoadCase, SetOpening, SetRailing, SetRamp, SetRoofFootprint, SetRoofShape, SetRoofTypeOf, SetSlab, SetSlabBoundary, SetStair, SetSupport, SetWallAxis, SetWallBaseOffset, SetWallBaseSlab, SetWallEndJoin, SetWallLocation, SetWallSweep, SetWallTop, SetWallTypeOf, SplitBeam, SplitSlab, SplitWall, TrimExtendWall } from "./🏯️building-elements/🟦️.ts";
+ import type { CreateBeamType, CreateCeilingType, CreateColumnType, CreateCurtainWallType, CreateDoorType, CreateMaterial, CreateRoofType, CreateSlabType, CreateWallType, CreateWindowType, DeleteBeamType, DeleteCeilingType, DeleteColumnType, DeleteCurtainWallType, DeleteDoorType, DeleteMaterial, DeleteRoofType, DeleteSlabType, DeleteWallType, DeleteWindowType, SetBeamType, SetCeilingType, SetColumnType, SetCurtainWallType, SetDoorType, SetMaterial, SetRoofType, SetSlabType, SetTypeThermalData, SetWallType, SetWindowType } from "./💎️types-and-materials/🟦️.ts";
+-import type { AlignElements, ArrayElements, CopyElements, DeleteElements, MirrorElements, MoveElements, PlaceElements, RemoveElementClassification, RemoveElementProperty, RenameElement, RotateElements, SetElementClassification, SetElementPhase, SetElementProperty, SetElementStorey } from "./✏️element-operations/🟦️.ts";
++import type { AlignElements, ArrayElements, CopyElements, CopyElementsToStoreys, DeleteElements, MirrorElements, MoveElements, PlaceElements, RemoveElementClassification, RemoveElementProperty, RenameElement, RotateElements, SetElementClassification, SetElementPhase, SetElementProperty, SetElementStorey } from "./✏️element-operations/🟦️.ts";
+ import type { CreateAnnotationStyle, CreateDimension, CreateLeader, CreateSchedule, CreateSheet, CreateSheetRevision, CreateTag, CreateTextNote, CreateView, CreateViewport, DeleteAnnotationStyle, DeleteDimension, DeleteLeader, DeleteSchedule, DeleteSheet, DeleteSheetRevision, DeleteTag, DeleteTextNote, DeleteView, DeleteViewport, SetAnnotationStyle, SetDimension, SetLeader, SetSchedule, SetSheet, SetSheetRevision, SetTag, SetTextNote, SetView, SetViewport } from "./📜️annotation-and-sheets/🟦️.ts";
+ import type { CreateClashSet, CreateClassificationSystem, CreateComponent, CreateFamily, CreateFamilySolid, CreateIssue, CreateIssueComment, CreateMepElement, CreatePropertyTemplate, CreateRule, DeleteClashSet, DeleteClassificationSystem, DeleteComponent, DeleteFamily, DeleteFamilySolid, DeleteIssue, DeleteIssueComment, DeleteMepElement, DeletePropertyTemplate, DeleteRule, RemoveComponentOverride, RemoveFamilyParameter, SetClashSet, SetClassificationSystem, SetComponent, SetComponentOverride, SetFamily, SetFamilyParameter, SetFamilySolid, SetIssue, SetIssueComment, SetMepElement, SetPropertyTemplate, SetRule } from "./🤝️components-and-coordination/🟦️.ts";
+ 
+@@ -109,6 +109,7 @@
+   | SetElementPhase
+   | SetWallEndJoin
+   | CopyElements
++  | CopyElementsToStoreys
+   | MirrorElements
+   | ArrayElements
+   | AlignElements
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 15:38:50
+@@ -158,7 +158,36 @@
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "mutation", rename_all = "camelCase")]
+-#[mutations(snapshot = ModelSnapshot, diff = ModelDiff, schema = "bim.model", reference = ModelSnapshot, reference_diff = ModelDiff)]
++#[mutations(snapshot = ModelSnapshot, diff = ModelDiff, schema = "bim.model", reference = ModelSnapshot, reference_diff = ModelDiff, sync_bounded(
++    SetElementWorkset, SetElementOption, DeleteWorkset, SetWorkset, CreateWorkset, DeleteDesignOption, SetDesignOption, CreateDesignOption,
++    DeleteOptionGroup, SetOptionGroup, CreateOptionGroup, CreateSupport, SetSupport, DeleteSupport, CreateLoadCase, SetLoadCase,
++    DeleteLoadCase, CreateLoad, SetLoad, DeleteLoad, SetCurtainWall, DeleteCurtainWall, CreateCurtainWall, SplitWall,
++    FlipWall, SetWallLocation, SetWallTypeOf, SetWallBaseOffset, SetWallAxis, CreateSite, DeleteSite, CreateBuilding,
++    DeleteBuilding, CreateStorey, RenameStorey, SetStoreyHeight, SetStoreyCutHeight, SetElementPhase, SetElementStorey, SetStoreyLevel,
++    DeleteStorey, CreateWall, DeleteWall, SetWallTop, SetProjectInfo, SetSite, SetBuilding, CreateGridLine,
++    DeleteGridLine, SetGridLine, CreateColumnType, DeleteColumnType, SetColumnType, CreateBeamType, DeleteBeamType, SetBeamType,
++    CreateWindowType, DeleteWindowType, SetWindowType, CreateDoorType, DeleteDoorType, SetDoorType, CreateMaterial, DeleteMaterial,
++    SetMaterial, CreateWallType, DeleteWallType, SetWallType, CreateSlabType, DeleteSlabType, SetSlabType, CreateRoofType,
++    DeleteRoofType, SetRoofType, CreateColumn, DeleteColumn, SetColumn, CreateBeam, DeleteBeam, SetBeam,
++    CreateRailing, DeleteRailing, SetRailing, CreateRamp, SetRamp, DeleteRamp, CreateSpace, DeleteSpace,
++    SetSpace, CreateZone, SetZone, DeleteZone, CreateAreaScheme, SetAreaScheme, DeleteAreaScheme, CreateSlab,
++    DeleteSlab, SetSlabBoundary, SetSlab, CreateCeilingType, DeleteCeilingType, SetCeilingType, CreateCeiling, CreateDimension,
++    DeleteDimension, SetDimension, CreateTag, DeleteTag, SetTag, CreateTextNote, DeleteTextNote, SetTextNote,
++    CreateLeader, DeleteLeader, SetLeader, CreateAnnotationStyle, DeleteMepElement, SetMepElement, CreateMepElement, RemoveComponentOverride,
++    SetComponentOverride, DeleteComponent, SetComponent, CreateComponent, SetFamilySolid, DeleteFamilySolid, CreateFamilySolid, RemoveFamilyParameter,
++    SetFamilyParameter, SetFamily, DeleteFamily, CreateFamily, DeleteAnnotationStyle, SetAnnotationStyle, DeleteCeiling, SetCeilingBoundary,
++    SetCeiling, CreateRoof, DeleteRoof, SetRoofFootprint, SetRoofShape, SetRoofTypeOf, CreateOpening, DeleteOpening,
++    MoveOpening, SetOpening, CreateStair, DeleteStair, SetStair, MoveElements, RotateElements, PlaceElements,
++    DeleteElements, RenameElement, SetElementProperty, RemoveElementProperty, SetElementClassification, RemoveElementClassification, CreatePropertyTemplate, SetPropertyTemplate,
++    DeletePropertyTemplate, CreateClassificationSystem, SetClassificationSystem, DeleteClassificationSystem, CreateSchedule, SetSchedule, DeleteSchedule, CreateView,
++    SetView, DeleteView, CreateSheet, SetSheet, DeleteSheet, CreateViewport, SetViewport, DeleteViewport,
++    CreateSheetRevision, SetSheetRevision, DeleteSheetRevision, SetSpaceConditions, RemoveSpaceConditions, SetTypeThermalData, CreateClashSet, SetClashSet,
++    DeleteClashSet, CreateRule, SetRule, DeleteRule, CreateIssue, SetIssue, DeleteIssue, CreateIssueComment,
++    SetIssueComment, DeleteIssueComment, SetWallEndJoin, CopyElements, CopyElementsToStoreys, MirrorElements, ArrayElements, AlignElements,
++    OffsetWall, TrimExtendWall, SplitSlab, SplitBeam, CreateWallSweep, SetWallSweep, DeleteWallSweep, SetWallBaseSlab,
++    SetBeamAxis, SetColumnTilt, CreateCurtainWallType, SetCurtainWallType, DeleteCurtainWallType, SetCurtainWallTypeOf, SetCurtainWallGrid, CreateCurtainPanelOverride,
++    SetCurtainPanelOverride, DeleteCurtainPanelOverride, CreateGroup, SetGroup, DeleteGroup,
++))]
+ pub enum ModelMutation {
+     SetElementWorkset(semio_s_artifact_bim_model_mut_any_51::standards::v1::subsets::any::schema::mutations::set_element_workset::SetElementWorkset),
+     SetElementOption(semio_s_artifact_bim_model_mut_any_50::standards::v1::subsets::any::schema::mutations::set_element_option::SetElementOption),
+@@ -357,6 +386,7 @@
+     DeleteIssueComment(semio_s_artifact_bim_model_mut_any_121::standards::v1::subsets::any::schema::mutations::delete_issue_comment::DeleteIssueComment),
+     SetWallEndJoin(semio_s_artifact_bim_model_mut_any_178::standards::v1::subsets::any::schema::mutations::set_wall_end_join::SetWallEndJoin),
+     CopyElements(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements::CopyElements),
++    CopyElementsToStoreys(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::CopyElementsToStoreys),
+     MirrorElements(semio_s_artifact_bim_model_mut_any_189::standards::v1::subsets::any::schema::mutations::mirror_elements::MirrorElements),
+     ArrayElements(semio_s_artifact_bim_model_mut_any_180::standards::v1::subsets::any::schema::mutations::array_elements::ArrayElements),
+     AlignElements(semio_s_artifact_bim_model_mut_any_181::standards::v1::subsets::any::schema::mutations::align_elements::AlignElements),
+@@ -583,6 +613,7 @@
+     "delete-issue-comment",
+     "set-wall-end-join",
+     "copy-elements",
++    "copy-elements-to-storeys",
+     "mirror-elements",
+     "array-elements",
+     "align-elements",
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs	2026-12-22 15:38:50
+@@ -5,14 +5,14 @@
+ //! absolute base states an exact inverse restores.
+ 
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements;
+-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement_diff, Placement, Refusal};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement_diff, restorey, storey_of, Placement, Refusal};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::placement::host_length;
+ use crate::standards::v1::subsets::any::schema::mutations::modify::map::{self, Image, Map};
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{Assigned, Entry, KeyedDelta, Patch};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+ use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::WallPatch;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ComponentOverride, CurtainPanelOverride, Group, ModelSnapshot, Opening, WallSweep};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::EndJoin;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{EndJoin, Point2, TopConstraint};
+ use protocol::OutcomeCode;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -226,6 +226,162 @@
+     Ok(Built { diff, roots, carried: found.openings.len() * maps.len() })
+ }
+ //#endregion 🔖️Copies
++
++//#region 🔖️Storeys
++/// 🏷️ `name` when nothing uses it, else the next free one.
++fn unused_or_next(name: &str, used: &BTreeSet<String>) -> String {
++    if used.contains(name) { free_name(name, used) } else { name.to_string() }
++}
++
++/// 🪜️ Why standing copies on storeys is refused.
++pub enum Rebase {
++    Selection(Refusal),
++    StoreyMissing(String),
++    HostLeft(String),
++}
++
++/// 🏘️ The records one target adds and the ids of its copied elements, in the id order of their sources.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Part {
++    pub diff: ModelDiff,
++    pub roots: Vec<String>,
++}
++
++/// 🏙️ One part per target storey and how many openings were carried along.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Rebased {
++    pub parts: Vec<Part>,
++    pub carried: usize,
++}
++
++fn stack(model: &ModelSnapshot, building: &str) -> Vec<String> {
++    let mut rows: Vec<(i32, &String)> = model.storeys.iter().filter(|(_, storey)| storey.building == building).map(|(id, storey)| (storey.level, id)).collect();
++    rows.sort();
++    rows.into_iter().map(|(_, id)| id.clone()).collect()
++}
++
++fn level_of(models: &[&ModelSnapshot], storey: &str) -> Option<(String, i64)> {
++    models.iter().find_map(|model| {
++        let building = &model.storeys.get(storey)?.building;
++        let at = stack(model, building).iter().position(|candidate| candidate == storey)?;
++        Some((building.clone(), i64::try_from(at).ok()?))
++    })
++}
++
++/// 🛗️ Where an element of `from` stands when the lowest source storey `origin` goes to `target`: the same number of levels away, on the target itself across buildings.
++fn shifted(base: &ModelSnapshot, records: &ModelSnapshot, from: &str, origin: &str, target: &str) -> Option<String> {
++    let models = [base, records];
++    let (Some((building, at)), Some((anchor, low)), Some((goal, to))) = (level_of(&models, from), level_of(&models, origin), level_of(&[base], target)) else {
++        return base.storeys.contains_key(target).then(|| target.to_string());
++    };
++    if building != anchor {
++        return Some(target.to_string());
++    }
++    usize::try_from(to + at - low).ok().and_then(|index| stack(base, &goal).get(index).cloned())
++}
++
++/// 🔝️ The top of a copy that moved storeys: a storey above follows by the same levels, an attachment to an element that was not copied becomes the top of its storey.
++fn retop(top: &mut TopConstraint, copies: &BTreeMap<String, String>, storey: &impl Fn(&str) -> Option<String>, moved: bool) {
++    let next = match top {
++        TopConstraint::Storey { storey: named, offset } if moved => Some(storey(named).map_or(TopConstraint::StoreyTop { offset: *offset }, |storey| TopConstraint::Storey { storey, offset: *offset })),
++        TopConstraint::Roof { roof: named, offset } | TopConstraint::Slab { slab: named, offset } | TopConstraint::Ceiling { ceiling: named, offset } => match copies.get(named.as_str()) {
++            Some(copy) => {
++                *named = copy.clone();
++                None
++            }
++            None => moved.then_some(TopConstraint::StoreyTop { offset: *offset }),
++        },
++        _ => None,
++    };
++    if let Some(next) = next {
++        *top = next;
++    }
++}
++
++macro_rules! edit {
++    ($model:ident, $field:ident, $id:expr, $row:ident => $body:block) => {
++        if let Some(mut $row) = $model.$field.get($id).cloned() {
++            $body
++            $model.$field.cold_insert($id.to_string(), $row);
++        }
++    };
++}
++
++macro_rules! refreshed {
++    ($diff:ident, $model:ident, $($field:ident),+) => {$(
++        for (id, entry) in $diff.$field.iter_mut().flat_map(|delta| delta.0.iter_mut()) {
++            if let (Entry::Created(row), Some(now)) = (entry, $model.$field.get(id)) {
++                *row = now.clone();
++            }
++        }
++    )+};
++}
++
++/// 🏘️ One copy of the elements per target (`None` keeps every element on its storey), translated by `vector`, with the ids of target `n` minted from `prefix-n`. The records
++/// are read from `records`, placed into `base`: elements keep their level offsets from the lowest source storey, their tops, attachments and hosts follow their copies or are
++/// released, and spaces and grid lines take the next free number and label.
++pub fn rebased(base: &ModelSnapshot, records: &ModelSnapshot, ids: &[String], vector: Point2, targets: &[Option<String>], prefix: &str) -> Result<Rebased, Rebase> {
++    let found = sources(records, ids).map_err(Rebase::Selection)?;
++    let origin = found.elements.iter().filter_map(|id| storey_of(records, id)).min_by_key(|id| records.storeys.get(id).map(|row| row.level));
++    let unfit = || Rebase::Selection(Refusal::new(OutcomeCode::Invariant, "The copies do not fit the model.", ["ids"]));
++    let mut after = base.clone();
++    let mut result = Rebased { parts: Vec::new(), carried: 0 };
++    for (ordinal, target) in targets.iter().enumerate() {
++        let built = duplicate(records, ids, &format!("{prefix}-{ordinal}"), &[Map::Translate(vector)]).map_err(Rebase::Selection)?;
++        let mut copy = protocol::apply_diff_cold(&built.diff, records).map_err(|_| unfit())?;
++        let copies: BTreeMap<String, String> = found.elements.iter().cloned().zip(built.roots.iter().cloned()).collect();
++        for (source, id) in &copies {
++            let Some(from) = storey_of(records, source) else { continue };
++            let storey = |named: &str| match target {
++                Some(target) => shifted(base, records, named, origin.as_deref().unwrap_or(named), target),
++                None => Some(named.to_string()),
++            };
++            let to = storey(&from).filter(|to| base.storeys.contains_key(to)).ok_or_else(|| Rebase::StoreyMissing(target.clone().unwrap_or_else(|| from.clone())))?;
++            let moved = to != from;
++            if let Some(diff) = restorey(&copy, id, &to).filter(|_| moved) {
++                copy = protocol::apply_diff_cold(&diff, &copy).map_err(|_| unfit())?;
++            }
++            edit!(copy, walls, id, row => {
++                retop(&mut row.top, &copies, &storey, moved);
++                row.base_slab = row.base_slab.and_then(|slab| copies.get(&slab).cloned().or((!moved).then_some(slab)));
++            });
++            edit!(copy, curtain_walls, id, row => { retop(&mut row.top, &copies, &storey, moved); });
++            edit!(copy, columns, id, row => { retop(&mut row.top, &copies, &storey, moved); });
++            edit!(copy, stairs, id, row => { retop(&mut row.top, &copies, &storey, moved); });
++            edit!(copy, ramps, id, row => { retop(&mut row.top, &copies, &storey, moved); });
++            edit!(copy, components, id, row => {
++                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| copy == host)) {
++                    row.host = None;
++                }
++            });
++            edit!(copy, railings, id, row => {
++                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| *copy == host.element)) {
++                    if row.path.len() < 2 {
++                        return Err(Rebase::HostLeft(source.clone()));
++                    }
++                    row.host = None;
++                }
++            });
++            edit!(copy, spaces, id, row => {
++                let original = records.spaces.get(source).map_or_else(|| row.number.clone(), |space| space.number.clone());
++                row.number = unused_or_next(&original, &after.spaces.values().filter(|space| space.storey == row.storey).map(|space| space.number.clone()).collect());
++            });
++        }
++        for (source, id) in &copies {
++            edit!(copy, grids, id, row => {
++                let original = records.grids.get(source).map_or_else(|| row.label.clone(), |grid| grid.label.clone());
++                row.label = unused_or_next(&original, &after.grids.values().filter(|grid| grid.building == row.building).map(|grid| grid.label.clone()).collect());
++            });
++        }
++        let mut diff = built.diff;
++        refreshed!(diff, copy, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids);
++        after = protocol::apply_diff_cold(&diff, &after).map_err(|_| unfit())?;
++        result.carried += built.carried;
++        result.parts.push(Part { diff, roots: built.roots });
++    }
++    Ok(result)
++}
++//#endregion 🔖️Storeys
+ 
+ //#region 🔖️InPlace
+ /// 🪞️ The image of the sources written onto them: the sparse diff, and the absolute base states an exact inverse restores (the
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 15:36:29
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 15:38:50
+@@ -137,7 +137,7 @@
+ async fn the_inverse_of_every_committed_applied_modify_and_delete_case_fits_the_rows_its_leaf_declares() {
+     use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+     let root = kit::fixture_root();
+-    let kinds = ["copy-elements", "mirror-elements", "array-elements", "align-elements", "offset-wall", "trim-extend-wall", "split-slab", "split-beam", "set-wall-end-join", "delete-elements", "delete-site", "delete-building", "delete-storey", "delete-design-option", "delete-workset"];
++    let kinds = ["copy-elements", "copy-elements-to-storeys", "mirror-elements", "array-elements", "align-elements", "offset-wall", "trim-extend-wall", "split-slab", "split-beam", "set-wall-end-join", "delete-elements", "delete-site", "delete-building", "delete-storey", "delete-design-option", "delete-workset"];
+     let mut checked = 0;
+     for leaf in std::fs::read_dir(&root).expect("the fixture root").flatten().filter(|leaf| kinds.contains(&leaf.file_name().to_string_lossy().trim_start_matches(|character: char| !character.is_ascii())))
+     {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/↩️inverse/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/↩️inverse/🦀️.rs	2026-12-22 15:38:50
+@@ -0,0 +1,12 @@
++//! ↩️ Inverse of `CopyElementsToStoreys`: one `DeleteElements` of the copied elements per target, so that each stays within what one delete restores. Empty when the copy is refused.
++
++use semio_s_artifact_bim_model_mut_any_85::standards::v1::subsets::any::schema::mutations::delete_elements::DeleteElements;
++use crate::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::CopyElementsToStoreys;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++
++pub fn inverse<Op>(payload: &CopyElementsToStoreys, base: &ModelSnapshot) -> Vec<Op>
++where
++    Op: From<DeleteElements>,
++{
++    crate::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::diff::parts(payload, base).map_or_else(|_| Vec::new(), |built| built.parts.into_iter().map(|part| Op::from(DeleteElements { ids: part.roots })).collect())
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,25 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys",
++  "semanticKind": "copy-elements-to-storeys",
++  "displayName": "Copy Elements To Storeys",
++  "emoji": "🪜️",
++  "aggregateVariant": "CopyElementsToStoreys",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": null,
++  "binaryTag": 25012,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "no-op",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔺️diff/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🔺️diff/🦀️.rs	2026-12-22 15:38:50
+@@ -0,0 +1,45 @@
++//! 🔺️ Diff constructor for `CopyElementsToStoreys`: the created records of one copy per target storey. Refused: what a copy refuses, an unknown storey, a storey the levels
++//! of the elements do not reach, a hosted railing that would leave its host, a blank prefix and a vector that is not finite.
++
++use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::{rebased, Rebase, Rebased};
++use crate::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::CopyElementsToStoreys;
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use protocol::{ColdMutationDiff as _, MutationOutcome, OutcomeCode};
++
++/// 🏘️ The parts the payload adds to `base`, or its refusal.
++pub fn parts(payload: &CopyElementsToStoreys, base: &ModelSnapshot) -> Result<Rebased, MutationOutcome<ModelDiff>> {
++    if !(payload.vector.x.is_finite() && payload.vector.y.is_finite()) {
++        return Err(MutationOutcome::refuse(OutcomeCode::Invariant, "A translation must be a finite vector.", ["vector"]));
++    }
++    if payload.prefix.trim().is_empty() {
++        return Err(MutationOutcome::refuse(OutcomeCode::Invariant, "A copy needs a non-blank id prefix.", ["prefix"]));
++    }
++    if let Some(missing) = payload.storeys.iter().find(|storey| !base.storeys.contains_key(*storey)) {
++        return Err(MutationOutcome::refuse(OutcomeCode::TargetMissing, format!("Storey \"{missing}\" does not exist."), [missing.clone()]));
++    }
++    let targets: Vec<Option<String>> = if payload.storeys.is_empty() { vec![None] } else { payload.storeys.iter().cloned().map(Some).collect() };
++    rebased(base, base, &payload.ids, payload.vector, &targets, &payload.prefix).map_err(|refused| match refused {
++        Rebase::Selection(refusal) => refusal.outcome(),
++        Rebase::StoreyMissing(storey) => MutationOutcome::refuse(OutcomeCode::TargetMissing, format!("The elements find no storey at their height from \"{storey}\"."), [storey]),
++        Rebase::HostLeft(railing) => MutationOutcome::refuse(OutcomeCode::Invariant, format!("Railing \"{railing}\" only follows its host, which stays behind."), [railing]),
++    })
++}
++
++pub fn diff(payload: &CopyElementsToStoreys, base: &ModelSnapshot) -> MutationOutcome<ModelDiff> {
++    match parts(payload, base) {
++        Err(refused) => refused,
++        Ok(built) => {
++            let mut diff = ModelDiff::default();
++            for part in built.parts {
++                diff.absorb(part.diff);
++            }
++            let outcome = MutationOutcome::new(diff);
++            if built.carried == 0 {
++                outcome
++            } else {
++                outcome.info(OutcomeCode::Cascade, format!("{} opening(s) were copied with their hosts.", built.carried))
++            }
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦀️.rs	2026-12-22 15:38:50
+@@ -0,0 +1,13 @@
++//! 🪜️ `copy-elements-to-storeys` mutation leaf: mounts the payload, its behavior facets and its tests under one module.
++
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++//#region 🔖️Leaves
++#[path = "🦠️mutation/🦀️.rs"]
++mod component;
++#[path = "🔺️diff/🦀️.rs"]
++pub mod diff;
++#[path = "↩️inverse/🦀️.rs"]
++pub mod inverse;
++pub use component::*;
++//#endregion 🔖️Leaves
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦠️mutation/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦠️mutation/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦠️mutation/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🦠️mutation/🦀️.rs	2026-12-22 15:38:50
+@@ -0,0 +1,49 @@
++//! 🪜️ `copy-elements-to-storeys` payload. Copies placed elements once per target storey (no target: once where they stand), translated by a vector, by naming them: the records
++//! with their openings, sweeps, panel overrides, data and groups are read from the base, so the operation stays small however many they are. Elements keep their level offsets
++//! from the lowest source storey, and tops, attachments and hosts follow their copies.
++
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;
++use protocol::{MutationKind, SemanticDescriptor};
++
++#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++pub struct CopyElementsToStoreys {
++    pub ids: Vec<String>,
++    pub storeys: Vec<String>,
++    pub vector: Point2,
++    pub prefix: String,
++}
++
++impl<Op> MutationKind<ModelSnapshot, Op> for CopyElementsToStoreys
++where
++    Op: protocol::Mutation<ModelSnapshot, Diff = ModelDiff> + From<CopyElementsToStoreys> + From<semio_s_artifact_bim_model_mut_any_85::standards::v1::subsets::any::schema::mutations::delete_elements::DeleteElements>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "duplicate", entity: "elements", kind: "copy-elements-to-storeys", record: "CopyElementsToStoreys" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        let (elements, storeys) = (self.ids.len(), self.storeys.len());
++        if storeys == 0 {
++            semio_ui_locale::LocalizedLabel::native(&format!("Paste {elements} element(s)"), &format!("{elements} Element(e) einfügen"))
++        } else {
++            semio_ui_locale::LocalizedLabel::native(&format!("Copy {elements} element(s) to {storeys} storey(s)"), &format!("{elements} Element(e) in {storeys} Geschoss(e) kopieren"))
++        }
++    }
++    fn target(&self) -> Vec<String> {
++        self.ids.clone()
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<ModelSnapshot, Op> for CopyElementsToStoreys
++where
++    Op: protocol::ColdMutation<ModelSnapshot, ReferenceDiff = ModelDiff> + From<CopyElementsToStoreys> + From<semio_s_artifact_bim_model_mut_any_85::standards::v1::subsets::any::schema::mutations::delete_elements::DeleteElements>,
++{
++    fn diff(&self, base: &ModelSnapshot) -> protocol::MutationOutcome<ModelDiff> {
++        crate::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::diff::diff(self, base)
++    }
++    fn inverse(&self, base: &ModelSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(crate::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::inverse::inverse(self, base))
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🧬️schema/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️copy-elements-to-storeys/🧬️schema/🔣️.json	2026-12-22 15:38:50
+@@ -0,0 +1,101 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements-to-storeys/schema.json",
++  "title": "CopyElementsToStoreys",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "ids",
++    "storeys",
++    "vector",
++    "prefix"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "copyElementsToStoreys"
++    },
++    "ids": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "x-semio-ui": {
++        "widget": "reference",
++        "role": "target",
++        "label": {
++          "en": "Elements",
++          "de": "Elemente"
++        },
++        "description": {
++          "en": "Elements to act on; unknown ids refuse the whole call, openings are acted on with their host.",
++          "de": "Zu bearbeitende Elemente; unbekannte Ids verweigern den ganzen Aufruf, Öffnungen werden mit ihrem Host bearbeitet."
++        },
++        "ref": {
++          "kind": "element"
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "storeys": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "x-semio-ui": {
++        "widget": "reference",
++        "role": "value",
++        "label": {
++          "en": "Storeys",
++          "de": "Geschosse"
++        },
++        "description": {
++          "en": "Storeys that receive one copy each; none copies the elements once where they stand.",
++          "de": "Geschosse, die je eine Kopie erhalten; ohne Angabe werden die Elemente einmal an Ort und Stelle kopiert."
++        },
++        "ref": {
++          "kind": "storey"
++        },
++        "group": "target",
++        "order": 15
++      }
++    },
++    "vector": {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2",
++      "x-semio-ui": {
++        "widget": "hidden",
++        "role": "value",
++        "label": {
++          "en": "Translation (m)",
++          "de": "Verschiebung (m)"
++        },
++        "group": "translation",
++        "order": 20
++      }
++    },
++    "prefix": {
++      "type": "string",
++      "x-semio-ui": {
++        "widget": "text",
++        "role": "value",
++        "label": {
++          "en": "Id prefix",
++          "de": "Id-Präfix"
++        },
++        "description": {
++          "en": "Prefix of the ids minted for the created records: prefix, position of the target storey, copy number and position of the source in id order.",
++          "de": "Präfix der Ids der angelegten Datensätze: Präfix, Position des Zielgeschosses, Kopiennummer und Position der Quelle in Id-Reihenfolge."
++        },
++        "group": "identity",
++        "order": 30
++      }
++    }
++  },
++  "x-semio-inverse-rows": {
++    "fixed": 1,
++    "perTarget": {
++      "storeys": 1
++    }
++  }
++}

@@ -3,6 +3,7 @@ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../..
 import {remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import remoteOperationSchema from "../../🛰️remote-operation/🧬️schema/🔣️.json" with {type:"json"};
 import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "../../../🌡️load/🧮️need/🟦️.ts";
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
@@ -23,7 +24,7 @@ export type CheckoutTestModeV1="auto"|"never"|"always";
 export type CheckoutTestCutV1=Readonly<Record<string,Readonly<{segment:number;bytes:number}>>>;
 
 /** 📨️ What the requester ships: a nonce that makes every request its own action (a test result is never taken from a cache), the test file with its content digest, the replica cut it has applied, its language, the seconds the file may run and the allowlisted test-runner variables (`policy.environment.forward`) of its environment. */
-export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;needs?:Readonly<{managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1}>;
+export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;needs?:Readonly<{managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1;implementation?:string}>;
 
 /** 🧱️ One staged path of a changeset: `base` is the digest the replica must hold (absent: the path must not exist), `after` the digest of the new bytes (absent: the path is deleted). */
 export type CheckoutTestOverlayEntryV1=Readonly<{path:string;op:"write"|"delete";base?:string;after?:string}>;
@@ -112,8 +113,8 @@ export function checkoutReadyPlatformV1(platform:CheckoutExecutionPlatformV1,rec
 }
 
 /** 🏷️ The platform of a checkout test action: the machine kind of the requester, the control properties of the scheduler (`if-idle`: a machine that has no headroom or refuses the file ends the action at once, the requester's origin, which never runs its own request), the machine the action is pinned to (`pin`, which only that machine offers), the gate class the action declares (`semio-need-class`: the typecheck gate or one test file) with its own need in megabytes (`semio-peak-mb`: the row of a test file in the file budget table, the megabytes of its class when the file is unmeasured), so that placement and worker judge it by the memory physically free against that need, not as an undeclared build unit and the checkout test format only workers that run checkout tests offer. */
-export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number,queue:boolean=false):readonly RemoteExecutionPropertyV1[]{
- const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:queue?p.queueValue:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}],...gate===undefined?[]:[{name:p.peak,value:String(remoteExecutionNeedMegabytesV1(gate,needMegabytes))},{name:REMOTE_EXECUTION_NEED_POLICY_V1.property,value:gate}]];
+export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number,queue:boolean=false,implementation?:string):readonly RemoteExecutionPropertyV1[]{
+ const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:queue?p.queueValue:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}],...implementation===undefined?[]:[{name:remoteOperationSchema.policy.recovery.implementation,value:implementation}],...gate===undefined?[]:[{name:p.peak,value:String(remoteExecutionNeedMegabytesV1(gate,needMegabytes))},{name:REMOTE_EXECUTION_NEED_POLICY_V1.property,value:gate}]];
  return rows.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
 }
 

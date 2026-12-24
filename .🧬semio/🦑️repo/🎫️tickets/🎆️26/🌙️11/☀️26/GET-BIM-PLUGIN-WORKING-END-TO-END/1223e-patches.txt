@@ -1,0 +1,22 @@
+# What ~/.frz/bim-1223e holds beyond ~/.frz/bim (1223d), in the order it was applied (paths relative to this folder). For reading only:
+# make-1223e.py compares the two trees and needs no list. Details and hand merges: 1223e/merge-1223e.md.
+1223e/1-drawing-parsers-frozen-1223.patch
+1223e/2-underlays-frozen-1223.patch
+1223e/3-locks-frozen-1223.patch
+1223e/4-tree-window-revealed-after-underlays-1223e.patch
+1223e/5-host-input-shell-notes-1223e-frz.patch
+1223e/6-host-input-copy-boot-example-1223e-frz.patch
+1223e/8-host-input-download-report-1223e-frz.patch
+live-base/hole-exact-frozen-1223.patch
+live-base/bodies-frozen-1223.patch
+live-base/history-id-check-frozen-1223.patch
+1223e/7-host-input-export-notes-after-underlays-1223e.patch
+# live BIM as of 2026-12-23 12:45, three-way
+inference-rehash-1223.patch
+regions-turns-1223.patch
+opening-first-picture-1223-corrected.patch
+opening-followup-1223.patch
+gestures-typed-line-1223.patch
+edit-hash-1223.patch
+views-1223-1223e.patch
+pending-kept-1223.patch

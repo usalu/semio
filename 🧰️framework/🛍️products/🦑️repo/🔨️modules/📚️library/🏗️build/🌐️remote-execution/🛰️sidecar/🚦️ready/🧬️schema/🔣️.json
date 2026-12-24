@@ -507,8 +507,10 @@
           "workspace": {"skips": [], "withholds": ["cargo", "run"]}
         },
         "texts": {
-          "en": {"degraded": "Stage {stage} failed {attempts} times ({fault}); this worker stays ready with its installed repo, withholds {withheld} and retries the stage in the background.", "none": "no capability"},
-          "de": {"degraded": "Stufe {stage} schlug {attempts} Mal fehl ({fault}); dieser Worker bleibt mit seinem installierten repo bereit, hält {withheld} zurück und versucht die Stufe im Hintergrund erneut.", "none": "keine Fähigkeit"}
+          "en": {"degraded": "Stage {stage} failed {attempts} times ({fault}); this worker stays ready with its installed repo, withholds {withheld} and retries the stage in the background.",
+            "held": "Stage {stage} is held; last fault of {date}: {fault}. This worker stays ready with its installed repo and withholds now {withheld}.", "none": "no capability"},
+          "de": {"degraded": "Stufe {stage} schlug {attempts} Mal fehl ({fault}); dieser Worker bleibt mit seinem installierten repo bereit, hält {withheld} zurück und versucht die Stufe im Hintergrund erneut.",
+            "held": "Stufe {stage} ist angehalten; letzter Fehler vom {date}: {fault}. Dieser Worker bleibt mit seinem installierten repo bereit und hält jetzt {withheld} zurück.", "none": "keine Fähigkeit"}
         }
       }
     },

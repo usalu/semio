@@ -15,7 +15,11 @@ pub mod options {
     pub mod projection;
     #[path = "☑️options/🌞️sun/🦀️.rs"]
     pub mod sun;
+    #[path = "☑️options/👁️view/🦀️.rs"]
+    pub mod view;
 }
+#[path = "🗒️annotations/🦀️.rs"]
+pub mod annotations;
 #[path = "."]
 pub mod windows {
     #[path = "🪟️windows/🎚️config/🦀️.rs"]
@@ -32,12 +36,14 @@ pub mod windows {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_cad_cad_config::CadDislocateOptions;
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_viewport, readout_rows, state_prompt, tool_pick, Mark, PreviewAnnotation, Tone};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, computing_text, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_to_world, preview_viewport, readout_rows, state_prompt, takes_release, tool_pick, Mark, PreviewAnnotation, Tone};
 use semio_s_artifact_cad_cad_picking as picking;
 use semio_s_artifact_cad_cad_typology::{presented_model_definition_ids, resolve_typology_style};
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
 use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{object_name, CadLabels};
+use semio_s_artifact_cad_cad_kit::CadComposedPane;
 use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CadStep, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
+use semio_s_artifact_cad_cad_model::{geometry::cad_presented_objects, snapshot::CadLayer};
 use semio_s_artifact_cad_cad_model::{geometry::CadGeometry, geometry::CadObject};
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
 use semio_framework_value::DslValue;
@@ -59,6 +65,7 @@ use semio_plugin::WindowLayout;
 use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX};
 use semio_plugin::{WindowLayoutNode, Axis};
 use semio_plugin::World3dScene;
+use semio_plugin::World3dModellingOptions;
 use std::hash::{Hash, Hasher};
 
 pub const CAD_PLAY_MODE_EDIT: &str = "edit";
@@ -112,7 +119,7 @@ pub const CAD_FIT_PADDING: f64 = 1.25;
 pub const CAD_WORLD_PICK_GRANULARITY: &str = "object";
 
 pub fn world_instances_json(objects: &[CadObject], geometry: Option<&CadGeometry>, view: &CadPlayView) -> String {
-    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| resolve_typology_style(&object.typology).color, |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), picking::WORLD_LOCKED_OPACITY_SCALE)
+    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| object.styling.color.clone().unwrap_or_else(|| resolve_typology_style(&object.typology).color), |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), |object| view.runtime.engagement_session.as_ref().is_some_and(|session| session.result.consumed().contains(&object.id)), picking::WORLD_LOCKED_OPACITY_SCALE)
 }
 
 /// 🥽️ The pane's mesh roster: one `{ id, url }` reference per URL-backed asset and one inline
@@ -125,20 +132,30 @@ pub fn world_meshes_json(objects: &[CadObject], geometry: Option<&CadGeometry>) 
 }
 
 //#region 🔖️MeshLaneCache
-/// 🗄️ The pane's mesh lane, remembered per genesis geometry and tessellated object set. `world_meshes_json`
-/// re-tessellates every kernel-backed object from the host snapshot on EVERY render — and a hover
-/// renders all four panes (the four scenes share one interaction domain), so one pointer move cost
-/// four full re-tessellations of the Concrete Forest (≈40–80 ms per pane inside the guest) for a
-/// lane whose bytes had not changed. The lane is a function of two things only: the pane's raw geometry, which lives in
-/// the immutable genesis `Arc<CadWorkingScene>` its stable child id names (`crate::cad_bundled_pane_scene`), and the
-/// object fields the tessellation reads, which live in the composed child and change with every child-lane edit. The
-/// entry therefore holds a `Weak` to the genesis allocation — an `Arc` allocation is not freed while a `Weak` points at
-/// it, so its address cannot be reused by a later scene and a stale hit is impossible; a pane without a genesis scene
-/// has no raw geometry and is keyed by `None` — plus a digest of every object field the tessellation reads.
+/// 🗄️ One roster entry and what it was tessellated from. Holding the owned mesh keeps its address from being reused, so
+/// the same address means the same mesh.
+#[derive(Clone)]
+struct MeshRow {
+    digest: u64,
+    owned: Option<semio_framework_value::retirement::arc_custody::ArcLease<semio_plugin::MeshData>>,
+    json: std::rc::Rc<str>,
+}
+
+impl MeshRow {
+    fn holds(&self, digest: u64, owned: Option<&semio_framework_value::retirement::arc_custody::ArcLease<semio_plugin::MeshData>>) -> bool {
+        self.digest == digest && self.owned.as_ref().map(|lease| lease.addr()) == owned.map(|lease| lease.addr())
+    }
+}
+
+/// 🗄️ The pane's mesh lane with its rows. The `Weak` genesis keeps that allocation's address from being reused, so a stale
+/// hit is impossible; a row is rebuilt only when the object fields it reads, its owned mesh or — for a primitive read out of
+/// the raw geometry — the genesis or the edited topology (`stamp`) changed.
 struct MeshLaneCacheEntry {
     pane: CadPaneId,
     genesis: Option<std::sync::Weak<CadWorkingScene>>,
+    stamp: u64,
     objects_digest: u64,
+    rows: std::collections::HashMap<String, MeshRow>,
     json: String,
 }
 
@@ -146,53 +163,81 @@ struct MeshLaneCacheEntry {
 /// lane may still be rendered once by a lagging refresh).
 const MESH_LANE_CACHE_CAPACITY: usize = 8;
 
-static MESH_LANE_CACHE: std::sync::Mutex<Vec<MeshLaneCacheEntry>> = std::sync::Mutex::new(Vec::new());
+thread_local! {
+    static MESH_LANE_CACHE: std::cell::RefCell<Vec<MeshLaneCacheEntry>> = const { std::cell::RefCell::new(Vec::new()) };
+    static MESH_ROWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
-/// 🔏️ Every object field `object_mesh_data` reads (plus visibility, which decides membership).
-fn mesh_lane_objects_digest(objects: &[CadObject]) -> u64 {
+/// 🔢️ How many mesh roster entries this thread tessellated.
+pub fn cad_mesh_rows_built() -> usize {
+    MESH_ROWS_BUILT.get()
+}
+
+/// 🔏️ Every object field `object_mesh_data` reads.
+fn mesh_row_digest(object: &CadObject) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    for object in objects {
-        object.id.hash(&mut hasher);
-        object.visible.hash(&mut hasher);
-        object.typology.hash(&mut hasher);
-        object.mesh_url.hash(&mut hasher);
-        object.solid_handle.hash(&mut hasher);
-        object.extent.map(|extent| extent.map(f64::to_bits)).hash(&mut hasher);
-        for primitive in &object.primitives {
-            primitive.slot.hash(&mut hasher);
-            primitive.primitive_id.hash(&mut hasher);
-            primitive.kind.hash(&mut hasher);
-        }
+    object.typology.hash(&mut hasher);
+    object.mesh_url.hash(&mut hasher);
+    object.solid_handle.hash(&mut hasher);
+    object.extent.map(|extent| extent.map(f64::to_bits)).hash(&mut hasher);
+    for primitive in &object.primitives {
+        primitive.slot.hash(&mut hasher);
+        primitive.primitive_id.hash(&mut hasher);
+        primitive.kind.hash(&mut hasher);
     }
     hasher.finish()
 }
 
-/// 🗄️ `world_meshes_json` behind the cache, for the pane composed over `genesis`. A pane with no objects renders the
-/// fallback roster directly (it is one built-in mesh and never worth an entry).
-pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>) -> String {
+fn owned_mesh<'a>(object: &CadObject, geometry: Option<&'a CadGeometry>) -> Option<&'a semio_framework_value::retirement::arc_custody::ArcLease<semio_plugin::MeshData>> {
+    object.solid_handle.as_ref().and_then(|handle| geometry?.owned_meshes.get(handle))
+}
+
+/// 🗄️ `world_meshes_json` behind the cache, for the pane composed over `genesis` whose edited topology `stamp` names. A pane
+/// with no objects renders the fallback roster directly (it is one built-in mesh and never worth an entry).
+pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc<CadWorkingScene>>, objects: &[CadObject], geometry: Option<&CadGeometry>, stamp: u64) -> String {
     if objects.is_empty() {
         return world_meshes_json(objects, geometry);
     }
-    let objects_digest = mesh_lane_objects_digest(objects);
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let digests: Vec<u64> = objects.iter().map(mesh_row_digest).collect();
+    for (object, digest) in objects.iter().zip(&digests) {
+        (&object.id, object.visible, digest, owned_mesh(object, geometry).map(|lease| lease.addr())).hash(&mut hasher);
+    }
+    let objects_digest = hasher.finish();
     let same_genesis = |entry: &MeshLaneCacheEntry| match (&entry.genesis, genesis) {
         (Some(held), Some(scene)) => std::ptr::eq(held.as_ptr(), std::sync::Arc::as_ptr(scene)),
         (None, None) => true,
         _ => false,
     };
-    if let Ok(cache) = MESH_LANE_CACHE.lock() {
-        if let Some(entry) = cache.iter().find(|entry| entry.pane == pane && entry.objects_digest == objects_digest && same_genesis(entry)) {
+    MESH_LANE_CACHE.with_borrow_mut(|cache| {
+        if let Some(entry) = cache.iter().find(|entry| entry.pane == pane && entry.stamp == stamp && entry.objects_digest == objects_digest && same_genesis(entry)) {
             return entry.json.clone();
         }
-    }
-    let json = world_meshes_json(objects, geometry);
-    if let Ok(mut cache) = MESH_LANE_CACHE.lock() {
+        let previous = cache.iter().rev().find(|entry| entry.pane == pane && same_genesis(entry));
+        let mut rows = std::collections::HashMap::with_capacity(objects.len());
+        let mut host = semio_s_artifact_cad_cad_model::geometry::CadHostImport::default();
+        let positions: std::collections::HashMap<&str, usize> = objects.iter().enumerate().map(|(at, object)| (object.id.as_str(), at)).collect();
+        let json = semio_s_artifact_cad_cad_kit::world_scene::mesh_roster(objects, CAD_FALLBACK_MESH_KIND, |object| {
+            let owned = owned_mesh(object, geometry);
+            let mut digest = positions.get(object.id.as_str()).map_or_else(|| mesh_row_digest(object), |at| digests[*at]);
+            if owned.is_none() && !object.primitives.is_empty() {
+                digest ^= stamp;
+            }
+            let row = previous.and_then(|entry| entry.rows.get(&object.id)).filter(|row| row.holds(digest, owned)).cloned().unwrap_or_else(|| {
+                MESH_ROWS_BUILT.set(MESH_ROWS_BUILT.get() + 1);
+                MeshRow { digest, owned: owned.cloned(), json: semio_s_artifact_cad_cad_kit::world_scene::mesh_row(object, geometry, &mut host).into() }
+            });
+            let json = row.json.clone();
+            rows.insert(object.id.clone(), row);
+            json
+        });
         cache.retain(|entry| entry.pane != pane || entry.genesis.as_ref().is_none_or(|scene| scene.strong_count() > 0));
         if cache.len() >= MESH_LANE_CACHE_CAPACITY {
             cache.remove(0);
         }
-        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), objects_digest, json: json.clone() });
-    }
-    json
+        cache.push(MeshLaneCacheEntry { pane, genesis: genesis.map(std::sync::Arc::downgrade), stamp, objects_digest, rows, json: json.clone() });
+        json
+    })
 }
 //#endregion 🔖️MeshLaneCache
 
@@ -227,15 +272,17 @@ fn dsl_object_upsert(entries: &mut Vec<(String, DslValue)>, key: &str, value: Ds
 /// leak into this one's lane.
 pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadObject], active_utility: Option<&str>, options: CadDislocateOptions) -> String {
     let runtime = &view.runtime;
-    let owned = |id: &String| objects.iter().any(|object| &object.id == id);
-    let ids: Vec<String> = view.interaction.ids.iter().filter(|id| owned(id)).cloned().collect();
+    let wanted: std::collections::HashSet<&str> = view.interaction.ids.iter().chain(&view.interaction.hovered_ids).map(String::as_str).collect();
+    let held: std::collections::HashMap<&str, &CadObject> = if wanted.is_empty() { Default::default() } else { objects.iter().filter(|object| wanted.contains(object.id.as_str())).map(|object| (object.id.as_str(), object)).collect() };
+    let owned = |id: &String| held.contains_key(id.as_str());
+    let ids: Vec<String> = view.interaction.ids.iter().filter(|id| owned(id) && runtime.view.shows(id)).cloned().collect();
     let hovered = view.interaction.hovered_ids.iter().find(|id| owned(id)).map(String::as_str);
     let mut value: DslValue = semio_framework_pack_json::from_json_str(&world3d_selection_json("rectangle", &ids, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| DslValue::object(Vec::new()));
     if let DslValue::Object(entries) = &mut value {
         let mut gumball_objects = Vec::new();
         if active_utility == Some(CAD_DISLOCATE_UTILITY_ID) {
             if options.move_enabled || options.rotate_enabled {
-                gumball_objects.extend(ids.iter().filter_map(|id| objects.iter().find(|object| object.id == *id && object.visible && !object.locked)));
+                gumball_objects.extend(ids.iter().filter_map(|id| held.get(id.as_str()).copied().filter(|object| object.is_pickable(&view.document.layers))));
             }
             dsl_object_upsert(entries, "transformMode", DslValue::String("transform".into()));
             dsl_object_upsert(
@@ -259,7 +306,16 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
             }
         }
         dsl_object_upsert(entries, "engagementSessionActive", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane)));
-        dsl_object_upsert(entries, "showEdges", DslValue::Bool(true));
+        dsl_object_upsert(entries, "engagementDrag", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane && takes_release(session))));
+        let plane = semio_s_artifact_cad_cad_kit::cad_active_plane(runtime, &view.document);
+        if !plane.is_ground() {
+            dsl_object_upsert(entries, "gumballFrame", f64_array_value(&plane.quaternion()));
+            dsl_object_upsert(entries, "engagementPlane", DslValue::object([("origin".to_string(), f64_array_value(&plane.origin)), ("xAxis".to_string(), f64_array_value(&plane.x_axis)), ("yAxis".to_string(), f64_array_value(&plane.y_axis))]));
+        }
+        dsl_object_upsert(entries, "showEdges", DslValue::Bool(runtime.view.show_edges()));
+        if let Some(shading) = runtime.view.shading() {
+            dsl_object_upsert(entries, "shading", DslValue::String(shading.into()));
+        }
         if let Some((accept, picked)) = runtime.engagement_session.as_ref().filter(|session| session.pane == pane).and_then(tool_pick) {
             let strings = |values: Vec<String>| DslValue::Array(values.into_iter().map(DslValue::String).collect());
             dsl_object_upsert(entries, "toolPick", DslValue::object([("accept".to_string(), strings(accept)), ("picked".to_string(), strings(picked))]));
@@ -277,51 +333,6 @@ pub fn world_references_json(document: &CadSnapshot, pane: CadPaneId) -> Option<
     semio_s_artifact_cad_cad_kit::world_scene::references(document, pane)
 }
 
-/// 🧲️ How many pick-target preview items one pane may publish per frame. The `engagementPreview`
-/// lane is a bounded scene payload, and a Concrete-Forest pane offers thousands of kernel targets,
-/// so the overlay is capped and the coarsest kinds (object → face → edge → vertex, the pick
-/// generality order both hosts sort by) are kept first.
-pub const CAD_PICK_OVERLAY_ITEM_BUDGET: usize = 192;
-
-/// 🧲️ The geometry pick overlay as `engagementPreview` items — the wire-level equivalent of React's
-/// `SpatialPickGeometryLayer`, which has no counterpart on the OS-shell path on either target.
-/// Vertex targets become preview `point`s, every other kind becomes `segment`s along the entity's
-/// own straight edges (a face/solid therefore draws as its wireframe, exactly as React does).
-pub fn pick_target_preview_items(objects: &[CadObject], geometry: Option<&CadGeometry>, pane: CadPaneId) -> Vec<DslValue> {
-    let Some(geometry) = geometry else { return Vec::new() };
-    let model_definition_id = pane.model_definition_id();
-    let targets = picking::create_spatial_pick_targets(objects, Some(geometry), Some(model_definition_id));
-    let targets = picking::filter_spatial_pick_targets_for_active_view(targets, Some(model_definition_id));
-    let visibility = picking::spatial_scene_kind_toggles_for_model_definition(Some(model_definition_id), &picking::default_spatial_primitive_toggles());
-    let mut targets = picking::filter_spatial_pick_targets_for_visibility(targets, visibility);
-    let flags = |entity_id: &str| picking::resolve_spatial_entity_flags(objects, geometry, model_definition_id, entity_id);
-    targets = picking::filter_spatial_pick_targets_for_entity_flags(targets, &flags);
-    targets.sort_by_key(|target| target.kind.generality());
-    let buckets = picking::geometry_buckets(geometry);
-    let mut items: Vec<DslValue> = Vec::new();
-    for target in targets {
-        if items.len() >= CAD_PICK_OVERLAY_ITEM_BUDGET {
-            break;
-        }
-        let role = DslValue::String(picking::spatial_pick_target_key(&target));
-        if target.kind == picking::SpatialPickTargetKind::Vertex {
-            items.push(DslValue::object([("kind".to_string(), DslValue::String("point".into())), ("role".to_string(), role), ("position".to_string(), f64_array_value(&target.point))]));
-            continue;
-        }
-        let Some(geometry_kind) = picking::pick_target_primitive_kind(&target) else {
-            items.push(DslValue::object([("kind".to_string(), DslValue::String("point".into())), ("role".to_string(), role), ("position".to_string(), f64_array_value(&target.point))]));
-            continue;
-        };
-        for (from, to) in buckets.entity_wire_segments(geometry_kind, &target.id) {
-            if items.len() >= CAD_PICK_OVERLAY_ITEM_BUDGET {
-                break;
-            }
-            items.push(DslValue::object([("kind".to_string(), DslValue::String("segment".into())), ("role".to_string(), role.clone()), ("from".to_string(), f64_array_value(&from)), ("to".to_string(), f64_array_value(&to))]));
-        }
-    }
-    items
-}
-
 /// 🧲️ How many pick-target rows one pane publishes on the `pickTargets` lane, and how many points
 /// one row carries. The lane is BOUNDED on the wire: a Concrete-Forest pane offers thousands of
 /// kernel targets and a sampled circle is 64 points, so both ends are capped here and the consumer
@@ -336,9 +347,9 @@ fn pick_target_style_color_value(color: &picking::SpatialColorRef) -> DslValue {
     }
 }
 
-/// 🧲️ The `pickTargets` lane — the HIT-TESTABLE half of the geometry pick overlay.
+/// 🧲️ The `pickTargets` lane — the hit-testable geometry of a pane.
 ///
-/// ⚖️ `engagementPreview` (packet W2f) paints the overlay; this lane is what a renderer raycasts, so
+/// ⚖️ The viewports outline the element a click would take themselves; this lane is what a renderer raycasts, so
 /// a click resolves to a `vertex`/`edge`/`face`/`object` instead of to the whole instance. The set
 /// is React's own `resolveSpatialPickTargetsToRender` (so a hidden/locked target still RENDERS,
 /// dimmed) and each row carries `selectable` from its entity flags, so only React's
@@ -400,26 +411,118 @@ pub(crate) fn pick_target_lane_items(view: &CadPlayView, objects: &[CadObject], 
         .collect()
 }
 
+//#region 🔖️SceneLaneCache
+/// 🗄️ The lanes of one pane's scene that depend only on the composed pane and on who selects and hovers what — everything
+/// a pointer move leaves alone. Holding the composed pane keeps its address from being reused.
+struct SceneLanes {
+    pane: CadPaneId,
+    composed: std::sync::Arc<CadComposedPane>,
+    layers: Vec<CadLayer>,
+    shown: Vec<CadObject>,
+    selected: Vec<String>,
+    hovered: Vec<String>,
+    isolated: Vec<String>,
+    consumed: Vec<String>,
+    axes: Option<(Terminology, Locale)>,
+    meshes: String,
+    instances: String,
+    fit: u32,
+    pick_targets: std::cell::OnceCell<String>,
+}
+
+/// 📏️ Four panes, each as shown and as it was before the latest selection or edit.
+const SCENE_LANE_CACHE_CAPACITY: usize = 8;
+
+thread_local! {
+    static SCENE_LANES: std::cell::RefCell<Vec<std::rc::Rc<SceneLanes>>> = const { std::cell::RefCell::new(Vec::new()) };
+    static SCENE_LANES_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 🔢️ How often this thread built the static lanes of a pane.
+pub fn cad_scene_lanes_built() -> usize {
+    SCENE_LANES_BUILT.get()
+}
+
+fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> std::rc::Rc<SceneLanes> {
+    let composed = view.panes.shared(pane);
+    let consumed = view.runtime.engagement_session.as_ref().map_or(&[][..], |session| session.result.consumed());
+    let hit = SCENE_LANES.with_borrow(|cache| cache.iter().find(|lanes| lanes.pane == pane && std::sync::Arc::ptr_eq(&lanes.composed, composed) && lanes.layers == view.document.layers && lanes.selected == view.interaction.ids && lanes.hovered == view.interaction.hovered_ids && lanes.isolated == view.runtime.view.isolation_hidden_ids && lanes.consumed == consumed && lanes.axes == view.axes).cloned());
+    if let Some(lanes) = hit {
+        return lanes;
+    }
+    SCENE_LANES_BUILT.set(SCENE_LANES_BUILT.get() + 1);
+    let mut shown = cad_presented_objects(&composed.objects, &view.document.layers);
+    let fit = world_fit_revision(&view.document, pane, &shown);
+    shown.retain(|object| view.runtime.view.shows(&object.id));
+    let (objects, geometry) = (shown.as_slice(), composed.geometry(pane));
+    let mut lanes = SceneLanes {
+        pane,
+        composed: composed.clone(),
+        layers: view.document.layers.clone(),
+        shown: Vec::new(),
+        selected: view.interaction.ids.clone(),
+        hovered: view.interaction.hovered_ids.clone(),
+        isolated: view.runtime.view.isolation_hidden_ids.clone(),
+        consumed: consumed.to_vec(),
+        axes: view.axes,
+        meshes: world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()),
+        instances: world_instances_json(objects, geometry, view),
+        fit,
+        pick_targets: std::cell::OnceCell::new(),
+    };
+    lanes.shown = shown;
+    let lanes = std::rc::Rc::new(lanes);
+    SCENE_LANES.with_borrow_mut(|cache| {
+        if cache.len() >= SCENE_LANE_CACHE_CAPACITY {
+            cache.remove(0);
+        }
+        cache.push(lanes.clone());
+    });
+    lanes
+}
+//#endregion 🔖️SceneLaneCache
+
+/// 📌️ The camera lane of a guest-framed view: the renderers keep this camera and fit it to the delivered bounds instead of
+/// reframing the whole content.
+fn preserving_camera(camera: &str) -> String {
+    let mut value: DslValue = semio_framework_pack_json::from_json_str(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| DslValue::object(Vec::new()));
+    if let DslValue::Object(entries) = &mut value {
+        dsl_object_upsert(entries, "projectionFrame", DslValue::String("preserveCamera".into()));
+    }
+    semio_framework_pack_json::to_json_string(&value)
+}
+
 /// 🌍️ One pane's world scene: its objects as the pane's composed `s.stdio.semio@v1/model` child holds them now and the
 /// raw geometry of the genesis scene its stable child id names (`envelope.panes`, design §20.15) — a pane without a
 /// handle renders empty, never a fabricated one.
 pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let composed = envelope.panes.pane(pane);
-    let (objects, geometry) = (composed.objects.as_slice(), composed.geometry(pane));
+    let lanes = scene_lanes(envelope, pane);
+    let (objects, geometry) = (lanes.shown.as_slice(), composed.geometry(pane));
+    let camera = camera_json(cad_pane_camera_runtime(&envelope.runtime, pane));
+    let window = &envelope.runtime.view;
+    let framing = window.framing(lanes.fit);
     let mut scene = World3dScene::base(
-        camera_json(cad_pane_camera_runtime(&envelope.runtime, pane)),
-        world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry),
-        world_instances_json(objects, geometry, envelope),
+        match framing {
+            Some(_) => preserving_camera(&camera),
+            None => camera,
+        },
+        lanes.meshes.clone(),
+        lanes.instances.clone(),
         world_selection_json(envelope, pane, objects, active_utility, options),
     );
     scene.references_json = world_references_json(&envelope.document, pane);
-    let preview = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| (session, preview_viewport(session, terminology)));
-    scene.annotations = preview.as_ref().and_then(|(_, preview)| annotation_layer(&preview.annotations));
-    scene.engagement_preview_json = preview.map(|(session, preview)| {
-        let mut items = preview.items;
-        if accepts_selection(session) {
-            items.extend(pick_target_preview_items(objects, geometry, pane));
-        }
+    let plane = semio_s_artifact_cad_cad_kit::cad_active_plane(&envelope.runtime, &envelope.document);
+    let preview = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| preview_to_world(preview_viewport(session, terminology), &plane));
+    let marks = annotations::persisted_marks(envelope, pane);
+    let handled = !marks.handles.is_empty();
+    scene.annotations = annotation_layer(preview.as_ref().map_or(&[][..], |preview| &preview.annotations), marks.handles.into_iter().chain(marks.annotations).chain(semio_s_artifact_cad_cad_kit::world_scene::peer_annotations(objects, &envelope.interaction.peers)).collect());
+    if !plane.is_ground() {
+        scene.lod_json = Some("{\"showGrid\":false,\"showLodGrid\":false}".into());
+    }
+    scene.engagement_preview_json = (preview.is_some() || !marks.witnesses.is_empty()).then(|| {
+        let mut items = preview.map(|preview| preview.items).unwrap_or_default();
+        items.extend(marks.witnesses);
         semio_framework_pack_json::to_json_string(&DslValue::Array(items))
     });
     scene.pick_targets_json = envelope
@@ -427,9 +530,14 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
         .engagement_session
         .as_ref()
         .filter(|session| session.pane == pane && accepts_selection(session))
-        .map(|_| semio_framework_pack_json::to_json_string(&DslValue::Array(pick_target_lane_items(envelope, objects, geometry, pane))));
+        .map(|_| lanes.pick_targets.get_or_init(|| semio_framework_pack_json::to_json_string(&DslValue::Array(pick_target_lane_items(envelope, objects, geometry, pane)))).clone());
     scene.environment_json = Some(world3d_environment_json(&envelope.runtime.sun));
-    scene.fit_json = Some(world3d_fit_json(world_fit_revision(&envelope.document, pane, objects), CAD_FIT_PADDING, None));
+    scene.fit_json = Some(match framing {
+        Some((revision, bounds)) => world3d_fit_json(revision, CAD_FIT_PADDING, Some(bounds)),
+        None => world3d_fit_json(lanes.fit, CAD_FIT_PADDING, None),
+    });
+    let (section, pick_filter) = (window.section(), window.pick_granularity());
+    scene.modelling_options = (section.is_some() || pick_filter.is_some()).then(|| World3dModellingOptions { pick_filter, section, highlight: None });
     scene.domain_id = Some(CAD_INTERACTION_DOMAIN.into());
     scene.domain_granularity_id = Some(CAD_WORLD_PICK_GRANULARITY.into());
     let name = match pane {
@@ -438,7 +546,12 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
         CadPaneId::Energy => semio_plugin::surface_name(locale, "Energy view", "Energieansicht"),
         CadPaneId::StructureClassic => semio_plugin::surface_name(locale, "Structure view", "Tragwerkansicht"),
     };
-    scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, name, None)
+    let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, name, None)?;
+    if handled {
+        annotations::bind_handles(surface, pane)
+    } else {
+        Ok(surface)
+    }
 }
 /// 🔤️ How far a text label stands off its anchor on screen, pixels.
 const CAD_LABEL_OFFSET_PX: [f64; 2] = [16.0, -16.0];
@@ -454,7 +567,7 @@ fn annotation_tone(tone: Tone) -> World3dTone {
 
 /// 📏️ The dimension, angle, label and snap annotations of a preview as the viewport's annotation lane; an entry the lane
 /// would refuse (a zero span or arm, a blank text) is left out rather than dropping the lane.
-fn annotation_layer(annotations: &[PreviewAnnotation]) -> Option<World3dAnnotationLayer> {
+fn annotation_layer(annotations: &[PreviewAnnotation], persisted: Vec<World3dAnnotation>) -> Option<World3dAnnotationLayer> {
     let words = |text: &[String; 2]| World3dText::new(text[0].clone(), text[1].clone());
     let items: Vec<World3dAnnotation> = annotations
         .iter()
@@ -471,10 +584,11 @@ fn annotation_layer(annotations: &[PreviewAnnotation]) -> Option<World3dAnnotati
                         Mark::Cross => World3dMarkerShape::Cross,
                         Mark::Ring => World3dMarkerShape::Ring,
                     };
-                    World3dAnnotation::Marker(World3dMarker { id: key(id), position: *position, shape, axis: None, text: words(text), tone: World3dTone::Primary })
+                    World3dAnnotation::Marker(World3dMarker { id: key(id), position: *position, shape, axis: None, text: words(text), tone: World3dTone::Primary, color: None })
                 }
             }
         })
+        .chain(persisted)
         .filter(|annotation| annotation.validate().is_ok())
         .take(WORLD3D_ANNOTATIONS_MAX)
         .collect();
@@ -536,9 +650,19 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
             action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(format!("value.mark:{}", value.event)))])))),
         })
         .collect();
-    let complaint = pane_session.and_then(|_| CadStep::parse(&runtime.engagement_step)).filter(|step| matches!(step, CadStep::Ambiguous(_) | CadStep::Unknown(_))).map(|step| step.words(labels, terminology, locale));
+    let report = CadStep::parse(&runtime.engagement_step).filter(|step| *step != CadStep::Idle);
+    let words = report.as_ref().map(|step| step.words(labels, terminology, locale));
+    let complaint = report.as_ref().filter(|step| step.is_complaint()).and(words.as_ref()).map(|words| format!("✗ {words}"));
+    let response = words.map(|words| WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.clone().unwrap_or(words) });
+    let picked = pane_session.and_then(tool_pick).map(|(_, picked)| WindowEngagementStatus { id: "cad-picked".into(), text: format!("{}: {}", labels.picked.as_str(), picked.len()) });
     let key_hints = pane_session.map(|_| WindowEngagementStatus { id: "cad-keys".into(), text: possible_engagements.iter().filter_map(|possible| Some(format!("{} {}", line::key_caps(possible.detail.as_deref()?), possible.label))).collect::<Vec<_>>().join(" · ") }).filter(|hint| !hint.text.is_empty());
-    let step_text = pane_session.map_or_else(|| CadStep::parse(&runtime.engagement_step).map_or_else(|| runtime.engagement_step.clone(), |step| step.words(labels, terminology, locale)), |session| state_prompt(session, terminology, locale));
+    let step_text = pane_session.map_or_else(
+        || CadStep::parse(&runtime.engagement_step).map_or_else(|| runtime.engagement_step.clone(), |step| step.words(labels, terminology, locale)),
+        |session| {
+            let prompt = state_prompt(session, terminology, locale);
+            complaint.as_ref().map_or_else(|| prompt.clone(), |complaint| format!("{complaint} · {prompt}"))
+        },
+    );
     WindowEngagement {
         session_active: Some(session_active),
         options: (!value_rows.is_empty()).then_some(value_rows),
@@ -558,9 +682,11 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
             [
                 WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) },
                 WindowEngagementStatus { id: "engagement-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) },
-                WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.or_else(|| runtime.engagement_session.as_ref().and_then(|session| session.last_response.clone())).unwrap_or_else(|| labels.ok.into()) },
             ]
             .into_iter()
+            .chain(response)
+            .chain(picked)
+            .chain(pane_session.and_then(|session| computing_text(session, locale)).map(|text| WindowEngagementStatus { id: "cad-computing".into(), text }))
             .chain(pane_session.into_iter().flat_map(|session| readout_rows(session, terminology, locale)).map(|row| {
                 let mark = match row.tone {
                     Tone::Neutral => "",

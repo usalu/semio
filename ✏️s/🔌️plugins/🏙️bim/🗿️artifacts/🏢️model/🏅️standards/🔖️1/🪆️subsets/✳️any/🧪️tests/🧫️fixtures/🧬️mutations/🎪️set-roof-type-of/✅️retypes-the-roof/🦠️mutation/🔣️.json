@@ -1,0 +1,5 @@
+{
+  "mutation": "setRoofTypeOf",
+  "id": "rf-main",
+  "roof_type": "rt-green"
+}

@@ -818,6 +818,420 @@
     "degraded": null,
     "next": "native"
    }
+  },
+  {
+   "name": "held native with an old fault (catalogue) and sound probes withholds nothing",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "Frozen release Cargo preflight failed: Frozen native operation catalogue differs from its authored catalogue",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": null,
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "Frozen release Cargo preflight failed: Frozen native operation catalogue differs from its authored catalogue",
+     "attempts": 160,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native with an old fault (custody) and sound probes withholds nothing",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "error: could not compile `semio-framework-repo-cache-custody` (lib)",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": null,
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "error: could not compile `semio-framework-repo-cache-custody` (lib)",
+     "attempts": 160,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native with an old fault (image) and sound probes withholds nothing",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "The \"dependencies\" cache image needs 27890 MiB but the host volume has only 19040 MiB free",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": null,
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "The \"dependencies\" cache image needs 27890 MiB but the host volume has only 19040 MiB free",
+     "attempts": 160,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native with an old fault (check) and sound probes withholds nothing",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "Frozen release Cargo preflight failed: Held Cargo check failed with exit 101",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": null,
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "Frozen release Cargo preflight failed: Held Cargo check failed with exit 101",
+     "attempts": 160,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native with an old fault (green) and sound probes withholds nothing",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "[green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (incompatible)",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": null,
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "[green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (incompatible)",
+     "attempts": 160,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native withholds what a probe finds broken, with the present reason",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "The \"dependencies\" cache image needs 27890 MiB but the host volume has only 19040 MiB free",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true,
+    "probes": {
+     "tools": null,
+     "cargo": "cargo metadata failed: registry not mounted",
+     "run": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "The \"dependencies\" cache image needs 27890 MiB but the host volume has only 19040 MiB free",
+     "attempts": 160,
+     "capabilitiesWithheld": [
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native without a probe yet keeps withholding",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 500,
+     "fault": "error: could not compile `semio-framework-repo-cache-custody` (lib)",
+     "atMs": 1797961380000
+    },
+    "attempts": 160,
+    "repoVerified": true,
+    "now": 1000,
+    "held": true
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "error: could not compile `semio-framework-repo-cache-custody` (lib)",
+     "attempts": 160,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null
+    },
+    "next": null
+   }
   }
  ],
  "admission": [

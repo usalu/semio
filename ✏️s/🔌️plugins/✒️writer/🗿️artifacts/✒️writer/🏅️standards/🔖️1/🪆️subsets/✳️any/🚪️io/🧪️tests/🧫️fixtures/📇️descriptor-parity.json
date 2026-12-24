@@ -1,0 +1,292 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "framework.io.text",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "framework.io.text",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.md",
+        "standard": "commonmark",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.md",
+        "standard": "commonmark",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.pdf",
+        "standard": "1.7",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.pdf",
+        "standard": "1.7",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.docx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.docx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.html",
+        "standard": "5",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.html",
+        "standard": "5",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "text"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "text"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "drawing"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "into": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      }
+    }
+  ],
+  "invalidEntries": [
+    {
+      "from": "s.writer.writer@1/*",
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.writer.writer",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "fidelity": "lossy",
+      "sniffs": false
+    }
+  ],
+  "mismatches": [
+    {
+      "index": 3,
+      "field": "fidelity",
+      "value": "Lossy"
+    },
+    {
+      "index": 10,
+      "field": "sniffs",
+      "value": false
+    }
+  ]
+}

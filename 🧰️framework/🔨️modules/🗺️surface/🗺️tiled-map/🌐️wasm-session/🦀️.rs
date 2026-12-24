@@ -276,6 +276,11 @@ impl MapSession {
         self.state.borrow().host.features_in_polygon_json(points_json, crossing)
     }
 
+    #[wasm_bindgen(js_name = lonLatAtScreenJson)]
+    pub fn lon_lat_at_screen_json_wasm(&self, sx: f64, sy: f64) -> String {
+        self.state.borrow().host.lon_lat_at_screen_json(sx, sy)
+    }
+
     #[wasm_bindgen(js_name = featureScreenJson)]
     pub fn feature_screen_json_wasm(&self, kind: &str, id: &str) -> String {
         self.state.borrow().host.feature_screen_json(kind, id)

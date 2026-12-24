@@ -153,8 +153,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "trinity.graph".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: Vec::new(),
-        import_stdio_kinds: Vec::new(),
+        export_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::export_stdio_kinds(),
+        import_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::import_stdio_kinds(),
     }
 }
 //#endregion 🔖️Register

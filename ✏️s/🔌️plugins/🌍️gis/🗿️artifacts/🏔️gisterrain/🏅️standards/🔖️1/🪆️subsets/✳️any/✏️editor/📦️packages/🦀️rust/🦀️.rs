@@ -97,6 +97,8 @@ pub mod editor {
             pub mod import_elevation;
             #[path = "../../🎮️commands/🌍️geojson/🦀️.rs"]
             pub mod geojson;
+            #[path = "../../🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../🎮️commands/📂️local-file/🦀️.rs"]
             pub(crate) mod local_file;
             #[path = "../../🎮️commands/🗺️overlays/🦀️.rs"]

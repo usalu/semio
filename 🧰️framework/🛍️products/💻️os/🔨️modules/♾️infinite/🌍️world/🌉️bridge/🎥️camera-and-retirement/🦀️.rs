@@ -509,6 +509,7 @@ pub enum WorldInteractionActive {
     GumballPick { cursor: WorldGumballPickCursor, retirement: Option<WorldInteractionAuthorityStep> },
     GumballCommit { job: WorldGumballCommitJob, retirement: Option<WorldInteractionAuthorityStep> },
     BrushCommit { job: WorldBrushCommitJob, retirement: Option<WorldInteractionAuthorityStep> },
+    ToolPick { cursor: WorldToolPickCursor },
 }
 
 /// 📏️ React's `WORLD_NAVIGATION_THRESHOLDS_DEFAULT`, verbatim.
@@ -674,6 +675,10 @@ impl World3dDynamicRetirement {
             8 => {
                 if let Some(id) = interaction_state.component_unpickable_instance_ids.iter().next().cloned() {
                     interaction_state.component_unpickable_instance_ids.remove(&id);
+                    return false;
+                }
+                if let Some(id) = interaction_state.instance_pick_kinds.keys().next().cloned() {
+                    interaction_state.instance_pick_kinds.remove(&id);
                     return false;
                 }
                 if selection_state.local_hover_granularity_id.take().is_some() {

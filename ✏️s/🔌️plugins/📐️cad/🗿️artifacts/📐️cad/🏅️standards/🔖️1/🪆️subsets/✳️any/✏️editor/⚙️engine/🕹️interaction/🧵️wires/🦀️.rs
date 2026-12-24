@@ -3,7 +3,7 @@
 //! @see [`super::commit_session`]
 
 use super::results::{topology_of, CreatedObject};
-use super::scene::{distance_between, operand_kind, sub, CommitScene, OperandKind, Point, Wire};
+use super::scene::{add, distance_between, operand_kind, sub, CommitScene, OperandKind, Point, Wire};
 use super::{target_id, CommitRefusal, RefusalReason};
 use semio_framework_3d_brep_engine::{Brep, CurvePiece};
 use semio_framework_value::DslValue;
@@ -27,6 +27,8 @@ pub struct ExactEdge {
     pub mid: Point,
     pub center: Option<Point>,
     pub radius: Option<f64>,
+    /// 🧭️ The normal and the sweep of an arc, counterclockwise from its start.
+    pub turn: Option<(Point, f64)>,
     pub length: f64,
     pub samples: Vec<Point>,
 }
@@ -65,15 +67,26 @@ pub fn typology_of_run(run: &[CurvePiece]) -> &'static str {
     }
 }
 
-/// 🆕️ The object of one curve: world topology under the identity placement, its extent the box of the curve.
+fn translated(piece: &CurvePiece, by: Point) -> CurvePiece {
+    let moved = |point: &Point| add(*point, by);
+    match piece {
+        CurvePiece::Line { from, to } => CurvePiece::Line { from: moved(from), to: moved(to) },
+        CurvePiece::Arc { center, normal, from, sweep } => CurvePiece::Arc { center: moved(center), normal: *normal, from: moved(from), sweep: *sweep },
+        CurvePiece::Spline { degree, knots, controls, weights } => CurvePiece::Spline { degree: *degree, knots: knots.clone(), controls: controls.iter().map(moved).collect(), weights: weights.clone() },
+    }
+}
+
+/// 🆕️ The object of one curve given in the world: it stands at the low corner of the curve's box, its topology about that
+/// corner, its extent the box.
 pub fn curve_object(typology: &str, label: CadObjectName, run: &[CurvePiece], next_id: &impl Fn(&str) -> String) -> Result<CreatedObject, CommitRefusal> {
     let points = sampled(run);
     let first = *points.first().ok_or(RefusalReason::NoCurveLeft)?;
     let (low, high) = points.iter().fold((first, first), |(low, high), point| (std::array::from_fn(|axis| f64::min(low[axis], point[axis])), std::array::from_fn(|axis| f64::max(high[axis], point[axis]))));
+    let local: Run = run.iter().map(|piece| translated(piece, low.map(|side| -side))).collect();
     let mut kernel = Brep::new();
-    let wire = kernel.curve_wire_sync(run)?;
+    let wire = kernel.curve_wire_sync(&local)?;
     let geometry = topology_of(&mut kernel, &[wire]);
-    let object = CadObject { id: next_id("object"), label, typology: typology.into(), visible: true, locked: false, origin: [0.0; 3], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(sub(high, low)), solid_handle: None, primitives: Vec::new() };
+    let object = CadObject { id: next_id("object"), label, typology: typology.into(), visible: true, locked: false, origin: low, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(sub(high, low)), solid_handle: None, primitives: Vec::new(), styling: Default::default() };
     Ok(CreatedObject { object, geometry: Some(geometry), attributes: Vec::new() })
 }
 
@@ -110,7 +123,7 @@ pub fn wire_from(id: &str, run: &[CurvePiece]) -> Option<Wire> {
 }
 
 pub fn exact_edge(piece: &CurvePiece) -> ExactEdge {
-    ExactEdge { start: piece.start(), end: piece.end(), mid: piece.middle(), center: piece.center(), radius: piece.radius(), length: piece.length(), samples: piece.samples() }
+    ExactEdge { start: piece.start(), end: piece.end(), mid: piece.middle(), center: piece.center(), radius: piece.radius(), turn: match piece { CurvePiece::Arc { normal, sweep, .. } => Some((*normal, *sweep)), _ => None }, length: piece.length(), samples: piece.samples() }
 }
 
 impl CommitScene {

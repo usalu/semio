@@ -106,6 +106,8 @@ export default defineConfig({
       "../../../../🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx",
       "../../../../🧱️elements/📊️Table/drag.test.tsx",
       "../../../../🧱️elements/🌳️Tree/🧪️tests/🔤️text-flow/🟦️.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/🎛️search-box/🟦️.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/🔎️search/🟦️.ts",
       "../../../../🧱️elements/🦴️Skeletons/🧪️tests/🧩️component/🟦️.tsx",
       "../../../../🧱️elements/🪟️Window/🧪️tests/🧩️component/🟦️.tsx",
       "../../../../🧱️elements/🃏️OverviewCard/🧪️tests/🧩️component/🟦️.tsx",

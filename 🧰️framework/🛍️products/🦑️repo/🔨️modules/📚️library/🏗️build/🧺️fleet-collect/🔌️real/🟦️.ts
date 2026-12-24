@@ -216,12 +216,13 @@ const grouped=(rows:Map<string,{count:number;bytes:number}>):readonly FleetColle
 export function realFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
  const volume=()=>{try{const row=nativeStatfsSyncV1(machinePathV1(context.root,".cache"));return{freeBytes:Number(row.bavail)*row.bsize,totalBytes:Number(row.blocks)*row.bsize};}catch{return null;}};
  const unitCache:FleetCollectCollectorV1=async({dryRun,signal})=>{
-  const[{readyImageStoreV1},{estimateUnitStorageV1},{reclaimUnitStorageNativeV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🖼️image-guard/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts")]),store=readyImageStoreV1(machinePathV1(context.root,".cache","b","r"));
-  return{bytes:await(dryRun?estimateUnitStorageV1:reclaimUnitStorageNativeV1)(store,P.targetBytes,{signal,workspace:context.root})};
+  const[{readyImageStoreV1},{fleetUnitStorageV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🖼️image-guard/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts")]),store=readyImageStoreV1(machinePathV1(context.root,".cache","b","r"));
+  const{bytes,unsupported}=await fleetUnitStorageV1(store,P.targetBytes,{dryRun,signal,workspace:context.root});
+  return{bytes,...unsupported?{kept:[{reason:"hash area not supported by the installed repo program",count:1,bytes:0}]}:{}};
  };
  const contentStore:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
-  const{realDiskWritersV1}=await import("../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts"),writer=realDiskWritersV1({workspace:context.root,home:context.home??homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment:context.environment,language:"both",report,dryRun}).find(row=>row.row.id==="cas-lru");
-  return writer?.collect===undefined?{bytes:0}:{bytes:await writer.collect({needBytes:P.targetBytes,signal})};
+  const{realDiskWritersV1,casRecoveryCollectionV1}=await import("../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts"),home=context.home??homedir(),writer=realDiskWritersV1({workspace:context.root,home,tmp:tmpdir(),uid:process.getuid?.()??0,environment:context.environment,language:"both",report,dryRun}).find(row=>row.row.id==="cas-lru");
+  return writer===undefined?{bytes:0}:casStoreOutcomeV1(writer.root,await casRecoveryCollectionV1(writer.root,home,{dryRun,signal}));
  };
  const ticketOutput:FleetCollectCollectorV1=async({dryRun,signal})=>{
   const{sweepTicketGeneratedV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts"),findings=await sweepTicketGeneratedV1(context.root,{dryRun,signal,volume,requested:true,language:"both"}),kept=new Map<string,{count:number;bytes:number}>(),keptItems:FleetCollectItemV1[]=[];
@@ -284,6 +285,14 @@ export function casCollectionOutcomeV1(result:Pick<CasCollectionV1,"status"|"loc
  return {bytes:result.freedBytes};
 }
 
+/** 🗄️ The outcome of a collection plus what stayed: first the store itself (its status, the bytes of its objects, its root as the one kept item), then objects and bytes per protection class. */
+export function casStoreOutcomeV1(root:string,result:CasCollectionV1):FleetCollectClassOutcomeV1{
+ const outcome=casCollectionOutcomeV1(result),classes=Object.entries(result.classes??{}).filter(([,row])=>row.objects>0).map(([reason,row])=>({reason,count:row.objects,bytes:row.bytes}));
+ if(result.classes===undefined||outcome.refusal!==undefined)return outcome;
+ const reason=`store-${result.status}`,bytes=classes.reduce((sum,row)=>sum+row.bytes,0);
+ return{...outcome,kept:[{reason,count:1,bytes},...classes.sort((first,second)=>second.bytes-first.bytes)],keptItems:[{path:root,bytes,reason}]};
+}
+
 /** 🗄️ Collects only the CAS root actually opened by the fleet cache host. */
 export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Record<string,FleetCollectCollectorV1>>{
  const collector=(preview:boolean):FleetCollectCollectorV1=>async({dryRun,signal,advance})=>{
@@ -310,7 +319,7 @@ export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Re
      scanned=row.entries;freed=row.freedBytes;advance();
     }});
    if(scanDeadline.signal.aborted&&!signal.aborted)return expired();
-   const outcome=casCollectionOutcomeV1(result);
+   const outcome=preview?casCollectionOutcomeV1(result):casStoreOutcomeV1(root,result);
    return preview&&outcome.refusal===undefined?{...outcome,unreferencedPreview:{objects:result.evicted,bytes:outcome.bytes}}:outcome;
   }catch(error){
    if(scanDeadline.signal.aborted&&!signal.aborted)return expired();

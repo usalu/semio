@@ -17,7 +17,7 @@ pub mod mutations {
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use crate::standards::v1::subsets::any::schema::mutations::artifact_items::{PLAYBOOK_ARTIFACT_SCHEMA_ID, PLAYBOOK_BUILTIN_KINDS, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA, PlaybookBlock, PlaybookBlockOption, PlaybookExpr, PlaybookMutation, PlaybookSpec, PlaybookStep, PlaybookVectorField, artifact_kind, empty_playbook_snapshot};
+pub use crate::standards::v1::subsets::any::schema::mutations::artifact_items::{PLAYBOOK_ARTIFACT_SCHEMA_ID, PLAYBOOK_EXPORT_STDIO_KINDS, PLAYBOOK_IMPORT_STDIO_KINDS, PLAYBOOK_BUILTIN_KINDS, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA, PlaybookBlock, PlaybookBlockOption, PlaybookExpr, PlaybookMutation, PlaybookSpec, PlaybookStep, PlaybookVectorField, artifact_kind, empty_playbook_snapshot};
 pub use crate::standards::v1::subsets::any::schema::mutations::artifact_items_2::{PLAYBOOK_BLOCK_PARAM_PREFIX, PLAYBOOK_DESCRIPTION_PARAM, PLAYBOOK_FLOW_SLOT, PLAYBOOK_GENESIS_FLOW_ID, PLAYBOOK_NEXT_PORT, PLAYBOOK_PREV_PORT, PLAYBOOK_SEQUENCE_EDGE_KIND, PLAYBOOK_STEP_NODE_KIND, PLAYBOOK_STEP_SPACING, PlaybookFlowChild, flow_content_snapshot_from_steps, playbook_block_param_key, playbook_chain, playbook_flow_child, playbook_sequence_edge, playbook_step_from_node, playbook_step_node, playbook_step_order, steps_from_flow_content};
 
 #[path = "."]

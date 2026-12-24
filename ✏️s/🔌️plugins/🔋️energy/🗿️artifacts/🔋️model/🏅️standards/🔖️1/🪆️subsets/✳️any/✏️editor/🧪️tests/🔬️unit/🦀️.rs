@@ -21,6 +21,8 @@ include!("🔍️inspector-and-verb-laws/🦀️.rs");
 
 include!("🌉️host-merge-ownership-and-recolour-laws/🦀️.rs");
 
+include!("✏️direct-editing-laws/🦀️.rs");
+
 /// 📜️ The energy document contract distinguishes fresh model imports from archived event histories.
 #[semio_framework_async_macros::async_test]
 async fn energy_document_history_archive_reload_example_switch_and_snapshot_import_follow_the_shared_store(){
@@ -97,4 +99,23 @@ fn natural_idf_file_with_diagnostics_is_refused_with_the_diagnostic_named() {
     assert!(error.to_string().contains("UnknownObject"), "{error}");
     let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(&[0xff, 0xfe]).expect_err("binary is refused");
     assert!(error.to_string().contains("UTF-8"), "{error}");
+}
+
+#[test]
+fn open_file_offers_epjson_and_gbxml_beside_idf() {
+    let definition = create_energy_model_editor();
+    let open = definition.commands.iter().find(|command| command.id == "openArtifactFile").expect("the Open File command");
+    let further = open.args.iter().find(|argument| argument.id == "openExtensions").and_then(|argument| argument.default.as_ref()).and_then(semio_framework_value::DslValue::as_str);
+    assert_eq!(further, Some(".epjson,.gbxml,.xml"));
+}
+
+#[test]
+fn natural_epjson_and_gbxml_files_open_and_a_generic_xml_file_is_refused_whole() {
+    let model_json = include_str!("../../../🧪️tests/🧫️fixtures/🏛️bestest-600/🔋️model.json");
+    let epjson = semio_s_artifact_energy_model_export::epjson::epjson_from_model_json(model_json).expect("epJSON");
+    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(epjson.as_bytes()).expect("an epJSON file opens");
+    let gbxml = include_str!("../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/imperial-two-rooms.xml");
+    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).expect("a gbXML file opens");
+    let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"<?xml version=\"1.0\"?><project><name>x</name></project>").expect_err("another XML format is refused");
+    assert!(error.to_string().contains("energy.import.not-gbxml"), "{error}");
 }

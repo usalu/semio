@@ -1168,12 +1168,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the objects to rotate, then press Enter or right-click",
-                "de": "Objekte zum Drehen auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to rotate, then press Enter",
+                "de": "Zu drehende Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the objects to rotate, then press Enter or right-click",
-                "de": "Objekte zum Drehen auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to rotate, then press Enter",
+                "de": "Zu drehende Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1228,12 +1228,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the centre of rotation, or press Enter for the selection centre",
-                "de": "Drehzentrum anklicken oder Enter für die Auswahlmitte"
+                "en": "Click the rotation centre, or press Enter for the centre",
+                "de": "Drehpunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               },
               "reuse": {
-                "en": "Click the centre of rotation, or press Enter for the selection centre",
-                "de": "Drehzentrum anklicken oder Enter für die Auswahlmitte"
+                "en": "Click the rotation centre, or press Enter for the centre",
+                "de": "Drehpunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1321,12 +1321,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the reference direction or type the angle in degrees. a angle snap, u back",
-                "de": "Bezugsrichtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+                "en": "Click the reference direction or type the angle",
+                "de": "Bezugsrichtung anklicken oder Winkel eingeben"
               },
               "reuse": {
-                "en": "Click the reference direction or type the angle in degrees. a angle snap, u back",
-                "de": "Bezugsrichtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+                "en": "Click the reference direction or type the angle",
+                "de": "Bezugsrichtung anklicken oder Winkel eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1423,12 +1423,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the new direction or type the angle in degrees. a angle snap, u back",
-                "de": "Neue Richtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+                "en": "Click the new direction or type the angle",
+                "de": "Neue Richtung anklicken oder Winkel eingeben"
               },
               "reuse": {
-                "en": "Click the new direction or type the angle in degrees. a angle snap, u back",
-                "de": "Neue Richtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+                "en": "Click the new direction or type the angle",
+                "de": "Neue Richtung anklicken oder Winkel eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

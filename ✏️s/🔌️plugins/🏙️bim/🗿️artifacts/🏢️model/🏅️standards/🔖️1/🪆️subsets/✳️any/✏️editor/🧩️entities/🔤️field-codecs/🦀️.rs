@@ -7,8 +7,9 @@ use semio_framework_value::{FromValue, ToValue};
 use std::collections::BTreeMap;
 
 //#region 🔖️Helpers
+/// 🔢️ The one text of a number in the editor: a millionth of its unit is the finest digit shown, so 3.1019999999999888 reads 3.102.
 pub fn number(value: f64) -> String {
-    format!("{value}")
+    format!("{}", (value * 1e6).round() / 1e6 + 0.0)
 }
 
 pub fn point(x: f64, y: f64) -> String {

@@ -1,0 +1,18 @@
+{
+  "groups": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "grp-boat",
+        "patch": {
+          "name": "Ship",
+          "members": null
+        }
+      }
+    ]
+  },
+  "objects": null,
+  "schema": null
+}

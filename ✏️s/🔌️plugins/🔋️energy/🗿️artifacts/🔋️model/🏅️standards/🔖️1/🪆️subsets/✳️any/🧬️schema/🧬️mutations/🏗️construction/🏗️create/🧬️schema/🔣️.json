@@ -171,7 +171,9 @@
         "kind": "reference",
         "storage": "array",
         "collections": [
-          "Materials"
+          "Materials",
+          "GlazingMaterials",
+          "GasMaterials"
         ],
         "target": "input"
       }

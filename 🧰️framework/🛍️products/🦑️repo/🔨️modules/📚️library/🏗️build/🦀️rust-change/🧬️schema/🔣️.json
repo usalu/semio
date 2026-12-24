@@ -2,6 +2,15 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Rust change gate: scope, verdict and the held-change record",
   "definitions": {
+    "Hedge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["queuedSeconds", "executingSeconds"],
+      "properties": {
+        "queuedSeconds": {"type": "integer", "minimum": 1},
+        "executingSeconds": {"type": "integer", "minimum": 1}
+      }
+    },
     "GraphScanLimits": {
       "type": "object",
       "additionalProperties": false,

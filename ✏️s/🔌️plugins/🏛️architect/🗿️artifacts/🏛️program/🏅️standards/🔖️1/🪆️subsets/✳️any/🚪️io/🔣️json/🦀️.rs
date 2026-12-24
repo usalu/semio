@@ -253,7 +253,7 @@ fn _knowledge_record(value:&mut DslValue,decode:bool)->Result<(),String>{
  unsigned(field(value,"usageCount")?,decode)?;
  Ok(())
 }
-pub(crate) fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{
+pub fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{
  rows(field(&mut value,"accessibility")?,_accessibility_requirement,decode)?;
  rows(field(&mut value,"adjacencies")?,_adjacency,decode)?;
  rows(field(&mut value,"benchmarksPayload")?,_benchmark_record,decode)?;

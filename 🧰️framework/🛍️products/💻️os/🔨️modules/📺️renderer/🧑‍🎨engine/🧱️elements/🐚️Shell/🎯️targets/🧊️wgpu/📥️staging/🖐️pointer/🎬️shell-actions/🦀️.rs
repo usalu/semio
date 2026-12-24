@@ -47,7 +47,8 @@ impl<'ctx> PointerCtx<'ctx> {
         let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await;
         #[cfg(target_arch = "wasm32")]
         let shell_io_changed = self.as_session().poll_shell_io();
-        let directory_changed = self.as_frame_pumps().pump_directory_events().await || shell_io_changed;
+        let link_requested = semio_renderer_wgpu_engine_board::tiled_map::take_map_open_url().map(|address| self.as_window_actions().open_external_link(address)).is_some();
+        let directory_changed = self.as_frame_pumps().pump_directory_events().await || shell_io_changed || link_requested;
         #[cfg(not(target_arch = "wasm32"))]
         let directory_changed = self.as_session().poll_time_travel_progress().await || directory_changed;
         let directory_changed = self.as_frame_pumps().drain_operation_publications().await || directory_changed;
@@ -260,12 +261,8 @@ impl<'ctx> PointerCtx<'ctx> {
 
     pub async fn dispatch_gesture_action(&mut self, action: ActionDescriptor) -> Result<(), String> {
         self.chrome.dispatch_origin = SHELL_DISPATCH_ORIGIN_GESTURE;
-        let press = semio_renderer_wgpu_engine_board::paint2d::paint2d_decided_press(&action);
         let outcome = self.as_actions().dispatch_action(action).await;
         self.chrome.dispatch_origin = SHELL_DISPATCH_ORIGIN_USER;
-        if let (Err(_), Some(press)) = (&outcome, press) {
-            semio_renderer_wgpu_engine_board::paint2d::reject_paint2d_press(&press);
-        }
         outcome
     }
 }

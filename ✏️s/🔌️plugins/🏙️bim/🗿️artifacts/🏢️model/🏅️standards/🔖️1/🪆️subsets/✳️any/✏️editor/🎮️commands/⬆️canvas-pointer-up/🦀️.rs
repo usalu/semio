@@ -19,7 +19,3 @@ pub fn handle(payload: &CanvasPointerUp, doc: &ArtifactView<'_, ModelSnapshot>, 
     let cancelled = payload.cancelled;
     run(ctx, doc, move |pointer| if cancelled { ToolEvent::Lost } else { ToolEvent::Up(*pointer) }, &payload.raw())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

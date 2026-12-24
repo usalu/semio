@@ -124,6 +124,17 @@ async fn several_walls_show_a_common_value_or_mixed() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn a_single_section_leaves_out_what_its_kind_does_not_own_and_rounds_its_plane() {
+    let (mut snapshot, inference) = demo();
+    snapshot.views.get_mut("v-section-a").expect("the section").plane.as_mut().expect("a plane").start.x = 3.101_999_999_999_988_8;
+    let rendered = text(&snapshot, &inference, &["v-section-a"], &[], Locale::En);
+    for absent in ["Mixed", "bim-properties.storey", "bim-properties.camera", "bim-properties.cut_height"] {
+        assert!(!rendered.contains(absent), "the section panel has no '{absent}': {rendered}");
+    }
+    assert!(rendered.contains("3.102") && !rendered.contains("3.1019999"), "{rendered}");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn a_library_type_is_shown_when_no_element_is_selected_and_the_german_panel_is_german() {
     let (snapshot, inference) = demo();
     let rendered = text(&snapshot, &inference, &[], &["wt-300"], Locale::De);

@@ -376,3 +376,24 @@ Seen, not changed: the same TypeScript check refuses an inverse vector with more
 Also changed: five command sources (paths into move-storey), eight manifests, model workspace members, model and hub `Cargo.lock`, `📋️build-owners.json`, `🔒️dependencies.json`. `repo cargo … metadata --offline` passes; `hub-lock.py` reports no corrections. Sizes come from a script that follows the module mounts, not from the build tool. No Rust was compiled.
 
 Near the limit: inferences 249,428, entities 247,325, editor (`…-bim`) 247,126 bytes. With the `testkit` feature the editor crate is 276,314 bytes (`E/🧪️tests/🧰️fixture`, 29,188), so a testkit build of it may be refused; not changed.
+
+## Examples did not load (2026-12-23, live)
+
+Cause: the three model texts predate the `groups` table. The text grammar requires every field that is not `Option`, even when the JSON schema lets it be absent.
+
+| File | Missing |
+| --- | --- |
+| `🖼️assets/🎬️demo`, `🏡️house`, `🏢️office` `🗣️.dsl.semio` | `groups` only, at the top level and in no nested record |
+
+`📸️snapshot.json` of all three validates against `S/🧬️schema/🔣️.json`; `groups` may be absent in JSON. No committed binary model fixture and no other BIM model text exists; the energy `.dsl.semio` fixtures are energy models.
+
+New test `S/📚️examples/🧪️tests/📜️texts/🟦️.ts` (no Rust): reads every BIM model text into its schema shape, reports missing fields by path and validates texts and snapshots with Ajv. 7 pass, 0 fail; before the edit it failed on `.groups` for all three. The Rust counterpart already exists (`📚️examples/🧰️checks/🦀️.rs:64`, `parse_dsl` of each committed text).
+
+### Invisible refusal (shell, by reading, not reproduced; not changed)
+
+`R = framework/os renderer elements/🏛️ShellHost`.
+
+- A notice is raised: `R/🔎️command-bar/🔶️scope/🟦️.tsx:65-68`, "Example … could not be opened: …".
+- Every transient notice, errors included, is dismissed after 4 s (`R/🎚️shell-model/🟦️.tsx:65`, scheduled in `R/📬️artifact-opening/🟠️open-entries/🟦️.ts:68`). At boot the canvas is still a loading skeleton (`R/🖼️canvas-footer/🔸️canvas/🟦️.tsx:61`, `R/📋️panel-hosting/🔶️brand/🟦️.tsx:75`), so it can expire unseen.
+- The reason shown is only the generic "The input could not be delivered." (`…command-bar/🔶️scope/🟦️.tsx:68` drops `outcome.diagnostic`).
+- Suggested fix: keep `error` notices until closed, and pass `outcome.diagnostic?.message` as part of the reason. BIM cannot fix this: the fault is raised by the framework (`plugin/🧵️instance/🧷️command-routes/📥️staging/🧵️instance-root/🦀️.rs:27`).

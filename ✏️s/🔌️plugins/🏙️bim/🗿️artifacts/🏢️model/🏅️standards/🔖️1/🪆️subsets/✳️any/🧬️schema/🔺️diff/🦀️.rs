@@ -160,6 +160,19 @@ macro_rules! model_diff {
             }
         }
 
+        /// 🧭️ The rows in which `before` and `after` differ, as the region paths a diff between them would touch: what a change nobody recorded (an undo, a peer's edit, a load) is walked by.
+        pub fn touched_between(before: &ModelSnapshot, after: &ModelSnapshot) -> Vec<String> {
+            let mut paths = Vec::new();
+            if before.project != after.project {
+                paths.push("project".to_string());
+            }
+            $(
+                paths.extend(after.$field.iter().filter(|(id, row)| before.$field.get(id.as_str()) != Some(*row)).map(|(id, _)| format!("{}/{id}", stringify!($field))));
+                paths.extend(before.$field.iter().filter(|(id, _)| after.$field.get(id.as_str()).is_none()).map(|(id, _)| format!("{}/{id}", stringify!($field))));
+            )*
+            paths
+        }
+
         impl ModelDiff {
             $(
                 /// 🏗️ A diff carrying one keyed entry of this collection.

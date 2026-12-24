@@ -6,12 +6,12 @@ use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{ErasedSnapshotRetirement, RetainedAllocationEffect, ValueError, retained_clone::{RetainedCloneSource, StagedSourceAdmission}, retirement::controlled::ControlledRetirement};
 use store::os_store::snapshot_read::{SnapshotRead, SnapshotReadSourceStaging};
 
-pub(super) type PreparedEdit = (Option<QueryResult>, Vec<ChildEmitPreparation>, Option<TrinityGraphMutation>);
+pub(super) type PreparedEdit = (Option<QueryResult>, Vec<ChildEmitPreparation>, Vec<TrinityGraphMutation>, Option<String>);
 type CommandAdmission = StagedSourceAdmission<TrinityJackCommand, TrinityJackCommand>;
 
 #[derive(Default, semio_framework_value::RetireOwned)]
 struct OriginalSources {
-    pending: Option<(Option<QueryResult>, Option<TrinityGraphMutation>)>,
+    pending: Option<(Option<QueryResult>, Vec<TrinityGraphMutation>, Option<String>)>,
     effects: Vec<GraphEffect>,
     snapshot: Option<RetainedCloneSource<JackSnapshot, SnapshotRead<JackSnapshot>>>,
     snapshot_staging: SnapshotReadSourceStaging<JackSnapshot>,
@@ -47,6 +47,7 @@ impl<C: JackComposition> QueryMutationSource<C> {
             TrinityJackCommand::LoadExampleQuery { .. } => TrinityJackCommand::LoadExampleQuery { query: String::new(), results_window_id: String::new() },
             TrinityJackCommand::PatchNodes { .. } => TrinityJackCommand::PatchNodes { node_ids: Vec::new(), field: String::new(), value: String::new() },
             TrinityJackCommand::DeleteSelection => TrinityJackCommand::DeleteSelection,
+            TrinityJackCommand::ImportGraph { .. } => TrinityJackCommand::ImportGraph { name: String::new(), payload: String::new() },
             _ => return Err(ValueError::invariant("Jack mutation source received a different original command").into()),
         };
         let demand = RetirementDemand { copy_bytes: size_of::<TrinityJackCommand>() + size_of::<Option<CommandAdmission>>(), depth: 1, ..Default::default() };
@@ -68,10 +69,10 @@ impl<C: JackComposition> QueryMutationSource<C> {
         self.sources.original().is_some_and(|sources| sources.pending.is_some())
     }
 
-    pub(super) fn stage(&mut self, result: Option<QueryResult>, effects: Vec<GraphEffect>, root: Option<TrinityGraphMutation>) {
+    pub(super) fn stage(&mut self, result: Option<QueryResult>, effects: Vec<GraphEffect>, mutations: Vec<TrinityGraphMutation>, notice: Option<String>) {
         let sources = self.sources.original_mut().expect("Jack query mutation source remains active");
         assert!(sources.pending.is_none());
-        sources.pending = Some((result, root));
+        sources.pending = Some((result, mutations, notice));
         sources.effects = effects;
     }
 
@@ -96,8 +97,8 @@ impl<C: JackComposition> QueryMutationSource<C> {
         let children = &input.context.ok_or_else(content_missing)?.children;
         let source = input.snapshot_read.source.ok_or_else(|| ValueError::invariant("Jack query mutation has no original source binding"))?;
         let Some(preparations) = self.qualification.step(parent, command, children, input.operation, source, &sources.effects, cx)? else { return Ok(None) };
-        let (result, root) = sources.pending.take().expect("Jack query retains its prepared edit");
-        Ok(Some((result, preparations, root)))
+        let (result, mutations, notice) = sources.pending.take().expect("Jack query retains its prepared edit");
+        Ok(Some((result, preparations, mutations, notice)))
     }
 
     pub(super) fn begin_close(&mut self) {

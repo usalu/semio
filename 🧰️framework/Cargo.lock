@@ -9044,6 +9044,9 @@ dependencies = [
 [[package]]
 name = "semio-framework-surface-paint-snapping"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "semio-framework-surface-paint-transform-gesture"

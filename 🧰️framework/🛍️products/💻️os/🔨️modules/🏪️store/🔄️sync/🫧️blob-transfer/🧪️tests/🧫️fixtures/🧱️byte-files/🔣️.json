@@ -1,0 +1,37 @@
+{
+  "content": "byte i of a file = (i + seed + floor(i / 65536) * 7) mod 251, its first byte of chunk c XOR floor(c / 251) so that every chunk differs",
+  "files": [
+    {
+      "name": "one byte",
+      "byteSize": 1,
+      "seed": 3,
+      "root": "e1e0e81d6ea39b0cf8b86ffd440921011f57400cbc3f76a8a171906a9b8d7505",
+      "blobs": 1,
+      "line": "e1e0e81d6ea39b0cf8b86ffd440921011f57400cbc3f76a8a171906a9b8d7505:1b"
+    },
+    {
+      "name": "a chunk and a byte",
+      "byteSize": 65537,
+      "seed": 7,
+      "root": "79d380a6133826536f1f7e681cfe9b1639aa96f6c15a56f5590a79ea52985cc4",
+      "blobs": 3,
+      "line": "79d380a6133826536f1f7e681cfe9b1639aa96f6c15a56f5590a79ea52985cc4:65537b"
+    },
+    {
+      "name": "above the inline sync limit",
+      "byteSize": 193513,
+      "seed": 19,
+      "root": "94b8ccd3da8e6d615c269a5f9c7643bb86237c282154b9b39a62d82979356d00",
+      "blobs": 4,
+      "line": "94b8ccd3da8e6d615c269a5f9c7643bb86237c282154b9b39a62d82979356d00:193513b"
+    },
+    {
+      "name": "a model of 40 MB",
+      "byteSize": 40000000,
+      "seed": 23,
+      "root": "9fe1bb5171d6eb35ad63bf404081805d196442f0dd93ea1a3786ea82ff3a68c3",
+      "blobs": 612,
+      "line": "9fe1bb5171d6eb35ad63bf404081805d196442f0dd93ea1a3786ea82ff3a68c3:40000000b"
+    }
+  ]
+}

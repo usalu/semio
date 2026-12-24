@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import Ajv from "ajv/dist/2020.js";
 import cases from "../../escape-surface.cases.json";
 import schema from "../../escape-surface.schema.json";
-import { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeSurfaceV1 } from "../../🟦️.ts";
+import { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeKeeperV1, registerEscapeSurfaceV1 } from "../../🟦️.ts";
 
 const ranks = { pane: ESCAPE_RANK_PANE_V1, panel: ESCAPE_RANK_PANEL_V1 };
 
@@ -56,5 +56,22 @@ describe("escape surface", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
     unregister();
     expect([closed, event.defaultPrevented]).toEqual([1, false]);
+  });
+  test("content that keeps Escape for itself receives it and no surface closes", () => {
+    let closed = 0;
+    let received = 0;
+    let keeps = true;
+    const count = () => { received++; };
+    const unregister = registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1, () => { closed++; return true; });
+    const release = registerEscapeKeeperV1(() => keeps);
+    document.body.addEventListener("keydown", count);
+    const press = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+    press();
+    keeps = false;
+    press();
+    document.body.removeEventListener("keydown", count);
+    release();
+    unregister();
+    expect([received, closed]).toEqual([1, 1]);
   });
 });

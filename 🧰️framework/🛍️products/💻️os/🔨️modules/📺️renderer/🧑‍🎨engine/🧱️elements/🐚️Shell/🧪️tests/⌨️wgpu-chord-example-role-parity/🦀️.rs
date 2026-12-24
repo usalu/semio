@@ -19,6 +19,7 @@
 //! | `example-picker-dismiss` (`escape`) | `engagementAbort` | unchanged |
 //! | `role-viewer` / `role-editor` | `setActiveExample` + guest `registerBrushMesh` | window/panel swap |
 
+use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use semio_renderer_wgpu_fixtures::shell::test_app;
 use super::*;

@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use semio_renderer_wgpu_fixtures::shell::boot_manifest;
 use super::*;
 use {semio_framework::AppRole,semio_framework_artifact_reference::ArtifactDialect,semio_framework::ModeDefinition,semio_framework::Modes,semio_framework::PluginManifest,semio_framework::WindowKindDefinition,semio_framework::WindowKinds};

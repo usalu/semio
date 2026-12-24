@@ -38,3 +38,11 @@ Order after the refresh (one submission per workspace): puzzle (assembly), puzzl
 - No editor-level test for the puzzle 3d/5d format argument and `data:` URL import.
 - `📋️build-owners.json` still names the removed pdf crate.
 - Unmounted orphan `📥️import-snapshot-work` in puzzle 3d and 5d.
+
+## Fleet attempts, 2026-12-24
+Locks for puzzle and block (root, 2d, 3d, 5d) are refreshed; hub locks are not. No test or check of this package has compiled or run yet.
+- `20261224T001646735Z-98976-8ie1r2`, `20261224T001721271Z-18928-eeglzv`: refused, no eligible worker (helper since fixed).
+- `20261224T012923896Z-15603-j0mwo9`: g1-m20 busy ("no ready checkout candidate"), not retried by `fleet-turns.py`.
+- `20261224T013817779Z-41638-f2ge2z`: upload failed, fleet content store full (HTTP 507). Reported to the coordinator.
+- 2026-12-24 04:40: `20261224T023812586Z-77695-qktvbu` ran the board round-trip on g1-m15 and ended with status 1 without naming an error; the following `cargo check` of the 2d workspace found no free worker for 60 minutes. Resubmitted.
+- PAUSED by the coordinator (weekly usage limit; shared stdio code is tested first). Open state: nothing in this package has compiled or passed. Next when resumed: `cargo check` of the puzzle 2d workspace (or the board round-trip test), then 3d, 5d, block, assembly, hub compositions (hub locks still unrefreshed).

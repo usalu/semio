@@ -89,6 +89,8 @@ pub mod editor {
             pub mod set_viewport;
             #[path = "../../🎮️commands/🔬️set-lod/🦀️.rs"]
             pub mod set_lod_mode;
+            #[path = "../../🎮️commands/📤️graph/🦀️.rs"]
+            pub mod graph_files;
         }
         #[path = "."]
         pub mod modes {

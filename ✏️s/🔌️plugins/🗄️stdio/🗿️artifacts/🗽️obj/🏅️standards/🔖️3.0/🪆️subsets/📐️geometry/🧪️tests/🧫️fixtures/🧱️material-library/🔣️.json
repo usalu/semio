@@ -1,0 +1,61 @@
+{
+ "obj": "mtllib scene.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nf 1 2 3\nusemtl paint\nf 2 4 3\nf 1 2 4\nusemtl glass\nf 1 4 3\n",
+ "mtl": "# fixture library\nnewmtl paint\nKa 0 0 0\nKd 1 0.5 0.25\nPr 0.75\nPm 0.125\nmap_Kd -s 2 2 -clamp on tex dir/a b.png\n\nnewmtl glass\nKd 0.5\nTr 0.75\nillum 4\n",
+ "preamble": [
+  "# fixture library"
+ ],
+ "materials": [
+  {
+   "name": "paint",
+   "diffuse": [
+    1,
+    0.5,
+    0.25
+   ],
+   "dissolve": null,
+   "roughness": 0.75,
+   "metallic": 0.125,
+   "map": {
+    "options": [
+     "-s",
+     "2",
+     "2",
+     "-clamp",
+     "on"
+    ],
+    "path": "tex dir/a b.png"
+   },
+   "unknown": [
+    "Ka 0 0 0"
+   ]
+  },
+  {
+   "name": "glass",
+   "diffuse": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "dissolve": 0.25,
+   "roughness": null,
+   "metallic": null,
+   "map": null,
+   "unknown": [
+    "illum 4"
+   ]
+  }
+ ],
+ "faceMaterials": [
+  null,
+  "paint",
+  "paint",
+  "glass"
+ ],
+ "refused": [
+  "Kd 1 0 0\n",
+  "newmtl\n",
+  "newmtl a\nKd 1 0\n",
+  "newmtl a\nd nan\n",
+  "newmtl a\nmap_Kd -clamp on\n"
+ ]
+}

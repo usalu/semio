@@ -16,6 +16,18 @@ pub const JACK_EXCHANGE_KIND: &str = "s.trinity.jack";
 const ENTITY_MAXIMUM: usize = 16_384;
 const MEMBER_MAXIMUM: usize = 128;
 const EXACT_INTEGER_MAXIMUM: i64 = 1 << 53;
+pub const JACK_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml"];
+pub const JACK_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml", "stdio.csv", "stdio.xlsx", "stdio.svg", "stdio.pdf", "stdio.png"];
+
+/// 📥️ [`JACK_IMPORT_STDIO_KINDS`] as owned kind ids.
+pub fn import_stdio_kinds() -> Vec<String> {
+    JACK_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
+
+/// 📤️ [`JACK_EXPORT_STDIO_KINDS`] as owned kind ids.
+pub fn export_stdio_kinds() -> Vec<String> {
+    JACK_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
 
 /// 🗿️ A Jack document with its composed graph: the parent snapshot and the child's nodes and edges.
 #[derive(Clone, Debug, PartialEq)]
@@ -41,10 +53,6 @@ pub struct JackImport {
 }
 
 //#region 🔖️GraphMapping
-fn invalid(message: impl Into<String>) -> ValueError {
-    ValueError::new(ValueRefusalKind::InvalidValue, message.into())
-}
-
 pub fn property_to_semio(value: &PropertyValue) -> SemioValue {
     match value {
         PropertyValue::Null => SemioValue::Null,
@@ -380,6 +388,31 @@ pub fn import_document(bytes: &[u8], format: GraphFormat) -> Result<JackImport, 
 //#endregion 🔖️Import
 
 //#region 🧪️Tests
+//#region 🍃️Leaves
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
+pub mod json_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+pub mod txt_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs"]
+pub mod xml_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+pub mod csv_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+pub mod xlsx_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+pub mod svg_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs"]
+pub mod pdf_export;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+pub mod png_export;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs"]
+pub mod xml_import;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
+pub mod json_import;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+pub mod txt_import;
+//#endregion 🍃️Leaves
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

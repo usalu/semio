@@ -1,0 +1,1320 @@
+{
+ "model": {
+  "name": "coverage",
+  "version": "1",
+  "site": {
+   "latitude_deg": 47.0,
+   "longitude_deg": 8.0,
+   "elevation_m": 400.0,
+   "time_zone_hours": 1.0,
+   "north_axis_deg": 0.0
+  },
+  "zones": [
+   {
+    "id": 1,
+    "name": "Office",
+    "volume_m3": 60.0,
+    "multiplier": 2,
+    "conditioned": false,
+    "part_of_total_floor_area": false
+   },
+   {
+    "id": 2,
+    "name": "Store",
+    "volume_m3": 30.0,
+    "multiplier": 1,
+    "conditioned": true,
+    "part_of_total_floor_area": true
+   }
+  ],
+  "spaces": [
+   {
+    "id": 3,
+    "name": "Desk area",
+    "zone_id": 1,
+    "floor_area_m2": 20.0
+   }
+  ],
+  "surfaces": [
+   {
+    "id": 30,
+    "name": "South",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": "OutdoorAir",
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 3
+   },
+   {
+    "id": 31,
+    "name": "Party",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": "OtherSideTemperature",
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   },
+   {
+    "id": 32,
+    "name": "Shared",
+    "zone_id": 1,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": {
+     "Interzone": 33
+    },
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   },
+   {
+    "id": 33,
+    "name": "Shared back",
+    "zone_id": 2,
+    "class": "ExteriorWall",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "construction_id": 100,
+    "outside_boundary_condition": {
+     "Interzone": 32
+    },
+    "sun_exposed": true,
+    "wind_exposed": true,
+    "multiplier": 1
+   }
+  ],
+  "fenestrations": [
+   {
+    "id": 40,
+    "name": "Window",
+    "surface_id": 30,
+    "u_value_w_m2k": 1.1,
+    "shgc": 0.6,
+    "vlt": 0.7,
+    "area_m2": 2.0,
+    "height_m": 1.0,
+    "sill_height_m": 1.0,
+    "frame_conductance_w_k": 1.5,
+    "divider_conductance_w_k": 0.5,
+    "overhang_depth_m": 0.0,
+    "overhang_offset_m": 0.0,
+    "fin_depth_m": 0.0,
+    "fin_offset_m": 0.0,
+    "glazing_construction_id": 101,
+    "vertices_m": []
+   }
+  ],
+  "materials": [
+   {
+    "id": 10,
+    "name": "Brick",
+    "roughness": "Rough",
+    "thickness_m": 0.2,
+    "conductivity_w_m_k": 0.8,
+    "density_kg_m3": 1800.0,
+    "specific_heat_j_kg_k": 900.0,
+    "thermal_absorptance": 0.9,
+    "solar_absorptance": 0.7,
+    "visible_absorptance": 0.7
+   }
+  ],
+  "glazing_materials": [
+   {
+    "id": 11,
+    "name": "Clear",
+    "thickness_m": 0.004,
+    "conductivity_w_m_k": 1.0,
+    "solar_transmittance": 0.8,
+    "solar_reflectance_front": 0.07,
+    "solar_reflectance_back": 0.07,
+    "visible_transmittance": 0.89,
+    "visible_reflectance_front": 0.08,
+    "visible_reflectance_back": 0.08,
+    "infrared_transmittance": 0.0,
+    "infrared_emissivity_front": 0.84,
+    "infrared_emissivity_back": 0.84
+   }
+  ],
+  "gas_materials": [
+   {
+    "id": 12,
+    "name": "Air gap",
+    "thickness_m": 0.012,
+    "gas": "Air"
+   }
+  ],
+  "constructions": [
+   {
+    "id": 100,
+    "name": "Wall",
+    "layer_material_ids": [
+     10
+    ]
+   },
+   {
+    "id": 101,
+    "name": "Double glazing",
+    "layer_material_ids": [
+     11,
+     12,
+     11
+    ]
+   }
+  ],
+  "people": [
+   {
+    "id": 50,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "activity_schedule_id": 1,
+    "people_per_area": 0.1,
+    "sensible_fraction": 0.6,
+    "latent_fraction": 0.4,
+    "radiant_fraction": 0.3
+   }
+  ],
+  "lighting": [
+   {
+    "id": 51,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "watts_per_area": 8.0,
+    "radiant_fraction": 0.4,
+    "visible_fraction": 0.2,
+    "return_air_fraction": 0.2
+   }
+  ],
+  "equipment": [
+   {
+    "id": 52,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "watts_per_area": 6.0,
+    "radiant_fraction": 0.3,
+    "latent_fraction": 0.0
+   }
+  ],
+  "thermostats": [
+   {
+    "id": 60,
+    "zone_id": 1,
+    "heating_setpoint_schedule_id": 2,
+    "cooling_setpoint_schedule_id": 3,
+    "heating_throttle_range_k": 1.0,
+    "cooling_throttle_range_k": 1.0
+   }
+  ],
+  "humidistats": [
+   {
+    "id": 61,
+    "zone_id": 1,
+    "humidifying_setpoint_schedule_id": 1,
+    "dehumidifying_setpoint_schedule_id": 1,
+    "humidifying_throttle_range": 0.1,
+    "dehumidifying_throttle_range": 0.1
+   }
+  ],
+  "setpoint_managers": [
+   {
+    "id": 62,
+    "name": "Supply reset",
+    "kind": "Scheduled",
+    "schedule_id": 1
+   }
+  ],
+  "ideal_loads": [
+   {
+    "id": 70,
+    "zone_id": 1,
+    "max_heating_supply_air_temp_c": 40.0,
+    "min_cooling_supply_air_temp_c": 15.0,
+    "max_heating_capacity_w": null,
+    "max_cooling_capacity_w": null,
+    "outdoor_air_per_person_m3_s": 0.01,
+    "outdoor_air_per_area_m3_s_m2": 0.001
+   }
+  ],
+  "zone_equipment": [
+   {
+    "id": 71,
+    "zone_id": 1,
+    "equipment_type": "FanCoil",
+    "priority": 1,
+    "heating_capacity_w": 1000.0,
+    "cooling_capacity_w": 800.0
+   },
+   {
+    "id": 72,
+    "zone_id": 2,
+    "equipment_type": "Ptac",
+    "priority": 2,
+    "heating_capacity_w": 1000.0,
+    "cooling_capacity_w": 800.0
+   },
+   {
+    "id": 92,
+    "zone_id": 2,
+    "equipment_type": "Baseboard",
+    "priority": 1,
+    "heating_capacity_w": 500.0,
+    "cooling_capacity_w": 0.0
+   }
+  ],
+  "air_loops": [
+   {
+    "id": 73,
+    "name": "AHU",
+    "supply_node_id": 1,
+    "return_node_id": 2,
+    "design_supply_air_flow_m3_s": 1.0,
+    "terminal_zone_ids": [
+     1
+    ]
+   }
+  ],
+  "plant_loops": [
+   {
+    "id": 74,
+    "name": "Heating water",
+    "loop_type": "Heating",
+    "supply_temperature_c": 60.0,
+    "return_temperature_c": 40.0,
+    "design_flow_kg_s": 0.5,
+    "equipment_ids": []
+   }
+  ],
+  "outdoor_air_systems": [
+   {
+    "id": 75,
+    "air_loop_id": 73,
+    "min_oa_flow_m3_s": 0.1,
+    "economizer_enabled": true
+   }
+  ],
+  "infiltrations": [
+   {
+    "id": 76,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "method": "ScheduledAch",
+    "design_flow_ach": 0.5,
+    "flow_per_exterior_area_m3_s_m2": 0.0,
+    "effective_leakage_area_m2": 0.0,
+    "discharge_coefficient": 1.0,
+    "stack_height_m": 0.0,
+    "constant_term_coefficient": 1.0,
+    "temperature_term_coefficient": 0.0,
+    "velocity_term_coefficient": 0.0,
+    "velocity_squared_term_coefficient": 0.0
+   }
+  ],
+  "mechanical_ventilations": [
+   {
+    "id": 77,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "design_flow_m3_s": 0.05,
+    "fan_total_efficiency": 0.6,
+    "fan_delta_pressure_pa": 300.0
+   }
+  ],
+  "shading_surfaces": [
+   {
+    "id": 78,
+    "name": "Tree",
+    "vertices_m": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      3
+     ]
+    ],
+    "transmittance_schedule_id": 1
+   }
+  ],
+  "space_lists": [
+   {
+    "id": 79,
+    "name": "Desks",
+    "space_ids": [
+     3
+    ]
+   }
+  ],
+  "thermal_enclosures": [
+   {
+    "id": 80,
+    "name": "Open plan",
+    "zone_ids": [
+     1,
+     2
+    ]
+   }
+  ],
+  "adjacency_pairs": [
+   {
+    "surface_a_id": 32,
+    "surface_b_id": 33
+   },
+   {
+    "surface_a_id": 30,
+    "surface_b_id": 31
+   }
+  ],
+  "airflow_network": {
+   "zone_node_ids": [
+    [
+     1,
+     1
+    ]
+   ],
+   "outdoor_node_id": 0,
+   "link_ids": [
+    1
+   ]
+  },
+  "electrical_load_centers": [
+   {
+    "id": 81,
+    "name": "Main board",
+    "generator_ids": [],
+    "pv_ids": [
+     82
+    ],
+    "battery_ids": [
+     83
+    ]
+   }
+  ],
+  "pv_systems": [
+   {
+    "id": 82,
+    "dc_capacity_w": 3000.0,
+    "area_m2": 15.0,
+    "tilt_deg": 30.0,
+    "azimuth_deg": 180.0,
+    "module_efficiency": 0.2,
+    "inverter_efficiency": 0.96,
+    "temperature_coefficient": -0.004,
+    "faiman_heat_loss_constant_w_m2k": 25.0,
+    "faiman_heat_loss_wind_w_s_m3k": 6.84,
+    "mounting": "OpenRack"
+   }
+  ],
+  "battery_storage": [
+   {
+    "id": 83,
+    "capacity_kwh": 5.0,
+    "max_charge_w": 2000.0,
+    "max_discharge_w": 2000.0,
+    "round_trip_efficiency": 0.9
+   }
+  ],
+  "shw_systems": [
+   {
+    "id": 84,
+    "heater_capacity_w": 3000.0,
+    "storage_volume_m3": 0.2,
+    "setpoint_c": 60.0,
+    "schedule_id": 1
+   }
+  ],
+  "solar_thermal_systems": [
+   {
+    "id": 85,
+    "collector_area_m2": 4.0,
+    "efficiency": 0.7,
+    "storage_volume_m3": 0.3,
+    "tilt_deg": 45.0,
+    "azimuth_deg": 180.0
+   }
+  ],
+  "refrigeration_systems": [
+   {
+    "id": 86,
+    "case_count": 2,
+    "design_load_w": 1000.0,
+    "defrost_schedule_id": 1
+   }
+  ],
+  "water_systems": [
+   {
+    "id": 87,
+    "fixture_count": 3,
+    "peak_flow_l_s": 0.3,
+    "schedule_id": 1
+   }
+  ],
+  "faults": [
+   {
+    "id": 88,
+    "target_equipment_id": 70,
+    "fault_type": "CoilFouling",
+    "severity": 0.2,
+    "start_schedule_id": 1
+   },
+   {
+    "id": 89,
+    "target_equipment_id": 74,
+    "fault_type": "ChillerFouling",
+    "severity": 0.2,
+    "start_schedule_id": 1
+   }
+  ],
+  "output_variables": [
+   {
+    "name": "Zone Mean Air Temperature",
+    "key": "*",
+    "reporting_frequency": "Hourly"
+   }
+  ],
+  "sizing_objects": [
+   {
+    "id": 90,
+    "zone_id": 1,
+    "sizing_type": "Heating",
+    "design_day_type": "Heating"
+   }
+  ],
+  "daylight_zones": [
+   {
+    "id": 91,
+    "zone_id": 1,
+    "illuminance_target_lux": 500.0,
+    "glare_limit": 22.0,
+    "window_transmittance": 0.7
+   }
+  ],
+  "room_air_models": [
+   {
+    "zone_id": 1,
+    "model": "TwoNodeBuoyancy"
+   }
+  ],
+  "ground_temperature": {
+   "building_surface_c": [
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0
+   ],
+   "shallow_c": [
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0
+   ],
+   "deep_c": 18.0
+  },
+  "run_period": {
+   "start_month": 1,
+   "start_day": 1,
+   "end_month": 12,
+   "end_day": 31,
+   "year": 2026
+  },
+  "schedules": {
+   "constants": [
+    {
+     "id": 1,
+     "value": 1.0
+    },
+    {
+     "id": 2,
+     "value": 20.0
+    },
+    {
+     "id": 3,
+     "value": 26.0
+    }
+   ],
+   "daily": [],
+   "weekly": [],
+   "annual": [],
+   "time_series": []
+  }
+ },
+ "findings": [
+  {
+   "code": "zone-multiplier",
+   "collection": "zones",
+   "level": "Approximated",
+   "entities": [
+    "Office"
+   ]
+  },
+  {
+   "code": "zone-unconditioned-flag",
+   "collection": "zones",
+   "level": "Ignored",
+   "entities": [
+    "Office"
+   ]
+  },
+  {
+   "code": "zone-floor-area-flag",
+   "collection": "zones",
+   "level": "Ignored",
+   "entities": [
+    "Office"
+   ]
+  },
+  {
+   "code": "space",
+   "collection": "spaces",
+   "level": "Ignored",
+   "entities": [
+    "Desk area"
+   ]
+  },
+  {
+   "code": "surface-multiplier",
+   "collection": "surfaces",
+   "level": "Ignored",
+   "entities": [
+    "South"
+   ]
+  },
+  {
+   "code": "surface-other-side",
+   "collection": "surfaces",
+   "level": "Approximated",
+   "entities": [
+    "Party"
+   ]
+  },
+  {
+   "code": "window-frame",
+   "collection": "fenestrations",
+   "level": "Ignored",
+   "entities": [
+    "Window"
+   ]
+  },
+  {
+   "code": "daylight-window-transmittance",
+   "collection": "fenestrations",
+   "level": "Ignored",
+   "entities": [
+    "Window"
+   ]
+  },
+  {
+   "code": "daylight-glazing-optics",
+   "collection": "glazing_materials",
+   "level": "Ignored",
+   "entities": [
+    "Clear"
+   ]
+  },
+  {
+   "code": "people",
+   "collection": "people",
+   "level": "Approximated",
+   "entities": [
+    "Office #50"
+   ]
+  },
+  {
+   "code": "lighting-return-air",
+   "collection": "lighting",
+   "level": "Approximated",
+   "entities": [
+    "Office #51"
+   ]
+  },
+  {
+   "code": "lighting-visible-fraction",
+   "collection": "lighting",
+   "level": "Approximated",
+   "entities": [
+    "Office #51"
+   ]
+  },
+  {
+   "code": "thermostat-throttle",
+   "collection": "thermostats",
+   "level": "Ignored",
+   "entities": [
+    "Office #60"
+   ]
+  },
+  {
+   "code": "humidistat",
+   "collection": "humidistats",
+   "level": "Ignored",
+   "entities": [
+    "Office #61"
+   ]
+  },
+  {
+   "code": "setpoint-manager",
+   "collection": "setpoint_managers",
+   "level": "Ignored",
+   "entities": [
+    "Supply reset"
+   ]
+  },
+  {
+   "code": "ideal-loads-outdoor-air",
+   "collection": "ideal_loads",
+   "level": "Ignored",
+   "entities": [
+    "Office #70"
+   ]
+  },
+  {
+   "code": "ideal-loads-supply-temperature",
+   "collection": "ideal_loads",
+   "level": "Ignored",
+   "entities": [
+    "Office #70"
+   ]
+  },
+  {
+   "code": "zone-equipment-cooling-capacity",
+   "collection": "zone_equipment",
+   "level": "Ignored",
+   "entities": [
+    "Office #71",
+    "Store #72"
+   ]
+  },
+  {
+   "code": "zone-equipment-priority",
+   "collection": "zone_equipment",
+   "level": "Ignored",
+   "entities": [
+    "Store"
+   ]
+  },
+  {
+   "code": "zone-equipment-fan-coil-inert",
+   "collection": "zone_equipment",
+   "level": "Ignored",
+   "entities": [
+    "Office #71"
+   ]
+  },
+  {
+   "code": "zone-equipment-as-electric-baseboard",
+   "collection": "zone_equipment",
+   "level": "Approximated",
+   "entities": [
+    "Store #72",
+    "Store #92"
+   ]
+  },
+  {
+   "code": "zone-without-thermostat",
+   "collection": "thermostats",
+   "level": "Ignored",
+   "entities": [
+    "Store"
+   ]
+  },
+  {
+   "code": "air-loop",
+   "collection": "air_loops",
+   "level": "Ignored",
+   "entities": [
+    "AHU"
+   ]
+  },
+  {
+   "code": "plant-loop",
+   "collection": "plant_loops",
+   "level": "Approximated",
+   "entities": [
+    "Heating water"
+   ]
+  },
+  {
+   "code": "outdoor-air-system",
+   "collection": "outdoor_air_systems",
+   "level": "Ignored",
+   "entities": [
+    "#75"
+   ]
+  },
+  {
+   "code": "shading-transmittance",
+   "collection": "shading_surfaces",
+   "level": "Ignored",
+   "entities": [
+    "Tree"
+   ]
+  },
+  {
+   "code": "space-list",
+   "collection": "space_lists",
+   "level": "Ignored",
+   "entities": [
+    "Desks"
+   ]
+  },
+  {
+   "code": "thermal-enclosure",
+   "collection": "thermal_enclosures",
+   "level": "Ignored",
+   "entities": [
+    "Open plan"
+   ]
+  },
+  {
+   "code": "adjacency-pair",
+   "collection": "adjacency_pairs",
+   "level": "Ignored",
+   "entities": [
+    "#30 + #31"
+   ]
+  },
+  {
+   "code": "airflow-network",
+   "collection": "airflow_network",
+   "level": "Approximated",
+   "entities": [
+    "Office"
+   ]
+  },
+  {
+   "code": "electrical-load-center",
+   "collection": "electrical_load_centers",
+   "level": "Ignored",
+   "entities": [
+    "Main board"
+   ]
+  },
+  {
+   "code": "service-hot-water",
+   "collection": "shw_systems",
+   "level": "Approximated",
+   "entities": [
+    "#84"
+   ]
+  },
+  {
+   "code": "solar-thermal",
+   "collection": "solar_thermal_systems",
+   "level": "Ignored",
+   "entities": [
+    "#85"
+   ]
+  },
+  {
+   "code": "refrigeration",
+   "collection": "refrigeration_systems",
+   "level": "Approximated",
+   "entities": [
+    "#86"
+   ]
+  },
+  {
+   "code": "water",
+   "collection": "water_systems",
+   "level": "Approximated",
+   "entities": [
+    "#87"
+   ]
+  },
+  {
+   "code": "fault",
+   "collection": "faults",
+   "level": "Approximated",
+   "entities": [
+    "#88"
+   ]
+  },
+  {
+   "code": "fault-without-target",
+   "collection": "faults",
+   "level": "Ignored",
+   "entities": [
+    "#89"
+   ]
+  },
+  {
+   "code": "sizing-object",
+   "collection": "sizing_objects",
+   "level": "Ignored",
+   "entities": [
+    "Office #90"
+   ]
+  },
+  {
+   "code": "daylight-zone",
+   "collection": "daylight_zones",
+   "level": "Approximated",
+   "entities": [
+    "Office #91"
+   ]
+  },
+  {
+   "code": "room-air-model",
+   "collection": "room_air_models",
+   "level": "Ignored",
+   "entities": [
+    "Office"
+   ]
+  }
+ ],
+ "probes": [
+  {
+   "field": "zones.multiplier",
+   "code": "zone-multiplier",
+   "neutral": 1
+  },
+  {
+   "field": "zones.conditioned",
+   "code": "zone-unconditioned-flag",
+   "neutral": true
+  },
+  {
+   "field": "zones.part_of_total_floor_area",
+   "code": "zone-floor-area-flag",
+   "neutral": true
+  },
+  {
+   "field": "spaces.zone_id",
+   "code": "space"
+  },
+  {
+   "field": "spaces.floor_area_m2",
+   "code": "space"
+  },
+  {
+   "field": "surfaces.multiplier",
+   "code": "surface-multiplier",
+   "neutral": 1
+  },
+  {
+   "field": "fenestrations.vlt",
+   "code": "daylight-window-transmittance"
+  },
+  {
+   "field": "fenestrations.frame_conductance_w_k",
+   "code": "window-frame",
+   "neutral": 0.0
+  },
+  {
+   "field": "fenestrations.divider_conductance_w_k",
+   "code": "window-frame",
+   "neutral": 0.0
+  },
+  {
+   "field": "glazing_materials.visible_transmittance",
+   "code": "daylight-glazing-optics"
+  },
+  {
+   "field": "glazing_materials.visible_reflectance_front",
+   "code": "daylight-glazing-optics"
+  },
+  {
+   "field": "glazing_materials.visible_reflectance_back",
+   "code": "daylight-glazing-optics"
+  },
+  {
+   "field": "people.activity_schedule_id",
+   "code": "people"
+  },
+  {
+   "field": "people.sensible_fraction",
+   "code": "people"
+  },
+  {
+   "field": "people.latent_fraction",
+   "code": "people"
+  },
+  {
+   "field": "lighting.return_air_fraction",
+   "code": "lighting-return-air",
+   "neutral": 0.0
+  },
+  {
+   "field": "lighting.visible_fraction",
+   "code": "lighting-visible-fraction",
+   "neutral": 0.0
+  },
+  {
+   "field": "thermostats.heating_throttle_range_k",
+   "code": "thermostat-throttle",
+   "neutral": 0.0
+  },
+  {
+   "field": "thermostats.cooling_throttle_range_k",
+   "code": "thermostat-throttle",
+   "neutral": 0.0
+  },
+  {
+   "field": "humidistats.zone_id",
+   "code": "humidistat"
+  },
+  {
+   "field": "humidistats.humidifying_setpoint_schedule_id",
+   "code": "humidistat"
+  },
+  {
+   "field": "humidistats.dehumidifying_setpoint_schedule_id",
+   "code": "humidistat"
+  },
+  {
+   "field": "humidistats.humidifying_throttle_range",
+   "code": "humidistat"
+  },
+  {
+   "field": "humidistats.dehumidifying_throttle_range",
+   "code": "humidistat"
+  },
+  {
+   "field": "setpoint_managers.kind",
+   "code": "setpoint-manager"
+  },
+  {
+   "field": "setpoint_managers.schedule_id",
+   "code": "setpoint-manager"
+  },
+  {
+   "field": "ideal_loads.max_heating_supply_air_temp_c",
+   "code": "ideal-loads-supply-temperature",
+   "neutral": 50.0
+  },
+  {
+   "field": "ideal_loads.min_cooling_supply_air_temp_c",
+   "code": "ideal-loads-supply-temperature",
+   "neutral": 13.0
+  },
+  {
+   "field": "ideal_loads.outdoor_air_per_person_m3_s",
+   "code": "ideal-loads-outdoor-air",
+   "neutral": 0.0
+  },
+  {
+   "field": "ideal_loads.outdoor_air_per_area_m3_s_m2",
+   "code": "ideal-loads-outdoor-air",
+   "neutral": 0.0
+  },
+  {
+   "field": "zone_equipment.equipment_type",
+   "code": "zone-equipment-fan-coil-inert"
+  },
+  {
+   "field": "zone_equipment.heating_capacity_w",
+   "code": "zone-equipment-as-electric-baseboard"
+  },
+  {
+   "field": "zone_equipment.priority",
+   "code": "zone-equipment-priority",
+   "neutral": 1
+  },
+  {
+   "field": "zone_equipment.cooling_capacity_w",
+   "code": "zone-equipment-cooling-capacity",
+   "neutral": 0.0
+  },
+  {
+   "field": "air_loops.supply_node_id",
+   "code": "air-loop"
+  },
+  {
+   "field": "air_loops.return_node_id",
+   "code": "air-loop"
+  },
+  {
+   "field": "air_loops.design_supply_air_flow_m3_s",
+   "code": "air-loop"
+  },
+  {
+   "field": "air_loops.terminal_zone_ids",
+   "code": "air-loop"
+  },
+  {
+   "field": "plant_loops.loop_type",
+   "code": "plant-loop"
+  },
+  {
+   "field": "plant_loops.supply_temperature_c",
+   "code": "plant-loop"
+  },
+  {
+   "field": "plant_loops.return_temperature_c",
+   "code": "plant-loop"
+  },
+  {
+   "field": "plant_loops.design_flow_kg_s",
+   "code": "plant-loop"
+  },
+  {
+   "field": "plant_loops.equipment_ids",
+   "code": "plant-loop"
+  },
+  {
+   "field": "outdoor_air_systems.air_loop_id",
+   "code": "outdoor-air-system"
+  },
+  {
+   "field": "outdoor_air_systems.min_oa_flow_m3_s",
+   "code": "outdoor-air-system"
+  },
+  {
+   "field": "outdoor_air_systems.economizer_enabled",
+   "code": "outdoor-air-system"
+  },
+  {
+   "field": "shading_surfaces.transmittance_schedule_id",
+   "code": "shading-transmittance",
+   "neutral": null
+  },
+  {
+   "field": "space_lists.space_ids",
+   "code": "space-list"
+  },
+  {
+   "field": "thermal_enclosures.zone_ids",
+   "code": "thermal-enclosure"
+  },
+  {
+   "field": "adjacency_pairs.surface_a_id",
+   "code": "adjacency-pair"
+  },
+  {
+   "field": "adjacency_pairs.surface_b_id",
+   "code": "adjacency-pair"
+  },
+  {
+   "field": "airflow_network.zone_node_ids",
+   "code": "airflow-network"
+  },
+  {
+   "field": "airflow_network.outdoor_node_id",
+   "code": "airflow-network"
+  },
+  {
+   "field": "airflow_network.link_ids",
+   "code": "airflow-network"
+  },
+  {
+   "field": "electrical_load_centers.generator_ids",
+   "code": "electrical-load-center"
+  },
+  {
+   "field": "electrical_load_centers.pv_ids",
+   "code": "electrical-load-center"
+  },
+  {
+   "field": "electrical_load_centers.battery_ids",
+   "code": "electrical-load-center"
+  },
+  {
+   "field": "shw_systems.heater_capacity_w",
+   "code": "service-hot-water"
+  },
+  {
+   "field": "shw_systems.storage_volume_m3",
+   "code": "service-hot-water"
+  },
+  {
+   "field": "shw_systems.setpoint_c",
+   "code": "service-hot-water"
+  },
+  {
+   "field": "solar_thermal_systems.collector_area_m2",
+   "code": "solar-thermal"
+  },
+  {
+   "field": "solar_thermal_systems.efficiency",
+   "code": "solar-thermal"
+  },
+  {
+   "field": "solar_thermal_systems.storage_volume_m3",
+   "code": "solar-thermal"
+  },
+  {
+   "field": "solar_thermal_systems.tilt_deg",
+   "code": "solar-thermal"
+  },
+  {
+   "field": "solar_thermal_systems.azimuth_deg",
+   "code": "solar-thermal"
+  },
+  {
+   "field": "refrigeration_systems.design_load_w",
+   "code": "refrigeration"
+  },
+  {
+   "field": "refrigeration_systems.case_count",
+   "code": "refrigeration"
+  },
+  {
+   "field": "water_systems.peak_flow_l_s",
+   "code": "water"
+  },
+  {
+   "field": "water_systems.fixture_count",
+   "code": "water"
+  },
+  {
+   "field": "faults.fault_type",
+   "code": "fault"
+  },
+  {
+   "field": "faults.start_schedule_id",
+   "code": "fault"
+  },
+  {
+   "field": "sizing_objects.zone_id",
+   "code": "sizing-object"
+  },
+  {
+   "field": "sizing_objects.sizing_type",
+   "code": "sizing-object"
+  },
+  {
+   "field": "sizing_objects.design_day_type",
+   "code": "sizing-object"
+  },
+  {
+   "field": "daylight_zones.window_transmittance",
+   "code": "daylight-zone"
+  },
+  {
+   "field": "daylight_zones.glare_limit",
+   "code": "daylight-zone"
+  },
+  {
+   "field": "room_air_models.model",
+   "code": "room-air-model",
+   "neutral": "WellMixed"
+  },
+  {
+   "field": "room_air_models.zone_id",
+   "code": "room-air-model"
+  }
+ ],
+ "without_effect": [
+  {
+   "field": "materials.visible_absorptance",
+   "reason": "No run simulates visible radiation on opaque surfaces; daylighting uses a daylight factor that never reads it."
+  }
+ ]
+}

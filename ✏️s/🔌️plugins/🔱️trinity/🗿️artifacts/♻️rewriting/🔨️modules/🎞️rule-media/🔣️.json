@@ -4,83 +4,323 @@
   "title": "Trinity Rewrite Invocation",
   "type": "object",
   "additionalProperties": false,
-  "required": ["rule", "bindings"],
+  "required": [
+    "rule",
+    "bindings"
+  ],
   "properties": {
     "rule": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "lhs", "rhs"],
-      "properties": {
-        "name": {"type": "string"},
-        "lhs": {"$ref": "#/$defs/Match"},
-        "rhs": {"$ref": "#/$defs/Rewrite"}
-      }
+      "$ref": "#/$defs/Rule"
     },
     "bindings": {
       "type": "object",
-      "additionalProperties": {"$ref": "#/$defs/Value"}
+      "additionalProperties": {
+        "$ref": "#/$defs/Value"
+      }
     }
   },
   "$defs": {
-    "Match": {
+    "RuleRole": {
+      "enum": [
+        "preserve",
+        "delete",
+        "create",
+        "forbid"
+      ]
+    },
+    "RulePortDirection": {
+      "enum": [
+        "in",
+        "out",
+        "undirected"
+      ]
+    },
+    "RulePort": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["pattern"],
+      "required": [
+        "id"
+      ],
       "properties": {
-        "pattern": {"$ref": "#/$defs/Pattern"},
-        "whereClause": {"type": "string"}
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/RulePortDirection"
+        }
       }
     },
-    "Pattern": {
+    "RuleNode": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["leftVar", "leftKind"],
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "ports"
+      ],
       "properties": {
-        "leftVar": {"type": "string"},
-        "leftKind": {"type": "string"},
-        "edgeVar": {"type": "string"},
-        "edgeKind": {"type": "string"},
-        "rightVar": {"type": "string"},
-        "rightKind": {"type": "string"}
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/RuleRole"
+        },
+        "group": {
+          "type": "string"
+        },
+        "ensure": {
+          "type": "boolean"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RulePort"
+          }
+        }
       }
     },
-    "Rewrite": {
+    "RuleEndpoint": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["create", "delete", "merge", "set", "parameters"],
+      "required": [
+        "node"
+      ],
       "properties": {
-        "create": {"type": "array", "items": {"$ref": "#/$defs/Pattern"}},
-        "delete": {"type": "array", "items": {"type": "string"}},
-        "merge": {"type": "array", "items": {"$ref": "#/$defs/Pattern"}},
-        "set": {"type": "array", "items": {"$ref": "#/$defs/Assignment"}},
-        "parameters": {"type": "array", "items": {"$ref": "#/$defs/Parameter"}}
+        "node": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "port": {
+          "type": "string"
+        }
       }
     },
-    "Assignment": {
+    "RuleEdge": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["var", "prop", "value"],
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "directed",
+        "source",
+        "target"
+      ],
       "properties": {
-        "var": {"type": "string"},
-        "prop": {"type": "string"},
-        "value": {"$ref": "#/$defs/Value"}
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/RuleRole"
+        },
+        "group": {
+          "type": "string"
+        },
+        "ensure": {
+          "type": "boolean"
+        },
+        "directed": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/RuleEndpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/RuleEndpoint"
+        }
       }
     },
-    "Parameter": {
+    "RuleAssignment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "kind", "default"],
+      "required": [
+        "var",
+        "property",
+        "expression"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "kind": {"enum": ["string", "number", "boolean"]},
-        "default": {"$ref": "#/$defs/Value"}
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "property": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "expression": {
+          "type": "string"
+        }
+      }
+    },
+    "ParameterKind": {
+      "enum": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "ParameterSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "default"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind"
+        },
+        "default": {
+          "$ref": "#/$defs/Value"
+        }
+      }
+    },
+    "RuleMode": {
+      "enum": [
+        "once",
+        "all",
+        "exhaustive"
+      ]
+    },
+    "RuleDangling": {
+      "enum": [
+        "delete",
+        "refuse"
+      ]
+    },
+    "RuleLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "elements",
+        "matches"
+      ],
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "elements": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "matches": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "RuleStrategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "dangling",
+        "injective",
+        "limits"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/RuleMode"
+        },
+        "dangling": {
+          "$ref": "#/$defs/RuleDangling"
+        },
+        "injective": {
+          "type": "boolean"
+        },
+        "limits": {
+          "$ref": "#/$defs/RuleLimits"
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodes",
+        "edges",
+        "assignments",
+        "parameters",
+        "strategy"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleNode"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleEdge"
+          }
+        },
+        "condition": {
+          "type": "string"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleAssignment"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          }
+        },
+        "strategy": {
+          "$ref": "#/$defs/RuleStrategy"
+        }
       }
     },
     "Value": {
       "oneOf": [
-        {"type": ["null", "boolean", "number", "string"]},
-        {"type": "array", "items": {"$ref": "#/$defs/Value"}},
-        {"type": "object", "additionalProperties": {"$ref": "#/$defs/Value"}}
+        {
+          "type": [
+            "null",
+            "boolean",
+            "number",
+            "string"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        }
       ]
     }
   }

@@ -140,6 +140,7 @@ export interface TransitionSpec {
 export type EffectSpec =
   | { readonly mutation: "assign"; readonly target: PathTarget; readonly value: Expr }
   | { readonly mutation: "scene.wires"; readonly selection: Expr; readonly assignTo: PathTarget }
+  | { readonly mutation: "scene.edgeBlend"; readonly selection: Expr; readonly shape: "fillet" | "chamfer"; readonly assignTo: PathTarget }
   | { readonly mutation: "clear"; readonly target: PathTarget }
   | { readonly mutation: "append"; readonly target: PathTarget; readonly value: Expr }
   | { readonly mutation: "emit"; readonly event: { readonly kind: string } }
@@ -188,6 +189,8 @@ export interface StateDefSpec {
   readonly selection?: SelectionSpec;
   /** 🕹️ The line the pointer of a height or distance drag moves on in this state. */
   readonly pointerAxis?: { readonly origin: Expr; readonly direction: Expr };
+  /** 🤏️ Letting go after a press and a drag is the next click in this state. */
+  readonly release?: "click";
   readonly on?: readonly EventHandlerSpec[];
 }
 
@@ -238,6 +241,8 @@ export type DisplayItemSpec =
   | { readonly kind: "dimension"; readonly id: string; readonly role?: string; readonly from: Expr; readonly to: Expr; readonly offset: Expr; readonly value?: Expr; readonly quantity: DisplayQuantity; readonly precision?: number; readonly tone?: Expr }
   | { readonly kind: "angle"; readonly id: string; readonly role?: string; readonly center: Expr; readonly from: Expr; readonly to: Expr; readonly sweep?: Expr; readonly tone?: Expr }
   | { readonly kind: "markers"; readonly id: string; readonly role?: string; readonly items: Expr }
+  | { readonly kind: "blend-outline"; readonly id: string; readonly role?: string; readonly selection: Expr; readonly shape: "fillet" | "chamfer"; readonly size: Expr; readonly tone?: Expr }
+  | { readonly kind: "result"; readonly id: string; readonly role?: string }
   | { readonly kind: "polyline"; readonly id: string; readonly role?: string; readonly points: Expr; readonly closed: boolean; readonly filled: boolean; readonly tone?: Expr }
   | { readonly kind: "parts"; readonly id: string; readonly role?: string; readonly parts: Expr; readonly height?: Expr; readonly tone?: Expr }
   | { readonly kind: "readout"; readonly id: string; readonly role?: string; readonly rows: readonly DisplayReadoutRowSpec[] }
@@ -395,6 +400,8 @@ const DISPLAY_ITEM_CHECKS: Readonly<Record<DisplayItemSpec["kind"], (item: Recor
   dimension: (it, isExpr) => isExpr(it.from) && isExpr(it.to) && isExpr(it.offset) && optionalExpr(it.value, isExpr) && isQuantity(it.quantity) && isPrecision(it.precision) && optionalExpr(it.tone, isExpr),
   angle: (it, isExpr) => isExpr(it.center) && isExpr(it.from) && isExpr(it.to) && optionalExpr(it.sweep, isExpr) && optionalExpr(it.tone, isExpr),
   markers: (it, isExpr) => isExpr(it.items),
+  result: () => true,
+  "blend-outline": (it, isExpr) => isExpr(it.selection) && (it.shape === "fillet" || it.shape === "chamfer") && isExpr(it.size) && optionalExpr(it.tone, isExpr),
   polyline: (it, isExpr) => isExpr(it.points) && typeof it.closed === "boolean" && typeof it.filled === "boolean" && optionalExpr(it.tone, isExpr),
   parts: (it, isExpr) => isExpr(it.parts) && optionalExpr(it.height, isExpr) && optionalExpr(it.tone, isExpr),
   readout: (it, isExpr) => Array.isArray(it.rows) && it.rows.every((row) => isValueSpec(row, isExpr) && typeof row.id === "string" && parseLocalizedLabel(row.label) !== null && optionalExpr(row.tone, isExpr)),
@@ -416,6 +423,8 @@ function isEffectRaw(raw: unknown, isExpr: AdmitExpr): boolean {
       return isPathTargetRaw(raw.target);
     case "scene.wires":
       return isExpr(raw.selection) && isPathTargetRaw(raw.assignTo);
+    case "scene.edgeBlend":
+      return isExpr(raw.selection) && (raw.shape === "fillet" || raw.shape === "chamfer") && isPathTargetRaw(raw.assignTo);
     case "action":
       return typeof raw.action === "string" && exprRecord(raw.params, isExpr);
     case "scene.snap":
@@ -547,6 +556,7 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
     if (typeof s.name !== "string" || s.name.length === 0) return null;
     if (names.has(s.name)) return null;
     names.add(s.name);
+    if (s.release !== undefined && s.release !== "click") return null;
     const drag = s.pointerAxis;
     if (drag !== undefined && !(isRecordValue(drag) && drag.origin !== undefined && drag.direction !== undefined && admit(drag.origin) && admit(drag.direction))) return null;
     const sel = s.selection;

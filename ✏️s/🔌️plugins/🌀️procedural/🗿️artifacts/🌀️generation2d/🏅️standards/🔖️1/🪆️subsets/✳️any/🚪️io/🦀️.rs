@@ -3,15 +3,13 @@
 #![allow(clippy::result_large_err)]
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
+/// 📥️ The media kinds the generation2d kind imports: its own carriers, and drawing files that become graph sources.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_procedural_2d_model::GENERATION2D_IMPORT_STDIO_KINDS
 }
-// 🖊️ No "stdio.dwg" here: generation3d owns the plugin's dwg EXPORT claim, see `🚪️IoRegistry` below.
-// Imports are this document's own json and txt carriers: a drawing file is not a generative program.
-/// 📤️ The media kinds the generation2d kind exports to; the pdf route itself is composed by
-/// `semio-s-artifact-procedural-generation2d-pdf-export` at the composition root.
+/// 📤️ The media kinds the generation2d kind exports to.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"]
+    semio_s_artifact_procedural_2d_model::GENERATION2D_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -22,6 +20,10 @@ pub mod derived_composition {
     const DIALECT: Dialect = Dialect { artifact_kind: "s.procedural.generation2d", standard: StandardId("1"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEP_SVG: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: StandardId("1.1"), subset: SubsetId("*") };
+    const DEP_DXF: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
+    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId("*") };
+    const DEP_PDF: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.4"), subset: SubsetId("*") };
 
     pub struct Generation2dComposerComposition;
 
@@ -30,7 +32,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_SVG, DEP_DXF, DEP_DWG, DEP_PDF]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -62,6 +64,15 @@ pub mod derived_composition {
                     if let Ok(snapshot) = crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
+                }
+                if let Some((_, extension)) = [(DEP_SVG, "svg"), (DEP_DXF, "dxf"), (DEP_DWG, "dwg"), (DEP_PDF, "pdf")].into_iter().find(|(dialect, _)| source.dialect == *dialect) {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes(),
+                        AnalyzeSource::Binary(b) => b,
+                    };
+                    let imported = crate::import::drawing::snapshot_of(extension, bytes).map_err(|refusal| ComposeError { message: refusal.to_string(), diagnostics: Vec::new() })?;
+                    let diagnostics = imported.notices.iter().map(|notice| semio_framework_diagnostic::Diagnostic { code: notice.code.clone(), severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: format!("{} / {}", notice.text.en, notice.text.de), expected: None, scope: Default::default() }).collect();
+                    return Ok(Composition { snapshot: imported.value, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                 }
             }
             Err(ComposeError { message: "Generation2dComposerComposition: no source in a known read dialect / Generation2dComposerComposition: keine Quelle in einem bekannten Lesedialekt".into(), diagnostics: Vec::new() })
@@ -150,10 +161,24 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
-    // 🖊️ No `compose_export_dwg`/`EXPORT_DWG_DIALECT` here: generation3d owns the `s.stdio.dwg@ac1018/*`
-    // EXPORT claim (26/08/17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME D3 — see `../../🦀️.rs`'s
-    // `definition()` docstring for the ownership rule). `derived_composition`'s `reads()` above still
-    // lists `DEP_DWG`, so import is unaffected.
+    const EXPORT_DWG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId("*") };
+    fn compose_export_dwg(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources).await?;
+            let noticed = crate::export::serializers::artifacts::dwg::v_ac1018::any::serialize_noticed(&snapshot);
+            snapshot.retire_cold();
+            composed(EXPORT_DWG_DIALECT, noticed.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?)
+        })
+    }
+    const EXPORT_PDF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.4"), subset: SubsetId("*") };
+    fn compose_export_pdf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources).await?;
+            let noticed = crate::export::serializers::artifacts::pdf::v1_4::any::serialize_noticed(&snapshot);
+            snapshot.retire_cold();
+            composed(EXPORT_PDF_DIALECT, noticed.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?)
+        })
+    }
     const EXPORT_DXF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
     fn compose_export_dxf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
@@ -184,6 +209,8 @@ pub mod io_registry {
                     ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_png },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_json },
                     ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_dxf },
+                    ComposerEntry { writes: EXPORT_DWG_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_dwg },
+                    ComposerEntry { writes: EXPORT_PDF_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_pdf },
                     ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_txt },
                 ]
             })
@@ -451,6 +478,78 @@ pub mod import {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1018 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod pdf {
+                #[path = "."]
+                pub mod v1_4 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod svg {
+                #[path = "."]
+                pub mod v1_1 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📐️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1018 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod pdf {
+                #[path = "."]
+                pub mod v1_4 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod txt {
                 #[path = "."]
                 pub mod v_utf_8 {
@@ -481,6 +580,8 @@ pub mod import {
 pub mod export {
     #[path = "📤️export/📄️page/🦀️.rs"]
     pub mod page;
+    #[path = "📤️export/✍️writer/🦀️.rs"]
+    pub mod writer;
     #[path = "📤️export/🗂️formats/🦀️.rs"]
     pub mod formats;
     #[path = "."]

@@ -8,13 +8,13 @@
 
 use std::fmt::Write;
 
-use crate::export::formats::{DrawingWriter, ExportedFile, WriterStep};
-use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
+use crate::export::writer::{DrawingWriter, ExportFormat, ExportSource, ExportedFile, Noticed, WriterStep};
 use crate::export::page::{ellipse_outline, Page, PageFill, PageItem, PageShape, PageStroke};
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::PathSegment;
 
-pub fn register() {}
+/// 🧾️ The offered SVG row and its writer.
+pub const SVG_EXPORT: ExportFormat = ExportFormat { id: "svg", kind: "s.stdio.svg@1.1", mime: "image/svg+xml", filename: "drawing.svg", label: ["SVG Drawing", "SVG-Zeichnung"], source: ExportSource::Drawing(|| Box::new(SvgWriter::default())) };
 
 /// ✍️ The incremental SVG writer: one turn frames the page, then one turn per item.
 #[derive(Default)]
@@ -44,7 +44,7 @@ impl DrawingWriter for SvgWriter {
             return Ok(WriterStep::Progress);
         }
         self.body.push_str("</g></svg>");
-        Ok(WriterStep::Done(Noticed { value: ExportedFile { data: std::mem::take(&mut self.body), encoding: None }, notices: std::mem::take(&mut self.page.notices) }))
+        Ok(WriterStep::Done(Noticed { value: ExportedFile::text(std::mem::take(&mut self.body)), notices: std::mem::take(&mut self.page.notices) }))
     }
 
     fn held_bytes(&self) -> usize {
@@ -180,30 +180,15 @@ fn write_item(body: &mut String, definitions: &mut usize, item: &PageItem) {
 
 /// 🖨️ The whole file of the given kernel scenes.
 pub fn svg_of_scenes(scenes_json: &[String]) -> Result<String, String> {
-    Ok(noticed_svg_of_scenes(scenes_json)?.value)
-}
-
-/// 🩹️ [`svg_of_scenes`] with what had to be adjusted.
-pub fn noticed_svg_of_scenes(scenes_json: &[String]) -> Result<Noticed<String>, String> {
-    let mut writer = SvgWriter::default();
-    for scene in scenes_json {
-        writer.push_scene(scene)?;
-    }
-    loop {
-        if let WriterStep::Done(file) = writer.step()? {
-            return Ok(file.map(|file| file.data));
-        }
-    }
-}
-
-pub fn serialize_bytes(snapshot: &Generation2dSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
-    Ok(serialize_noticed(snapshot)?.value)
+    Ok(SVG_EXPORT.write_scenes(scenes_json)?.value.data)
 }
 
 /// 🩹️ The file and what had to be adjusted to write it.
 pub fn serialize_noticed(snapshot: &Generation2dSnapshot) -> Result<Noticed<Vec<u8>>, semio_framework_diagnostic::TextError> {
-    crate::generation2d_scenes(snapshot)
-        .and_then(|scenes| noticed_svg_of_scenes(&scenes))
-        .map(|svg| svg.map(String::into_bytes))
-        .map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("generation2d→svg: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))
+    SVG_EXPORT.serialize_noticed(snapshot)
+}
+
+/// 🔢️ The file bytes.
+pub fn serialize_bytes(snapshot: &Generation2dSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
+    Ok(serialize_noticed(snapshot)?.value)
 }

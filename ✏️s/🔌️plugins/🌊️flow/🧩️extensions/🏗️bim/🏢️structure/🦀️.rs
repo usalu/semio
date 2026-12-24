@@ -2,7 +2,7 @@
 
 use super::elements::identify;
 use super::model::{copies, face, id_of, outside, overlap, rectangle, Data, Pace, OPENINGS};
-use super::operator::{growing, number, text, Arguments, Definition, Outputs, Type, ANY, ELEMENTS};
+use super::operator::{growing, number, text, Arguments, Definition, Outputs, Type, ANY};
 use Type::{Element, List, Number, Text, Variadic};
 
 const PARTS: &[&str] = &["space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture", "group", "zone"];

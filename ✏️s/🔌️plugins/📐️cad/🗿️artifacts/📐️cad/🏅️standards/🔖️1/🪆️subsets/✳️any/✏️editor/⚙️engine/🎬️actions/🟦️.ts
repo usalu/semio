@@ -10,11 +10,12 @@ import { type Expr, ExprEnv, evalExpr, evalGuard, finiteOrNull, pointListOrNull,
 import { SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { withResolvedInteractionPointsContext } from "./🧲️selection-targets/🟦️.ts";
 import { CURSOR_RAW_CTX, POINTER_AXIS_PARALLEL_CTX, interactionLengthEntryForState, interactionScalarEntryForState, positiveHeightLock, positiveLengthLock, readInteractionContextVec3, SCALAR_AXIS_T_CTX, scalarEntryAxis, scalarEntryAxisBase } from "./🎰️interaction-state/🟦️.ts";
-import { type DisplayItem, type DisplayModel, type DisplayReadoutRow, type DisplayValue, parseBoxParts } from "./🖼️display-model/🟦️.ts";
+import { COMPUTING_RESULT, type DisplayItem, type DisplayModel, type DisplayReadoutRow, type DisplayValue, type LiveResult, parseBoxParts, plainTextOrNull } from "./🖼️display-model/🟦️.ts";
+import { edgeBlendLines } from "./🎰️interaction-state/🎨️edge-blend/🧊️scene-solids/🟦️.ts";
 
 // #region 📦️🎬️actions
 // #region 🖼️Display
-const SNAP_KINDS = new Set(["endpoint", "midpoint", "edge", "center", "grid"]);
+const SNAP_KINDS = new Set(["endpoint", "intersection", "midpoint", "center", "quadrant", "perpendicular", "tangent", "edge", "nearest", "grid"]);
 
 function toneOf(expr: Expr | undefined, env: ExprEnv): { readonly tone?: DisplayTone } {
   if (!expr) return {};
@@ -24,7 +25,7 @@ function toneOf(expr: Expr | undefined, env: ExprEnv): { readonly tone?: Display
 
 function valueOf(spec: DisplayValueSpec, env: ExprEnv): DisplayValue | null {
   const raw = evalExpr(spec.value, env);
-  const value = typeof raw === "boolean" ? raw : finiteOrNull(raw);
+  const value = typeof raw === "boolean" ? raw : (finiteOrNull(raw) ?? (spec.quantity === "plain" ? plainTextOrNull(raw) : null));
   return value === null ? null : { value, quantity: spec.quantity, ...(spec.precision === undefined ? {} : { precision: spec.precision }) };
 }
 
@@ -42,7 +43,7 @@ function sweptPoint(center: Vec3, from: Vec3, sweep: number): Vec3 {
 }
 
 /** 🖼️ The resolved params of one display item, or `null` when an operand is missing and the item is hidden. */
-function displayParams(it: DisplayItemSpec, env: ExprEnv): Record<string, unknown> | null | undefined {
+function displayParams(it: DisplayItemSpec, env: ExprEnv, model: Model | undefined, result: LiveResult): Record<string, unknown> | null | undefined {
   const point = (expr: Expr): Vec3 | null => vec3OrNull(evalExpr(expr, env)) as Vec3 | null;
   switch (it.kind) {
     case "point": {
@@ -100,6 +101,14 @@ function displayParams(it: DisplayItemSpec, env: ExprEnv): Record<string, unknow
       });
       return items.length > 0 ? { items } : null;
     }
+    case "blend-outline": {
+      const lines = model ? edgeBlendLines(model, evalExpr(it.selection, env), it.shape, finiteOrNull(evalExpr(it.size, env))) : null;
+      return lines && { lines, ...toneOf(it.tone, env) };
+    }
+    case "result": {
+      const status = result.value.status;
+      return result.lines?.length && status !== "refused" ? { lines: result.lines, ...(status === "computing" ? { tone: "warning" } : {}) } : null;
+    }
     case "curve":
     case "mesh":
       return undefined;
@@ -151,8 +160,9 @@ function displayParams(it: DisplayItemSpec, env: ExprEnv): Record<string, unknow
 }
 
 /** 🖼️ Instantiates `display.states[state]` templates using current `context`; an item with a missing operand is left out. */
-export function resolveDisplay(spec: InteractionSpec, state: string, context: Record<string, unknown>, preview: SpatialPreviewKernel, model?: Model): DisplayModel {
-  const env: ExprEnv = { context: model ? withResolvedInteractionPointsContext(model, context) : context, preview, definitions: interactionDefinitions(spec) };
+export function resolveDisplay(spec: InteractionSpec, state: string, context: Record<string, unknown>, preview: SpatialPreviewKernel, model?: Model, result: LiveResult = COMPUTING_RESULT): DisplayModel {
+  const resolved = model ? withResolvedInteractionPointsContext(model, context) : context;
+  const env: ExprEnv = { context: resolved, result: result.value, preview, definitions: interactionDefinitions(spec) };
   const section = spec.display?.states?.find((s) => s.state === state);
   const items: DisplayItem[] = [];
   let prompted = false;
@@ -163,7 +173,7 @@ export function resolveDisplay(spec: InteractionSpec, state: string, context: Re
       if (it.values === undefined && prompted) continue;
       prompted ||= it.values === undefined;
     }
-    const params = displayParams(it, env);
+    const params = displayParams(it, env, model, result);
     if (params === null) continue;
     items.push({ kind: it.kind, id: it.id, ...(it.role ? { role: it.role } : {}), ...(params ? { params } : {}) });
   }
@@ -265,5 +275,11 @@ if (import.meta.vitest) {
   await registerTests1(import.meta.vitest, { __actionsTestRuntime, resolveDisplay }, { url: import.meta.url });
   const { registerRichnessTests } = await import("./🧪️tests/🧪️semio-tech-cad-js-interaction-richness/🟦️.ts");
   await registerRichnessTests(import.meta.vitest, { __actionsTestRuntime, resolveDisplay });
+  const { registerEdgeBlendTests } = await import("./🧪️tests/🧪️semio-tech-cad-js-edge-blends/🟦️.ts");
+  await registerEdgeBlendTests(import.meta.vitest, { __actionsTestRuntime, resolveDisplay });
+  const { registerDragTests } = await import("./🧪️tests/🧪️semio-tech-cad-js-drags/🟦️.ts");
+  await registerDragTests(import.meta.vitest, { __actionsTestRuntime, resolveDisplay });
+  const { registerLiveResultTests } = await import("./🧪️tests/🧪️semio-tech-cad-js-live-results/🟦️.ts");
+  await registerLiveResultTests(import.meta.vitest, { __actionsTestRuntime, resolveDisplay });
 }
 // #endregion 🧪️Tests

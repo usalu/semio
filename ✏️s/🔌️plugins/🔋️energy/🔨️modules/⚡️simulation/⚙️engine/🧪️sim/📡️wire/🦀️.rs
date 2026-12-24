@@ -4,7 +4,6 @@
 #[cfg(test)]
 extern crate semio_s_plugin_energy_engine_calendar as calendar;
 extern crate semio_s_plugin_energy_engine_kernel as kernel;
-extern crate semio_s_plugin_energy_engine_meters as meters;
 extern crate semio_s_plugin_energy_engine_precompute as precompute;
 extern crate semio_s_plugin_energy_engine_site as site;
 extern crate semio_s_plugin_energy_engine_units as units;
@@ -13,7 +12,6 @@ extern crate semio_s_plugin_energy_engine_sim_retirement as retirement;
 
 use crate::retirement::{energy_grant_covers, energy_self_funded, energy_turn};
 use crate::kernel::{SimulationConfig, SimulationEnvironment, SimulationKernel, TimestepWork};
-use crate::meters::{EndUse, FuelType};
 use crate::model::Model;
 use crate::precompute::PrecomputedModel;
 use crate::site::WeatherRecord;

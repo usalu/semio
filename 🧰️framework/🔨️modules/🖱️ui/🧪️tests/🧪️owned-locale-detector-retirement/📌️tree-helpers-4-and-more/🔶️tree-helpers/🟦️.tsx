@@ -84,7 +84,7 @@ describe("tree helpers", () => {
         expect(markup).toContain('aria-label="Toggle item"');
       });
   
-      it("renders empty Input inside a Label property row with muted opacity and full opacity when value is present", () => {
+      it("renders empty Input inside a Label property row at full opacity so its placeholder stays readable", () => {
         const emptyMarkup = renderToStaticMarkup(
           <Label id="tooltip.manual">
             <Input id="tooltip.manual" value="" />
@@ -98,12 +98,12 @@ describe("tree helpers", () => {
         const standaloneMarkup = renderToStaticMarkup(<Input id="tooltip.manual" value="" />);
   
         expect(emptyMarkup).toContain('data-slot="input-root"');
-        expect(emptyMarkup).toContain("opacity:0.6");
-        expect(filledMarkup).toContain("opacity:1");
+        expect(emptyMarkup).not.toContain("opacity:0.6");
+        expect(filledMarkup).not.toContain("opacity:0.6");
         expect(standaloneMarkup).not.toContain("opacity:0.6");
       });
   
-      it("renders empty Textarea inside a Label property row with muted opacity and full opacity when value is present", () => {
+      it("renders empty Textarea inside a Label property row at full opacity so its placeholder stays readable", () => {
         const emptyMarkup = renderToStaticMarkup(
           <Label id="tooltip.manual">
             <Textarea id="tooltip.manual" value="" />
@@ -117,12 +117,12 @@ describe("tree helpers", () => {
         const standaloneMarkup = renderToStaticMarkup(<Textarea id="tooltip.manual" value="" />);
   
         expect(emptyMarkup).toContain('data-slot="textarea-root"');
-        expect(emptyMarkup).toContain("opacity:0.6");
-        expect(filledMarkup).toContain("opacity:1");
+        expect(emptyMarkup).not.toContain("opacity:0.6");
+        expect(filledMarkup).not.toContain("opacity:0.6");
         expect(standaloneMarkup).not.toContain("opacity:0.6");
       });
   
-      it("renders Stepper with undefined value inside a Label property row with muted opacity and full opacity when value is defined", () => {
+      it("renders Stepper with undefined value inside a Label property row at full opacity so its placeholder stays readable", () => {
         const emptyMarkup = renderToStaticMarkup(
           <Label id="tooltip.manual">
             <Stepper id="ui.stepper.demo" value={undefined} />
@@ -136,8 +136,8 @@ describe("tree helpers", () => {
         const standaloneMarkup = renderToStaticMarkup(<Stepper id="ui.stepper.demo" value={undefined} />);
   
         expect(emptyMarkup).toContain('data-slot="stepper-group"');
-        expect(emptyMarkup).toContain("opacity:0.6");
-        expect(filledMarkup).toContain("opacity:1");
+        expect(emptyMarkup).not.toContain("opacity:0.6");
+        expect(filledMarkup).not.toContain("opacity:0.6");
         expect(standaloneMarkup).not.toContain("opacity:0.6");
       });
 });

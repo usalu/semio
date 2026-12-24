@@ -6,7 +6,7 @@ use crate::standards::v1::subsets::any::io::export::gltf::scene::y_up;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::export::gltf::testkit::{house, read};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::standalone::compute_element_solids;
 
-fn build(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot) -> (GltfModel, Vec<String>) {
+fn build(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot) -> (GltfModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) {
     semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, snapshot, |inferred| crate::standards::v1::subsets::any::io::export::gltf::scene::build(snapshot, inferred))
 }
 

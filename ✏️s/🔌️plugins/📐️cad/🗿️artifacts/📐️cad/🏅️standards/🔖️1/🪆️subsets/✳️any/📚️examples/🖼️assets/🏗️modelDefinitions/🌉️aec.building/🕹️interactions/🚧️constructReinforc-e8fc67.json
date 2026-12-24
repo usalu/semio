@@ -1631,12 +1631,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Concrete internal wall: click the start (p points, w line, a surface)",
-                "de": "Stahlbeton-Innenwand: Anfang anklicken (p Punkte, w Linie, a Fläche)"
+                "en": "Concrete internal wall: click the start",
+                "de": "Beton-Innenwand: Anfang anklicken"
               },
               "reuse": {
-                "en": "Concrete internal wall: click the start (p points, w line, a surface)",
-                "de": "Stahlbeton-Innenwand: Anfang anklicken (p Punkte, w Linie, a Fläche)"
+                "en": "Concrete internal wall: click the start",
+                "de": "Beton-Innenwand: Anfang anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -1827,12 +1827,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Internal wall thickness: drag sideways, type it, s preset, f continues",
-                "de": "Wanddicke: seitlich ziehen, eingeben, s Vorgabe, f weiter"
+                "en": "Drag or type the wall thickness",
+                "de": "Wandstärke ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Internal wall thickness: drag sideways, type it, s preset, f continues",
-                "de": "Wanddicke: seitlich ziehen, eingeben, s Vorgabe, f weiter"
+                "en": "Drag or type the wall thickness",
+                "de": "Wandstärke ziehen oder eingeben"
               }
             },
             "position": {
@@ -1928,8 +1928,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Internal wall height: drag or type, f continues", "de": "Wandhöhe: ziehen oder eingeben, f weiter"},
-              "reuse": {"en": "Internal wall height: drag or type, f continues", "de": "Wandhöhe: ziehen oder eingeben, f weiter"}
+              "native": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"},
+              "reuse": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"}
             },
             "position": {"kind": "definition", "name": "wallPromptAnchor"}
           },
@@ -2055,12 +2055,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Reinforcement: type the vertical ratio in percent or p, f creates",
-                "de": "Bewehrung: senkrechten Grad in Prozent eingeben oder p, f erstellt"
+                "en": "Type the vertical reinforcement ratio in percent",
+                "de": "Vertikalen Bewehrungsgrad in Prozent eingeben"
               },
               "reuse": {
-                "en": "Reinforcement: type the vertical ratio in percent or p, f creates",
-                "de": "Bewehrung: senkrechten Grad in Prozent eingeben oder p, f erstellt"
+                "en": "Type the vertical reinforcement ratio in percent",
+                "de": "Vertikalen Bewehrungsgrad in Prozent eingeben"
               }
             },
             "position": {"kind": "definition", "name": "wallPromptAnchor"}

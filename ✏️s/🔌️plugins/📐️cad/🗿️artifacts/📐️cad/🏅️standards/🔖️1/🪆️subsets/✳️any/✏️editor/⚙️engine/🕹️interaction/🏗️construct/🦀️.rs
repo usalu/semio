@@ -6,7 +6,7 @@
 
 use super::{CommitRefusal, RefusalReason};
 use super::parts::PartBox;
-use super::results::{derived_results, shape_bounds, topology_of, CreatedObject, Replacement};
+use super::results::{local_results, shape_bounds, topology_of, CreatedObject, Replacement};
 use super::hosts::host_span;
 use super::scene::{add, cross, dot, norm, openings_attribute, operand_kind, rotate, sub, unit, CommitScene, OperandKind, Opening, Point};
 use super::{target_id, CommitOutcome, Request};
@@ -31,7 +31,7 @@ fn root(parents: &HashMap<Corner, Corner>, mut corner: Corner) -> Corner {
 
 /// 🧩️ How many separate bodies `topology` holds: its faces joined wherever they share a corner point, cavity
 /// shells aside.
-fn bodies(topology: &SemioBrepSnapshot) -> usize {
+pub fn bodies(topology: &SemioBrepSnapshot) -> usize {
     let cavities: HashSet<&str> = topology.solids.iter().flat_map(|solid| &solid.shells).filter(|shell| shell.is_void).map(|shell| shell.shell.as_str()).collect();
     let hollow: HashSet<&str> = topology.shells.iter().filter(|shell| cavities.contains(shell.id.as_str())).flat_map(|shell| &shell.faces).map(|face| face.face.as_str()).collect();
     let corners: HashMap<&str, Corner> = topology.vertices.iter().map(|vertex| (vertex.id.as_str(), [vertex.point.x, vertex.point.y, vertex.point.z].map(|value| (value / CORNER).round() as i64))).collect();
@@ -110,7 +110,7 @@ fn shaped(part: &PartBox) -> bool {
 
 /// ✂️ The local `x` ranges of the mitred ends of a host: upright faces oblique to its axes that span its whole depth
 /// and reach one of its ends.
-pub(super) fn mitred_ends(topology: &SemioBrepSnapshot, low: Point, high: Point) -> Vec<(f64, f64)> {
+pub fn mitred_ends(topology: &SemioBrepSnapshot, low: Point, high: Point) -> Vec<(f64, f64)> {
     let points: HashMap<&str, Point> = topology.vertices.iter().map(|vertex| (vertex.id.as_str(), [vertex.point.x, vertex.point.y, vertex.point.z])).collect();
     let edges: HashMap<&str, [&str; 2]> = topology.edges.iter().map(|edge| (edge.id.as_str(), [edge.start_vertex.as_str(), edge.end_vertex.as_str()])).collect();
     let loops: HashMap<&str, _> = topology.loops.iter().map(|ring| (ring.id.as_str(), &ring.edges)).collect();
@@ -169,6 +169,7 @@ fn part_objects(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String
                         extent: Some(size),
                         solid_handle: None,
                         primitives: Vec::new(),
+                        styling: Default::default(),
                     },
                     geometry: Some(topology_of(&mut exact, &[solid])),
                     attributes: attributes.clone(),
@@ -193,6 +194,7 @@ fn part_objects(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String
                     extent: Some(part.extent),
                     solid_handle: Some(solid.0.clone()),
                     primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
+                    styling: Default::default(),
                 },
                 geometry: None,
                 attributes: attributes.clone(),
@@ -237,6 +239,29 @@ fn recorded_openings(scene: &CommitScene, host_id: &str, added: &[PartBox]) -> R
     Ok(Some(recorded))
 }
 
+/// 🧭️ A world solid of `object` in the object's own frame: moved back by its origin and turned back.
+pub fn own_frame(kernel: &mut Brep, object: &CadObject, world: &GeometryHandle) -> Result<GeometryHandle, CommitRefusal> {
+    let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let inverse = [-orientation[0], -orientation[1], -orientation[2], orientation[3]];
+    let body = kernel.translate(world, sub([0.0; 3], object.origin)).map_err(CommitRefusal::from)?;
+    let sine = norm([inverse[0], inverse[1], inverse[2]]);
+    if sine <= f64::EPSILON {
+        return Ok(body);
+    }
+    kernel.rotate(&body, [inverse[0] / sine, inverse[1] / sine, inverse[2] / sine], 2.0 * sine.atan2(inverse[3])).map_err(CommitRefusal::from)
+}
+
+/// 🪪️ Lets a reshaped body stand for `object`: its id, orientation, styling and visibility, at `origin` with the given extent.
+pub fn own_place(object: &CadObject, origin: Point, extent: Option<Point>, created: &mut CreatedObject) {
+    created.object.id.clone_from(&object.id);
+    created.object.origin = origin;
+    created.object.orientation = object.orientation;
+    created.object.extent = extent.or(created.object.extent);
+    created.object.visible = object.visible;
+    created.object.locked = object.locked;
+    created.object.styling.clone_from(&object.styling);
+}
+
 /// 🕳️ The host with `openings` cut out of it, followed by the hosted `parts`, as one replacement.
 pub fn hosted(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
     let host_id = request.params.get("hostId").and_then(target_id).ok_or(RefusalReason::PickHost)?;
@@ -259,11 +284,7 @@ pub fn hosted(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>)
     let world = handles.try_fold(first, |fused, next| cutter.fuse(&fused, &next)).map_err(CommitRefusal::from)?;
     let orientation = host.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
     let inverse = [-orientation[0], -orientation[1], -orientation[2], orientation[3]];
-    let mut body = cutter.translate(&world, sub([0.0; 3], host.origin)).map_err(CommitRefusal::from)?;
-    let sine = (inverse[0] * inverse[0] + inverse[1] * inverse[1] + inverse[2] * inverse[2]).sqrt();
-    if sine > f64::EPSILON {
-        body = cutter.rotate(&body, [inverse[0] / sine, inverse[1] / sine, inverse[2] / sine], 2.0 * sine.atan2(inverse[3])).map_err(CommitRefusal::from)?;
-    }
+    let mut body = own_frame(&mut cutter, host, &world)?;
     let (low, high) = shape_bounds(&cutter, &body)?;
     let heading = rotate(orientation, [1.0, 0.0, 0.0]);
     let host_yaw = heading[1].atan2(heading[0]);
@@ -307,22 +328,13 @@ pub fn hosted(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>)
         };
         body = cutter.cut(&body, &tool).map_err(CommitRefusal::from)?;
     }
-    let mut created = derived_results(&mut cutter, &[body], &host.typology, &host.label, request.next_id)?;
+    let mut created = local_results(&mut cutter, &[body], &host.typology, &host.label, request.next_id)?;
     if created.iter().filter_map(|cut| cut.geometry.as_ref()).any(|topology| bodies(topology) > 1) {
         return Err(RefusalReason::OpeningSplitsHost.of(&host_id));
     }
     let scale = host.scale.unwrap_or([1.0; 3]);
-    for cut in &mut created {
-        cut.object = CadObject {
-            id: host.id.clone(),
-            origin: host.origin,
-            orientation: host.orientation,
-            extent: host.extent.map(|extent| [extent[0] * scale[0].abs(), extent[1] * scale[1].abs(), extent[2] * scale[2].abs()]).or(cut.object.extent),
-            visible: host.visible,
-            locked: host.locked,
-            ..cut.object.clone()
-        };
-    }
+    let extent = host.extent.map(|extent| [extent[0] * scale[0].abs(), extent[1] * scale[1].abs(), extent[2] * scale[2].abs()]);
+    created.iter_mut().for_each(|cut| own_place(host, host.origin, extent, cut));
     if let Some(recorded) = recorded {
         created.iter_mut().for_each(|cut| cut.attributes.push(openings_attribute(&recorded)));
     }

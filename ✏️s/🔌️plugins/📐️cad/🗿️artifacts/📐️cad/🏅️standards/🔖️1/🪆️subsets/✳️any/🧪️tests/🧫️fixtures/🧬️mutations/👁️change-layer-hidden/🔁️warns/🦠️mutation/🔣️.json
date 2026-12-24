@@ -1,0 +1,5 @@
+{
+  "mutation": "changeLayerHidden",
+  "layerId": "layer-1",
+  "newHidden": false
+}

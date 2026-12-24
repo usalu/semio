@@ -1865,8 +1865,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "External wall: start point (p points, w line, a surface)", "de": "Außenwand: Anfang (p Punkte, w Linie, a Fläche)"},
-              "reuse": {"en": "External wall: start point (p points, w line, a surface)", "de": "Außenwand: Anfang (p Punkte, w Linie, a Fläche)"}
+              "native": {"en": "External wall: click the start point", "de": "Außenwand: Anfangspunkt anklicken"},
+              "reuse": {"en": "External wall: click the start point", "de": "Außenwand: Anfangspunkt anklicken"}
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -2052,12 +2052,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "External wall height: drag or type; the arrow marks the outside (azimuth), r flips it; j side, f continues",
-                "de": "Außenwandhöhe ziehen oder eingeben; der Pfeil zeigt die Außenseite (Azimut), r wechselt sie; j Bezug, f weiter"
+                "en": "Drag or type the wall height; the arrow marks the outside",
+                "de": "Wandhöhe ziehen oder eingeben; der Pfeil zeigt nach außen"
               },
               "reuse": {
-                "en": "External wall height: drag or type; the arrow marks the outside (azimuth), r flips it; j side, f continues",
-                "de": "Außenwandhöhe ziehen oder eingeben; der Pfeil zeigt die Außenseite (Azimut), r wechselt sie; j Bezug, f weiter"
+                "en": "Drag or type the wall height; the arrow marks the outside",
+                "de": "Wandhöhe ziehen oder eingeben; der Pfeil zeigt nach außen"
               }
             },
             "position": {
@@ -2073,8 +2073,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "s core, i insulation, v cover, p ratio or type; f creates", "de": "s Kern, i Dämmung, v Deckung, p Bewehrung; f erstellt"},
-              "reuse": {"en": "s core, i insulation, v cover, p ratio or type; f creates", "de": "s Kern, i Dämmung, v Deckung, p Bewehrung; f erstellt"}
+              "native": {"en": "Set the layers and the reinforcement, then press Enter", "de": "Schichten und Bewehrung festlegen, dann Enter drücken"},
+              "reuse": {"en": "Set the layers and the reinforcement, then press Enter", "de": "Schichten und Bewehrung festlegen, dann Enter drücken"}
             },
             "position": {
               "kind": "if",

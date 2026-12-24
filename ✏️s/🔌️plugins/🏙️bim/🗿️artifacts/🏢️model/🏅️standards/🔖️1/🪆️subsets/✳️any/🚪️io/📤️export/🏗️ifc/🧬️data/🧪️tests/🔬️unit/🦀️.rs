@@ -187,9 +187,9 @@ fn a_holder_outside_the_export_a_system_outside_the_library_and_a_code_outside_t
     model.classifications.cold_insert("ghost".into(), [("cs-din-276".to_string(), "300".to_string())].into());
     model.classifications.cold_insert("w-east".into(), [("cs-missing".to_string(), "1".to_string()), ("cs-din-276".to_string(), "999".to_string())].into());
     let (document, notes) = model_to_part21(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, &model).expect("the model exports");
-    assert!(notes.iter().any(|note| note.starts_with("classification ghost: the holder")), "{notes:?}");
-    assert!(notes.iter().any(|note| note.starts_with("classification w-east: the system cs-missing")), "{notes:?}");
-    assert!(notes.iter().any(|note| note.starts_with("classification w-east: the code 999")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("holder-not-exported", "ghost")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("system-not-in-library", "cs-missing") && note.subject == "w-east"), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("code-not-in-system", "999") && note.subject == "w-east"), "{notes:?}");
     assert_eq!(association(&document, "DIN 276", "999"), ["w-east"], "an unknown code is still written, without a title");
 }
 

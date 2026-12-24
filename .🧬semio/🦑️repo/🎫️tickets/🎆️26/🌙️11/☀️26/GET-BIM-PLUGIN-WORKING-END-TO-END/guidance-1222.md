@@ -74,3 +74,10 @@ Fixed:
 Open:
 - The issues panel now has an import row (`bim-issues.import`, added by the tools owner, not compiled).
 - Progress and cancel of large files use the Tasks window; its texts and screen reader names were not checked.
+
+## Authoring from an empty model (2026-12-23, not compiled)
+
+- `E/📮️dispatch-context/🌱️starter`: brings site, building, ground floor (level 0, 3 m), its plan view and, when needed, material and type, as mutations in front of the authoring step, in the same edit. Fixture and unit test beside it.
+- Used by the drawing gestures (`E/🧵️gestures`, plan and 3D), `createEntity` and `createView`. Component families get no default.
+- Buttons: "Start with a ground floor" (plan, 3D, section measures), then "Add storey above" (plan measure, outliner building row). Both dispatch `createEntity` kind `storey`.
+- Not possible from BIM: "Load an example" and "Open or import a file" (shell actions; a canvas window body cannot hold buttons) and localized utility group labels (the app labels overlay is always empty and only 20 framework category ids are translated; `UtilityDefinition` has no group label).

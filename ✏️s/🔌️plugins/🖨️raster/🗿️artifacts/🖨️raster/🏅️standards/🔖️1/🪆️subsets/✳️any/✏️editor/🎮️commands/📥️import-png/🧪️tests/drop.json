@@ -1,6 +1,6 @@
 {
   "action": "importPngFile",
-  "accept": ["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"],
+  "accept": ["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", "application/json", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".json"],
   "maximumBytes": 16777216,
   "files": [
     { "name": "photo.PNG", "mime": "image/png", "taken": true },
@@ -11,6 +11,7 @@
     { "name": "scan.tif", "mime": "image/tiff", "taken": true },
     { "name": "scan.tiff", "mime": "image/tiff", "taken": true },
     { "name": "photo.webp", "mime": "image/webp", "taken": true },
+    { "name": "image.json", "mime": "application/json", "taken": true },
     { "name": "drawing.svg", "mime": "image/svg+xml", "taken": false },
     { "name": "work.semio", "mime": "", "taken": false },
     { "name": "notes.txt", "mime": "text/plain", "taken": false }

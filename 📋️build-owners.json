@@ -188,6 +188,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/norm-exchange-rs",
+      "root": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/norm-mechanics-rs",
       "root": "✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/🧮️mechanics/📦️packages/🦀️rust/📋️project.json",
@@ -4347,6 +4353,12 @@
       "name": "@semio-tech/os-infinite-board-normal-scene-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/os-infinite-board-rs",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -15532,6 +15544,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-bim-model-shell",
+      "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🐚️shell/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-bim-model-sqlite-schema",
       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️schema/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️schema/📦️packages/🦀️rust/Cargo.toml",
@@ -15670,6 +15688,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-energy-model-import-ifc",
+      "root": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏗️ifc-import/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏗️ifc-import/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-energy-model-snapshot-state",
       "root": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/📦️packages/🦀️rust/Cargo.toml",
@@ -15727,6 +15751,12 @@
       "name": "semio-s-artifact-flow-flow-editor-retained",
       "root": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-flow-flow-exchange",
+      "root": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -15901,6 +15931,12 @@
       "name": "semio-s-artifact-layout-original-body",
       "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-mathematical-equation-io",
+      "root": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -16960,6 +16996,30 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-exchange-deck",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📽️deck/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📽️deck/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-exchange-document",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📑️document/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📑️document/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-exchange-graph",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-exchange-table",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📊️table/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📊️table/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-gltf-formats",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust/Cargo.toml",
@@ -17494,6 +17554,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-plugin-block-exchange",
+      "root": "✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-plugin-block-hubs",
       "root": "✏️s/🔌️plugins/🧱️block/🌉️hubs/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🧱️block/🌉️hubs/📦️packages/🦀️rust/Cargo.toml",
@@ -17557,6 +17623,12 @@
       "name": "semio-s-plugin-norm-inspector-forms",
       "root": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "semio-s-plugin-norm-io",
+      "root": "✏️s/🔌️plugins/📕️norm/🚪️io/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📕️norm/🚪️io/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

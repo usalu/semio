@@ -18,9 +18,31 @@ export interface DisplayModel {
   readonly items: readonly DisplayItem[];
 }
 
+/** 🗣️ A `plain` value written in every language. */
+export interface PlainText {
+  readonly en: string;
+  readonly de: string;
+}
+
+/** 🗣️ A `plain` value in words, the same in every language or one text for each, or `null`. */
+export function plainTextOrNull(raw: unknown): string | PlainText | null {
+  if (typeof raw === "string") return raw;
+  const { en, de } = (raw ?? {}) as { en?: unknown; de?: unknown };
+  return typeof en === "string" && typeof de === "string" ? { en, de } : null;
+}
+
+/** 🔮️ What a session is told about the result of its commit, by whoever has an exact kernel: the members of the path root `result`, and the edges of the last result that was built. */
+export interface LiveResult {
+  readonly value: Readonly<Record<string, unknown>>;
+  readonly lines?: readonly (readonly [Vec3, Vec3])[];
+}
+
+/** ⏳️ The result of a session nobody has told anything yet. */
+export const COMPUTING_RESULT: LiveResult = { value: { status: "computing", progress: 0 } };
+
 /** 🔢️ One resolved live value. */
 export interface DisplayValue {
-  readonly value: number | boolean;
+  readonly value: number | boolean | string | PlainText;
   readonly quantity: DisplayQuantity;
   readonly precision?: number;
 }
@@ -131,8 +153,10 @@ function roundHalfEven(value: number, digits: number): string {
   return value < 0 && /[1-9]/.test(text) ? `-${text}` : text;
 }
 
-/** 🔢️ A value in SI base units (radians, rise over run) as the text of its quantity in one language; a rule check reads as a mark. */
-export function formatQuantity(value: number | boolean, quantity: DisplayQuantity, locale: LabelLocale, precision?: number): string {
+/** 🔢️ A value in SI base units (radians, rise over run) as the text of its quantity in one language; a rule check reads as a mark and a text is taken in that language. */
+export function formatQuantity(value: DisplayValue["value"], quantity: DisplayQuantity, locale: LabelLocale, precision?: number): string {
+  if (typeof value === "object") return value[locale];
+  if (typeof value === "string") return value;
   if (typeof value === "boolean") return value ? "✓" : "✗";
   const text = roundHalfEven(value * (SCALE[quantity] ?? 1), precision ?? DEFAULT_PRECISION[quantity]);
   return `${locale === "de" ? text.replace(".", ",") : text}${UNIT[quantity]}`;

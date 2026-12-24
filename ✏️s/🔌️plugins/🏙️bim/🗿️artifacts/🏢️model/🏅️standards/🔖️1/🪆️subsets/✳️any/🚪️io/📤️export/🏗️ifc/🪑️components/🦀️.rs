@@ -149,15 +149,15 @@ pub fn emit(x: &mut Export<'_>) {
     let mut types: BTreeMap<(String, Kind), u64> = BTreeMap::new();
     for (id, row) in &model.components {
         if !x.storeys.contains_key(&row.storey) {
-            x.skip("component", id, "its storey is missing");
+            x.skip("component", id, "storey-missing");
             continue;
         }
         let Some(family) = model.families.get(&row.family).filter(|family| family.category != FamilyCategory::Profile) else {
-            x.skip("component", id, "its family is missing or a profile");
+            x.skip("component", id, "family-missing-or-profile");
             continue;
         };
         if !x.inferred.components.contains_key(id) {
-            x.skip("component", id, "it is not inferred");
+            x.skip("component", id, "not-inferred");
             continue;
         }
         let kind = Kind::of(family.category, row.system.is_some());

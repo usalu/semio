@@ -8,6 +8,7 @@
 //! pointer and keyboard commands call.
 
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane;
+use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session;
 use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::place;
 #[path = "🌀️route/🦀️.rs"]
@@ -254,6 +255,9 @@ impl ToolSession {
         if let Some(step) = self.tool.line(ctx, line) {
             return (step, self.preview(ctx));
         }
+        if self.utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY && self.tool.anchor().is_none() && !line.trim().is_empty() {
+            return (Step::refuse(NONE_ACTIVE), self.preview(ctx));
+        }
         let anchor = self.tool.anchor().filter(|_| self.tool.dimensioned());
         if let (Some(value), Field::Height | Field::Offset) = (number(line).filter(|_| anchor.is_some()), self.locks.focus) {
             let step = if self.tool.set_dimension(self.locks.focus, value) { Step::default() } else { Step::refuse(semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID) };
@@ -329,6 +333,13 @@ impl ToolSession {
     }
 }
 
+/// 🪞️ What a window drew last: the revision it was read at, the revision since which it is unchanged, and the value itself.
+struct Drawn {
+    seen: [u8; 32],
+    since: [u8; 32],
+    value: Box<dyn std::any::Any + Send + Sync>,
+}
+
 /// 🧊️ How the plan windows of one app instance were painted: layers built, layers reused. A pointer move that only shows another preview reuses.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RenderCensus {
@@ -342,13 +353,56 @@ pub struct GestureOwner {
     sessions: BTreeMap<String, ToolSession>,
     layers: BTreeMap<String, (plan::LayerKey, Arc<plan::StaticLayer>)>,
     census: RenderCensus,
+    drawn: BTreeMap<String, Drawn>,
+    kept: BTreeMap<String, Box<dyn std::any::Any + Send + Sync>>,
     world_scenes: world::SceneSlots,
     meshes: world::MeshCache,
     section_scenes: section::SceneSlots,
     caches: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolCaches,
+    worked: BTreeMap<String, Option<u32>>,
+    overviews: BTreeMap<String, (u32, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig)>,
+    tick: u64,
+    ghosts_before: u64,
 }
 
 impl GestureOwner {
+    /// 👻️ Every preview published until now belongs to a tool put down, in whichever window it stands; `seen` is the newest order the addressed window holds.
+    pub fn drop_ghosts(&mut self, seen: u64) {
+        self.ghosts_before = self.tick(seen);
+    }
+
+    /// 👻️ The order below which a preview is a ghost.
+    pub fn ghosts_before(&self) -> u64 {
+        self.ghosts_before
+    }
+
+    /// ✍️ Notes that the author pressed, keyed or typed in `window`: the view it shows stays where it is from then on.
+    pub fn work(&mut self, window: &str) {
+        self.worked.insert(window.to_string(), None);
+    }
+
+    /// ✍️ Whether the author has worked in `window` on the view of this framing `revision`; the first paint after a step binds the step to the view it shows.
+    pub fn worked(&mut self, window: &str, revision: u32) -> bool {
+        self.worked.get_mut(window).is_some_and(|at| *at.get_or_insert(revision) == revision)
+    }
+
+    /// 🎥️ The unnavigated 3D window `window`: while `held`, the configuration it last painted on this `revision`, else `fresh`, which it then keeps.
+    pub fn overview(&mut self, window: &str, revision: u32, held: bool, fresh: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig) -> semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig {
+        match self.overviews.get(window) {
+            Some((at, kept)) if held && *at == revision => kept.clone(),
+            _ => {
+                self.overviews.insert(window.to_string(), (revision, fresh.clone()));
+                fresh
+            }
+        }
+    }
+
+    /// 🔢️ The order of the next window-transient publication: greater than every earlier one of this instance and than `seen`, the newest the window already holds.
+    pub fn tick(&mut self, seen: u64) -> u64 {
+        self.tick = self.tick.max(seen) + 1;
+        self.tick
+    }
+
     /// 🧊️ Lends the snap indices this owner keeps between pointer commands to the context of one command, so a move queries the index the move before built.
     fn lent<R>(&mut self, ctx: &mut ToolContext<'_>, act: impl FnOnce(&mut Self, &mut ToolContext<'_>) -> R) -> R {
         std::mem::swap(&mut *ctx.caches.borrow_mut(), &mut self.caches);
@@ -400,32 +454,76 @@ impl GestureOwner {
         self.sessions.keys().cloned().collect()
     }
 
-    fn layer(&mut self, window: &str, key: &plan::LayerKey) -> Option<Arc<plan::StaticLayer>> {
-        let hit = self.layers.get(window).filter(|(kept, _)| kept == key).map(|(_, layer)| layer.clone());
-        if hit.is_some() {
+    fn layer(&mut self, window: &str, key: &plan::LayerKey) -> (Option<Arc<plan::StaticLayer>>, bool) {
+        let kept = self.layers.get(window);
+        let current = kept.is_some_and(|(kept, _)| kept == key);
+        if current {
             self.census.reused += 1;
         }
-        hit
+        (kept.map(|(_, layer)| layer.clone()), current)
     }
 
     fn keep(&mut self, window: &str, key: plan::LayerKey, layer: Arc<plan::StaticLayer>) {
-        self.census.built += 1;
+        match self.layers.get(window) {
+            Some((_, kept)) if Arc::ptr_eq(kept, &layer) => self.census.reused += 1,
+            _ => self.census.built += 1,
+        }
         self.layers.insert(window.to_string(), (key, layer));
     }
 }
 
-/// 🧊️ The static layer of the plan window `window` for `key`: the one the instance kept when its key still holds, else the one `build` makes and the instance keeps. An instance whose owner is busy or absent builds without keeping, so a render never waits.
-pub fn plan_layer(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: plan::LayerKey, build: impl FnOnce() -> plan::StaticLayer) -> Arc<plan::StaticLayer> {
-    let Some(owner) = instance else { return Arc::new(build()) };
-    if let Ok(Some(hit)) = owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.layer(window, &key))) {
+/// ✍️ [`GestureOwner::worked`] of `instance`; no for an instance whose owner is busy or absent.
+pub fn window_worked(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, revision: u32) -> bool {
+    instance.is_some_and(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.worked(window, revision))).unwrap_or_default())
+}
+
+/// 🎥️ [`GestureOwner::overview`] of `instance`; `fresh` for an instance whose owner is busy or absent.
+pub fn window_overview(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, revision: u32, held: bool, fresh: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig) -> semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig {
+    instance.and_then(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.overview(window, revision, held, fresh.clone()))).ok()).unwrap_or(fresh)
+}
+
+/// 🧊️ The static layer of the plan window `window` for `key`: the one the instance kept when its key still holds, else the one `build` makes from the kept one and the instance keeps. An instance whose owner is busy or absent builds without keeping.
+pub fn plan_layer(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: plan::LayerKey, build: impl FnOnce(Option<Arc<plan::StaticLayer>>) -> Arc<plan::StaticLayer>) -> Arc<plan::StaticLayer> {
+    let Some(owner) = instance else { return build(None) };
+    let (kept, current) = owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.layer(window, &key))).unwrap_or_default();
+    if let Some(hit) = kept.clone().filter(|_| current) {
         return hit;
     }
-    let layer = Arc::new(build());
+    let layer = build(kept);
     let _ = owner.with_mut::<GestureOwner, _>(|owner| {
         owner.keep(window, key, layer.clone());
         Ok(())
     });
     layer
+}
+
+/// 🪞️ The revision since which `window` shows what `read` returns at `revision`, so an edit that draws nothing keys like the one before it. `read` runs once for each new revision. `view` is what of the window the value was read for: a value read for another view never carries its revision over.
+pub fn drawn_since<V: PartialEq + Send + Sync + 'static, T: PartialEq + Send + Sync + 'static>(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, view: V, revision: [u8; 32], read: impl FnOnce() -> T) -> [u8; 32] {
+    let Some(owner) = instance else { return revision };
+    if let Ok(Some(since)) = owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.drawn.get(window).filter(|drawn| drawn.seen == revision && drawn.value.downcast_ref::<(V, T)>().is_some_and(|held| held.0 == view)).map(|drawn| drawn.since))) {
+        return since;
+    }
+    let value = (view, read());
+    owner.with_mut::<GestureOwner, _>(|owner| {
+        let since = owner.drawn.get(window).filter(|drawn| drawn.value.downcast_ref::<(V, T)>() == Some(&value)).map_or(revision, |drawn| drawn.since);
+        owner.drawn.insert(window.to_string(), Drawn { seen: revision, since, value: Box::new(value) });
+        Ok(since)
+    })
+    .unwrap_or(revision)
+}
+
+/// 🗃️ What `make` returns for `key`, kept by the instance for `window` while the key holds.
+pub fn kept<K: PartialEq + Send + Sync + 'static, V: Clone + Send + Sync + 'static>(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: K, make: impl FnOnce() -> V) -> V {
+    let Some(owner) = instance else { return make() };
+    if let Ok(Some(hit)) = owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.kept.get(window).and_then(|held| held.downcast_ref::<(K, V)>()).filter(|held| held.0 == key).map(|held| held.1.clone()))) {
+        return hit;
+    }
+    let value = make();
+    let _ = owner.with_mut::<GestureOwner, _>(|owner| {
+        owner.kept.insert(window.to_string(), Box::new((key, value.clone())));
+        Ok(())
+    });
+    value
 }
 
 /// ♻️ The pages of the world window `window` for `key`, kept by the instance while the key holds (see [`semio_plugin::scene_pages_once`]); `build` borrows the mesh cache all world windows of the instance share.
@@ -507,6 +605,8 @@ impl ArtifactInstanceOperationOwner for GestureOwner {
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,_grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
         self.sessions.clear();
         self.layers.clear();
+        self.drawn.clear();
+        self.kept.clear();
         self.world_scenes.clear();
         self.meshes.clear();
         self.section_scenes.clear();
@@ -587,6 +687,9 @@ pub fn pointer_of(ctx: &BimDispatchCtx, surface: &Surface, reach: f64, raw: &Raw
 //#region 🔖️Run
 /// 🚫️ The refusal of a gesture command dispatched outside its retained route (no session owner).
 pub const RETAINED_ROUTE: &str = "bim.gesture.retained-route";
+
+/// 🚫️ The refusal of a typed line while no tool is active and nothing is being dragged: the line stays in the entry field.
+pub const NONE_ACTIVE: &str = "bim.tool.none-active";
 
 /// 🧱️ The emit of a step: its mutations as one history row, its selection request and the utility it arms; a refused step is the command's fault.
 pub fn emit_of(step: Step, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
@@ -704,6 +807,11 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     let seen = shown_selection(ctx, snapshot);
     let instance = Some(&owner);
     let held = ctx.window_transient.preview.edit.clone();
+    let hovering = matches!(feed, Feed::Path(_) | Feed::Cursor { .. } | Feed::Event(ToolEvent::Move(_)));
+    let family = semio_s_artifact_bim_model_dispatch_context::editor::bim::tool_options::group_of(&ctx.utility).map(|group| group.family.kind()).filter(|kind| *kind != "family" && !hovering);
+    let drawing = matches!(surface, Surface::Plan { .. } | Surface::World { .. }) && semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(&ctx.utility);
+    let started = if drawing { semio_s_artifact_bim_model_dispatch_context::editor::bim::starter::starter(snapshot, semio_s_artifact_bim_model_dispatch_context::editor::bim::starter::Need::Storey, family, labels).map_err(|code| fault(code, "the model could not be prepared for drawing"))? } else { None };
+    let model = started.as_ref().map_or(snapshot, |started| &started.model);
     let mut committed = Vec::new();
     if let Some(edit) = &held {
         match &feed {
@@ -717,15 +825,17 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     let pressed = matches!(feed, Feed::Event(ToolEvent::Down(_)));
     let mut demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
     let sectioned = matches!(surface, Surface::Section { .. });
+    let drawn_on = if started.is_some() { surface_of(ctx, model).map_or(surface.clone(), |(surface, _)| surface) } else { surface.clone() };
     if let Some(view) = annotated_view(ctx, snapshot).filter(|_| sectioned || matches!(feed, Feed::Event(ToolEvent::Double(_)))) {
         demand = demand.with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::View(view));
     }
     if sectioned {
         demand.add(&semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::of(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ROOMS));
     }
+    let motion = matches!(feed, Feed::Path(_) | Feed::Cursor { delta: Some(_), .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)));
     let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
-        let (sight, sight_key) = (semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx), semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight_key(ctx));
-        let mut tool = ToolContext::new(snapshot, inference, surface, seed);
+        let (sight, sight_key) = (semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(model, ctx), semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight_key(ctx));
+        let mut tool = ToolContext::new(model, inference, drawn_on, seed);
         tool.admits = Some(&*sight);
         tool.admits_key = &sight_key;
         tool.instance = instance;
@@ -740,6 +850,7 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
         tool.labels = labels;
         tool.entry = &ctx.window_transient.engagement_input;
         tool.entered = &ctx.window_transient.entered_group;
+        tool.working = &ctx.presence.storey;
         tool.identity = operation.map(|operation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::identity_of(&operation.canonical_base_revision));
         owner.with_mut::<GestureOwner, _>(|owner| {
             let advanced = match &feed {
@@ -757,14 +868,14 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
                     (true, picked, ctx.window_transient.preview.clone())
                 }
             };
+            if !motion {
+                owner.work(&window);
+            }
             Ok((advanced, owner.sessions.get(&window).map_or(0, ToolSession::stage)))
         })
     })?;
     let addressed = ctx.view.as_ref().is_some_and(|view| view.window_id.is_some());
-    let gesture = match &feed {
-        Feed::Path(_) | Feed::Cursor { .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)) => ctx.window_transient.gesture.clone(),
-        _ => GestureStage { utility: ctx.utility.clone(), stage },
-    };
+    let gesture = if motion { ctx.window_transient.gesture.clone() } else { GestureStage { utility: ctx.utility.clone(), stage } };
     let mut step = step;
     let opened = step.edit.take();
     let closed = pressed && held.is_some();
@@ -772,8 +883,9 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     preview.edit = opened.or_else(|| held.filter(|_| !pressed));
     let entered_group = step.enter.take().unwrap_or_else(|| ctx.window_transient.entered_group.clone());
     step.mutations.extend(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::joining(snapshot, &ctx.window_transient.entered_group, &step.mutations));
-    if taken && addressed && (preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture || entered_group != ctx.window_transient.entered_group) {
-        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group });
+    if taken && addressed && (!motion || preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture || entered_group != ctx.window_transient.entered_group) {
+        ctx.stepped = !motion;
+        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group, step_generation: ctx.window_transient.step_generation, entry_generation: ctx.window_transient.entry_generation });
     }
     if !committed.is_empty() {
         committed.append(&mut step.mutations);
@@ -783,7 +895,13 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     if consumed {
         keep_entry(ctx, "");
     }
-    emit_of(step, ctx).map(|emit| (emit, taken))
+    let bootstrap = started.map(|started| started.mutations).unwrap_or_default();
+    emit_of(step, ctx).map(|mut emit| {
+        if !emit.artifact_mutations.is_empty() {
+            emit.artifact_mutations.splice(0..0, bootstrap);
+        }
+        (emit, taken)
+    })
 }
 
 /// ✍️ What `line` writes as the edited text: nothing for an empty or unchanged one, else one mutation the model accepts.
@@ -929,7 +1047,7 @@ pub fn keep_entry(ctx: &mut BimDispatchCtx, line: &str) {
         ctx.transient_out = Some(transient);
     }
     if ctx.presence.engagement_input != line {
-        ctx.presence_out.push(ctx.presence.typing(line));
+        ctx.presence_out.push(BimPresenceMutation::Typed { engagement_input: line.to_string() });
     }
 }
 

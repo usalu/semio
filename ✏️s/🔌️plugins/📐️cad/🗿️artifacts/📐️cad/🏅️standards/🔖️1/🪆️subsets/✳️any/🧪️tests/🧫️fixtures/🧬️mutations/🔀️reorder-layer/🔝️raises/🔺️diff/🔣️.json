@@ -1,0 +1,24 @@
+{
+  "schema": null,
+  "id": null,
+  "shapeModel": null,
+  "buildingModel": null,
+  "energyModel": null,
+  "structureClassicModel": null,
+  "drawings": null,
+  "breps": null,
+  "referencesByModelDefinitionId": null,
+  "nodes": null,
+  "layers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [
+      {
+        "id": "layer-2",
+        "from": 1,
+        "to": 0
+      }
+    ],
+    "modified": []
+  }
+}

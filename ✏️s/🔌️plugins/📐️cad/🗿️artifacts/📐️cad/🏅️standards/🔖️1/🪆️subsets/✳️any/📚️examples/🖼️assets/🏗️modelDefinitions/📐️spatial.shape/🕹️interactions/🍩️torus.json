@@ -1,0 +1,2038 @@
+{
+  "schema": "spatial.interaction",
+  "id": "solid.torus",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Torus",
+      "de": "Torus"
+    },
+    "reuse": {
+      "en": "Torus",
+      "de": "Torus"
+    }
+  },
+  "key": "to",
+  "produces": {
+    "typology": "spatial.shape.solid.torus"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "center",
+      "radius",
+      "tube"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "pointRadius",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "radius"
+            }
+          ]
+        },
+        "y": {
+          "kind": "const",
+          "value": 0
+        },
+        "z": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "addCenterRadius",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "center"
+              }
+            ]
+          },
+          {
+            "kind": "definition",
+            "name": "pointRadius"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherWarnCursor",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "warn"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "cursor"
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": null
+        }
+      }
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "snap"
+              },
+              {
+                "kind": "field",
+                "name": "point"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "snap"
+            },
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        },
+        "else": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "seriesCenterRadius",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "const",
+          "value": 33
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            {
+              "kind": "call",
+              "function": "rotateZ",
+              "args": [
+                {
+                  "kind": "definition",
+                  "name": "pointRadius"
+                },
+                {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {
+                    "kind": "var",
+                    "name": "i"
+                  },
+                  "right": {
+                    "kind": "const",
+                    "value": 0.19634954084936207
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "radius_valid",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "radius"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 1e-06
+        }
+      }
+    },
+    {
+      "name": "radius_radius",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "value"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "tube_valid",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">",
+            "left": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "tubeRadius"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": 1e-06
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "<",
+            "left": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "tubeRadius"
+                }
+              ]
+            },
+            "right": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "radius"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "tube_tubeRadius",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": 0
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "<",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            },
+            "right": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "radius"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "center",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "radius"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "tubeRadius"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "center",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "radius",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "center"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "radius",
+        "release": "click",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "radius"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "call",
+                      "function": "length",
+                      "args": [
+                        {
+                          "kind": "vector",
+                          "x": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "cursor"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 0
+                                }
+                              ]
+                            },
+                            "right": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "points"
+                                    },
+                                    {
+                                      "kind": "field",
+                                      "name": "center"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 0
+                                }
+                              ]
+                            }
+                          },
+                          "y": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "cursor"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 1
+                                }
+                              ]
+                            },
+                            "right": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "points"
+                                    },
+                                    {
+                                      "kind": "field",
+                                      "name": "center"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 1
+                                }
+                              ]
+                            }
+                          },
+                          "z": {
+                            "kind": "const",
+                            "value": 0
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "tube",
+                "guard": "radius_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "tube",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "radius_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.radius",
+            "transitions": [
+              {
+                "target": "tube",
+                "guard": "radius_radius",
+                "key": "n",
+                "label": {
+                  "native": {
+                    "en": "Radius",
+                    "de": "Radius"
+                  },
+                  "reuse": {
+                    "en": "Radius",
+                    "de": "Radius"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "radius"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "tube",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "tubeRadius"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "distance",
+                      "a": {
+                        "kind": "definition",
+                        "name": "addCenterRadius"
+                      },
+                      "b": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "cursor"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "tube_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "tube_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.tubeRadius",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "tube_tubeRadius",
+                "key": "m",
+                "label": {
+                  "native": {
+                    "en": "Tube radius",
+                    "de": "Rohrradius"
+                  },
+                  "reuse": {
+                    "en": "Tube radius",
+                    "de": "Rohrradius"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "tubeRadius"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "radius",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "center",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the centre",
+                "de": "Den Mittelpunkt wählen"
+              },
+              "reuse": {
+                "en": "Pick the centre",
+                "de": "Den Mittelpunkt wählen"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "radius",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the ring radius, or type it (N)",
+                "de": "Ringradius anklicken oder eingeben (N)"
+              },
+              "reuse": {
+                "en": "Click the ring radius, or type it (N)",
+                "de": "Ringradius anklicken oder eingeben (N)"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The radius does not fit",
+                "de": "Der Radius passt nicht"
+              },
+              "reuse": {
+                "en": "The radius does not fit",
+                "de": "Der Radius passt nicht"
+              }
+            },
+            "position": {
+              "kind": "definition",
+              "name": "eitherWarnCursor"
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "point",
+            "id": "centre",
+            "role": "anchor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "ring",
+            "role": "preview",
+            "points": {
+              "kind": "definition",
+              "name": "seriesCenterRadius"
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "segment",
+            "id": "spoke",
+            "role": "measure",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "dimension",
+            "id": "radius-size",
+            "role": "measure",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            },
+            "offset": {
+              "kind": "const",
+              "value": 0.3
+            },
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {
+                  "native": {
+                    "en": "Radius",
+                    "de": "Radius"
+                  },
+                  "reuse": {
+                    "en": "Radius",
+                    "de": "Radius"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "radius"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "tube",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the tube radius, or type it (M)",
+                "de": "Rohrradius anklicken oder eingeben (M)"
+              },
+              "reuse": {
+                "en": "Click the tube radius, or type it (M)",
+                "de": "Rohrradius anklicken oder eingeben (M)"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The tube radius must be smaller than the ring radius",
+                "de": "Der Rohrradius muss kleiner als der Ringradius sein"
+              },
+              "reuse": {
+                "en": "The tube radius must be smaller than the ring radius",
+                "de": "Der Rohrradius muss kleiner als der Ringradius sein"
+              }
+            },
+            "position": {
+              "kind": "definition",
+              "name": "eitherWarnCursor"
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "ring",
+            "role": "preview",
+            "points": {
+              "kind": "definition",
+              "name": "seriesCenterRadius"
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "polyline",
+            "id": "outer",
+            "role": "preview",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 33
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "path",
+                    "root": "context",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "points"
+                      },
+                      {
+                        "kind": "field",
+                        "name": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "radius"
+                              }
+                            ]
+                          },
+                          "right": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "tubeRadius"
+                              }
+                            ]
+                          }
+                        },
+                        "y": {
+                          "kind": "const",
+                          "value": 0
+                        },
+                        "z": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "var",
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "const",
+                          "value": 0.19634954084936207
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "polyline",
+            "id": "inner",
+            "role": "preview",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 33
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "path",
+                    "root": "context",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "points"
+                      },
+                      {
+                        "kind": "field",
+                        "name": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "binop",
+                          "operation": "-",
+                          "left": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "radius"
+                              }
+                            ]
+                          },
+                          "right": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "tubeRadius"
+                              }
+                            ]
+                          }
+                        },
+                        "y": {
+                          "kind": "const",
+                          "value": 0
+                        },
+                        "z": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "var",
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "const",
+                          "value": 0.19634954084936207
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "polyline",
+            "id": "section",
+            "role": "preview",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 33
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "definition",
+                    "name": "addCenterRadius"
+                  },
+                  {
+                    "kind": "vector",
+                    "x": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "tubeRadius"
+                          }
+                        ]
+                      },
+                      "right": {
+                        "kind": "call",
+                        "function": "cos",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {
+                              "kind": "var",
+                              "name": "i"
+                            },
+                            "right": {
+                              "kind": "const",
+                              "value": 0.19634954084936207
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "y": {
+                      "kind": "const",
+                      "value": 0
+                    },
+                    "z": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "tubeRadius"
+                          }
+                        ]
+                      },
+                      "right": {
+                        "kind": "call",
+                        "function": "sin",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {
+                              "kind": "var",
+                              "name": "i"
+                            },
+                            "right": {
+                              "kind": "const",
+                              "value": 0.19634954084936207
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {
+                  "native": {
+                    "en": "Ring radius",
+                    "de": "Ringradius"
+                  },
+                  "reuse": {
+                    "en": "Ring radius",
+                    "de": "Ringradius"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "radius"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "tube",
+                "label": {
+                  "native": {
+                    "en": "Tube radius",
+                    "de": "Rohrradius"
+                  },
+                  "reuse": {
+                    "en": "Tube radius",
+                    "de": "Rohrradius"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "tubeRadius"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "solid.torus",
+      "params": {
+        "center": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "center"
+            }
+          ]
+        },
+        "radius": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "radius"
+            }
+          ]
+        },
+        "tubeRadius": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "tubeRadius"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

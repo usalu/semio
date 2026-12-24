@@ -10,6 +10,24 @@ extern crate semio_os_kernel as store;
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "."]
+                    pub mod document {
+                        #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    #[path = "."]
+                    pub mod video {
+                        #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🎬️video/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod png {
                 #[path = "."]
                 pub mod v1_2 {
@@ -141,3 +159,7 @@ fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDec
 fn register() {
     register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🌉️hub-conversions/🦀️.rs"]
+mod hub_conversion_tests;

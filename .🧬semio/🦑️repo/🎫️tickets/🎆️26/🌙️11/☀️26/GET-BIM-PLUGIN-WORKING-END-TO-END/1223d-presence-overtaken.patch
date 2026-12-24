@@ -1,0 +1,440 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🦀️.rs
+@@ -200,6 +200,13 @@
+         leaf("claim-workset", "Claim Workset", "🔐️", "ClaimedWorkset"),
+     ];
+ 
++    fn overtaking_target(&self) -> Option<&str> {
++        match self {
++            Self::ClaimedWorkset { workset, .. } => Some(workset),
++            _ => None,
++        }
++    }
++
+     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
+         &Self::DESCRIPTORS[match self {
+             Self::Typed { .. } => 0,
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🔬️unit/🦀️.rs
+@@ -53,7 +53,12 @@
+ #[semio_framework_async_macros::async_test]
+ async fn claims_of_different_worksets_keep_each_other() {
+     let claim = |workset: &str, claimed: bool| BimPresenceMutation::ClaimedWorkset { workset: workset.into(), claimed };
+-    let presence = applied(&busy(), &[claim("structure", true), claim("architecture", false), claim("services", true)]);
+-    assert_eq!(presence.owned_worksets, vec!["services".to_string(), "structure".to_string()]);
++    let both = vec!["architecture".to_string(), "services".to_string(), "structure".to_string()];
++    assert_eq!(applied(&busy(), &[claim("structure", true), claim("services", true)]).owned_worksets, both);
++    assert_eq!(applied(&busy(), &[claim("services", true), claim("structure", true)]).owned_worksets, both);
++    assert_ne!(claim("structure", true).overtaking_key(), claim("services", true).overtaking_key(), "neither claim overtakes the other");
++    assert_eq!(claim("structure", true).overtaking_key(), claim("structure", false).overtaking_key(), "the later of claim and release wins");
++    assert_eq!(applied(&busy(), &[claim("structure", true), claim("structure", false)]).owned_worksets, busy().owned_worksets);
++    assert_eq!(applied(&busy(), &[claim("structure", false), claim("structure", true)]).owned_worksets, vec!["architecture".to_string(), "structure".to_string()]);
+     assert_mutation_inverse_sum_law(&claim("architecture", false), &busy()).await;
+ }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs
+@@ -37,6 +37,18 @@
+     /// 🌿️ This value's own direct mutation leaf descriptor.
+     fn descriptor(&self) -> &'static MutationLeafDescriptor;
+ 
++    /// 🎯️ The one target of many this mutation writes, for a kind that writes per target.
++    fn overtaking_target(&self) -> Option<&str> {
++        None
++    }
++
++    /// 🗝️ What this mutation writes, its kind and target: a published newer mutation of an equal key makes an older unpublished one obsolete.
++    fn overtaking_key(&self) -> u64 {
++        let mut hasher = std::collections::hash_map::DefaultHasher::new();
++        std::hash::Hash::hash(&(self.descriptor().semantic_kind, self.overtaking_target()), &mut hasher);
++        std::hash::Hasher::finish(&hasher)
++    }
++
+     /// 🧊️ Explicit cold disposal of one owned operation, for the same reason [`MutationDiff::retire_cold`]
+     /// exists: a row that carries a domain value with a fail-closed root cannot be dropped.
+     fn retire_cold(self)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/👥️presence-store-and-peers-publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/👥️presence-store-and-peers-publication/🦀️.rs
+@@ -23,6 +23,7 @@
+     pub(super) active_returned_local: std::mem::ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,
+     pub(super) generation: u64,
+     pub(super) close_started: bool,
++    pub(super) published_keys: [Option<(u64, u64)>; 16],
+     pub(super) _mutation: PhantomData<fn() -> Mutation>,
+ }
+ 
+@@ -33,7 +34,7 @@
+     pub fn original_birth_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:2*size_of::<Self>()+size_of::<P>(),capacity_bytes:semio_framework_value::shared_retirement_allocation_bytes::<P>()+semio_framework_value::shared_retirement_allocation_bytes::<PresencePeersRoot<P>>(),depth:2,..Default::default()}}
+ 
+     /// 🌱️ Adopts the same original typed source and fully admitted registry without cloning or constructing another registry.
+-    pub fn admit_original(local:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if local.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native presence birth requires its original local source and read registry"))}let value=Self{local:std::mem::ManuallyDrop::new(Some(Arc::new(local.take().unwrap()))),peers:std::mem::ManuallyDrop::new(Some(Arc::new(PresencePeersRoot::empty()))),peer_retirement_factory:None,local_retirement_factory:None,local_reads:std::mem::ManuallyDrop::new(reads.take()),active_returned_local:std::mem::ManuallyDrop::new(None),generation:0,close_started:false,_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
++    pub fn admit_original(local:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if local.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native presence birth requires its original local source and read registry"))}let value=Self{local:std::mem::ManuallyDrop::new(Some(Arc::new(local.take().unwrap()))),peers:std::mem::ManuallyDrop::new(Some(Arc::new(PresencePeersRoot::empty()))),peer_retirement_factory:None,local_retirement_factory:None,local_reads:std::mem::ManuallyDrop::new(reads.take()),active_returned_local:std::mem::ManuallyDrop::new(None),generation:0,close_started:false,published_keys:[None;16],_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
+ }
+ 
+ #[cfg(any(test, feature = "testkit"))]
+@@ -168,6 +169,7 @@
+             active_returned_local: std::mem::ManuallyDrop::new(None),
+             generation: 0,
+             close_started: false,
++            published_keys: [None; 16],
+             _mutation: PhantomData,
+         }
+     }
+@@ -286,8 +288,30 @@
+             Err(request) => return Err(reject("presence preparation factory rejected its exact owner bundle".into(), request.mutation)),
+         };
+         Ok(ArtifactEphemeralOneItemPublication::preparing(operation, expected_generation, footprint, preparation, root_retirement_factory))
++    }
++
++    /// 🕊️ Withdraws a publication that another write overtook before its commit, or that a closing store no longer admits: it retires without a fault, and its owner publishes the value again on the current generation.
++    pub fn withdraw_overtaken(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>) -> bool {
++        let committed = matches!(publication.phase, ArtifactStoreOneItemPublicationPhase::AwaitingAck | ArtifactStoreOneItemPublicationPhase::Closing | ArtifactStoreOneItemPublicationPhase::Complete | ArtifactStoreOneItemPublicationPhase::Fault);
++        if committed || (!self.close_started && self.generation == publication.expected_generation) { return false; }
++        publication.begin_close();
++        true
++    }
++
++    /// ⏭️ Whether this operation's mutation is obsolete: a later operation already published one of the same overtaking key, or the store is closing. Another key writes something else and stays owed.
++    pub fn supersedes(&self, operation: semio_framework_job::OperationId, mutation: &Mutation) -> bool {
++        let key = mutation.overtaking_key();
++        self.close_started || self.published_keys.iter().flatten().any(|(published, latest)| *published == key && *latest > operation.0)
+     }
+ 
++    /// 🧾️ Records the key `operation` just published, so an older mutation of that key cannot overwrite it; a full table forgets the oldest publication.
++    pub fn record_published(&mut self, operation: semio_framework_job::OperationId, mutation: &Mutation) {
++        let key = mutation.overtaking_key();
++        let index = self.published_keys.iter().position(|row| row.is_some_and(|(published, _)| published == key)).unwrap_or_else(|| (0..self.published_keys.len()).min_by_key(|&index| self.published_keys[index].map(|(_, latest)| latest)).unwrap_or(0));
++        let latest = self.published_keys[index].filter(|(published, _)| *published == key).map_or(operation.0, |(_, latest)| latest.max(operation.0));
++        self.published_keys[index] = Some((key, latest));
++    }
++
+     pub fn advance_publish_one(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemAdvance, ValueError>
+     where
+         P: Send + Sync + 'static,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🌫️transient-and-interaction-stores/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🌫️transient-and-interaction-stores/🦀️.rs
+@@ -15,6 +15,7 @@
+     pub(super) close_started: bool,
+     active_returned_read: Option<Box<dyn ErasedSnapshotRetirement>>,
+     pub(super) generation: u64,
++    pub(super) published_keys: [Option<(u64, u64)>; 16],
+     pub(super) _mutation: PhantomData<fn() -> Mutation>,
+ }
+ 
+@@ -23,7 +24,7 @@
+     pub fn original_birth_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:2*size_of::<Self>()+size_of::<P>(),capacity_bytes:semio_framework_value::shared_retirement_allocation_bytes::<P>(),depth:2,..Default::default()}}
+ 
+     /// 🌱️ Moves the actual source and admitted registry into the native transient lane without a default or clone.
+-    pub fn admit_original(current:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if current.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native transient birth requires its original typed source and read registry"))}let value=Self{current:Some(Arc::new(current.take().unwrap())),reads:reads.take(),close_started:false,active_returned_read:None,generation:0,_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
++    pub fn admit_original(current:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if current.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native transient birth requires its original typed source and read registry"))}let value=Self{current:Some(Arc::new(current.take().unwrap())),reads:reads.take(),close_started:false,active_returned_read:None,generation:0,published_keys:[None;16],_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
+ }
+ 
+ // 🚫️async: E1 impl of external `Default` — signature fixed outside this repo.
+@@ -36,7 +37,7 @@
+ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
+     /// 🚫️async: E1 pure constructor, consumed by `Default::default()` — see R9.
+     pub fn new(current: P) -> Self {
+-        Self { current: Some(Arc::new(current)), reads: Some(SnapshotReadRegistryHandle::new()), close_started: false, active_returned_read: None, generation: 0, _mutation: PhantomData }
++        Self { current: Some(Arc::new(current)), reads: Some(SnapshotReadRegistryHandle::new()), close_started: false, active_returned_read: None, generation: 0, published_keys: [None; 16], _mutation: PhantomData }
+     }
+ 
+     pub async fn current(&self) -> &P {
+@@ -235,6 +236,28 @@
+         })
+     }
+ 
++    /// 🕊️ Withdraws a publication that another write overtook before its commit, or that a closing store no longer admits: it retires without a fault, and its owner publishes the value again on the current generation.
++    pub fn withdraw_overtaken(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>) -> bool {
++        let committed = matches!(publication.phase, ArtifactStoreOneItemPublicationPhase::AwaitingAck | ArtifactStoreOneItemPublicationPhase::Closing | ArtifactStoreOneItemPublicationPhase::Complete | ArtifactStoreOneItemPublicationPhase::Fault);
++        if committed || (!self.close_started && self.generation == publication.expected_generation) { return false; }
++        publication.begin_close();
++        true
++    }
++
++    /// ⏭️ Whether this operation's mutation is obsolete: a later operation already published one of the same overtaking key, or the store is closing. Another key writes something else and stays owed.
++    pub fn supersedes(&self, operation: semio_framework_job::OperationId, mutation: &Mutation) -> bool {
++        let key = mutation.overtaking_key();
++        self.close_started || self.published_keys.iter().flatten().any(|(published, latest)| *published == key && *latest > operation.0)
++    }
++
++    /// 🧾️ Records the key `operation` just published, so an older mutation of that key cannot overwrite it; a full table forgets the oldest publication.
++    pub fn record_published(&mut self, operation: semio_framework_job::OperationId, mutation: &Mutation) {
++        let key = mutation.overtaking_key();
++        let index = self.published_keys.iter().position(|row| row.is_some_and(|(published, _)| published == key)).unwrap_or_else(|| (0..self.published_keys.len()).min_by_key(|&index| self.published_keys[index].map(|(_, latest)| latest)).unwrap_or(0));
++        let latest = self.published_keys[index].filter(|(published, _)| *published == key).map_or(operation.0, |(_, latest)| latest.max(operation.0));
++        self.published_keys[index] = Some((key, latest));
++    }
++
+     pub fn advance_publish_one(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemAdvance, ValueError>
+     where P: Send + Sync + 'static {
+         self.advance_publish_one_inner(publication, grant, receiving, None)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/♻️publication-retirement-authority/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/♻️publication-retirement-authority/🦀️.rs
+@@ -1053,3 +1053,88 @@
+     assert_eq!((app.stores.store.generation_now(),app.stores.store.content_revision_now()),frontier);
+     caller.turn(grant,|cx|{close_registered_fixture_app(&mut app,artifact_app_laws::fixture_mounted_policy(),cx).expect("terminal fixture close");Ok(())}).unwrap();
+ }
++
++/// 🕊️ Publication A begins, B begins on the same generation and commits, then A advances through the typed-operation unit: the actor stays alive and A starts again on the new generation. An older B leaves A owed and A publishes; a newer B of the same kind stays the last position. Both ephemeral lanes, both orders.
++#[semio_framework_async_macros::async_test]
++async fn an_overtaken_publication_advances_through_the_unit_without_ending_the_actor() {
++    macro_rules! overtaken {
++        ($lane:ident, $store:ident, $factory:ident, $retirement:ident, $mutation:ident, $field:ident, $($read:tt)+) => {
++            for newer_winner in [false, true] {
++                let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
++                let fixture = fixture();
++                let grant = grant(&fixture);
++                let policy = artifact_app_laws::fixture_mounted_policy();
++                let mut app = artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++                let factory = app.stores.$factory.clone().expect("ephemeral preparation factory");
++                let retirement = app.stores.$retirement.clone();
++                let start = app.stores.$store.generation_now();
++                let winner_operation = semio_framework_job::OperationId(if newer_winner { 2 } else { 0 });
++                let loser = app.stores.$store.begin_publish_one(semio_framework_job::OperationId(1), start, $mutation { revision: 1 }.into(), Some(factory.as_ref()), retirement.clone()).unwrap_or_else(|rejected| panic!("publication admitted: {}", rejected.into_owners().0));
++                let mut winner = app.stores.$store.begin_publish_one(winner_operation, start, $mutation { revision: 2 }.into(), Some(factory.as_ref()), retirement).unwrap_or_else(|rejected| panic!("publication admitted: {}", rejected.into_owners().0));
++                let mut mounted = mounted_rejection(&mut app, PendingArtifactStorePublication::$lane(loser), cx);
++                mounted.publication_lanes = &[semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::$lane];
++                mounted.publication = Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::Emit(Ok(semio_plugin_decl_emission::Emit::default()), semio_plugin_decl_app::app_emission::EphemeralEmit { $field: vec![$mutation { revision: 1 }.into()], ..Default::default() }));
++                publish_ephemeral(&mut winner, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.$store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
++                app.stores.$store.record_published(winner_operation, &$mutation { revision: 2 }.into());
++                for _ in 0..8192 {
++                    publish_retirement_unit(&mut app, &mut mounted, cx).expect("an overtaken publication never ends the actor");
++                    if mounted.result_page.is_some() { break; }
++                }
++                assert!(mounted.terminal_fault.is_none());
++                assert_eq!(app.stores.$store.generation_now(), start + if newer_winner { 1 } else { 2 });
++                assert_eq!(app.stores.$store.$($read)+.revision, if newer_winner { 2 } else { 1 });
++                let mut page = artifact_app_laws::present_fixture_mounted_page(&mut mounted, policy.preparation, cx).expect("financed public projection").expect("the operation answers");
++                assert_ne!(page.lane, semio_plugin_decl_app::tool_contract::TypedOperationResultLane::Fault);
++                assert!(mounted.acknowledge_result_page(artifact_app_laws::close_fixture_result_page(&mut page, policy.close, cx).expect("original page closes")).unwrap());
++                assert!(artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted, policy.close, cx).expect("financed public producer retirement"));
++                mounted.stage = semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring;
++                app.tools.tool_operations.insert_admitted(1, Box::new(mounted));
++                retire_accepted(&mut PendingArtifactStorePublication::$lane(winner), grant);
++                close_registered_fixture_app(&mut app, policy, cx).expect("original fixture terminal close");
++                }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
++            }
++        };
++    }
++    overtaken!(Presence, presence_store, presence_one_item_factory, presence_local_root_retirement_factory, ChangePublicationPresence, presence, local());
++    overtaken!(Transient, transient_store, transient_one_item_factory, transient_local_root_retirement_factory, ChangePublicationTransient, transient, current().await);
++}
++
++/// 🕊️ An overtaken cursor publication ends quietly, however often it happens: it is withdrawn without a fault, starts again on the current generation and the last position wins, while only a later operation's commit of the same kind makes it obsolete; every withdrawn owner retires.
++#[semio_framework_async_macros::async_test]
++async fn an_overtaken_publication_is_withdrawn_and_the_last_position_wins() {
++    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
++    let fixture = fixture();
++    let grant = grant(&fixture);
++    let policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
++    let mut app = semio_plugin_testing_laws::artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), policy, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
++    let factory = app.stores.presence_one_item_factory.clone().expect("presence preparation factory");
++    let retirement = app.stores.presence_local_root_retirement_factory.clone();
++    let (older, latest) = (semio_framework_job::OperationId(1), semio_framework_job::OperationId(2));
++    let begin = |app: &semio_plugin_instance_app::VcsArtifactApp<RetirementApp>, operation, revision| app.stores.presence_store.begin_publish_one(operation, app.stores.presence_store.generation_now(), ChangePublicationPresence { revision }.into(), Some(factory.as_ref()), retirement.clone()).unwrap_or_else(|rejected| panic!("presence publication admitted: {}", rejected.into_owners().0));
++    let mut pending = begin(&app, latest, 9);
++    let mut winners = Vec::new();
++    for revision in [1, 2] {
++        let mut winner = begin(&app, older, revision);
++        publish_ephemeral(&mut winner, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
++        winners.push(PendingArtifactStorePublication::Presence(winner));
++        app.stores.presence_store.record_published(older, &ChangePublicationPresence { revision }.into());
++        assert!(!app.stores.presence_store.supersedes(latest, &ChangePublicationPresence { revision: 9 }.into()), "an older winner leaves the latest position owed");
++        assert!(app.stores.presence_store.withdraw_overtaken(&mut pending));
++        assert!(!app.stores.presence_store.withdraw_overtaken(&mut pending), "a withdrawn publication is withdrawn once");
++        assert!(pending.fault().is_none());
++        let withdrawn = std::mem::replace(&mut pending, begin(&app, latest, 9));
++        winners.push(PendingArtifactStorePublication::Presence(withdrawn));
++    }
++    assert!(!app.stores.presence_store.withdraw_overtaken(&mut pending), "a current publication stays");
++    publish_ephemeral(&mut pending, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
++    assert_eq!(app.stores.presence_store.local().revision, 9);
++    app.stores.presence_store.record_published(latest, &ChangePublicationPresence { revision: 9 }.into());
++    assert!(app.stores.presence_store.supersedes(older, &ChangePublicationPresence { revision: 1 }.into()));
++    assert!(!app.stores.presence_store.supersedes(latest, &ChangePublicationPresence { revision: 9 }.into()));
++    winners.push(PendingArtifactStorePublication::Presence(pending));
++    for mut owner in winners.into_iter().rev() {
++        retire_accepted(&mut owner, grant);
++    }
++    close_registered_fixture_app(&mut app, policy, cx).expect("original fixture terminal close");
++    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -197,6 +197,16 @@
+             let (pending_lane, _) = pending.lane();
+             if mounted.pending_window_config_receipt.is_some() { return self.advance_mounted_window_config_refresh(mounted, retained,cx); }
+             let pending = mounted.pending_artifact_publication.as_mut().expect("pending publication checked above");
++            let overtaken = match pending {
++                PendingArtifactStorePublication::Presence(publication) => self.stores.presence_store.withdraw_overtaken(publication),
++                PendingArtifactStorePublication::Transient(publication) => self.stores.transient_store.withdraw_overtaken(publication),
++                PendingArtifactStorePublication::WindowTransient(publication) => self.stores.window_transient_store.withdraw_overtaken(publication.as_mut()),
++                _ => false,
++            };
++            if overtaken {
++                mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                return Ok(());
++            }
+             if let PendingArtifactStorePublication::Artifact(publication) = pending {
+                 if self.stores.store.snapshot_reads_need_pump(PUBLICATION_RETURNED_ROOT_ALLOWANCE) {
+                     let checkpoint = publication.progress();
+@@ -258,6 +268,14 @@
+             let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
+             return match advance {
+                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(receipt, _) => {
++                    if let Some(ArtifactToolCompletionValue::Emit(Ok(_), ephemeral) | ArtifactToolCompletionValue::Download(Ok(_), ephemeral)) = mounted.publication.as_mut() {
++                        match pending_lane {
++                            TypedOperationResultLane::Presence => if let Some(mutation) = ephemeral.presence.pop() { self.stores.presence_store.record_published(mounted.operation.operation, &mutation) },
++                            TypedOperationResultLane::Transient => if let Some(mutation) = ephemeral.transient.pop() { self.stores.transient_store.record_published(mounted.operation.operation, &mutation) },
++                            TypedOperationResultLane::WindowTransient => drop(ephemeral.window_transient.pop()),
++                            _ => {}
++                        }
++                    }
+                     match pending_lane {
+                         TypedOperationResultLane::Artifact => {
+                             mounted.published_artifact = true;
+@@ -344,9 +362,15 @@
+                     return Err(plugin_sdk_fault("typed-operation emitted an undeclared ephemeral publication lane").into());
+                 }
+                 if let Some(mutation) = ephemeral.presence.pop() {
+-                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, mounted.presence_generation, mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
++                    if self.stores.presence_store.supersedes(mounted.operation.operation, &mutation) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = mutation.clone();
++                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, self.stores.presence_store.generation_now(), mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
+                         Ok(publication) => {
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Presence(publication));
++                            ephemeral.presence.push(kept);
+                             return Ok(());
+                         }
+                         Err(rejected) => {
+@@ -356,9 +380,15 @@
+                         }
+                     }
+                 } else if let Some(mutation) = ephemeral.transient.pop() {
+-                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, mounted.transient_generation, mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
++                    if self.stores.transient_store.supersedes(mounted.operation.operation, &mutation) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = mutation.clone();
++                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, self.stores.transient_store.generation_now(), mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
+                         Ok(publication) => {
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Transient(publication));
++                            ephemeral.transient.push(kept);
+                             return Ok(());
+                         }
+                         Err(rejected) => {
+@@ -378,10 +408,16 @@
+                     let grant=self.mounted_policy.maintenance;
+                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
+                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
++                    if self.stores.window_transient_store.replaced(authority) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = semio_plugin_window_transient::window_transient::WindowTransientMutation { window_id: mutation.window_id.clone(), window_kind_id: mutation.window_kind_id, mutation: mutation.mutation.clone_boxed() };
+                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
+                         Ok(mut publication) => {
+                             assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
++                            ephemeral.window_transient.push(kept);
+                             return Ok(());
+                         }
+                         Err(semio_plugin_window_transient::window_transient::RejectedWindowTransientEmission { mutation, fault }) => {
+@@ -573,9 +609,15 @@
+                     }else if !emit.tasks.is_empty(){
+                         let task=emit.tasks.remove(0);semio_plugin_reactor_tasks::tasks_task_lane::spawn_task(mounted.meta.instance_id,&mounted.meta,task)?;return Ok(())
+                 } else if let Some(mutation) = ephemeral.presence.pop() {
+-                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, mounted.presence_generation, mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
++                    if self.stores.presence_store.supersedes(mounted.operation.operation, &mutation) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = mutation.clone();
++                    match self.stores.presence_store.begin_publish_one(mounted.operation.operation, self.stores.presence_store.generation_now(), mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
+                         Ok(publication) => {
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Presence(publication));
++                            ephemeral.presence.push(kept);
+                             return Ok(());
+                         }
+                         Err(rejected) => {
+@@ -585,9 +627,15 @@
+                         }
+                     }
+                 } else if let Some(mutation) = ephemeral.transient.pop() {
+-                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, mounted.transient_generation, mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
++                    if self.stores.transient_store.supersedes(mounted.operation.operation, &mutation) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = mutation.clone();
++                    match self.stores.transient_store.begin_publish_one(mounted.operation.operation, self.stores.transient_store.generation_now(), mutation, self.stores.transient_one_item_factory.as_deref(), self.stores.transient_local_root_retirement_factory.clone()) {
+                         Ok(publication) => {
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Transient(publication));
++                            ephemeral.transient.push(kept);
+                             return Ok(());
+                         }
+                         Err(rejected) => {
+@@ -607,10 +655,16 @@
+                     let grant=self.mounted_policy.maintenance;
+                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
+                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
++                    if self.stores.window_transient_store.replaced(authority) {
++                        mounted.publication_progress = mounted.publication_progress.saturating_add(1);
++                        return Ok(());
++                    }
++                    let kept = semio_plugin_window_transient::window_transient::WindowTransientMutation { window_id: mutation.window_id.clone(), window_kind_id: mutation.window_kind_id, mutation: mutation.mutation.clone_boxed() };
+                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
+                         Ok(mut publication) => {
+                             assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
+                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
++                            ephemeral.window_transient.push(kept);
+                             return Ok(());
+                         }
+                         Err(semio_plugin_window_transient::window_transient::RejectedWindowTransientEmission { mutation, fault }) => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs
+@@ -329,6 +329,7 @@
+     fn refresh(&mut self,authority:&mut WindowTransientAuthority,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_plugin_window_config_mutation::WindowAuthorityRefreshStep,Fault>;
+     fn begin(&mut self, operation: semio_framework_job::OperationId, expected_generation: u64, document_generation: u64, mutation: WindowTransientMutation) -> Result<Box<dyn ErasedWindowTransientPublication>, RejectedWindowTransientEmission>;
+     fn advance(&mut self, publication: &mut dyn ErasedWindowTransientPublication, grant: store::os_store::one_item::ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance, PluginLifecyclePrimary>;
++    fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool;
+     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
+     fn maintenance_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault>;
+     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
+@@ -441,6 +442,11 @@
+             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.publication-type"), "window transient publication did not match its registered window owner"))?;
+         let store=&mut self.partition(&publication.window_id).store;
+         if publication.read_requested { store.advance_publish_one_with_read(&mut publication.publication, grant, receiving, &mut publication.committed_read) } else { store.advance_publish_one(&mut publication.publication, grant, receiving) }.map_err(Into::into)
++    }
++
++    fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool {
++        let Some(publication) = publication.as_any_mut().downcast_mut::<TypedWindowTransientPublication<O>>() else { return false };
++        self.partition(&publication.window_id).store.withdraw_overtaken(&mut publication.publication)
+     }
+ 
+     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+@@ -636,6 +642,21 @@
+             .advance(publication, grant, receiving)
+     }
+ 
++    /// 🕊️ Withdraws a publication that a newer window write or a replaced document overtook: the lane is per-window ephemeral state, so it retires without a fault.
++    pub fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool {
++        if publication.document_generation() != self.document_generation {
++            if publication.accepted_receipt().is_some() || matches!(publication.phase(), store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Closing | store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Complete) { return false; }
++            publication.begin_close();
++            return true;
++        }
++        self.owners.get_mut(publication.window_kind_id()).and_then(Option::as_mut).is_some_and(|owner| owner.withdraw_overtaken(publication))
++    }
++
++    /// 🔁️ Whether this authority was captured on a document that has since been replaced, so its emission is obsolete.
++    pub fn replaced(&self, authority: &WindowTransientAuthority) -> bool {
++        authority.snapshot.document_generation != self.document_generation
++    }
++
+     #[doc(hidden)]
+     pub fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+         for owner in self.owners.values().flatten() {

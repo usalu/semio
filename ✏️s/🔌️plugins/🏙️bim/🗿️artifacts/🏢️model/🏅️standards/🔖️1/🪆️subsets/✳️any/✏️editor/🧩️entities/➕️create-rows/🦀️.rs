@@ -201,7 +201,7 @@ pub fn create_window_type(snapshot: &ModelSnapshot, id: &str, _parent: &str, nam
     let material = first(&snapshot.materials).ok_or("bim.create.material-missing")?;
     Ok(ModelMutation::CreateWindowType(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::create_window_type::CreateWindowType {
         id: id.into(),
-        window_type: semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::WindowType { name: name.into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material, u_value: None, g_value: None, frame_fraction: None },
+        window_type: semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::WindowType { name: name.into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material, u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None },
     }))
 }
 

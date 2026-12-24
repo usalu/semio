@@ -1,10 +1,8 @@
-//! 👁️ CAD viewer — the `view` mode: a single full-pane Shape window, the read-only counterpart of
-//! the editor's quad `edit` mode. Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1
-//! only requires "at least the `📐️shape` world-3d window" for a viewer packet — Building/Energy/
-//! Structure Classic read-only windows are a follow-up, not a purity or completeness requirement.
+//! 👁️ CAD viewer — the `view` mode: the read-only counterpart of the editor's quad `edit` mode, one window per pane.
 
-use crate::modes::view::windows::shape;
+use crate::modes::view::windows::{building, energy, shape, structure_classic};
 use semio_ui_locale::LocalizedLabel;
+use semio_plugin::Axis;
 use semio_plugin::ModeDefinition;
 use semio_plugin::WindowLayout;
 use semio_plugin::WindowLayoutNode;
@@ -17,13 +15,10 @@ pub fn definition() -> ModeDefinition {
     ModeDefinition { id: CAD_VIEW_MODE_VIEW.into(), label: LocalizedLabel::native("View", "Ansicht"), icon_id: "eye".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
 }
 
-/// 🪟️ Single full-pane Shape window — the read-only viewer has no quadrant layout to allocate.
+/// 🪟️ The editor's quadrants: shape over building on the left, energy over structure on the right.
 pub fn layout() -> WindowLayout {
-    WindowLayout {
-        root: WindowLayoutNode::Stack { size: None,
-            active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: shape::WINDOW_KIND_ID.into(), title: None, instance_id: None, template_id: None, corner: None }],
-        },
-    }
+    let window = |id: &str| WindowLayoutNode::Stack { size: Some(0.5), active_window_id: None, children: vec![WindowLayoutNode::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None }] };
+    let column = |top: &str, bottom: &str| WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.5), children: vec![window(top), window(bottom)] };
+    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![column(shape::WINDOW_KIND_ID, building::WINDOW_KIND_ID), column(energy::WINDOW_KIND_ID, structure_classic::WINDOW_KIND_ID)] } }
 }
 //#endregion 🔖️Definition

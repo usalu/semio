@@ -1,0 +1,10 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Memory of the tree digests / Speicher der Baum-Pruefsummen",
+ "$comment": "EN: The cache server remembers the digest of every file a declaration names. It keeps at most rows paths, the least recently asked leave first, and a path whose file is gone leaves at once, so the memory never grows with the number of requests or with the history of the tree. DE: Der Cache-Server merkt sich die Pruefsumme jeder Datei, die eine Deklaration nennt. Er behaelt hoechstens rows Pfade, die am laengsten nicht gefragten gehen zuerst, und ein Pfad, dessen Datei fehlt, geht sofort, damit der Speicher weder mit der Zahl der Anfragen noch mit der Geschichte des Baums waechst.",
+ "definitions": {
+  "TreeDigestMemo": {
+   "const": {"version": 1, "rows": 131072}
+  }
+ }
+}

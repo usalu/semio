@@ -131,12 +131,20 @@ pub fn validate_ifc4x3_snapshot(snapshot: &IfcSnapshot) -> Vec<IfcDiagnostic> {
 }
 
 #[cfg(test)]
+#[path="../../../../../../📚️catalog/📦️pack/🧪️tests/⚖️law/🦀️.rs"]
+mod pack_law;
+#[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn embedded_resource_equals_the_neutral_json() {
-        declaration::pack_law::assert_catalog_matches_json(ifc4x3_catalog(), include_str!("🔣️.json"));
+        super::pack_law::assert_catalog_matches_json(ifc4x3_catalog(), include_str!("🔣️.json"));
+    }
+
+    #[test]
+    fn embedded_resource_agrees_with_ifcopenshell() {
+        super::pack_law::assert_catalog_matches_ifcopenshell(ifc4x3_catalog(), include_str!("../../../../../../📚️catalog/📦️pack/🧪️tests/🧫️fixtures/ifcopenshell/4x3.json"));
     }
 
     #[test]

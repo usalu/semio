@@ -16,6 +16,9 @@ use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::preset;
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::DiagnosticCode;
 use protocol::Inference;
+use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::{sheet_svg, TitleLabels};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{viewport_problem, Sheet, Viewport};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, TableFrame};
 use semio_framework_test_fixtures::fixture_text;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -148,4 +151,58 @@ fn the_committed_csv_file_is_the_current_export_of_the_defect_house() {
     }
     let committed = std::fs::read(format!("{EXPORT_DIR}/⚠️diagnostics.csv")).unwrap_or_else(|error| panic!("{error}. Run the test with BIM_BLESS=1 to write the file."));
     assert_eq!(String::from_utf8(committed).expect("UTF-8"), text, "the committed export drifted: rewrite it with BIM_BLESS=1");
+}
+
+fn placed(frames: &[(&str, TableFrame)]) -> (ModelSnapshot, ModelInference) {
+    let (mut snapshot, _) = demo();
+    for (index, (id, frame)) in frames.iter().enumerate() {
+        snapshot.sheets.cold_insert(format!("sh-{index}"), Sheet::standard(&format!("A-{index}"), "Lists"));
+        let viewport = Viewport { table: Some(frame.clone()), ..Viewport::standard(&format!("sh-{index}"), "sch-walls", Point2 { x: 30.0, y: 30.0 }) };
+        snapshot.viewports.cold_insert((*id).into(), viewport);
+    }
+    let inferred = ModelInference::infer(&snapshot).expect("infers");
+    (snapshot, inferred)
+}
+
+fn schedule_texts(svg: &str) -> String {
+    svg.split("<text ")
+        .skip(1)
+        .filter_map(|element| element.split_once('>'))
+        .filter(|(tag, _)| tag.contains("schedule-heading") || tag.contains("schedule-cell"))
+        .filter_map(|(_, rest)| rest.split_once("</text>"))
+        .flat_map(|(content, _)| content.chars())
+        .filter(|letter| !letter.is_whitespace())
+        .collect()
+}
+
+#[test]
+fn a_placed_schedule_writes_into_the_sheet_svg_what_the_csv_export_holds() {
+    let (snapshot, inferred) = placed(&[("vp-list", TableFrame { width: 600.0, ..TableFrame::standard() })]);
+    let svg = sheet_svg(&snapshot, &inferred, "sh-0", &TitleLabels::english()).expect("a layout").expect("an SVG");
+    let records = read_records(&schedule_csv(&snapshot, &inferred, "sch-walls").expect("the schedule"));
+    let csv: String = records.iter().flatten().flat_map(|cell| cell.chars()).filter(|letter| !letter.is_whitespace()).collect();
+    assert_eq!(schedule_texts(&svg), csv);
+}
+
+#[test]
+fn a_long_schedule_flows_into_blocks_and_continues_on_the_next_sheet() {
+    let low = TableFrame { height: 16.0, ..TableFrame::standard() };
+    let (snapshot, inferred) = placed(&[("vp-first", low.clone()), ("vp-next", TableFrame { height: 0.0, continues: Some("vp-first".into()), ..low })]);
+    let rows = inferred.schedules["sch-walls"].rows.len() as u32;
+    let table = |sheet: &str| inferred.sheet_layouts[sheet].viewports[0].table.clone().expect("a table");
+    let (first, next) = (table("sh-0"), table("sh-1"));
+    assert!(first.shown >= 1 && first.shown < rows, "a low frame holds only the first rows");
+    assert_eq!((next.first, next.shown, next.rows), (first.shown, rows - first.shown, rows));
+    assert!(!first.cut && !next.cut, "a continued table is not cut off");
+}
+
+#[test]
+fn a_table_is_refused_for_an_unknown_schedule_and_for_a_cycle() {
+    let (snapshot, _) = placed(&[("vp-list", TableFrame::standard())]);
+    let base = snapshot.viewports["vp-list"].clone();
+    assert_eq!(viewport_problem(&snapshot, "vp-list", &base), None);
+    let unknown = Viewport { view: "no-such-schedule".into(), ..base.clone() };
+    assert_eq!(viewport_problem(&snapshot, "vp-list", &unknown).map(|problem| problem.field), Some("view"));
+    let cycle = Viewport { table: Some(TableFrame { continues: Some("vp-list".into()), ..TableFrame::standard() }), ..base };
+    assert_eq!(viewport_problem(&snapshot, "vp-list", &cycle).map(|problem| problem.field), Some("table"));
 }

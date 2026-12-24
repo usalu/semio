@@ -64,6 +64,16 @@ export function partitionRefusalFactsV1(db:SqliteDatabaseV1,root:string,doorEntr
 }
 /** 🔎️ The most unusable members a refusal names. */
 export const partitionRefusalMembersV1=8;
+/** 🗂️ The identity, door digest and kernel entries of every group the store holds (current and earlier ones), the newest first; a pure read that verifies nothing (a holder pins a group with `repinPartitionGroupV1`, which does). */
+export function partitionStoredV1(root:string,policy:SealedPolicyV1=sealedPolicyV1):readonly Readonly<{digest:string;door:string;kernels:readonly string[]}>[]{
+ const file=join(sealedStoreDirectoryV1(root,policy),"partition.sqlite");
+ if(!existsSync(file))return[];
+ let db:SqliteDatabaseV1;try{db=openSqliteSharedV1(file,{readonly:true});}catch(error){if(isSqliteBusyV1(error)||/unable to open|no such table|malformed|not a database/iu.test(String((error as Error).message)))return[];throw error;}
+ try{
+  const groups=db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all().flatMap(row=>{const current=parse(row.current);return[...(current?[current]:[]),...previousGroupsV1(row.previous)];}).sort((a,b)=>b.door.promotedAtMs-a.door.promotedAtMs),seen=new Set<string>();
+  return groups.flatMap(group=>{const digest=partitionGroupDigestV1(group);return seen.has(digest)?[]:(seen.add(digest),[{digest,door:group.door.digest,kernels:group.kernels.map(value=>value.entry)}]);});
+ }catch(error){if(isSqliteBusyV1(error)||/no such table/iu.test(String((error as Error).message)))return[];throw error;}finally{db.close();}
+}
 /** 🪪️ Atomically publishes a coherent group and pins it for the caller; a failed candidate retains the last usable group: the current group of the same kernels, else an earlier group of them, else the best usable group of the same door that covers the kernels or is a subset of them (the kernels it lacks are answered in `missing`), so a promotion that cannot finish never leaves a command without a sealed group. */
 export function acquirePartitionGroupV1(root:string,doorEntry:string,kernelEntries:readonly string[],candidate:PartitionGroupV1|undefined,policy:SealedPolicyV1=sealedPolicyV1,source?:string):Readonly<{token:string;group:PartitionGroupV1;committed:boolean;missing:readonly string[]}>{
  const id=groupKey(doorEntry,kernelEntries),expected=[...kernelEntries].sort();

@@ -370,6 +370,12 @@ mod laws {
         let exporting = serializer_entry::<Composite, CompositeEcho>(A);
         assert_eq!((importing.direction, ArtifactDialect::from(importing.from), ArtifactDialect::from(importing.into)), (IoEntryDirection::Import, ArtifactDialect::from(C), ArtifactDialect::from(A)));
         let import = |text: &str| with_control(|control| (importing.run)(&IoPayload::Text(text.into()), control));
+        let owned = |text: &str| with_control(|control| {
+            (importing.run)(&IoPayload::Text(text.into()), control).expect("measured import");
+            control.encode().expect("the run lends its encode control").owned_bytes()
+        });
+        let member_bytes = serde_json::from_str::<serde_json::Value>(include_str!("../🧫️fixtures/⏱️control/🔣️.json")).unwrap()["composedMemberBytes"].as_u64().unwrap() as usize;
+        assert!(owned("one,two;one,two") - owned("one;one") <= member_bytes, "one more member stays within its share of the run");
         let IoPayload::Binary(carrier) = import("one,two;one,two").expect("composed import").value else { panic!("binary carrier") };
         assert_eq!(carrier.first(), Some(&semio_os_channel::DOCUMENT_ARCHIVE_VERSION));
         let echoed = with_control(|control| (exporting.run)(&IoPayload::Binary(carrier), control)).expect("the carrier is accepted").value;

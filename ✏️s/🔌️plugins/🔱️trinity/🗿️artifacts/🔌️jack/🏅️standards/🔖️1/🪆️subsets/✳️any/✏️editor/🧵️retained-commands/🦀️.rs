@@ -165,7 +165,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
 /// refuses UI dispatch of every command not classified `Migrated`, which left the whole document surface
 /// dead in the shell. `patchNodes`/`deleteSelection` publish granular graph mutations; the example and
 /// fixture loaders publish a host-applied `Effect::LoadDocument`.
-pub const JACK_RETAINED_DOCUMENT_TOOL_IDS: &[&str] = &["setActiveExample", "loadDocumentJson", "textEdit", "formatDocument"];
+pub const JACK_RETAINED_DOCUMENT_TOOL_IDS: &[&str] = &["setActiveExample", "loadDocumentJson", "textEdit", "formatDocument", "exportGraph", "importGraphRequest"];
 
 const JACK_RETAINED_DOCUMENT_PAYLOAD_SCHEMA: &str = "trinity.graph.document-command.v1";
 
@@ -176,6 +176,8 @@ const JACK_RETAINED_DOCUMENT_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationCon
     ArtifactToolPublicationContract { tool_id: "loadDocumentJson", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "textEdit", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "formatDocument", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "exportGraph", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importGraphRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
 
 fn jack_retained_document_contract() -> ToolExecutionContract {
@@ -190,6 +192,9 @@ pub fn jack_retained_document_extent(command: &TrinityJackCommand, _snapshot: &J
         TrinityJackCommand::LoadDocumentJson { json } => json.len(),
         TrinityJackCommand::TextEdit { text } if text.len() <= crate::standards::v1::subsets::any::schema::graph::JACK_QUERY_MAXIMUM_BYTES => text.len(),
         TrinityJackCommand::FormatDocument => 1,
+        TrinityJackCommand::ExportGraph { format } => format.len(),
+        TrinityJackCommand::ImportGraphRequest => 1,
+        TrinityJackCommand::ImportGraph { name, payload } => return (name.len() <= commands::graph_files::JACK_GRAPH_FILE_NAME_BYTES && payload.len() <= commands::graph_files::JACK_GRAPH_FILE_BYTES).then_some(1),
         _ => return None,
     };
     (bytes <= JACK_RETAINED_DOCUMENT_RAW_BYTES).then_some(1)
@@ -203,7 +208,7 @@ pub fn jack_retained_document_reduce<C:crate::standards::v1::subsets::any::schem
     _history: &semio_plugin::HistoryView,
     _interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<TrinityJackPlayApp<C>>>>,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<TrinityJackPlayApp<C>>>>,
     _operation: &AppOperationContext,
 ) -> Result<Emit<TrinityGraphMutation, NoConfigMutation, NoDraftMutation>, Fault> {
     Ok(match command {
@@ -211,6 +216,11 @@ pub fn jack_retained_document_reduce<C:crate::standards::v1::subsets::any::schem
         TrinityJackCommand::LoadDocumentJson { json } => commands::load_document_json::load_document_json(json),
         TrinityJackCommand::TextEdit { text } => commands::text_edit::text_edit(text)?,
         TrinityJackCommand::FormatDocument => commands::format_document::format_document(&snapshot.query),
+        TrinityJackCommand::ImportGraphRequest => commands::graph_files::import_graph_request(),
+        TrinityJackCommand::ExportGraph { format } => {
+            let context = context.ok_or_else(|| Fault::from("jack-graph-export-requires-content"))?;
+            commands::graph_files::export_graph::<C>(format, snapshot, &context.children, context.view_state.as_deref())?
+        }
         _ => return Err(Fault::from("jack-retained-document-route-mismatch")),
     })
 }

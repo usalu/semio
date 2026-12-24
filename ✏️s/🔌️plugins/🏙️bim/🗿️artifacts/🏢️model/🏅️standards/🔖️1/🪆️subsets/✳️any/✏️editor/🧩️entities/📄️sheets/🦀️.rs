@@ -2,14 +2,14 @@
 //! properties panel offers. The size of the paper, the scales and the window of a viewport are inferred rows of the `sheet-layout` inference.
 
 use crate::editor::bim::entities::views::{pair_text, parse_crop};
-use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{number, parse_count, parse_point, parse_text, partial, point};
+use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{number, parse_count, parse_number, parse_point, parse_text, partial, point};
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::create_rows::Created;
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::{EntityKind, FieldRow, InferredRow};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets;
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::title_block::scale_text;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{view_is_drawn, ModelSnapshot, Sheet, SheetRevision, Viewport, DEFAULT_VIEWPORT_SCALE, MAX_VIEWPORT_SCALE};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2, TableFrame, ViewKind};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_plugin::plugin_app_close_prelude::InputKind;
@@ -42,6 +42,15 @@ fn parse_label(text: &str) -> Option<Assigned<Option<String>>> {
 
 fn crop_text(row: &Viewport) -> String {
     row.crop.map_or_else(String::new, |crop| pair_text(crop.min, crop.max))
+}
+
+fn frame_of(snapshot: &ModelSnapshot, id: &str) -> Option<TableFrame> {
+    snapshot.viewports.get(id).and_then(|row| row.table.clone())
+}
+
+fn parse_continues(text: &str) -> Option<Option<String>> {
+    let text = text.trim();
+    Some((!text.is_empty()).then(|| text.to_string()))
 }
 
 fn window_text(width: f64, height: f64) -> String {
@@ -84,11 +93,16 @@ pub static SHEET_FIELDS: &[FieldRow] = &[
 /// 🧾️ The authored parameters of a viewport.
 pub static VIEWPORT_FIELDS: &[FieldRow] = &[
     field!("sheet", field_sheet, Text, |s, id| s.viewports.get(id).map(|row| row.sheet.clone()), choices: sheet_choices, parse_text => set_viewport::SetViewport),
-    field!("view", field_view, Text, |s, id| s.viewports.get(id).map(|row| row.view.clone()), choices: view_choices, parse_text => set_viewport::SetViewport),
+    field!("view", field_view, Text, |s, id| s.viewports.get(id).filter(|row| row.table.is_none()).map(|row| row.view.clone()), choices: view_choices, parse_text => set_viewport::SetViewport),
     field!("position", field_position, Text, |s, id| s.viewports.get(id).map(|row| point(row.position.x, row.position.y)), parse_point => set_viewport::SetViewport),
-    field!("scale", field_scale, Number, |s, id| s.viewports.get(id).map(|row| row.scale.to_string()), parse_count => set_viewport::SetViewport),
-    field!("crop", field_crop, Text, |s, id| s.viewports.get(id).map(crop_text), |_, id, value| set!(set_viewport::SetViewport, id, "crop", &Assigned::new(parse_crop(value)?))),
+    field!("scale", field_scale, Number, |s, id| s.viewports.get(id).filter(|row| row.table.is_none()).map(|row| row.scale.to_string()), parse_count => set_viewport::SetViewport),
+    field!("crop", field_crop, Text, |s, id| s.viewports.get(id).filter(|row| row.table.is_none()).map(crop_text), |_, id, value| set!(set_viewport::SetViewport, id, "crop", &Assigned::new(parse_crop(value)?))),
     field!("label", field_label, Text, |s, id| s.viewports.get(id).map(|row| row.label.clone().unwrap_or_default()), |_, id, value| set!(set_viewport::SetViewport, id, "label", &parse_label(value)?)),
+    field!("table_width", field_table_width, Number, |s, id| frame_of(s, id).map(|frame| number(frame.width)), |s, id, value| set!(set_viewport::SetViewport, id, "table", &Assigned::new(Some(TableFrame { width: parse_number(value)?, ..frame_of(s, id)? })))),
+    field!("table_height", field_table_height, Number, |s, id| frame_of(s, id).map(|frame| number(frame.height)), |s, id, value| set!(set_viewport::SetViewport, id, "table", &Assigned::new(Some(TableFrame { height: parse_number(value)?, ..frame_of(s, id)? })))),
+    field!("table_columns", field_table_columns, Number, |s, id| frame_of(s, id).map(|frame| frame.columns.to_string()), |s, id, value| set!(set_viewport::SetViewport, id, "table", &Assigned::new(Some(TableFrame { columns: parse_count(value)?, ..frame_of(s, id)? })))),
+    field!("table_text_size", field_table_text_size, Number, |s, id| frame_of(s, id).map(|frame| number(frame.text_size)), |s, id, value| set!(set_viewport::SetViewport, id, "table", &Assigned::new(Some(TableFrame { text_size: parse_number(value)?, ..frame_of(s, id)? })))),
+    field!("table_continues", field_table_continues, Text, |s, id| frame_of(s, id).map(|frame| frame.continues.unwrap_or_default()), |s, id, value| set!(set_viewport::SetViewport, id, "table", &Assigned::new(Some(TableFrame { continues: parse_continues(value)?, ..frame_of(s, id)? })))),
 ];
 
 /// 🧾️ The authored parameters of a revision row.
@@ -143,12 +157,28 @@ pub fn next_view(snapshot: &ModelSnapshot, sheet: &str) -> Option<String> {
     drawable.find(|id| !placed.contains(id)).cloned().or(first)
 }
 
-/// 🖼️ A new viewport of the sheet `parent`: the next drawable view at its scale, staggered by ten millimetres from the viewports already there.
-pub fn create_viewport(snapshot: &ModelSnapshot, id: &str, parent: &str, _name: &str) -> Created {
+/// 🗺️ The floor plan of the storey the author works on: the plan the plan window shows or showed last.
+pub fn working_plan_view(snapshot: &ModelSnapshot, storey: &str) -> Option<String> {
+    snapshot.views.iter().find(|(_, view)| view.kind == ViewKind::Plan && view.storey.as_deref() == Some(storey)).map(|(id, _)| id.clone())
+}
+
+/// 🎯️ The view a new viewport of `sheet` shows when none is picked: `shown` while it is drawn and not on the sheet yet, else [`next_view`].
+pub fn default_view(snapshot: &ModelSnapshot, sheet: &str, shown: Option<&str>) -> Option<String> {
+    let free = |id: &str| snapshot.views.get(id).is_some_and(|view| view_is_drawn(view.kind)) && !snapshot.viewports.values().any(|row| row.sheet == sheet && row.view == id);
+    shown.filter(|id| free(id)).map(str::to_owned).or_else(|| next_view(snapshot, sheet))
+}
+
+/// 🖼️ A new viewport of the sheet `parent`, staggered by ten millimetres from the viewports already there: the schedule `name` names as a table, else the next drawable view at its scale.
+pub fn create_viewport(snapshot: &ModelSnapshot, id: &str, parent: &str, name: &str) -> Created {
     let sheet = container(snapshot, parent)?;
-    let view = next_view(snapshot, &sheet).ok_or("bim.create.view-missing")?;
     let count = snapshot.viewports.values().filter(|row| row.sheet == sheet).count() as f64;
-    let viewport = Viewport { scale: scale_of(snapshot, &view), ..Viewport::standard(&sheet, &view, Point2 { x: 30.0 + 10.0 * count, y: 30.0 + 10.0 * count }) };
+    let at = Point2 { x: 30.0 + 10.0 * count, y: 30.0 + 10.0 * count };
+    let viewport = if snapshot.schedules.contains_key(name) {
+        Viewport { table: Some(TableFrame::standard()), ..Viewport::standard(&sheet, name, at) }
+    } else {
+        let view = default_view(snapshot, &sheet, Some(name)).ok_or("bim.create.view-missing")?;
+        Viewport { scale: scale_of(snapshot, &view), ..Viewport::standard(&sheet, &view, at) }
+    };
     Ok(ModelMutation::CreateViewport(semio_s_artifact_bim_model_mut_any_146::standards::v1::subsets::any::schema::mutations::create_viewport::CreateViewport { id: id.into(), viewport }))
 }
 
@@ -192,7 +222,7 @@ pub const VIEWPORT: EntityKind = EntityKind {
     label: |labels| labels.kind_viewport,
     group: |labels| labels.group_viewports,
     ids: |snapshot| snapshot.viewports.keys().cloned().collect(),
-    name: |snapshot, id| snapshot.viewports.get(id).map(|row| row.label.clone().unwrap_or_else(|| snapshot.views.get(&row.view).map_or_else(|| row.view.clone(), |view| view.name.clone()))),
+    name: |snapshot, id| snapshot.viewports.get(id).map(|row| row.label.clone().unwrap_or_else(|| snapshot.schedules.get(&row.view).map(|schedule| schedule.name.clone()).or_else(|| snapshot.views.get(&row.view).map(|view| view.name.clone())).unwrap_or_else(|| row.view.clone()))),
     parent: |snapshot, id| snapshot.viewports.get(id).map(|row| row.sheet.clone()),
     delete: delete!(delete_viewport::DeleteViewport),
     rename: None,

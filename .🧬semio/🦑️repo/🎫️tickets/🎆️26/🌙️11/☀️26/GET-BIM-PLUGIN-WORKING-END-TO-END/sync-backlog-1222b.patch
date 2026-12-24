@@ -1,0 +1,2226 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md
+index afab8f4..58fa0ca 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md
+@@ -24,7 +24,7 @@ The test: **would anybody's build fail if they had only some of your files?** Th
+ There is no switch between the two ways. The replica daemon treats every saved file the same: it publishes the file to the journal of this machine in the store, and every other machine applies it. The two ways differ only in how you prepare the change.
+ 
+ - **Speed.** A save usually reaches the store within about a second. When another machine applies it depends on that machine's backlog: from about a second up to more than 30 minutes (seen on g1-m15 on 2026-12-22). Never assume that others already have your change, or that you have theirs. `repo replica status` shows how many files wait on this machine.
+-- **Order.** Sources and manifests (`Cargo.toml`, `package.json`, lock files, `.rs`, `.ts`, `.json`, …) are applied before other files, newest first. Nothing checks that a file named by a manifest or an import is already there.
++- **Order.** Sources and manifests (`Cargo.toml`, `package.json`, lock files, `.rs`, `.ts`, `.json`, …) are applied before other files. Among them the files a machine does not have yet come first, then the oldest change first, so a file is not applied before an older file it relies on. Nothing checks that a file named by a manifest or an import is already there.
+ - **Same file, two writers.** Normally the later write wins on every machine. When the changes touch different lines and the common base is available, they are merged. Nothing blocks.
+ 
+ ### Sets are guessed, not declared
+@@ -195,7 +195,7 @@ Die Probe: **Würde ein Build scheitern, wenn jemand nur einen Teil deiner Datei
+ Es gibt keinen Schalter zwischen den beiden Wegen. Der Replikat-Daemon behandelt jede gespeicherte Datei gleich: Er veröffentlicht sie im Journal dieser Maschine im Store, und jede andere Maschine wendet sie an. Die beiden Wege unterscheiden sich nur darin, wie du die Änderung vorbereitest.
+ 
+ - **Tempo.** Eine gespeicherte Datei ist meist nach etwa einer Sekunde im Store. Wann eine andere Maschine sie anwendet, hängt von deren Rückstand ab: von etwa einer Sekunde bis über 30 Minuten (gesehen auf g1-m15 am 2026-12-22). Nimm nie an, dass andere deine Änderung schon haben oder du ihre. `repo replica status` zeigt, wie viele Dateien auf dieser Maschine warten.
+-- **Reihenfolge.** Quellen und Manifeste (`Cargo.toml`, `package.json`, Lockdateien, `.rs`, `.ts`, `.json`, …) kommen vor anderen Dateien, die neuesten zuerst. Niemand prüft, ob eine Datei, die ein Manifest oder Import nennt, schon da ist.
++- **Reihenfolge.** Quellen und Manifeste (`Cargo.toml`, `package.json`, Lockdateien, `.rs`, `.ts`, `.json`, …) kommen vor anderen Dateien. Darunter kommen zuerst die Dateien, die eine Maschine noch nicht hat, dann die älteste Änderung zuerst, sodass keine Datei vor einer älteren angewendet wird, auf die sie sich stützt. Niemand prüft, ob eine Datei, die ein Manifest oder Import nennt, schon da ist.
+ - **Zwei schreiben dieselbe Datei.** Normalerweise gewinnt auf jeder Maschine die spätere Fassung. Betreffen die Änderungen verschiedene Zeilen und ist die gemeinsame Basis vorhanden, werden sie zusammengeführt. Nichts blockiert.
+ 
+ ### Pakete werden erraten, nicht deklariert
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+index 6cfedd4..bfaa224 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -63,8 +63,13 @@ pub struct Replica {
+     #[doc(hidden)] pub bases: HashMap<String, String>,
+     #[doc(hidden)] pub lineage: lineage::Lineage,
+     pub stale_refused: u64,
+-    pub(crate) shas_cache: std::cell::RefCell<Option<(u64, HashSet<String>)>>,
+-    #[doc(hidden)] pub follow_cursor: Option<(String, String)>,
++    #[doc(hidden)] pub journal: history::PathHistory,
++    pub(crate) journal_folded: std::cell::Cell<Option<u64>>,
++    #[doc(hidden)] pub follow_tried: HashMap<String, (String, u64)>,
++    #[doc(hidden)] pub follow_pinned: Vec<String>,
++    #[doc(hidden)] pub follow_large: Option<String>,
++    #[doc(hidden)] pub follow_drained_ms: u64,
++    #[doc(hidden)] pub follow_folded: Option<u64>,
+     pub follow_plan: std::collections::VecDeque<String>,
+     pub marker: Option<Box<dyn Fn(&'static str)>>,
+     pub unchecked: BTreeMap<String, &'static str>,
+@@ -194,7 +199,7 @@ impl Replica {
+         fs::create_dir_all(&tmp)?;
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, unchecked: BTreeMap::new(), ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), journal: Default::default(), journal_folded: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_tried: HashMap::new(), follow_pinned: Vec::new(), follow_large: None, follow_drained_ms: started_ms, follow_folded: None, follow_plan: std::collections::VecDeque::new(), marker: None, unchecked: BTreeMap::new(), ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -639,13 +644,8 @@ impl Replica {
+ 
+     /// 🧬️ Whether an event of any origin in the store carries these bytes as a put, per state of the folded events: bytes no event carries are not older content of anyone (a staged blob of a dead daemon, a genuine edit made while down).
+     pub fn event_knows(&self, sha256: &str) -> bool {
+-        let key = self.stats.folded_events;
+-        let mut cache = self.shas_cache.borrow_mut();
+-        if cache.as_ref().is_none_or(|(held, _)| *held != key) {
+-            drop(cache.take());
+-            *cache = Some((key, history::stored_shas(&self.settings.store)));
+-        }
+-        cache.as_ref().is_some_and(|(_, shas)| shas.contains(sha256))
++        let folded = Some(self.stats.folded_events);
++        history::content_stored(&self.settings.store, &mut self.journal.view(self.journal_folded.replace(folded) == folded), sha256)
+     }
+ 
+     /// 🧱️ The state memo `kept` (the format the TypeScript replica writes): per kept local file its stamp and the base this replica had applied before (`null` when it had applied none), so that the base survives a restart and a checkpoint.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py
+index e1c1908..810e951 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py
+@@ -26,7 +26,7 @@ def apply_class(path):
+ 
+ 
+ def apply_tier(path):
+-    return 0 if path.startswith(".git/objects/pack/") else 1 + apply_class(path)
++    return 0 if path == ".gitignore" else 1 if path.startswith(".git/objects/pack/") else 2 + apply_class(path)
+ 
+ 
+ def play(scenario):
+@@ -111,7 +111,7 @@ def play(scenario):
+                 assert counts[key] == value, (scenario["name"], key, counts[key], value)
+         elif kind == "follow":
+             budget, taken = step.get("paths", 0) * step.get("rounds", 1) if "paths" in step else None, 0
+-            for path, (text, executable, stamp) in sorted(manifest.items(), key=lambda row: (apply_tier(row[0]), -row[1][2])):
++            for path, (text, executable, stamp) in sorted(manifest.items(), key=lambda row: (apply_tier(row[0]), row[1][0] is None or (state[who].get(row[0]) or (None,))[0] is not None, row[1][2])):
+                 known = state[who].get(path)
+                 if known is not None and known[3] == stamp:
+                     continue
+@@ -160,8 +160,11 @@ def main():
+     for case in vectors["cases"]:
+         assert apply_class(case["path"]) == case["class"], case["path"]
+     for order in vectors["orders"]:
+-        taken = [row["path"] for row in sorted(order["entries"], key=lambda row: (apply_tier(row["path"]), -row["ms"], -row.get("counter", 0), row["path"]))]
++        taken = [row["path"] for row in sorted(order["entries"], key=lambda row: (apply_tier(row["path"]), row["ms"], row.get("counter", 0), row["path"]))]
+         assert taken == order["expected"], order["name"]
++    for wave in vectors["waves"]:
++        taken = sorted(wave["ids"], key=lambda path: (apply_tier(path), wave["known"].get(path) == "put", wave["ids"].index(path)))
++        assert taken == wave["order"], wave["name"]
+     modelled = sum("unmodelled" not in scenario for scenario in scenarios)
+     print(f"{modelled}/{len(scenarios)} scenarios agree ({len(scenarios) - modelled} are outside the model)")
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 26b2c0c..df4df70 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -3081,15 +3081,22 @@ fn the_apply_class_of_every_vector_and_a_bounded_follow_takes_source_before_refs
+ }
+ 
+ #[test]
+-fn every_order_vector_is_applied_class_by_class_newest_first_inside_each_class() {
++fn every_order_vector_is_applied_class_by_class_new_files_and_then_oldest_first_inside_each_class() {
+     let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/🏷️apply-class.json")).unwrap();
+     for order in vectors["orders"].as_array().unwrap() {
+-        let mut rows: Vec<_> = order["entries"].as_array().unwrap().iter().map(|entry| crate::follow::apply_key(entry["path"].as_str().unwrap(), &format!("{:013}-{:06}-o{}", entry["ms"].as_u64().unwrap(), entry["counter"].as_u64().unwrap_or(0), entry["path"].as_str().unwrap().len()))).collect();
++        let entries: Vec<(&str, String)> = order["entries"].as_array().unwrap().iter().map(|entry| (entry["path"].as_str().unwrap(), format!("{:013}-{:06}-o{}", entry["ms"].as_u64().unwrap(), entry["counter"].as_u64().unwrap_or(0), entry["path"].as_str().unwrap().len()))).collect();
++        let mut rows: Vec<_> = entries.iter().map(|(path, hlc)| crate::follow::apply_rank(path, hlc, true)).collect();
+         rows.sort();
+-        let taken: Vec<String> = rows.into_iter().map(|row| row.2).collect();
++        let taken: Vec<String> = rows.into_iter().map(|row| row.3.to_owned()).collect();
+         let expected: Vec<String> = order["expected"].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect();
+         assert_eq!(taken, expected, "{}", order["name"]);
+     }
++    for wave in vectors["waves"].as_array().unwrap() {
++        let entries: Vec<(&str, String)> = wave["ids"].as_array().unwrap().iter().enumerate().map(|(at, path)| (path.as_str().unwrap(), format!("{at:013}-000000-o"))).collect();
++        let mut rows: Vec<_> = entries.iter().map(|(path, hlc)| crate::follow::apply_rank(path, hlc, wave["known"][*path] == "put")).collect();
++        rows.sort();
++        assert_eq!(serde_json::json!(rows.iter().map(|row| row.3).collect::<Vec<_>>()), wave["order"], "{}", wave["name"]);
++    }
+ }
+ 
+ #[test]
+@@ -3103,13 +3110,13 @@ fn a_bounded_follow_stops_at_its_budget_and_a_stuck_path_does_not_starve_the_res
+     assert_eq!((first.applied, first.more), (2, true), "stop ends the turn after two paths");
+     let second = b.follow_within(&Budget { paths: 2, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+     assert_eq!((second.applied, second.more), (2, true), "the budget ends the turn while paths remain");
+-    let semio_framework_replica_journal::event::Operation::Put { sha256, .. } = b.manifest["f1.txt"].operation.clone() else { panic!("put") };
++    let semio_framework_replica_journal::event::Operation::Put { sha256, .. } = b.manifest["f4.txt"].operation.clone() else { panic!("put") };
+     fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &sha256).unwrap()).unwrap();
+     let third = b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+     assert_eq!(third.applied, 0, "the path with the missing blob is passed over");
+     let fourth = b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+     assert_eq!(fourth.applied, 1, "the path behind the stuck one is not starved");
+-    assert!(b.queue.contains("f1.txt") && !b.queue.contains("f0.txt"));
++    assert!(b.queue.contains("f4.txt") && !b.queue.contains("f5.txt"));
+ }
+ 
+ #[test]
+@@ -6617,3 +6624,269 @@ fn a_self_correction_chain_of_one_origin_within_seconds_becomes_the_head_whateve
+         assert_eq!(read(&sb), "good", "split {split}");
+     }
+ }
++
++/// 🧬️ At every point of a slow apply the worktree holds no file without the older or new files it names: each file lists the files it relies on, and whatever is on disk after a turn finds them there in a version that has what it needs.
++#[test]
++fn a_file_is_never_applied_before_the_files_it_relies_on() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🧬️reliance.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let store = temp("reliancestore");
++        let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++        let (mut writer, mut reader) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap());
++        let (from, to) = (writer.settings.worktree.clone(), reader.settings.worktree.clone());
++        let (stop, room) = (|| false, |_: u64| true);
++        let one = Budget { paths: 1, slice: None, stop: &stop, room: &room };
++        let whole = |name: &Value, step: usize| {
++            for file in fixture["files"].as_array().unwrap().iter().map(|file| file.as_str().unwrap()) {
++                let Ok(text) = fs::read_to_string(to.join(file)) else { continue };
++                for (needed, word) in text.lines().filter_map(|line| line.strip_prefix("needs ")).filter_map(|line| line.split_once(' ')) {
++                    assert!(fs::read_to_string(to.join(needed)).is_ok_and(|held| held.lines().any(|line| line == word)), "{name}, step {step}: {file} needs {word} of {needed}");
++                }
++            }
++        };
++        for (at, step) in case["steps"].as_array().unwrap().iter().enumerate() {
++            time.set(time.get() + 1_000);
++            for (path, text) in step["write"].as_object().into_iter().flatten() { put(&from, path, text.as_str().unwrap(), time.get() / 1_000); }
++            writer.publish_all().unwrap();
++            for _ in 0..step["turns"].as_u64().unwrap() { reader.follow_within(&one).unwrap(); whole(&case["name"], at); }
++        }
++        for _ in 0..40 { reader.follow_within(&one).unwrap(); whole(&case["name"], usize::MAX); }
++        assert_eq!(reader.open_queue(), 0, "{}", case["name"]);
++    }
++}
++
++/// ⏲️ The new half of a rename that was skipped because its blob was not there yet is tried again although new events arrive with every turn and the queue never runs empty.
++#[test]
++fn a_skipped_path_is_tried_again_under_a_steady_stream_of_events() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/⏲️skipped-rename.json")).unwrap();
++    let number = |key: &str| fixture[key].as_u64().unwrap();
++    let (before, after) = (fixture["before"].as_str().unwrap(), fixture["after"].as_str().unwrap());
++    let store = temp("renamestore");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let (mut writer, mut reader) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap());
++    let (from, to) = (writer.settings.worktree.clone(), reader.settings.worktree.clone());
++    put(&from, before, "moved", 1_700_000_000);
++    writer.publish_all().unwrap();
++    reader.follow_once().unwrap();
++    put(&from, after, "moved and edited", 1_700_000_000);
++    fs::remove_file(from.join(before)).unwrap();
++    writer.publish_all().unwrap();
++    let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"moved and edited")).unwrap();
++    let away = blob.with_extension("away");
++    fs::rename(&blob, &away).unwrap();
++    let (stop, room) = (|| false, |_: u64| true);
++    let turn = Budget { paths: number("perTurn") as usize, slice: None, stop: &stop, room: &room };
++    let mut round = 0;
++    let mut stream = |reader: &mut Replica, turns: u64| for _ in 0..turns {
++        round += 1;
++        for index in 0..number("perTurn") + 1 { put(&from, &format!("new/t{round}-{index}.txt"), &format!("new {round} {index}"), 1_700_000_000); }
++        writer.publish_all().unwrap();
++        reader.follow_within(&turn).unwrap();
++    };
++    stream(&mut reader, number("turnsBlobMissing"));
++    assert!(!to.join(after).exists(), "the blob is missing");
++    fs::rename(&away, &blob).unwrap();
++    stream(&mut reader, 1);
++    assert!(!to.join(after).exists() && reader.open_queue() > 1, "a tried path is passed over while others wait");
++    time.set(time.get() + number("retryMilliseconds"));
++    stream(&mut reader, 1);
++    assert_eq!(fs::read_to_string(to.join(after)).unwrap(), "moved and edited");
++}
++
++/// 🔠️ A rename that only changes the case of a name, applied with the new spelling first or last, leaves the file with its content.
++#[test]
++fn a_rename_of_case_keeps_the_file_whichever_half_is_applied_first() {
++    for paths in [1usize, usize::MAX - 1] {
++        let store = temp("casestore");
++        let (mut writer, mut reader) = (Replica::open(settings_of("a", &store)).unwrap(), Replica::open(settings_of("b", &store)).unwrap());
++        let (from, to) = (writer.settings.worktree.clone(), reader.settings.worktree.clone());
++        put(&from, "src/Name.txt", "content", 1_700_000_000);
++        writer.publish_all().unwrap();
++        reader.follow_once().unwrap();
++        fs::rename(from.join("src/Name.txt"), from.join("src/step.txt")).unwrap();
++        fs::rename(from.join("src/step.txt"), from.join("src/name.txt")).unwrap();
++        writer.publish_all().unwrap();
++        writer.publish_paths(&["src/Name.txt".into(), "src/name.txt".into()]).unwrap();
++        let (stop, room) = (|| false, |_: u64| true);
++        for _ in 0..6 { reader.follow_within(&Budget { paths, slice: None, stop: &stop, room: &room }).unwrap(); }
++        assert_eq!(fs::read_to_string(to.join("src/name.txt")).unwrap(), "content", "{paths}");
++    }
++}
++
++/// 🔗️ A directory that was replaced by a link: the link waits until the files below it are gone, stays, and is never taken back from the machine that made it.
++#[cfg(unix)]
++#[test]
++fn a_directory_replaced_by_a_link_becomes_the_link_everywhere() {
++    for paths in [1usize, usize::MAX - 1] {
++        let store = temp("dirlinkstore");
++        let (mut a, mut b) = (Replica::open(settings_of("a", &store)).unwrap(), Replica::open(settings_of("b", &store)).unwrap());
++        let (from, to) = (a.settings.worktree.clone(), b.settings.worktree.clone());
++        put(&from, "docs/one.md", "one", 1_700_000_000);
++        put(&from, "real/two.md", "two", 1_700_000_000);
++        a.publish_all().unwrap();
++        b.follow_once().unwrap();
++        fs::remove_dir_all(from.join("docs")).unwrap();
++        std::os::unix::fs::symlink("real", from.join("docs")).unwrap();
++        a.publish_all().unwrap();
++        a.publish_paths(&["docs".into(), "docs/one.md".into()]).unwrap();
++        let (stop, room) = (|| false, |_: u64| true);
++        for _ in 0..6 { b.follow_within(&Budget { paths, slice: None, stop: &stop, room: &room }).unwrap(); }
++        assert_eq!(fs::read_link(to.join("docs")).unwrap(), PathBuf::from("real"), "{paths}");
++        b.publish_all().unwrap();
++        a.follow_once().unwrap();
++        assert_eq!(fs::read_link(from.join("docs")).unwrap(), PathBuf::from("real"), "{paths}");
++        assert_eq!(fs::read_to_string(to.join("real/two.md")).unwrap(), "two");
++    }
++}
++
++/// 🙈️ New files under a path the rules just opened arrive, although `.gitignore` was edited again after they were written.
++#[test]
++fn new_files_are_judged_by_the_newest_ignore_rules() {
++    let store = temp("rulesstore");
++    let (mut a, mut b) = (Replica::open(settings_of("a", &store)).unwrap(), Replica::open(settings_of("b", &store)).unwrap());
++    let (from, to) = (a.settings.worktree.clone(), b.settings.worktree.clone());
++    put(&from, ".gitignore", "out/\n", 1_700_000_000);
++    a.publish_all().unwrap();
++    b.follow_once().unwrap();
++    put(&from, ".gitignore", "", 1_700_000_100);
++    a.publish_paths(&[".gitignore".into()]).unwrap();
++    for path in ["out/new.md", "out/new.ts"] { put(&from, path, "new", 1_700_000_200); }
++    a.publish_all().unwrap();
++    put(&from, ".gitignore", "tmp/\n", 1_700_000_300);
++    a.publish_paths(&[".gitignore".into()]).unwrap();
++    let (stop, room) = (|| false, |_: u64| true);
++    for _ in 0..4 { b.follow_within(&Budget { paths: 1, slice: None, stop: &stop, room: &room }).unwrap(); }
++    for path in ["out/new.md", "out/new.ts"] { assert_eq!(fs::read_to_string(to.join(path)).unwrap(), "new", "{path}"); }
++    put(&from, ".gitignore", "", 1_700_000_400);
++    put(&from, "tmp/early.md", "early", 1_700_000_400);
++    a.publish_paths(&["tmp/early.md".into()]).unwrap();
++    b.follow_within(&Budget { paths: 1, slice: None, stop: &stop, room: &room }).unwrap();
++    assert!(!to.join("tmp/early.md").exists(), "still ignored here");
++    a.publish_paths(&[".gitignore".into()]).unwrap();
++    for _ in 0..3 { b.follow_within(&Budget { paths: 1, slice: None, stop: &stop, room: &room }).unwrap(); }
++    assert_eq!(fs::read_to_string(to.join("tmp/early.md")).unwrap(), "early", "a file dropped under the old rules is judged again");
++}
++
++/// 🐌️ More stuck paths than one ranking retries never keep a file waiting that was not tried yet.
++#[test]
++fn stuck_paths_do_not_starve_the_files_behind_them() {
++    let store = temp("stuckstore");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let (mut a, mut b) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap());
++    let (from, to) = (a.settings.worktree.clone(), b.settings.worktree.clone());
++    for index in 0..30 { put(&from, &format!("stuck/f{index}.txt"), &format!("stuck {index}"), 1_700_000_000); }
++    a.publish_all().unwrap();
++    for index in 0..30 { fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(format!("stuck {index}").as_bytes())).unwrap()).unwrap(); }
++    for index in 0..20 { put(&from, &format!("tail/f{index}.txt"), &format!("tail {index}"), 1_700_000_000); }
++    a.publish_all().unwrap();
++    let (stop, room) = (|| false, |_: u64| true);
++    for turn in 0..16 {
++        time.set(time.get() + 60_000);
++        put(&from, &format!("more/f{turn}.txt"), &format!("more {turn}"), 1_700_000_000);
++        a.publish_paths(&[format!("more/f{turn}.txt")]).unwrap();
++        b.follow_within(&Budget { paths: 8, slice: None, stop: &stop, room: &room }).unwrap();
++    }
++    for index in 0..20 { assert!(to.join(format!("tail/f{index}.txt")).exists(), "tail {index}"); }
++}
++
++/// 🌊️ New files that arrive as fast as they are applied delay the edit of a known file and a file of a lower class, but never for ever, also when a turn applies a single path.
++#[test]
++fn a_flood_of_new_files_does_not_hold_back_edits_and_lower_classes_for_ever() {
++    for paths in [1usize, 3] {
++        let store = temp("floodstore");
++        let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++        let (mut a, mut b) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap());
++        let (from, to) = (a.settings.worktree.clone(), b.settings.worktree.clone());
++        put(&from, "src/known.ts", "one", 1_700_000_000);
++        a.publish_all().unwrap();
++        b.follow_once().unwrap();
++        put(&from, "src/known.ts", "one and two", 1_700_000_100);
++        put(&from, "docs/late.md", "late", 1_700_000_100);
++        for index in 0..4 { put(&from, &format!("first/f{index}.ts"), &format!("first {index}"), 1_700_000_100); }
++        a.publish_all().unwrap();
++        let (stop, room) = (|| false, |_: u64| true);
++        for turn in 0..40 {
++            time.set(time.get() + 60_000);
++            let names: Vec<String> = (0..paths).map(|index| format!("flood/t{turn}-{index}.ts")).collect();
++            for name in &names { put(&from, name, name, 1_700_000_200); }
++            a.publish_paths(&names).unwrap();
++            b.follow_within(&Budget { paths, slice: None, stop: &stop, room: &room }).unwrap();
++        }
++        assert_eq!(fs::read_to_string(to.join("src/known.ts")).unwrap(), "one and two", "{paths}");
++        assert_eq!(fs::read_to_string(to.join("docs/late.md")).unwrap(), "late", "{paths}");
++        assert!(b.open_queue() > 0, "the flood never let the queue run empty");
++    }
++}
++
++/// 🐘️ Two files that are copied in chunks both arrive, one after the other, while small files keep arriving with every turn.
++#[test]
++fn two_large_files_are_copied_one_after_the_other_under_a_stream_of_small_ones() {
++    let store = temp("largestore");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let (mut a, mut b) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap());
++    let (from, to) = (a.settings.worktree.clone(), b.settings.worktree.clone());
++    b.apply_state.limits.chunk_bytes = 1 << 20;
++    let bodies = ["x".repeat(4 << 20), "y".repeat(4 << 20)];
++    for (index, body) in bodies.iter().enumerate() { put(&from, &format!("large/f{index}.bin"), body, 1_700_000_000); }
++    a.publish_all().unwrap();
++    let (stop, room) = (|| false, |_: u64| true);
++    for turn in 0..16 {
++        time.set(time.get() + 1_000);
++        put(&from, &format!("small/f{turn}.ts"), &format!("small {turn}"), 1_700_000_100);
++        a.publish_paths(&[format!("small/f{turn}.ts")]).unwrap();
++        b.follow_within(&Budget { paths: 4, slice: None, stop: &stop, room: &room }).unwrap();
++        assert!(to.join(format!("small/f{turn}.ts")).exists(), "small file {turn} does not wait");
++    }
++    for (index, body) in bodies.iter().enumerate() { assert!(fs::read_to_string(to.join(format!("large/f{index}.bin"))).unwrap() == *body, "large {index}"); }
++}
++
++#[test]
++fn an_edit_made_while_a_large_file_is_checked_is_never_lost() {
++    let store = temp("midcheck");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
++    let from = a.settings.worktree.clone();
++    let body = "line of text\n".repeat(400_000);
++    put(&from, "large.txt", &body, 1_700_000_000);
++    a.publish_all().unwrap();
++    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
++    let to = b.settings.worktree.clone();
++    put(&to, "large.txt", &body, 1_700_000_500);
++    b.apply_state.limits.chunk_bytes = 1 << 20;
++    let (stop, room) = (|| false, |_: u64| true);
++    b.follow_within(&Budget { paths: 4, slice: None, stop: &stop, room: &room }).unwrap();
++    assert_eq!(b.stuck_reason("large.txt"), Some("verifying"));
++    let edited = body.replacen("line", "LINE", 1);
++    put(&to, "large.txt", &edited, 1_700_000_900);
++    for _ in 0..12 { time.set(time.get() + 31_000); b.follow_within(&Budget { paths: 4, slice: None, stop: &stop, room: &room }).unwrap(); }
++    time.set(time.get() + 60_000);
++    put(&from, "large.txt", &format!("{body}the end\n"), time.get() / 1_000);
++    a.publish_all().unwrap();
++    for _ in 0..12 { time.set(time.get() + 31_000); b.follow_within(&Budget { paths: 4, slice: None, stop: &stop, room: &room }).unwrap(); }
++    let held = fs::read_to_string(to.join("large.txt")).unwrap();
++    assert!(held.starts_with("LINE") || lost_texts(&to, "large.txt").iter().any(|text| text.starts_with("LINE")), "the edit is on disk or under lost");
++}
++
++#[test]
++fn a_large_file_that_is_written_all_the_time_does_not_hold_back_another_large_file() {
++    let store = temp("rewritten");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
++    let from = a.settings.worktree.clone();
++    let (busy, calm) = ("b".repeat(4 << 20), "c".repeat(4 << 20));
++    put(&from, "large/busy.bin", &busy, 1_700_000_000);
++    a.publish_all().unwrap();
++    time.set(time.get() + 1_000);
++    put(&from, "large/calm.bin", &calm, 1_700_000_000);
++    a.publish_all().unwrap();
++    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
++    let to = b.settings.worktree.clone();
++    b.apply_state.limits.chunk_bytes = 1 << 20;
++    let (stop, room) = (|| false, |_: u64| true);
++    for turn in 0..40u64 {
++        put(&to, "large/busy.bin", &busy, 1_700_000_500 + turn);
++        time.set(time.get() + 1_000);
++        b.follow_within(&Budget { paths: 4, slice: None, stop: &stop, room: &room }).unwrap();
++    }
++    assert!(fs::read_to_string(to.join("large/calm.bin")).is_ok_and(|text| text == calm), "the calm file arrives");
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️follow-budget.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️follow-budget.json
+index 1493738..0489aa8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️follow-budget.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️follow-budget.json
+@@ -2,7 +2,7 @@
+  "version": 1,
+  "scenarios": [
+   {
+-   "name": "a bounded follow applies the newest paths of the queue first, a budget at a time, until the queue is empty",
++   "name": "a bounded follow applies the oldest events of the queue first, a budget at a time, until the queue is empty",
+    "steps": [
+     {
+      "do": "write",
+@@ -84,8 +84,8 @@
+      "do": "expect",
+      "who": "b",
+      "tree": {
+-      "f4.txt": "4\n",
+-      "f5.txt": "5\n"
++      "f1.txt": "1\n",
++      "f2.txt": "2\n"
+      }
+     },
+     {
+@@ -98,10 +98,10 @@
+      "do": "expect",
+      "who": "b",
+      "tree": {
++      "f1.txt": "1\n",
+       "f2.txt": "2\n",
+       "f3.txt": "3\n",
+-      "f4.txt": "4\n",
+-      "f5.txt": "5\n"
++      "f4.txt": "4\n"
+      }
+     },
+     {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json
+new file mode 100644
+index 0000000..8a58009
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json
+@@ -0,0 +1,7 @@
++{
++ "before": "src/before.txt",
++ "after": "src/after.txt",
++ "perTurn": 2,
++ "turnsBlobMissing": 4,
++ "retryMilliseconds": 30000
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json
+index 5bab355..2265df8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json
+@@ -1,6 +1,6 @@
+ {
+  "version": 1,
+- "description": "Apply class of a queued path: 0 manifests and source of the working tree and the files of .git/objects/pack/, 1 other working-tree paths, 2 other .git paths (refs, HEAD), 3 .git/objects. Newest first inside a class: milliseconds, then hlc counter, then path ascending.",
++ "description": "Apply class of a queued path: 0 manifests and source of the working tree and the files of .git/objects/pack/, 1 other working-tree paths, 2 other .git paths (refs, HEAD), 3 .git/objects. Inside a class the paths a replica never applied come first, then the oldest event: milliseconds, then hlc counter, then path ascending.",
+  "cases": [
+   {
+    "path": "Cargo.toml",
+@@ -69,7 +69,7 @@
+  ],
+  "orders": [
+   {
+-   "name": "newest first inside every class, also the .git refs and objects",
++   "name": "oldest first inside every class, also the .git refs and objects",
+    "entries": [
+     {
+      "path": ".git/objects/aa/1",
+@@ -109,19 +109,19 @@
+     }
+    ],
+    "expected": [
+-    "b/Cargo.toml",
+     "a/Cargo.toml",
+-    "n2.md",
++    "b/Cargo.toml",
+     "n1.md",
+-    ".git/refs/heads/r2",
++    "n2.md",
+     ".git/refs/heads/r1",
+-    ".git/objects/aa/2",
++    ".git/refs/heads/r2",
++    ".git/objects/aa/1",
+     ".git/objects/aa/3",
+-    ".git/objects/aa/1"
++    ".git/objects/aa/2"
+    ]
+   },
+   {
+-   "name": "equal milliseconds: the higher hlc counter first, then the path",
++   "name": "equal milliseconds: the lower hlc counter first, then the path",
+    "entries": [
+     {
+      "path": "t/b.md",
+@@ -151,14 +151,14 @@
+    ],
+    "expected": [
+     "t/z.rs",
+-    "t/d.md",
+-    "t/c.md",
+     "t/a.md",
+-    "t/b.md"
++    "t/b.md",
++    "t/c.md",
++    "t/d.md"
+    ]
+   },
+   {
+-   "name": "the files of a pack come before every class, newest first",
++   "name": "the files of a pack come before every class, oldest first",
+    "entries": [
+     {
+      "path": "a/Cargo.toml",
+@@ -182,12 +182,39 @@
+     }
+    ],
+    "expected": [
+-    ".git/objects/pack/pack-1.pack",
+     ".git/objects/pack/pack-1.idx",
++    ".git/objects/pack/pack-1.pack",
+     "a/Cargo.toml",
+     ".git/refs/heads/r1",
+     ".git/objects/aa/1"
+    ]
++  },
++  {
++   "name": "the rules of the tree come before everything they judge",
++   "entries": [
++    {
++     "path": "out/new.md",
++     "ms": 1
++    },
++    {
++     "path": ".git/objects/pack/pack-1.pack",
++     "ms": 2
++    },
++    {
++     "path": "a/Cargo.toml",
++     "ms": 3
++    },
++    {
++     "path": ".gitignore",
++     "ms": 9
++    }
++   ],
++   "expected": [
++    ".gitignore",
++    ".git/objects/pack/pack-1.pack",
++    "a/Cargo.toml",
++    "out/new.md"
++   ]
+   }
+  ],
+  "waves": [
+@@ -225,7 +252,7 @@
+     "docs/new.md",
+     "docs/old.md"
+    ],
+-   "description": "ids are one apply plan (class, newest first); the expected order moves the never-applied paths before the edits inside each class"
++   "description": "ids are the paths in the order they were written; the expected order moves the never-applied paths before the edits inside each class"
+   }
+  ]
+ }
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🧬️reliance.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🧬️reliance.json
+new file mode 100644
+index 0000000..6ba7845
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🧬️reliance.json
+@@ -0,0 +1,107 @@
++{
++ "description": "Files that name what they rely on: a line `needs <file> <word>` holds when that file has the line `<word>`. The apply takes one path per turn; after every turn everything on disk finds what it names.",
++ "files": [
++  "lib/api.ts",
++  "app/main.ts",
++  "lib/new.ts",
++  "mod/index.ts"
++ ],
++ "cases": [
++  {
++   "name": "a use written hours after the definition, both edits of known files",
++   "steps": [
++    {
++     "write": {
++      "lib/api.ts": "one\n",
++      "app/main.ts": "start\n",
++      "old/a.txt": "0",
++      "old/b.txt": "0",
++      "old/c.txt": "0"
++     },
++     "turns": 5
++    },
++    {
++     "write": {
++      "lib/api.ts": "one\ntwo\n"
++     },
++     "turns": 0
++    },
++    {
++     "write": {
++      "old/a.txt": "1",
++      "old/b.txt": "1",
++      "old/c.txt": "1"
++     },
++     "turns": 0
++    },
++    {
++     "write": {
++      "app/main.ts": "start\nneeds lib/api.ts two\n"
++     },
++     "turns": 1
++    }
++   ]
++  },
++  {
++   "name": "a new file edited again after the file that mounts it",
++   "steps": [
++    {
++     "write": {
++      "mod/index.ts": "index\n",
++      "old/a.txt": "0"
++     },
++     "turns": 2
++    },
++    {
++     "write": {
++      "lib/new.ts": "first\n"
++     },
++     "turns": 0
++    },
++    {
++     "write": {
++      "mod/index.ts": "index\nneeds lib/new.ts first\n"
++     },
++     "turns": 0
++    },
++    {
++     "write": {
++      "lib/new.ts": "first\nsecond\n",
++      "old/a.txt": "1"
++     },
++     "turns": 1
++    }
++   ]
++  },
++  {
++   "name": "a waiting file changes and now needs a file that arrives with the change",
++   "steps": [
++    {
++     "write": {
++      "mod/index.ts": "index\n",
++      "old/a.txt": "0",
++      "old/b.txt": "0",
++      "app/main.ts": "start\n"
++     },
++     "turns": 4
++    },
++    {
++     "write": {
++      "old/a.txt": "1",
++      "old/b.txt": "1",
++      "mod/index.ts": "index\nmore\n",
++      "app/main.ts": "start\nmore\n"
++     },
++     "turns": 1
++    },
++    {
++     "write": {
++      "lib/new.ts": "first\n",
++      "mod/index.ts": "index\nmore\nneeds lib/new.ts first\n"
++     },
++     "turns": 1
++    }
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+index 0528c13..b8af47e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+@@ -7,7 +7,7 @@ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_journal::event::Operation;
+ use semio_framework_replica_lock::{health, Paths};
+ use serde_json::{json, Value};
+-use std::{collections::HashMap, fs, io::Read, path::Path};
++use std::{collections::HashMap, fs, hash::BuildHasher, io::Read, path::Path};
+ 
+ static DIR_MODES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../🔏️dir-modes/🧬️schema/🔣️.json")).expect("dir modes schema"));
+ 
+@@ -21,9 +21,9 @@ pub fn code_digest() -> String {
+     hex_lower(&hash.finalize())
+ }
+ 
+-/// 🧮️ The order-independent digest of the shared files of a replica and their number; the term of a file is hashed once and kept while its entry stays the same, so a round costs a lookup per file instead of a hash.
++/// 🧮️ The order-independent digest of the shared files of a replica and their number; the term of a file is hashed once and kept while its entry stays the same, so a round costs a lookup per file instead of a hash. Path and entry are kept as 64-bit hashes, not as text: a third copy of every path and content hash cost about 490 MB for 1.3 million files. Two paths with one hash only recompute each other's term.
+ #[derive(Default)]
+-pub struct ManifestDigest { terms: HashMap<String, (&'static str, String, [u8; 32], u64)>, round: u64 }
++pub struct ManifestDigest { terms: HashMap<u64, (u64, [u8; 32], u64)>, round: u64, keys: std::hash::RandomState }
+ 
+ impl ManifestDigest {
+     /// 🧮️ The digest, the number of the shared files of `replica` now and the number it must hold (`expected`): the files plus every live shared row of the fleet head that the register lacks and did not absorb (a deletion at the version of the head, a loose object a pack holds, a path this machine does not share), so a gap shows at a glance as `expected - files`.
+@@ -32,13 +32,12 @@ impl ManifestDigest {
+         let (mut digest, mut count) = ([0u8; 32], 0u64);
+         for (path, known) in &replica.files {
+             let (name, value): (&'static str, &str) = match &known.entry.operation { Operation::Put { sha256, .. } => ("put", sha256), Operation::Link { target } => ("link", target), Operation::Delete => continue };
+-            if let Some(held) = self.terms.get_mut(path.as_str()) {
+-                if held.0 == name && held.1 == value { held.3 = self.round; fold_term(&mut digest, &held.2); count += 1; continue; }
+-            }
+-            if let Some(term) = manifest_term(path, name, value) { fold_term(&mut digest, &term); count += 1; self.terms.insert(path.clone(), (name, value.to_owned(), term, self.round)); }
++            let (key, state) = (self.keys.hash_one(path), self.keys.hash_one((path, name, value)));
++            if let Some(held) = self.terms.get_mut(&key).filter(|held| held.0 == state) { held.2 = self.round; fold_term(&mut digest, &held.1); count += 1; continue; }
++            if let Some(term) = manifest_term(path, name, value) { fold_term(&mut digest, &term); count += 1; self.terms.insert(key, (state, term, self.round)); }
+         }
+         let round = self.round;
+-        self.terms.retain(|_, held| held.3 == round);
++        self.terms.retain(|_, held| held.2 == round);
+         let gap = replica.missing_shared_rows();
+         (hex_lower(&digest), count, count + gap)
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🗂️journal-index/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🗂️journal-index/🦀️.rs
+new file mode 100644
+index 0000000..d5e7c50
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🗂️journal-index/🦀️.rs
+@@ -0,0 +1,190 @@
++//! 🗂️ The journal of every origin in memory, one compact row per event, kept between the passes of a replica: a refresh reads only the segments that changed and leaves the index with what a read of the whole store would find.
++//! @see ../🧪️tests/🧫️fixtures/🧬️journal-changes.json
++
++use semio_framework_replica_journal::{event::{Event, Operation}, hlc::parse_hlc};
++use serde_json::Value;
++use std::{collections::HashMap, fs, io::{self, Read}, path::{Path, PathBuf}, sync::{atomic::{AtomicUsize, Ordering}, mpsc::sync_channel, Arc}, time::SystemTime};
++
++/// 🧵️ How many files of the store are asked for or read at once: the time of a refresh is the latency of the store, not work.
++const READERS: usize = 8;
++
++/// 🏷️ What an event did to its path.
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Deed { Put { executable: bool }, Link, Delete }
++
++/// 🧾️ One event: `path` and `origin` are numbers of `Names`, the hlc is kept as its fixed-width parts and the content as its bytes (64 bytes a row; the text form took about 250).
++struct Row { ms: u64, bytes: u64, path: u32, origin: u32, counter: u32, deed: Deed, sha256: [u8; 32] }
++
++/// 📄️ An event as a reader thread hands it over, before its names have numbers.
++struct Heard { ms: u64, counter: u32, origin: String, path: String, bytes: u64, deed: Deed, sha256: [u8; 32] }
++
++/// 🧬️ What one segment held when it was last read: its rows by path, the order of its puts by content, and the stamp of the file, `None` when the next refresh has to read it again.
++#[derive(Default)]
++struct Segment { stamp: Option<Stamp>, sealed: bool, rows: Vec<Row>, contents: Vec<u32> }
++
++/// 🪪️ Length, modification and change time and identity of a file as its file system states them. Compared only for equality, so no clock of any machine is ever judged.
++#[derive(Clone, Copy, PartialEq, Eq)]
++struct Stamp { bytes: u64, modified: Option<SystemTime>, changed: (i64, i64), identity: (u64, u64) }
++
++fn stamp_of(meta: &fs::Metadata) -> Stamp {
++    #[cfg(unix)]
++    let (changed, identity) = { use std::os::unix::fs::MetadataExt; ((meta.ctime(), meta.ctime_nsec()), (meta.dev(), meta.ino())) };
++    #[cfg(not(unix))]
++    let (changed, identity) = ((0, 0), (0, 0));
++    Stamp { bytes: meta.len(), modified: meta.modified().ok(), changed, identity }
++}
++
++/// 🔢️ The paths and origins of the rows, each text once.
++#[derive(Default)]
++struct Names { numbers: HashMap<Arc<str>, u32>, texts: Vec<Arc<str>> }
++
++impl Names {
++    fn number(&mut self, text: String) -> u32 {
++        if let Some(number) = self.numbers.get(text.as_str()) { return *number; }
++        let (number, text) = (self.texts.len() as u32, Arc::<str>::from(text));
++        self.texts.push(Arc::clone(&text));
++        self.numbers.insert(text, number);
++        number
++    }
++}
++
++/// 📜️ One event of a path: its hlc, the content of a put (`None` for a delete), the mode and the size of a put.
++pub(crate) struct Past { pub hlc: String, pub sha256: Option<String>, pub executable: Option<bool>, pub bytes: u64 }
++
++/// 🗂️ The events of every origin. A changed segment is read whole, never from an offset: an append repair cuts a segment and writes other events at the same place. A segment with a line that is no JSON (a torn or not yet complete write) or with fewer bytes than its file system states (a short read) is read again on the next refresh whatever its stamp says. The newest segment of each origin, and each segment once more after a newer one appeared, is opened, which revalidates its attributes on a network file system; older ones are asked by name.
++#[derive(Default)]
++pub(crate) struct JournalIndex { segments: HashMap<PathBuf, Segment>, names: Names }
++
++/// 🔎️ What a refresh found out about one segment: nothing new, not readable now, or its events.
++enum Found { Same, Failed, Events { stamp: Stamp, whole: bool, events: Vec<Heard> } }
++
++/// 📂️ The entries of a directory by name and whether all of them could be read.
++fn listing(directory: &Path) -> io::Result<(Vec<PathBuf>, bool)> {
++    let mut all = true;
++    let mut listed: Vec<PathBuf> = fs::read_dir(directory)?.filter_map(|entry| entry.map(|entry| entry.path()).map_err(|_| all = false).ok()).collect();
++    listed.sort();
++    Ok((listed, all))
++}
++
++fn hex_bytes(text: &str) -> Option<[u8; 32]> {
++    let mut bytes = [0; 32];
++    if text.len() != 64 || !text.is_ascii() { return None; }
++    for (at, byte) in bytes.iter_mut().enumerate() { *byte = u8::from_str_radix(&text[2 * at..2 * at + 2], 16).ok()?; }
++    Some(bytes)
++}
++
++fn hex_text(bytes: &[u8; 32]) -> String {
++    bytes.iter().flat_map(|byte| [byte >> 4, byte & 15]).map(|digit| char::from(b"0123456789abcdef"[digit as usize])).collect()
++}
++
++fn read_event(event: Event) -> Option<Heard> {
++    let at = parse_hlc(&event.hlc).ok()?;
++    let (deed, bytes, sha256) = match &event.operation {
++        Operation::Put { sha256, bytes, executable } => (Deed::Put { executable: *executable }, *bytes, hex_bytes(sha256)?),
++        Operation::Link { .. } => (Deed::Link, 0, [0; 32]),
++        Operation::Delete => (Deed::Delete, 0, [0; 32]),
++    };
++    Some(Heard { ms: at.ms, counter: at.counter as u32, origin: at.origin, path: event.path, bytes, deed, sha256 })
++}
++
++fn read_segment(path: &Path, held: Option<&Segment>, behind: bool) -> Found {
++    if behind && held.is_some_and(|held| held.sealed && held.stamp.is_some_and(|stamp| fs::metadata(path).is_ok_and(|meta| stamp_of(&meta) == stamp))) { return Found::Same; }
++    let Ok(mut file) = fs::File::open(path) else { return Found::Failed };
++    let Ok(stamp) = file.metadata().map(|meta| stamp_of(&meta)) else { return Found::Failed };
++    if held.is_some_and(|held| held.stamp == Some(stamp)) { return Found::Same; }
++    let mut text = String::new();
++    if file.read_to_string(&mut text).is_err() { return Found::Failed; }
++    let mut whole = text.len() as u64 >= stamp.bytes;
++    let events = text.lines().filter_map(|line| {
++        let Ok(row) = serde_json::from_str::<Value>(line) else { whole &= line.trim().is_empty(); return None };
++        read_event(Event::from_value(&row).ok()?)
++    }).collect();
++    Found::Events { stamp, whole, events }
++}
++
++/// 🧵️ Runs `job` over `items` on `READERS` threads and gives every answer to `take` on this one, a few at a time, so a first read never holds all texts at once.
++fn spread<T: Sync, R: Send>(items: &[T], job: impl Fn(&T) -> R + Sync, mut take: impl FnMut(usize, R)) {
++    if items.len() < 2 { for (at, item) in items.iter().enumerate() { take(at, job(item)); } return; }
++    let next = AtomicUsize::new(0);
++    std::thread::scope(|scope| {
++        let (give, answers) = sync_channel(2);
++        for _ in 0..READERS.min(items.len()) {
++            let (give, next, job) = (give.clone(), &next, &job);
++            scope.spawn(move || while let Some((at, item)) = { let at = next.fetch_add(1, Ordering::Relaxed); items.get(at).map(|item| (at, item)) } { if give.send((at, job(item))).is_err() { break; } });
++        }
++        drop(give);
++        for (at, answer) in answers { take(at, answer); }
++    });
++}
++
++impl JournalIndex {
++    /// 🔁️ Brings the index up to the store and returns how many segments it read. A segment that is gone is forgotten. Whatever cannot be listed, opened or decoded keeps the events already known and is read again next time.
++    pub fn refresh(&mut self, store: &Path) -> usize {
++        let Ok((origins, all)) = listing(&store.join("v1").join("origins")) else { return 0 };
++        let origins: Vec<PathBuf> = origins.into_iter().map(|origin| origin.join("segments")).collect();
++        if all { self.segments.retain(|path, _| path.parent().is_some_and(|parent| origins.iter().any(|directory| directory == parent))); }
++        let mut wanted: Vec<(PathBuf, bool)> = Vec::new();
++        let segments = &mut self.segments;
++        spread(&origins, |directory| match listing(directory) { Err(error) if error.kind() == io::ErrorKind::NotFound => Some((Vec::new(), true)), listed => listed.ok() }, |at, listed| {
++            let Some((listed, all)) = listed else { return };
++            if all { segments.retain(|path, _| path.parent() != Some(origins[at].as_path()) || listed.binary_search(path).is_ok()); }
++            let newest = if all { listed.len().saturating_sub(1) } else { 0 };
++            wanted.extend(listed.into_iter().enumerate().map(|(at, path)| (path, at < newest)));
++        });
++        let mut changed: Vec<(usize, Found)> = Vec::new();
++        let mut read = 0;
++        let mut fresh: HashMap<usize, Segment> = HashMap::new();
++        let names = &mut self.names;
++        let known = &self.segments;
++        spread(&wanted, |(path, behind)| read_segment(path, known.get(path), *behind), |at, found| match found {
++            Found::Events { stamp, whole, events } => { read += 1; fresh.insert(at, Segment::of(names, stamp, whole, events)); }
++            other => changed.push((at, other)),
++        });
++        for (at, segment) in fresh { self.segments.insert(wanted[at].0.clone(), Segment { sealed: wanted[at].1, ..segment }); }
++        for (at, found) in changed {
++            let held = self.segments.entry(wanted[at].0.clone()).or_default();
++            if matches!(found, Found::Failed) { held.stamp = None; } else { held.sealed = wanted[at].1; }
++        }
++        read
++    }
++
++    fn rows<'a>(&'a self, path: &str) -> impl Iterator<Item = &'a Row> {
++        let number = self.names.numbers.get(path).copied();
++        self.segments.values().flat_map(move |segment| {
++            let number = number.unwrap_or(u32::MAX);
++            let from = segment.rows.partition_point(|row| row.path < number);
++            segment.rows[from..].iter().take_while(move |row| row.path == number)
++        })
++    }
++
++    /// 📜️ The puts and deletes of `path` of every origin by hlc; links are left out.
++    pub fn past(&self, path: &str) -> Vec<Past> {
++        let mut past: Vec<Past> = self.rows(path).filter(|row| row.deed != Deed::Link).map(|row| {
++            let hlc = format!("{:013}-{:06}-{}", row.ms, row.counter, self.names.texts[row.origin as usize]);
++            match row.deed { Deed::Put { executable } => Past { hlc, sha256: Some(hex_text(&row.sha256)), executable: Some(executable), bytes: row.bytes }, _ => Past { hlc, sha256: None, executable: None, bytes: 0 } }
++        }).collect();
++        past.sort_by(|left, right| left.hlc.cmp(&right.hlc));
++        past
++    }
++
++    /// 🗂️ Whether some event put or linked `path`.
++    pub fn placed(&self, path: &str) -> bool { self.rows(path).any(|row| row.deed != Deed::Delete) }
++
++    /// 🧬️ Whether some event put this content at any path.
++    pub fn holds(&self, sha256: &str) -> bool {
++        hex_bytes(sha256).is_some_and(|wanted| self.segments.values().any(|segment| segment.contents.binary_search_by(|at| segment.rows[*at as usize].sha256.cmp(&wanted)).is_ok()))
++    }
++
++    #[cfg(test)]
++    pub fn contents(&self) -> std::collections::HashSet<String> { self.segments.values().flat_map(|segment| segment.contents.iter().map(|at| hex_text(&segment.rows[*at as usize].sha256))).collect() }
++}
++
++impl Segment {
++    fn of(names: &mut Names, stamp: Stamp, whole: bool, events: Vec<Heard>) -> Self {
++        let mut rows: Vec<Row> = events.into_iter().map(|event| Row { ms: event.ms, bytes: event.bytes, path: names.number(event.path), origin: names.number(event.origin), counter: event.counter, deed: event.deed, sha256: event.sha256 }).collect();
++        rows.sort_by_key(|row| row.path);
++        let mut contents: Vec<u32> = (0..rows.len() as u32).filter(|at| matches!(rows[*at as usize].deed, Deed::Put { .. })).collect();
++        contents.sort_by(|left, right| rows[*left as usize].sha256.cmp(&rows[*right as usize].sha256));
++        Self { stamp: whole.then_some(stamp), sealed: false, rows, contents }
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+index 99c2692..f11a0db 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+@@ -1,9 +1,12 @@
+ //! 📜️ What the store and the reassert queue say of the history of a path: whether an event of any origin put exact bytes, which paths and hashes the journals carry, whether a put republishes old bytes blind, and the intents of the quarantine that wait for a publish pass.
+ //! @see ../⚙️engine/🧬️schema/🔣️.json
+ 
+-use semio_framework_replica_journal::event::{Event, Operation};
+ use serde_json::Value;
+-use std::{collections::{BTreeMap, HashMap, HashSet}, fs, path::Path};
++use std::{cell::{Ref, RefCell}, collections::{BTreeMap, HashMap, HashSet}, fs, path::Path, rc::Rc};
++
++#[path = "🗂️journal-index/🦀️.rs"]
++mod journal_index;
++use journal_index::JournalIndex;
+ 
+ /// 📣️ Takes the republish intents of `.cache/f/reassert-queue.jsonl` for the scanned `paths` (rows `{path,sha256,base}` queued by the quarantine for a replica that held a stale put back and still holds the correct bytes): rows of other paths go back into the queue at once, the rows of the scanned paths are the answer and return through `keep_reassertions` unless they were published.
+ pub fn take_reassertions(worktree: &Path, paths: &[String]) -> HashMap<String, (String, String)> {
+@@ -44,8 +47,18 @@ fn append_reassertions(worktree: &Path, text: &str) {
+     if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(worktree.join(".cache").join("f").join("reassert-queue.jsonl")) { let _ = handle.write_all(text.as_bytes()); }
+ }
+ 
+-/// 🕳️ One event of a path in the journal index of `path_journal`: its hlc, the content of a put (`None` for a delete), the mode and the size of a put.
+-pub type PathHistory = HashMap<String, Vec<(String, Option<String>, Option<bool>, u64)>>;
++/// 🕳️ The journal of the store as one pass sees it: the index a replica keeps (`JournalIndex`), brought up to the store by the first question of the pass and not again.
++#[derive(Clone, Default)]
++pub struct PathHistory { index: Rc<RefCell<JournalIndex>>, asked: bool }
++
++impl PathHistory {
++    /// 👓️ The same index for another pass; `asked` when what it holds is recent enough for that pass.
++    pub fn view(&self, asked: bool) -> Self { Self { index: Rc::clone(&self.index), asked } }
++    fn read(&mut self, store: &Path) -> Ref<'_, JournalIndex> {
++        if !std::mem::replace(&mut self.asked, true) { self.index.borrow_mut().refresh(store); }
++        self.index.borrow()
++    }
++}
+ 
+ /// 🕳️ The newest put of a path in the journal: what a register row of an adopted file is taken from.
+ pub struct BlindHead { pub hlc: String, pub sha256: String, pub bytes: u64, pub executable: bool }
+@@ -53,63 +66,24 @@ pub struct BlindHead { pub hlc: String, pub sha256: String, pub bytes: u64, pub
+ /// 🕳️ Whether the origins folder of the store can be listed: when it cannot, the head of a path is unknown and a put that depends on it is held.
+ pub fn journal_readable(store: &Path) -> bool { fs::read_dir(store.join("v1").join("origins")).is_ok() }
+ 
+-/// 🗃️ The journal index of a pass: every event of every origin by path, read once when the first path asks for it.
+-fn indexed<'a>(store: &Path, index: &'a mut Option<PathHistory>) -> &'a PathHistory {
+-    index.get_or_insert_with(|| {
+-        let mut found: PathHistory = HashMap::new();
+-        let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return found };
+-        for segment in origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten()) {
+-            let Ok(text) = fs::read_to_string(segment.path()) else { continue };
+-            for line in text.lines() {
+-                let Some(event) = serde_json::from_str::<Value>(line).ok().and_then(|value| Event::from_value(&value).ok()) else { continue };
+-                match event.operation { Operation::Put { sha256, bytes, executable } => found.entry(event.path).or_default().push((event.hlc, Some(sha256), Some(executable), bytes)), Operation::Delete => found.entry(event.path).or_default().push((event.hlc, None, None, 0)), Operation::Link { .. } => {} }
+-            }
+-        }
+-        found
+-    })
+-}
+-
+-/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold. The history of the store is read once per publish turn, into `index`.
+-pub fn path_journal(store: &Path, index: &mut Option<PathHistory>, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
++/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold.
++pub fn path_journal(store: &Path, history: &mut PathHistory, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
+     if path.starts_with(".git/") || path.starts_with(".cache/") { return (vec![], None); }
+-    let history = indexed(store, index);
+-    let Some(events) = history.get(path) else { return (vec![], None) };
+-    let journal = events.iter().map(|(hlc, held, mode, _)| (hlc.clone(), held.clone(), *mode)).collect();
+-    let head = events.iter().max_by(|left, right| left.0.cmp(&right.0)).and_then(|(hlc, held, mode, bytes)| held.as_ref().map(|sha256| BlindHead { hlc: hlc.clone(), sha256: sha256.clone(), bytes: *bytes, executable: mode.unwrap_or(false) }));
+-    (journal, head)
++    let past = history.read(store).past(path);
++    let head = past.last().and_then(|event| event.sha256.as_ref().map(|sha256| BlindHead { hlc: event.hlc.clone(), sha256: sha256.clone(), bytes: event.bytes, executable: event.executable.unwrap_or(false) }));
++    (past.into_iter().map(|event| (event.hlc, event.sha256, event.executable)).collect(), head)
+ }
+ 
+-/// 📜️ The `(hlc, content of a put or None for a delete)` of every event of `path` of every origin, the dot realms included, read from the one journal index of the pass: never a scan of the store per path. A blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
+-pub fn path_contents<'a>(store: &Path, index: &'a mut Option<PathHistory>, path: &str) -> impl Iterator<Item = (&'a str, Option<&'a str>)> {
+-    indexed(store, index).get(path).into_iter().flatten().map(|event| (event.0.as_str(), event.1.as_deref()))
++/// 📜️ The `(hlc, content of a put or None for a delete)` of every event of `path` of every origin, the dot realms included. A blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
++pub fn path_contents(store: &Path, history: &mut PathHistory, path: &str) -> Vec<(String, Option<String>)> {
++    history.read(store).past(path).into_iter().map(|event| (event.hlc, event.sha256)).collect()
+ }
+ 
+-/// 🧬️ `stored_shas` read from the journal index of the pass, so that asking for it never scans the store a second time.
+-pub fn indexed_shas(store: &Path, index: &mut Option<PathHistory>) -> HashSet<String> {
+-    indexed(store, index).values().flatten().filter_map(|event| event.1.clone()).collect()
+-}
+-
+-/// 🗂️ Every path some event of any origin in the store put or linked: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.
+-pub fn stored_put_paths(store: &Path) -> HashSet<String> {
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return HashSet::new() };
+-    origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter(|event| matches!(event.operation, Operation::Put { .. } | Operation::Link { .. })).map(|event| event.path).collect::<Vec<_>>()).collect()
+-}
++/// 🗂️ Whether some event of any origin in the store put or linked `path`: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.
++pub fn path_stored(store: &Path, history: &mut PathHistory, path: &str) -> bool { history.read(store).placed(path) }
+ 
+-/// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
+-pub fn stored_shas(store: &Path) -> HashSet<String> {
+-    let mut shas = HashSet::new();
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return shas };
+-    let segments = origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten());
+-    for text in segments.filter_map(|segment| fs::read_to_string(segment.path()).ok()) {
+-        shas.extend(text.lines().filter_map(|line| {
+-            match Event::from_value(&serde_json::from_str(line).ok()?).ok()?.operation {
+-                Operation::Put { sha256, .. } => Some(sha256),
+-                _ => None,
+-            }
+-        }));
+-    }
+-    shas
+-}
++/// 🧬️ Whether a put of some event of any origin in the store carries this content: a blob without an event is the unpublished bytes of a daemon that died between staging and publishing, not content of others.
++pub fn content_stored(store: &Path, history: &mut PathHistory, sha256: &str) -> bool { history.read(store).holds(sha256) }
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
+index 90d8714..c46407f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
+@@ -1,11 +1,12 @@
+-use super::{indexed_shas, path_contents, stored_shas, HashSet, Value, fs};
++use super::{content_stored, journal_index::JournalIndex, path_contents, path_journal, path_stored, HashSet, Path, PathHistory, Value, fs};
+ 
+ #[test]
+ fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
+     let fixture: Value = serde_json::from_str(include_str!("hashes.json")).unwrap();
+     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+     let store = std::env::temp_dir().join(format!("replica-hashes-{}-{now}", std::process::id()));
+-    assert!(stored_shas(&store).is_empty());
++    let mut index = JournalIndex::default();
++    assert_eq!(index.refresh(&store), 0);
+     for segment in fixture["segments"].as_array().unwrap() {
+         let directory = store.join("v1").join("origins").join(segment["origin"].as_str().unwrap()).join("segments");
+         fs::create_dir_all(&directory).unwrap();
+@@ -23,14 +24,72 @@ fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
+         }
+         fs::write(directory.join(segment["name"].as_str().unwrap()), bytes).unwrap();
+     }
+-    let got = stored_shas(&store);
+-    let mut index = None;
+-    assert_eq!(indexed_shas(&store, &mut index), got, "the index holds what a scan finds");
+-    let _ = path_contents(&store, &mut index, "a.ts").count();
++    index.refresh(&store);
++    let expected: HashSet<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
++    assert_eq!(index.contents(), expected);
++    let kept = PathHistory::default();
++    let mut pass = kept.view(false);
++    assert!(expected.iter().all(|sha| content_stored(&store, &mut pass, sha)));
+     fs::rename(store.join("v1"), store.join("gone")).unwrap();
+-    assert_eq!(indexed_shas(&store, &mut index), got, "no second scan of the store");
+-    fs::rename(store.join("gone"), store.join("v1")).unwrap();
++    assert!(expected.iter().all(|sha| content_stored(&store, &mut pass, sha)), "a pass asks the store once");
++    assert!(expected.iter().all(|sha| content_stored(&store, &mut kept.view(false), sha)), "a store that cannot be listed forgets nothing");
++    fs::remove_dir_all(&store).unwrap();
++}
++
++/// 🔎️ The reference the index must equal: every line of every segment of every origin, read from its start without the event type.
++fn whole_store(store: &Path) -> Vec<Value> {
++    let origins = fs::read_dir(store.join("v1").join("origins")).into_iter().flatten().flatten();
++    let mut rows: Vec<Value> = origins.flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect::<Vec<_>>()).collect();
++    rows.sort_by_key(|row: &Value| row["hlc"].as_str().unwrap().to_owned());
++    rows
++}
++
++#[test]
++fn the_index_equals_a_read_of_the_whole_store_after_every_change_of_a_journal() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🧬️journal-changes.json")).unwrap();
++    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
++    let store = std::env::temp_dir().join(format!("replica-journal-changes-{}-{now}", std::process::id()));
++    let line = |name: &str| format!("{}\n", fixture["events"][name]);
++    let text = |parts: &Value| parts.as_array().unwrap().iter().map(|part| {
++        let part = part.as_str().unwrap();
++        match part.split_once(':') {
++            Some((name, "holes")) => { let whole = line(name); format!("{}{}{}", &whole[..10], "\0".repeat(20), &whole[30..]) }
++            Some((name, "head")) => line(name)[..line(name).len() / 2].to_owned(),
++            Some((name, _)) => line(name)[line(name).len() / 2..].to_owned(),
++            None => line(part),
++        }
++    }).collect::<String>();
++    let paths: HashSet<&str> = fixture["events"].as_object().unwrap().values().map(|event| event["path"].as_str().unwrap()).collect();
++    let (mut index, mut kept) = (JournalIndex::default(), PathHistory::default());
++    for step in fixture["steps"].as_array().unwrap() {
++        std::thread::sleep(std::time::Duration::from_millis(20));
++        let directory = store.join("v1").join("origins").join(step["origin"].as_str().unwrap_or("g1-a")).join("segments");
++        let file = directory.join(step["segment"].as_str().unwrap_or("000000000000.jsonl"));
++        fs::create_dir_all(&directory).unwrap();
++        match step["do"].as_str().unwrap() {
++            "write" => fs::write(&file, text(&step["parts"])).unwrap(),
++            "append" => { let mut handle = fs::OpenOptions::new().append(true).open(&file).unwrap(); std::io::Write::write_all(&mut handle, text(&step["parts"]).as_bytes()).unwrap(); }
++            "replace" => { let staged = store.join("staged"); fs::write(&staged, text(&step["parts"])).unwrap(); fs::rename(staged, &file).unwrap(); }
++            "remove" => fs::remove_file(&file).unwrap(),
++            "restart" => (index, kept) = (JournalIndex::default(), PathHistory::default()),
++            _ => {}
++        }
++        let name = &step["name"];
++        assert_eq!(index.refresh(&store) as u64, step["read"].as_u64().unwrap(), "{name}");
++        let expected: HashSet<String> = step["known"].as_array().unwrap().iter().map(|event| fixture["events"][event.as_str().unwrap()]["sha256"].as_str().unwrap().to_owned()).collect();
++        assert_eq!(index.contents(), expected, "{name}");
++        let rows = whole_store(&store);
++        let mut pass = kept.view(false);
++        for sha in fixture["events"].as_object().unwrap().values().filter_map(|event| event["sha256"].as_str()) { assert_eq!(content_stored(&store, &mut pass, sha), rows.iter().any(|row| row["sha256"] == sha), "{name} {sha}"); }
++        for path in &paths {
++            let past: Vec<&Value> = rows.iter().filter(|row| row["path"] == *path && row["operation"] != "link").collect();
++            let contents: Vec<(String, Option<String>)> = past.iter().map(|row| (row["hlc"].as_str().unwrap().to_owned(), row["sha256"].as_str().map(str::to_owned))).collect();
++            assert_eq!(path_contents(&store, &mut pass, path), contents, "{name} {path}");
++            let (journal, head) = path_journal(&store, &mut pass, path);
++            assert_eq!(journal.iter().map(|event| event.2).collect::<Vec<_>>(), past.iter().map(|row| row["executable"].as_bool()).collect::<Vec<_>>(), "{name} {path}");
++            assert_eq!(head.map(|head| (head.hlc, head.sha256, head.bytes, head.executable)), past.last().filter(|row| row["operation"] == "put").map(|row| (row["hlc"].as_str().unwrap().to_owned(), row["sha256"].as_str().unwrap().to_owned(), row["bytes"].as_u64().unwrap(), row["executable"].as_bool().unwrap())), "{name} {path}");
++            assert_eq!(path_stored(&store, &mut pass, path), rows.iter().any(|row| row["path"] == *path && row["operation"] != "delete"), "{name} {path}");
++        }
++    }
+     fs::remove_dir_all(&store).unwrap();
+-    let expected: HashSet<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
+-    assert_eq!(got, expected);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json
+new file mode 100644
+index 0000000..5ec6612
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json
+@@ -0,0 +1,389 @@
++{
++ "events": {
++  "a": {
++   "version": 1,
++   "hlc": "1799000000000-000000-g1-a",
++   "operation": "put",
++   "path": "fa",
++   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "b": {
++   "version": 1,
++   "hlc": "1799000000001-000000-g1-a",
++   "operation": "put",
++   "path": "fb",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "c": {
++   "version": 1,
++   "hlc": "1799000000002-000000-g1-a",
++   "operation": "put",
++   "path": "fc",
++   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "d": {
++   "version": 1,
++   "hlc": "1799000000003-000000-g1-a",
++   "operation": "put",
++   "path": "fd",
++   "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "e": {
++   "version": 1,
++   "hlc": "1799000000004-000000-g1-a",
++   "operation": "put",
++   "path": "fe",
++   "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "f": {
++   "version": 1,
++   "hlc": "1799000000005-000000-g1-a",
++   "operation": "put",
++   "path": "ff",
++   "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "g": {
++   "version": 1,
++   "hlc": "1799000000006-000000-g1-a",
++   "operation": "put",
++   "path": "fg",
++   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "early": {
++   "version": 1,
++   "hlc": "1000000000000-000000-g1-b",
++   "operation": "put",
++   "path": "early",
++   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "late": {
++   "version": 1,
++   "hlc": "9000000000000-000000-g1-b",
++   "operation": "put",
++   "path": "late",
++   "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "gone": {
++   "version": 1,
++   "hlc": "1799000000007-000001-g1-a",
++   "operation": "delete",
++   "path": "fa",
++   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++  },
++  "again": {
++   "version": 1,
++   "hlc": "1799000000008-000000-g1-b",
++   "operation": "put",
++   "path": "fa",
++   "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
++   "bytes": 9,
++   "executable": true,
++   "base": null
++  },
++  "linked": {
++   "version": 1,
++   "hlc": "1799000000009-000000-g1-a",
++   "operation": "link",
++   "path": "fl",
++   "target": "fa",
++   "base": null
++  }
++ },
++ "steps": [
++  {
++   "name": "first read",
++   "do": "write",
++   "parts": [
++    "a"
++   ],
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "nothing changed, nothing read",
++   "do": "none",
++   "known": [
++    "a"
++   ],
++   "read": 0
++  },
++  {
++   "name": "a torn last line adds nothing",
++   "do": "append",
++   "parts": [
++    "b:head"
++   ],
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a segment that ends in half a line keeps no stamp and is read again",
++   "do": "none",
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "the line completed later is found",
++   "do": "append",
++   "parts": [
++    "b:tail"
++   ],
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a line with a hole of zeros adds nothing",
++   "do": "append",
++   "parts": [
++    "c:holes"
++   ],
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "it is read again while the hole is there",
++   "do": "none",
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "the hole filled at the same length is found",
++   "do": "write",
++   "parts": [
++    "a",
++    "b",
++    "c"
++   ],
++   "known": [
++    "a",
++    "b",
++    "c"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a whole segment is then left alone",
++   "do": "none",
++   "known": [
++    "a",
++    "b",
++    "c"
++   ],
++   "read": 0
++  },
++  {
++   "name": "a repair cuts the last event and writes others over its place",
++   "do": "write",
++   "parts": [
++    "a",
++    "c",
++    "d"
++   ],
++   "known": [
++    "a",
++    "c",
++    "d"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a segment replaced by one of the same length",
++   "do": "replace",
++   "parts": [
++    "a",
++    "c",
++    "e"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e"
++   ],
++   "read": 1
++  },
++  {
++   "name": "rotation: the new segment is read, the old one is unchanged",
++   "do": "write",
++   "segment": "000000000001.jsonl",
++   "parts": [
++    "f"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f"
++   ],
++   "read": 1
++  },
++  {
++   "name": "bytes that arrive in a segment behind a newer one are found",
++   "do": "append",
++   "segment": "000000000000.jsonl",
++   "parts": [
++    "g"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a sealed segment that did not change is not read",
++   "do": "none",
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g"
++   ],
++   "read": 0
++  },
++  {
++   "name": "an origin whose clock is far behind",
++   "do": "write",
++   "origin": "g1-b",
++   "parts": [
++    "early"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early"
++   ],
++   "read": 1
++  },
++  {
++   "name": "and one far ahead",
++   "do": "append",
++   "origin": "g1-b",
++   "parts": [
++    "late"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a restarted daemon reads everything",
++   "do": "restart",
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late"
++   ],
++   "read": 3
++  },
++  {
++   "name": "a delete adds no content",
++   "do": "append",
++   "segment": "000000000001.jsonl",
++   "parts": [
++    "gone"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late"
++   ],
++   "read": 1
++  },
++  {
++   "name": "another origin puts the path again, and a link has a path but no content",
++   "do": "append",
++   "origin": "g1-b",
++   "parts": [
++    "again",
++    "linked"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late",
++    "again"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a compacted segment is forgotten",
++   "do": "remove",
++   "segment": "000000000000.jsonl",
++   "known": [
++    "f",
++    "early",
++    "late",
++    "again"
++   ],
++   "read": 0
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 9116c76..89f1577 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -35,8 +35,7 @@ impl Round {
+ #[derive(PartialEq, Eq)]
+ pub(crate) struct Stamp { file: Option<(u64, u64)>, head: Option<String> }
+ 
+-#[derive(Default)]
+-struct Cache { stored: Option<HashSet<String>>, history: Option<HashSet<String>>, path_history: Option<history::PathHistory>, touched_paths: Option<Asked> }
++struct Cache { path_history: history::PathHistory, touched_paths: Option<Asked> }
+ 
+ /// 🗺️ What git was asked about and what it answered.
+ pub type Asked = (HashSet<String>, Result<Touched, Committed>);
+@@ -55,10 +54,10 @@ pub fn asked_history<'a>(kept: &'a mut Option<Asked>, path: &str, batch: &[Strin
+ }
+ 
+ /// 🪜️ Whether local content is the newer work of this origin: the head of the path is our own put and no journal ever held this content for it. Such content is never stale, whatever its modification time or recorded base says (a put is minted when its blob reached the store, which may be long after the file was written); it becomes the next put on the head. Content that is an earlier version stays subject to every stale rule.
+-fn own_successor(replica: &Replica, index: &mut Option<history::PathHistory>, path: &str, sha256: &str) -> bool {
++fn own_successor(replica: &Replica, index: &mut history::PathHistory, path: &str, sha256: &str) -> bool {
+     if path.starts_with(".git/") || path.starts_with(".cache/f/") { return false; }
+     let Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) = replica.manifest.get(path) else { return false };
+-    hlc_origin(hlc) == replica.settings.origin && head != sha256 && history::journal_readable(&replica.settings.store) && !replica.lineage.knows(path, sha256) && !history::path_contents(&replica.settings.store, index, path).any(|(_, held)| held == Some(sha256))
++    hlc_origin(hlc) == replica.settings.origin && head != sha256 && history::journal_readable(&replica.settings.store) && !replica.lineage.knows(path, sha256) && !history::path_contents(&replica.settings.store, index, path).iter().any(|(_, held)| held.as_deref() == Some(sha256))
+ }
+ 
+ /// 🧷️ Keeps the burst verdicts in `.cache/f/publish-burst.json` before anything is published: a restart in the middle of a round leaves fewer files than the guard needs, so a held file stays held while its file and head are unchanged.
+@@ -114,7 +113,7 @@ impl Publish for Replica {
+         let mut burst = burst_members(self, &paths);
+         keep_burst(self, &mut burst)?;
+         let stamps = paths.iter().map(|path| (path.clone(), stamp_of(self, path, fs::symlink_metadata(absolute(&self.settings.worktree, path)).ok().as_ref()))).collect();
+-        Ok(Round { left: paths, burst, stamps, cache: Cache::default() })
++        Ok(Round { left: paths, burst, stamps, cache: Cache { path_history: self.journal.view(false), touched_paths: None } })
+     }
+     fn publish_slice(&mut self, round: &mut Round, slice: Option<Duration>) -> Result<Report, Error> {
+         let paths = std::mem::take(&mut round.left);
+@@ -224,7 +223,7 @@ fn burst_members(replica: &mut Replica, paths: &[String]) -> HashMap<String, Opt
+     let (files, window) = kept_burst_policy();
+     let mode = kept_reapply_mode();
+     let mut candidates: Vec<(String, u64, bool, Option<(String, String)>, bool)> = Vec::new();
+-    let mut index: Option<history::PathHistory> = None;
++    let mut index = replica.journal.view(false);
+     for path in paths {
+         replica.at("publish-burst");
+         if path.starts_with(".git/") || path.starts_with(".cache/f/") { continue; }
+@@ -295,7 +294,7 @@ impl PublishSteps for Replica {
+         let (mut events, mut updates, mut deletions): (Vec<Event>, Vec<(String, Known)>, Vec<String>) = (vec![], vec![], vec![]);
+         let wall_ms = wall(&self.settings) as f64;
+         let mut folded: Option<HashMap<String, String>> = None;
+-        let Cache { mut stored, mut history, mut path_history, mut touched_paths } = std::mem::take(&mut round.cache);
++        let (mut path_history, mut touched_paths) = (round.cache.path_history.clone(), round.cache.touched_paths.take());
+         let (mut handled, mut cut) = (0usize, false);
+         let mut replay_asked = 0usize;
+         let burst = &round.burst;
+@@ -331,7 +330,7 @@ impl PublishSteps for Replica {
+                 if !shared(path, false, &self.rules()) { self.files.remove(path); continue; }
+                 if rebasing && matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. })) && !path.starts_with(".git/") && !path.starts_with(".cache/f/") { self.files.remove(path); self.queue.insert(path.clone()); continue; }
+                 if current.as_ref().is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) && !self.manifest_queued(path) {
+-                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || stored.get_or_insert_with(|| history::stored_put_paths(&self.settings.store)).contains(path) { deletions.push(path.clone()); } else { self.files.remove(path); }
++                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || history::path_stored(&self.settings.store, &mut path_history, path) { deletions.push(path.clone()); } else { self.files.remove(path); }
+                 }
+                 continue;
+             };
+@@ -417,14 +416,14 @@ impl PublishSteps for Replica {
+                 let exec = decide(&hashed.sha256);
+                 if hashed.sha256 == *known_sha && recorded.as_ref().is_some_and(|row| row.2 == exec) && reasserted.as_ref().is_none_or(|row| row.0 != hashed.sha256) { (hashed.sha256, *known_bytes, exec, true, false) }
+                 else {
+-                    let by_others = self.held_by_others(&hashed.sha256) && history.get_or_insert_with(|| history::indexed_shas(&self.settings.store, &mut path_history)).contains(&hashed.sha256);
++                    let by_others = self.held_by_others(&hashed.sha256) && history::content_stored(&self.settings.store, &mut path_history, &hashed.sha256);
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+                 let hashed = hash_file(&target)?;
+                 if !hashed.stable { report.retry.push(path.clone()); continue; }
+                 let exec = decide(&hashed.sha256);
+-                let by_others = self.held_by_others(&hashed.sha256) && history.get_or_insert_with(|| history::indexed_shas(&self.settings.store, &mut path_history)).contains(&hashed.sha256);
++                let by_others = self.held_by_others(&hashed.sha256) && history::content_stored(&self.settings.store, &mut path_history, &hashed.sha256);
+                 (hashed.sha256, hashed.bytes, exec, false, by_others)
+             };
+             if follow::addressed(path) && bytes > objectsum::FULL_LIMIT {
+@@ -447,12 +446,12 @@ impl PublishSteps for Replica {
+             }
+             if current.is_none() && self.manifest_queued(path) {
+                 if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = self.manifest.get(path).cloned() {
+-                    if head != sha256 && ((by_others && history::path_contents(&self.settings.store, &mut path_history, path).any(|(_, held)| held == Some(sha256.as_str()))) || ring_holds(&self.rings.of(path, &head).ring.clone(), &head, &sha256, None)) { report.retry.push(path.clone()); continue; }
++                    if head != sha256 && ((by_others && history::path_contents(&self.settings.store, &mut path_history, path).iter().any(|(_, held)| held.as_deref() == Some(sha256.as_str()))) || ring_holds(&self.rings.of(path, &head).ring.clone(), &head, &sha256, None)) { report.retry.push(path.clone()); continue; }
+                 }
+             }
+             if by_others && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
+                 if let Some(Entry { hlc: head_hlc, operation: Operation::Put { sha256: head, .. } }) = self.manifest.get(path) {
+-                    if *head != sha256 && content_order(history::path_contents(&self.settings.store, &mut path_history, path), head_hlc, &sha256) == "newer" {
++                    if *head != sha256 && content_order(history::path_contents(&self.settings.store, &mut path_history, path).iter().map(|(hlc, held)| (hlc.as_str(), held.as_deref())), head_hlc, &sha256) == "newer" {
+                         self.unchecked.insert(path.clone(), "unread");
+                         report.retry.push(path.clone());
+                         continue;
+@@ -507,7 +506,7 @@ impl PublishSteps for Replica {
+                 let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
+                 let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
+                 let applied_digest = self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_some()) || current.as_ref().is_some_and(|known| !known.unverified && matches!(&known.entry.operation, Operation::Put { sha256: applied, .. } if *applied != sha256) && applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms));
+-                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && content_order(history::path_contents(&self.settings.store, &mut path_history, path), head.as_ref().map_or("", |entry| entry.hlc.as_str()), &sha256) == "earlier";
++                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && content_order(history::path_contents(&self.settings.store, &mut path_history, path).iter().map(|(hlc, held)| (hlc.as_str(), held.as_deref())), head.as_ref().map_or("", |entry| entry.hlc.as_str()), &sha256) == "earlier";
+                 if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
+                 if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
+                     if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+@@ -889,7 +888,7 @@ impl PublishSteps for Replica {
+             let reason = format!("{replay_held} puts without a base wait for a later round: a round checks at most {} against the committed history within {} ms, nothing is published unchecked / {replay_held} Puts ohne Basis warten auf eine spätere Runde: eine Runde prüft höchstens {} gegen die festgeschriebene Geschichte innerhalb von {} ms, nichts wird ungeprüft veröffentlicht", blind_put_policy("replayMaximumPaths"), blind_put_policy("replayTimeoutMilliseconds"), blind_put_policy("replayMaximumPaths"), blind_put_policy("replayTimeoutMilliseconds"));
+             self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+         }
+-        round.cache = Cache { stored, history, path_history, touched_paths };
++        round.cache = Cache { path_history, touched_paths };
+         history::keep_held_puts(&self.settings.worktree, &self.unchecked);
+         if cut { report.left.append(&mut deletions); } else {
+         deletions.sort();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+index a3c5aa0..6b632d1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+@@ -5,7 +5,7 @@ use semio_framework_replica_boundary::{hash::hash_file, policy::{link_refusal, s
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::{Error, Known, absolute, mtime_of, wall};
+ use semio_framework_replica_engine_follow as follow;
+-use semio_framework_replica_engine_follow::{Budget, Followed, PLAN_PATHS, Step, fault, link, put, release_stale, remove, replacement_held, select_behind, stage_ahead, tend_resolutions};
++use semio_framework_replica_engine_follow::{Budget, DRAIN_MILLISECONDS, Followed, PLAN_PATHS, RETRY_MILLISECONDS, RETRY_PATHS, Step, fault, link, put, release_stale, remove, replacement_held, select_first, stage_ahead, tend_resolutions, tier_heads};
+ use semio_framework_replica_git::index_realm;
+ use semio_framework_replica_journal::{blob::blob_path, event::{Event, Kind, Operation}};
+ use semio_framework_replica_packgate::pack_parts;
+@@ -36,7 +36,7 @@ fn aside<T>(replica: &mut Replica, step: &str, outcome: Result<T, Error>) -> Res
+ pub trait Follow {
+     /// 🛬️ Reads the new journal events of the other origins and applies every path whose manifest entry differs from what this replica holds, the whole queue in one call; a path that is not shared or refused is dropped for that entry, a put whose blob is missing stays queued. Use `follow_within` where the thread must stay responsive.
+     fn follow_once(&mut self) -> Result<Followed, Error>;
+-    /// ⏱️ One bounded follow turn: applies the first paths of the queue (by apply class, newest first) that lie behind the cursor of the pass, at most `budget.paths` of them and only while `budget.slice` lasts and `budget.stop` is false, then returns with `more` set while paths remain. The apply itself always gets half of the slice (`applying`), however much of it the steps before it (refresh, seed, proof, re-judge, absorb, register repair) spent: on a replica with a queue of 250k paths those steps took the whole slice and the apply did 1 to 5 paths a turn. A path that stays queued (blob missing, refused rename) is passed over and tried again when the pass wraps, so it cannot starve the paths behind it; the order of one pass is the strict apply class (`apply_class`), newest first inside a class. Cost per call is linear in the queue (a partial selection, no full sort and no copy of the queue).
++    /// ⏱️ One bounded follow turn: applies the first paths of the queue (`ApplyRank`: by apply class, new files first, then the oldest event first) that this pass did not try yet, at most `budget.paths` of them and only while `budget.slice` lasts and `budget.stop` is false, then returns with `more` set while paths remain. The apply itself always gets half of the slice (`applying`), however much of it the steps before it (refresh, seed, proof, re-judge, absorb, register repair) spent: on a replica with a queue of 250k paths those steps took the whole slice and the apply did 1 to 5 paths a turn. A path that stays queued (blob missing, refused rename) is passed over and tried again when every other path was tried, after an applied delete, or after `RETRY_MILLISECONDS` (at most `RETRY_PATHS` per ranking, every second place), so it neither starves the paths behind it nor is forgotten under a steady stream of events. The plan is ranked again when events arrived or a change set was held, so a path whose newer content needs a file that just arrived does not keep its old place. Cost per call is linear in the queue (a partial selection, no full sort and no copy of the queue).
+     fn follow_within(&mut self, budget: &Budget<'_>) -> Result<Followed, Error>;
+ }
+ 
+@@ -66,23 +66,42 @@ impl Follow for Replica {
+         self.at("absorb-loose");
+         let mut followed = Followed::default();
+         self.absorb_queued_loose(budget.slice.map_or(std::time::Duration::from_secs(2), |slice| slice / 8));
+-        let limit = if bounded { budget.paths.min(PLAN_PATHS) } else { usize::MAX };
++        let limit = if bounded { PLAN_PATHS } else { usize::MAX };
+         self.at("rank");
+         let mut capped = false;
+         let mut queue: std::collections::VecDeque<String> = if bounded { std::mem::take(&mut self.follow_plan) } else { std::collections::VecDeque::new() };
+-        if queue.is_empty() {
+-            let cursor = if bounded { self.follow_cursor.clone() } else { None };
++        let now = wall(&self.settings);
++        let mut tried = if bounded { std::mem::take(&mut self.follow_tried) } else { std::collections::HashMap::new() };
++        if queue.is_empty() || (self.follow_folded != Some(self.stats.folded_events) && self.queue.len() <= PLAN_PATHS) {
++            tried.retain(|path, (hlc, _)| self.queue.contains(path) && self.manifest.get(path).is_some_and(|entry| entry.hlc == *hlc));
++            let mut again: Vec<(u64, String)> = tried.iter().filter(|(_, (_, at))| now.abs_diff(*at) >= RETRY_MILLISECONDS).map(|(path, (_, at))| (*at, path.clone())).collect();
++            again.sort_unstable();
+             self.stats.rank_passes += 1;
+-            let mut found = select_behind(self, cursor.as_ref(), limit);
+-            if bounded && found.is_empty() && cursor.is_some() { self.follow_cursor = None; self.stats.rank_passes += 1; found = select_behind(self, None, limit); }
++            let mut found = select_first(self, &tried, limit);
++            if found.is_empty() && !tried.is_empty() { tried.clear(); self.stats.rank_passes += 1; found = select_first(self, &tried, limit); }
+             capped = found.len() == limit;
++            let chunked = self.follow_large.clone().filter(|path| tried.contains_key(path) && self.chunking(path));
++            again.retain(|row| chunked.as_ref() != Some(&row.1) && tried.contains_key(&row.1));
++            let mut extra: Vec<String> = Vec::new();
++            if bounded && now.abs_diff(self.follow_drained_ms) >= DRAIN_MILLISECONDS { let heads = tier_heads(self, &found); if !heads.is_empty() { extra.push(heads[(self.stats.rank_passes / 2) as usize % heads.len()].clone()); } }
++            extra.extend(again.into_iter().take(RETRY_PATHS).map(|row| row.1));
++            extra.extend(chunked);
++            if !extra.is_empty() { let turn = (self.stats.rank_passes / 2) as usize % extra.len(); extra.rotate_right(1); extra.rotate_left(turn); }
+             queue = found.into();
++            let first = (self.stats.rank_passes % 2) as usize;
++            for (at, path) in extra.into_iter().enumerate() { queue.retain(|planned| *planned != path); queue.insert((2 * at + first).min(queue.len()), path); }
++            if bounded {
++                self.follow_folded = Some(self.stats.folded_events);
++                for path in std::mem::take(&mut self.follow_pinned).into_iter().rev().filter(|path| self.queue.contains(path)) { queue.retain(|planned| *planned != path); queue.push_front(path); }
++            }
+         }
+         self.at("apply");
+         let applying = std::time::Instant::now();
+         let landed = follow::sets::gate_sets(self, &queue, budget);
++        let mut freed = landed.committed.iter().any(|row| row.2.is_empty());
+         for (path, hlc, sha256) in &landed.committed {
+             self.queue.remove(path);
++            if path == ".gitignore" { self.judge_again(); freed = true; }
+             self.stuck.remove(path);
+             self.strand.settle(path);
+             self.strand.wants.release_blob(sha256);
+@@ -103,20 +122,24 @@ impl Follow for Replica {
+             if bounded && handled > 0 && ((budget.stop)() || budget.slice.is_some_and(|slice| turn.elapsed() >= slice && applying.elapsed() >= slice / 2)) { queue.push_front(path); break; }
+             if !self.queue.contains(&path) { continue; }
+             let Some(entry) = self.manifest.get(&path).cloned() else { continue };
++            let large = self.large(&path);
++            if bounded && large && self.follow_large.as_ref().is_some_and(|held| *held != path && self.queue.contains(held) && !landed.held.contains(held) && self.chunking(held)) { continue; }
+             handled += 1;
+-            if bounded { self.follow_cursor = Some((entry.hlc.clone(), path.clone())); }
++            if bounded { tried.insert(path.clone(), (entry.hlc.clone(), now)); }
++            let chunked = self.chunking(&path);
+             if index_realm(&path) { continue; }
+             let allowed = { let rules = self.rules(); match &entry.operation {
+                 Operation::Delete => true,
+                 Operation::Link { target } => shared(&path, false, &rules) && link_refusal(&path, target).is_none(),
+                 Operation::Put { .. } => shared(&path, false, &rules),
+             } };
+-            if !allowed { self.queue.remove(&path); self.dropped.insert(path, entry.hlc); followed.dropped += 1; continue; }
++            if !allowed { self.queue.remove(&path); tried.remove(&path); self.dropped.insert(path, entry.hlc); followed.dropped += 1; continue; }
+             if let Operation::Put { bytes, .. } = &entry.operation {
+                 let present = fs::symlink_metadata(absolute(&self.settings.worktree, &path)).is_ok_and(|meta| meta.len() == *bytes);
+                 if !present && *bytes <= self.apply_state.limits.chunk_bytes && !(budget.room)(*bytes) { followed.held += 1; self.stuck.insert(path, (entry.hlc, "no-room")); continue; }
+             }
+             self.stuck.remove(&path);
++            if chunked && self.follow_large.as_ref() == Some(&path) { self.follow_large = None; }
+             if matches!(entry.operation, Operation::Delete) && pack_parts(&path).is_some_and(|(stem, _)| stem != "multi-pack-index" && !*replacement.entry(stem).or_insert_with_key(|stem| replacement_held(self, stem))) { self.stuck.insert(path, (entry.hlc, "pack-incomplete")); continue; }
+             let done = match &entry.operation {
+                 Operation::Put { sha256, bytes, executable } => put(self, &path, &entry.hlc, sha256, *bytes, *executable, budget),
+@@ -137,7 +160,10 @@ impl Follow for Replica {
+                     _ => { self.stuck.insert(path.clone(), (entry.hlc.clone(), why)); }
+                 }
+             }
+-            if bounded && done == Step::Skipped && path.starts_with(".git/objects/pack/") && matches!(self.stuck.get(&path), Some((_, "copying" | "verifying"))) { if self.draining && !(budget.stop)() { queue.push_front(path); } else { pinned.push(path); } continue; }
++            if bounded && done == Step::Skipped && large && self.chunking(&path) { self.follow_large = Some(path.clone()); }
++            if bounded && done == Step::Skipped && path.starts_with(".git/objects/pack/") && matches!(self.stuck.get(&path), Some((_, "copying" | "verifying"))) { tried.remove(&path); if self.draining && !(budget.stop)() { queue.push_front(path); } else { pinned.push(path); } continue; }
++            if done != Step::Skipped { tried.remove(&path); }
++            if done != Step::Skipped && path == ".gitignore" { self.judge_again(); freed = true; }
+             if done == Step::Kept { self.queue.remove(&path); self.stuck.remove(&path); self.strand.settle(&path); followed.kept += 1; }
+             if done == Step::Applied {
+                 self.queue.remove(&path);
+@@ -146,15 +172,20 @@ impl Follow for Replica {
+                 if let Operation::Put { sha256, .. } = &entry.operation { self.strand.wants.release_blob(sha256); }
+                 followed.applied += 1;
+                 self.stats.applied += 1;
+-                if path == ".gitignore" { self.reload_ignore(); }
++                freed |= matches!(entry.operation, Operation::Delete);
+                 if let Ok(at) = semio_framework_replica_journal::hlc::parse_hlc(&entry.hlc) { if at.ms >= self.started_ms { self.latency.apply(wall(&self.settings) as f64 - at.ms as f64); } }
+             }
+         }
+-        for path in pinned.into_iter().rev() { queue.push_front(path); }
++        for path in pinned.iter().rev() { queue.push_front(path.clone()); }
+         release_stale(self, false);
+         { let outcome = self.tend_blobs(); aside(self, "blobs", outcome)?; }
+         followed.more = bounded && (!queue.is_empty() || capped || handled == budget.paths || !self.pending.is_empty());
+-        if bounded { self.follow_plan = queue; }
++        if bounded {
++            if queue.is_empty() { self.follow_drained_ms = now; }
++            if freed { for (path, (_, at)) in &mut tried { if matches!(self.stuck.get(path), Some((_, "directory-in-the-way" | "skipped"))) { *at = 0; } } }
++            (self.follow_plan, self.follow_tried, self.follow_pinned) = (queue, tried, pinned);
++            if freed || !landed.held.is_empty() { self.follow_folded = None; }
++        }
+         Ok(followed)
+     }
+ }
+@@ -164,6 +195,12 @@ pub(crate) trait FollowSteps {
+     fn drain_releases(&mut self) -> Result<(), Error>;
+     /// 🪞️ The rows a receive-only replica took for applied that never were: a row of the head that `keep_local` wrote (stamp 0, never seen) whose file is missing or holds other bytes than the head. Such a row is dropped and its path queued, so the next apply installs the head and keeps the local bytes under `lost/`. At most `limit` files are looked at; a row that matches the disk gets its real stamp and is not looked at again. The count of rows queued again.
+     fn reapply_kept_rows(&mut self, limit: usize) -> usize;
++    /// 🙈️ Reads the ignore rules that were just applied and queues the paths dropped under the old ones, so each is judged once by the new rules.
++    fn judge_again(&mut self);
++    /// 📏️ Whether `path` waits for a file that is copied in chunks, or for the check of a local file that long.
++    fn large(&self, path: &str) -> bool;
++    /// 🧱️ Whether the last try of the newest version of `path` left a large file half copied or half hashed.
++    fn chunking(&self, path: &str) -> bool;
+     /// 🩹️ The self-repair of a retired origin (receive-only, nothing is published): when its applied register lags behind the fleet head it folded (`register_lag`) and every origin is read to its head with nothing left to apply, the queue is computed again from register against head, so the follow turns that come restore every missing file. Once per lag: the queue it makes ends the lag verdict until the apply drained it. The count of rows queued again.
+     fn repair_register_gap(&mut self) -> usize;
+ }
+@@ -206,6 +243,12 @@ impl FollowSteps for Replica {
+         self.stats.repaired += queued as u64;
+         queued
+     }
++    fn judge_again(&mut self) {
++        self.reload_ignore();
++        for (path, hlc) in std::mem::take(&mut self.dropped) { if self.manifest.get(&path).is_some_and(|entry| entry.hlc == hlc) { self.queue.insert(path); } }
++    }
++    fn large(&self, path: &str) -> bool { matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { bytes, .. }) if *bytes > self.apply_state.limits.chunk_bytes || (!self.files.contains_key(path) && self.bases.contains_key(path) && fs::symlink_metadata(absolute(&self.settings.worktree, path)).is_ok_and(|meta| meta.len() > self.apply_state.limits.chunk_bytes))) }
++    fn chunking(&self, path: &str) -> bool { matches!(self.stuck.get(path), Some((hlc, "copying" | "verifying")) if self.manifest.get(path).is_some_and(|entry| entry.hlc == *hlc)) }
+     fn repair_register_gap(&mut self) -> usize {
+         if self.has_open_queue() || !self.own_retired() || !self.register_lag() || !self.rebaseline_caught_up() { return 0; }
+         self.requeue();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+index 02cd647..eb60e35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -438,11 +438,10 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
+     let mut merged: Option<Vec<u8>> = None;
+     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {
+         let local = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && (meta.len() == bytes || (known.is_none() && replica.bases().contains_key(path)))).map(|meta| meta.len());
+-        let digest = match local { Some(length) => match partial::digest(replica.apply_state_mut(), &target, length, budget.stop)? { Some(digest) => Some(digest), None => { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "verifying")); return Ok(Step::Skipped); } }, None => None };
++        let (digest, checked) = match local { Some(length) => match partial::digest(replica.apply_state_mut(), &target, length, budget.stop)? { partial::Digest::Whole { sha256, meta } => (Some(sha256), Some(meta)), unfinished => { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), if matches!(unfinished, partial::Digest::More) { "verifying" } else { "changing" })); return Ok(Step::Skipped); } }, None => (None, None) };
+         let same = local == Some(bytes) && digest.as_deref() == Some(sha256);
+         let is_base = known.is_none() && replica.bases().get(path).is_some_and(|base| digest.as_ref().is_some_and(|digest| digest == base || replica.lineage().knows(path, digest)));
+-        if same && fs::symlink_metadata(&target).is_ok_and(|meta| replica.settings().modeless || executable_of(&meta) == executable) {
+-            let meta = fs::symlink_metadata(&target)?;
++        if let Some(meta) = checked.filter(|meta| same && (replica.settings().modeless || executable_of(meta) == executable)) {
+             { let seen = Some(wall(replica.settings()) as f64); learn(replica, path, mtime_of(&meta), seen, false); }
+             return Ok(Step::Applied);
+         }
+@@ -582,7 +581,8 @@ fn note_echo(replica: &mut impl Follower, path: &str, known: Option<&Known>, app
+ pub fn link(replica: &mut impl Follower, path: &str, text: &str) -> Result<Step, Error> {
+     let target = absolute(&replica.settings().worktree, path);
+     let known = replica.files().get(path).cloned();
+-    if fs::symlink_metadata(&target).is_ok() {
++    if let Ok(meta) = fs::symlink_metadata(&target) {
++        if meta.is_dir() { return Ok(Step::Skipped); }
+         if differs(&target, known.as_ref()) { return keep_local(replica, path); }
+         replica.settings().mutate("remove", || Ok(fs::remove_file(&target)?))?;
+     }
+@@ -657,7 +657,7 @@ pub fn restore_torn(replica: &mut impl Follower, path: &str, sha256: &str, bytes
+     Ok(true)
+ }
+ 
+-/// 🥇️ The strict apply class of a queued path (vectors `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin of `applyClassV1`): 0 manifests and source of the working tree, 1 other working-tree paths, 2 `.git` refs and other `.git` paths, 3 the bulk `.git/objects/`. A lower class is applied before a higher one, newest first inside a class.
++/// 🥇️ The strict apply class of a queued path (vectors `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin of `applyClassV1`): 0 manifests and source of the working tree, 1 other working-tree paths, 2 `.git` refs and other `.git` paths, 3 the bulk `.git/objects/`. A lower class is applied before a higher one; the order inside a class is that of `ApplyRank`.
+ pub fn apply_class(path: &str) -> u8 {
+     if path.starts_with(".git/objects/pack/") { return 0; }
+     if path.starts_with(".git/objects/") { return 3; }
+@@ -668,47 +668,70 @@ pub fn apply_class(path: &str) -> u8 {
+     if source { 0 } else { 1 }
+ }
+ 
+-/// 🥇️ The sort key of a queued path in one follow pass: apply class first, then newest manifest time first (milliseconds, then hlc counter; the origin never ranks), then the path ascending (vectors `orders` of `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin of `applyOrderV1`).
+-pub fn apply_key(path: &str, hlc: &str) -> (u8, std::cmp::Reverse<String>, String) {
++/// 🥇️ The place of a queued path in one follow pass, smallest first: `.gitignore` (it decides which of the others are applied at all), the files of a pack, then the apply class, then the paths this replica never applied (or applied as a delete) before the edits of known ones, then the oldest manifest time first (milliseconds, then hlc counter; the origin never ranks), then the path ascending. New files go first and the rest in the order it was written, so a file is not applied before the older file it relies on, however long the queue is (vectors `orders` and `waves` of `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin of `applyOrderV1`).
++pub type ApplyRank<'a> = (u8, bool, &'a str, &'a str);
++
++/// 🥇️ `ApplyRank` over borrowed text, so ranking a queue of hundreds of thousands of paths allocates nothing.
++pub fn apply_rank<'a>(path: &'a str, hlc: &'a str, known: bool) -> ApplyRank<'a> {
+     let stamp = hlc.match_indices('-').nth(1).map_or(hlc, |(end, _)| &hlc[..end]);
+-    (if path.starts_with(".git/objects/pack/") { 0 } else { 1 + apply_class(path) }, std::cmp::Reverse(stamp.to_owned()), path.to_owned())
++    (if path == ".gitignore" { 0 } else if path.starts_with(".git/objects/pack/") { 1 } else { 2 + apply_class(path) }, known, stamp, path)
+ }
+ 
+-/// 📏️ How many paths one selection of the follow plan holds: a turn applies the head of the plan, so the whole queue is neither cloned nor sorted per turn.
++/// 📏️ How many paths one selection of the follow plan holds: a turn applies the head of the plan, so the whole queue is neither cloned nor sorted per turn. A queue that fits is ranked again as soon as events arrived.
+ pub const PLAN_PATHS: usize = 65_536;
+ 
+-/// 🥇️ `apply_key` over borrowed text, so ranking a queue of hundreds of thousands of paths allocates nothing.
+-fn apply_key_ref<'a>(path: &'a str, hlc: &'a str) -> (u8, std::cmp::Reverse<&'a str>, &'a str) {
+-    let stamp = hlc.match_indices('-').nth(1).map_or(hlc, |(end, _)| &hlc[..end]);
+-    (if path.starts_with(".git/objects/pack/") { 0 } else { 1 + apply_class(path) }, std::cmp::Reverse(stamp), path)
+-}
++/// ⏲️ How long a path that was tried and stayed queued (its blob not there yet, a directory in the way) is passed over while other paths wait: with a steady stream of events the queue never runs empty, and the path would otherwise never be tried again.
++pub const RETRY_MILLISECONDS: u64 = 30_000;
++
++/// ⏲️ How many paths that were tried before one ranking takes again, the longest untouched first: retries that all fail slowly never keep a path that was not tried yet waiting.
++pub const RETRY_PATHS: usize = 8;
+ 
+ /// 🧭️ The lane of a pack that is still missing here: behind the working tree and the refs and ahead of every loose object, so the pack that witnesses the loose objects of its repository is applied (and absorbs them in bulk) before any of them is copied one by one. Declared in `🧪️tests/🧫️fixtures/🕰️waiting-pack.json`.
+-const WAITING_PACK_LANE: u8 = 4;
++const WAITING_PACK_LANE: u8 = 5;
+ 
+-/// 🧭️ The lane of the loose objects of `.git/objects/` (apply class 3, key 4 in `apply_key`) when a missing pack ranks before them.
+-const LOOSE_LANE: u8 = 5;
++/// 🧭️ The lane of the loose objects of `.git/objects/` (apply class 3, 5 in `ApplyRank`) when a missing pack ranks before them.
++const LOOSE_LANE: u8 = 6;
+ 
+-/// 🧭️ The first element of `apply_key` for a loose object.
+-const LOOSE_LANE_CLASS: u8 = 4;
++/// 🧭️ The first element of `ApplyRank` for a loose object.
++const LOOSE_LANE_CLASS: u8 = 5;
+ 
+ /// 🕰️ Whether a pack file is still missing here (absent or of another length): such a pack ranks after every other path, so source files and refs come first and one giant file never blocks the rest.
+ fn waiting_pack(replica: &impl Follower, path: &str, entry: &Entry) -> bool {
+     path.starts_with(PACK_DIRECTORY) && matches!(&entry.operation, Operation::Put { bytes, .. } if !fs::symlink_metadata(absolute(&replica.settings().worktree, path)).is_ok_and(|meta| meta.len() == *bytes))
+ }
+ 
+-/// 🎯️ The first `limit` queued paths behind `cursor` in apply order (class, newest first, path), taken with a bounded heap: one pass over the queue, `limit` entries alive, no clone of the queue.
+-pub fn select_behind(replica: &impl Follower, cursor: Option<&(String, String)>, limit: usize) -> Vec<String> {
+-    let owned = cursor.map(|(hlc, last)| { let mut key = apply_key(last, hlc); if replica.manifest().get(last).is_some_and(|entry| waiting_pack(replica, last, entry)) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; } key });
+-    let after = owned.as_ref().map(|row| (row.0, std::cmp::Reverse(row.1 .0.as_str()), row.2.as_str()));
+-    let mut heap: std::collections::BinaryHeap<(u8, std::cmp::Reverse<&str>, &str)> = std::collections::BinaryHeap::new();
++/// ⚖️ After this long without an empty plan every ranking also takes the first path of one lower tier, in turn: new files that arrive as fast as they are applied would otherwise keep edits and all lower classes waiting for as long as they do.
++pub const DRAIN_MILLISECONDS: u64 = 600_000;
++
++/// 📶️ `ApplyRank` of a queued path with the lane its pack or object state gives it.
++fn rank_of<'a>(replica: &impl Follower, path: &'a str, entry: &'a Entry) -> ApplyRank<'a> {
++    let created = !matches!(entry.operation, Operation::Delete) && replica.files().get(path).is_none_or(|known| matches!(known.entry.operation, Operation::Delete));
++    let mut rank = apply_rank(path, &entry.hlc, !created);
++    if rank.0 == 1 && waiting_pack(replica, path, entry) { rank.0 = WAITING_PACK_LANE; } else if rank.0 == LOOSE_LANE_CLASS { rank.0 = LOOSE_LANE; }
++    rank
++}
++
++/// 📶️ The first path of every tier (lane, new or known) of `paths` whose event is older than all that wait in the higher tiers: it can rely on none of them, except on a new file that was edited again since.
++pub fn tier_heads(replica: &impl Follower, paths: &[String]) -> Vec<String> {
++    let (mut heads, mut tier, mut oldest): (Vec<String>, Option<(u8, bool)>, Option<&str>) = (Vec::new(), None, None);
++    for path in paths {
++        let Some(entry) = replica.manifest().get(path) else { continue };
++        let rank = rank_of(replica, path, entry);
++        if tier.replace((rank.0, rank.1)) == Some((rank.0, rank.1)) { continue; }
++        if oldest.is_some_and(|stamp| rank.2 < stamp) { heads.push(path.clone()); }
++        oldest = Some(oldest.map_or(rank.2, |stamp| stamp.min(rank.2)));
++    }
++    heads
++}
++
++/// 🎯️ The first `limit` queued paths by `ApplyRank`, without the ones `tried` holds at the hlc they still have (with the time of the try), taken with a bounded heap: one pass over the queue, `limit` entries alive, no clone of the queue.
++pub fn select_first(replica: &impl Follower, tried: &HashMap<String, (String, u64)>, limit: usize) -> Vec<String> {
++    let mut heap: std::collections::BinaryHeap<ApplyRank<'_>> = std::collections::BinaryHeap::new();
+     for path in replica.queue() {
+         let Some(entry) = replica.manifest().get(path) else { continue };
+-        if replica.dropped().get(path) == Some(&entry.hlc) { continue; }
+-        let mut key = apply_key_ref(path, &entry.hlc);
+-        if key.0 == 0 && waiting_pack(replica, path, entry) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; }
+-        if after.as_ref().is_some_and(|after| key <= *after) { continue; }
+-        if heap.len() < limit { heap.push(key); } else if heap.peek().is_some_and(|worst| key < *worst) { heap.pop(); heap.push(key); }
++        if replica.dropped().get(path) == Some(&entry.hlc) || tried.get(path).is_some_and(|(hlc, _)| *hlc == entry.hlc) { continue; }
++        let rank = rank_of(replica, path, entry);
++        if heap.len() < limit { heap.push(rank); } else if heap.peek().is_some_and(|worst| rank < *worst) { heap.pop(); heap.push(rank); }
+     }
+-    heap.into_sorted_vec().into_iter().map(|row| row.2.to_owned()).collect()
++    heap.into_sorted_vec().into_iter().map(|rank| rank.3.to_owned()).collect()
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+index 8cd12d9..932da48 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ Runs the language-agnostic fixtures of the apply modules (guard, merge, staged puts, index lock, wants) in Rust, with `git merge-file`, python and the arithmetic of the fixtures as outside oracles.
+ 
+-use crate::{blobs, guard, index_lock, merge, staged_put, wants};
++use crate::{blobs, guard, index_lock, merge, partial, staged_put, wants};
+ use serde_json::Value;
+ use std::{cell::{Cell, RefCell}, fs, path::{Path, PathBuf}, process::Command};
+ 
+@@ -301,3 +301,33 @@ fn the_membership_fixture_agrees_with_the_python_oracle() {
+     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🔀️merge/🧪️tests/🐍️.py");
+     if let Ok(run) = Command::new("python3").arg("-I").arg(&script).output() { assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stdout)); }
+ }
++
++#[test]
++fn a_file_edited_between_two_slices_is_hashed_again_from_the_start() {
++    let fixture = fixture(include_str!("../🧱️partial/🧪️tests/🧫️fixtures/🔍️digest.json"));
++    let target = scratch("digest").join("large.bin");
++    let (length, pattern) = (fixture["bytes"].as_u64().unwrap(), fixture["pattern"].as_u64().unwrap());
++    for case in fixture["cases"].as_array().unwrap() {
++        if case["changeTime"] == true && cfg!(not(unix)) { continue; }
++        let name = case["name"].as_str().unwrap();
++        fs::write(&target, (0..length).map(|at| (at % pattern) as u8).collect::<Vec<u8>>()).unwrap();
++        let mut state = partial::ApplyState::default();
++        state.limits.chunk_bytes = fixture["chunkBytes"].as_u64().unwrap();
++        let (mut calls, mut changed, mut found) = (0u64, 0usize, None);
++        while found.is_none() && calls < 20 {
++            found = match partial::digest(&mut state, &target, length, &|| false).unwrap() { partial::Digest::Whole { sha256, .. } => Some(sha256), partial::Digest::More => None, partial::Digest::Changed => { changed += 1; None } };
++            calls += 1;
++            for edit in case["edits"].as_array().unwrap().iter().filter(|edit| edit["afterCall"].as_u64() == Some(calls)) {
++                let written = fs::metadata(&target).unwrap().modified().unwrap();
++                std::thread::sleep(std::time::Duration::from_millis(20));
++                let mut bytes = fs::read(&target).unwrap();
++                bytes[edit["offset"].as_u64().unwrap() as usize] = edit["value"].as_u64().unwrap() as u8;
++                fs::write(&target, bytes).unwrap();
++                if edit["keepWriteTime"] == true { fs::File::options().write(true).open(&target).unwrap().set_modified(written).unwrap(); }
++            }
++        }
++        assert_eq!(found.as_deref(), case["sha256"].as_str(), "{name}");
++        assert!(calls >= 3, "{name}: read in slices, took {calls}");
++        assert_eq!(changed, case["edits"].as_array().unwrap().len(), "{name}: every edit is noticed once");
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🦀️.rs
+index acf57c0..e2bdd86 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🦀️.rs
+@@ -44,18 +44,44 @@ impl ApplyState {
+     pub fn charge_flush(&mut self, _rounds: u64) {}
+ }
+ 
+-struct Verify { path: PathBuf, bytes: u64, hasher: Sha256, hashed: u64 }
++struct Verify { path: PathBuf, version: Version, hasher: Sha256, hashed: u64 }
++
++/// 🪪️ What tells one state of a file from the next: length, write time and, where the system has them, change time and inode, so an edit of the same length or a replaced file never continues a hash of the old bytes.
++#[derive(Clone, Copy, PartialEq, Eq)]
++struct Version { bytes: u64, written: Option<std::time::SystemTime>, changed: (i64, i64), inode: u64 }
++
++fn version_of(meta: &fs::Metadata) -> Version {
++    #[cfg(unix)]
++    let (changed, inode) = { use std::os::unix::fs::MetadataExt; ((meta.ctime(), meta.ctime_nsec()), meta.ino()) };
++    #[cfg(not(unix))]
++    let (changed, inode) = ((0, 0), 0);
++    Version { bytes: meta.len(), written: meta.modified().ok(), changed, inode }
++}
++
++/// 🔎️ What one call of `digest` found: the hash with the metadata of exactly the bytes it covers, more bytes to read, or a file that changed meanwhile, whose next call starts again.
++#[derive(Debug)]
++pub enum Digest { Whole { sha256: String, meta: fs::Metadata }, More, Changed }
++
++/// 🔍️ The sha256 of a local file of `bytes` length, read at most `chunkBytes` per call: `Whole` once the whole file was read (the position is kept between calls), `More` while more calls are needed or `stop` ended the call, `Changed` when the file is no longer the one the hash began with. A file of one chunk is read at once and leaves the position of a larger one alone.
++pub fn digest(state: &mut ApplyState, target: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Digest> {
++    if bytes > state.limits.chunk_bytes.max(BUFFER as u64) { return digest_on(state, target, bytes, stop); }
++    let held = state.verify.take();
++    let found = digest_on(state, target, bytes, stop);
++    state.verify = held;
++    found
++}
+ 
+-/// 🔍️ The sha256 of a local file of `bytes` length, read at most `chunkBytes` per call: `Some(digest)` once the whole file was read (the position is kept between calls, a changed length restarts it), `None` while more calls are needed or `stop` ended the call.
+-pub fn digest(state: &mut ApplyState, target: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Option<String>> {
+-    if state.verify.as_ref().is_none_or(|held| held.path != target || held.bytes != bytes) { state.verify = Some(Verify { path: target.to_owned(), bytes, hasher: Sha256::new(), hashed: 0 }); }
++fn digest_on(state: &mut ApplyState, target: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Digest> {
++    let version = version_of(&fs::metadata(target)?);
++    if version.bytes != bytes || state.verify.as_ref().is_some_and(|held| held.path == target && held.version != version) { state.verify = None; return Ok(Digest::Changed); }
++    if state.verify.as_ref().is_none_or(|held| held.path != target) { state.verify = Some(Verify { path: target.to_owned(), version, hasher: Sha256::new(), hashed: 0 }); }
+     let mut budget = state.limits.chunk_bytes.max(BUFFER as u64);
+     let mut buffer = vec![0u8; BUFFER];
+     let verify = state.verify.as_mut().expect("verify");
+     let mut input = fs::File::open(target)?;
+     input.seek(SeekFrom::Start(verify.hashed))?;
+     while budget > 0 {
+-        if stop() { return Ok(None); }
++        if stop() { return Ok(Digest::More); }
+         let count = input.read(&mut buffer)?;
+         if count == 0 { break; }
+         verify.hasher.update(&buffer[..count]);
+@@ -63,9 +89,11 @@ pub fn digest(state: &mut ApplyState, target: &Path, bytes: u64, stop: &dyn Fn()
+         budget = budget.saturating_sub(count as u64);
+         state.chunks += 1;
+     }
+-    if budget == 0 && verify.hashed < bytes { return Ok(None); }
++    if budget == 0 && verify.hashed < bytes { return Ok(Digest::More); }
+     let done = state.verify.take().expect("verify");
+-    Ok(Some(hex_lower(&done.hasher.finalize())))
++    let meta = fs::metadata(target)?;
++    if done.hashed != bytes || version_of(&meta) != version { return Ok(Digest::Changed); }
++    Ok(Digest::Whole { sha256: hex_lower(&done.hasher.finalize()), meta })
+ }
+ 
+ /// 🚦️ What one call of `advance` left behind.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🧪️tests/🧫️fixtures/🔍️digest.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🧪️tests/🧫️fixtures/🔍️digest.json
+new file mode 100644
+index 0000000..4be84e0
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧱️partial/🧪️tests/🧫️fixtures/🔍️digest.json
+@@ -0,0 +1,52 @@
++{
++  "chunkBytes": 1048576,
++  "bytes": 3145728,
++  "pattern": 251,
++  "cases": [
++    {
++      "name": "an untouched file is hashed in slices",
++      "edits": [],
++      "sha256": "a1feacf0d812ba4d0b0e463ed45bbd583cea1de55c54693116754b30b5794745"
++    },
++    {
++      "name": "an edit of the same length in the part already hashed",
++      "edits": [
++        {
++          "afterCall": 1,
++          "offset": 10,
++          "value": 255
++        }
++      ],
++      "sha256": "4ced230c6275c0cca08d262e25e782e590ed1da9e85b7f731454e0b9c00cae58"
++    },
++    {
++      "name": "an edit of the same length that keeps the write time",
++      "edits": [
++        {
++          "afterCall": 1,
++          "offset": 10,
++          "value": 255,
++          "keepWriteTime": true
++        }
++      ],
++      "changeTime": true,
++      "sha256": "4ced230c6275c0cca08d262e25e782e590ed1da9e85b7f731454e0b9c00cae58"
++    },
++    {
++      "name": "two edits after different slices",
++      "edits": [
++        {
++          "afterCall": 1,
++          "offset": 10,
++          "value": 255
++        },
++        {
++          "afterCall": 3,
++          "offset": 1048580,
++          "value": 254
++        }
++      ],
++      "sha256": "d1931930038c326d5a37137e4299af6b1e6f6e88d0bee454d3dedd503b5e3f9e"
++    }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index f18c093..6461c36 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -1875,7 +1875,7 @@ export const publishClassV1=(path:string):0|1=>path.startsWith(".git/objects/")?
+ 
+ const indexRealmBytes=encoder.encode(".cache/f/index"),objectsBytes=encoder.encode(".git/objects/"),packBytes=encoder.encode(".git/objects/pack/"),gitBytes=encoder.encode(".git/");
+ const sourceNames=new Set(["Cargo.toml","Cargo.lock","package.json","tsconfig.json","pyproject.toml","go.mod","build.rs"]),sourceExtensions=new Set(["rs","ts","tsx","mts","cts","mjs","cjs","js","py","toml","json","c","h","cpp","go"]);
+-/** 🥇️ The strict apply class of a queued path (vectors `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin `apply_class` of the Rust follow): 0 manifests and source of the working tree and the files of `.git/objects/pack/` (a kept pack that is applied here lets the replica absorb every loose object it holds without a store read, so it comes before the objects it witnesses), 1 other working-tree paths, 2 `.git` refs and other `.git` paths, 3 the bulk `.git/objects/`. A lower class is always applied before a higher one, newest first inside a class, so a backlog of any size never delays source files. */
++/** 🥇️ The strict apply class of a queued path (vectors `⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json`, twin `apply_class` of the Rust follow): 0 manifests and source of the working tree and the files of `.git/objects/pack/` (a kept pack that is applied here lets the replica absorb every loose object it holds without a store read, so it comes before the objects it witnesses), 1 other working-tree paths, 2 `.git` refs and other `.git` paths, 3 the bulk `.git/objects/`. A lower class is always applied before a higher one, so a backlog of objects of any size never delays source files. */
+ export function applyClassV1(path:string):0|1|2|3{
+  if(path.startsWith(".git/objects/pack/"))return 0;
+  if(path.startsWith(".git/objects/"))return 3;
+@@ -1891,19 +1891,25 @@ export function createdBeforeEditsV1(ids:readonly number[],known:(id:number)=>Re
+  return {fresh,edits};
+ }
+ 
+-/** 🥇️ The ids one apply round takes: first the files of `.git/objects/pack/` (a kept pack that is applied lets the replica absorb the loose objects it holds without a store read), then strictly by `applyClassV1`, newest manifest time first inside every class (milliseconds, then hlc counter, then path ascending), at most `limit`. `git` answers the class of a path that starts with `.git/` without building its name. */
+-export function applyOrderV1(items:Int32Array,name:(id:number)=>string,ms:ArrayLike<number>,counter:ArrayLike<number>,limit:number,git?:(id:number)=>0|2|3|undefined):Int32Array<ArrayBuffer>{
+- const classes:number[][]=[[],[],[],[]],packs:number[]=[];
++/** 🥇️ The ids one apply round takes: first `.gitignore` (it decides which of the others are applied at all), then the files of `.git/objects/pack/` (a kept pack that is applied lets the replica absorb the loose objects it holds without a store read), then strictly by `applyClassV1`, inside every class the paths `created` names before the edits of known ones and then the oldest manifest time first (milliseconds, then hlc counter, then path ascending), at most `limit`: a file is not applied before the older file it relies on, however long the queue is (twin `ApplyRank` of the Rust follow). `git` answers the class of a path that starts with `.git/` without building its name. */
++export function applyOrderV1(items:Int32Array,name:(id:number)=>string,ms:ArrayLike<number>,counter:ArrayLike<number>,limit:number,git?:(id:number)=>0|2|3|undefined,created:(id:number)=>boolean=()=>false):Int32Array<ArrayBuffer>{
++ const classes:number[][]=[[],[],[],[]],packs:number[]=[],rules:number[]=[];
+  for(const id of items){
+   const hint=git?.(id),path=hint===undefined?name(id):"";
+-  if(hint===0||hint===undefined&&path.startsWith(packPrefix))packs.push(id);
++  if(path===".gitignore")rules.push(id);
++  else if(hint===0||hint===undefined&&path.startsWith(packPrefix))packs.push(id);
+   else classes[hint??applyClassV1(path)]!.push(id);
+  }
+- const newest=(left:number,right:number):number=>ms[right]!-ms[left]!||counter[right]!-counter[left]!||(name(left)<name(right)?-1:name(left)>name(right)?1:0);
+- const take:number[]=packs.sort(newest).slice(0,limit);
++ const ordered=(group:number[]):number[]=>{
++  if(group.length<2)return group;
++  const names=new Map<number,string>(),known=new Map<number,number>();
++  for(const id of group){names.set(id,name(id));known.set(id,created(id)?0:1);}
++  return group.sort((left,right)=>known.get(left)!-known.get(right)!||ms[left]!-ms[right]!||counter[left]!-counter[right]!||(names.get(left)!<names.get(right)!?-1:names.get(left)!>names.get(right)!?1:0));
++ };
++ const take:number[]=[...rules,...ordered(packs)].slice(0,limit);
+  for(const group of classes){
+   if(take.length>=limit)break;
+-  if(group.length>1){const names=new Map<number,string>();for(const id of group)names.set(id,name(id));group.sort((left,right)=>ms[right]!-ms[left]!||counter[right]!-counter[left]!||(names.get(left)!<names.get(right)!?-1:names.get(left)!>names.get(right)!?1:0));}
++  ordered(group);
+   for(let index=0;index<group.length&&take.length<limit;index++)take.push(group[index]!);
+  }
+  return Int32Array.from(take);
+@@ -3443,7 +3449,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
+  let items=replica.queue.snapshot().filter(id=>!(replica.book.hasPrefix(id,indexRealmBytes)&&indexRealmV1(replica.book.name(id)))&&!(paused&&replica.manifest.operationAt(id)==="delete"&&replica.book.hasPrefix(id,objectsBytes)));
+  if(paused&&items.length===0){await applyStage(replica,signal);return {applied:0,dropped:0,kept:[],full:false};}
+  if(stage===undefined&&items.length>APPLY_TAKE_V1){
+-  items=applyOrderV1(items,id=>replica.book.name(id),replica.manifest.ms,replica.manifest.counter,APPLY_TAKE_V1,id=>replica.book.hasPrefix(id,packBytes)?0:replica.book.hasPrefix(id,objectsBytes)?3:replica.book.hasPrefix(id,gitBytes)?2:undefined);
++  items=applyOrderV1(items,id=>replica.book.name(id),replica.manifest.ms,replica.manifest.counter,APPLY_TAKE_V1,id=>replica.book.hasPrefix(id,packBytes)?0:replica.book.hasPrefix(id,objectsBytes)?3:replica.book.hasPrefix(id,gitBytes)?2:undefined,id=>replica.manifest.operationAt(id)!=="delete"&&replica.files.get(replica.book.name(id))?.operation!=="put");
+  }
+  const taken=items.length;
+  if(stage===undefined)await phased(replica,"apply:absorb",()=>absorbQueuedLooseV1(replica,ABSORB_BUDGET_MILLISECONDS_V1,signal));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏷️apply-class.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏷️apply-class.ts
+index 27b5748..32df050 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏷️apply-class.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏷️apply-class.ts
+@@ -1,4 +1,4 @@
+-/** 🏷️ Contract: the apply takes working-tree manifests and source first, then other working-tree paths, then `.git` refs, then the bulk objects, newest first inside a class, so a backlog of any size never delays a source file (the norm catalogue-model crate stayed unapplied behind 975 000 entries on 2026-12-11).
++/** 🏷️ Contract: the apply takes working-tree manifests and source first, then other working-tree paths, then `.git` refs, then the bulk objects, new files first and then the oldest event first inside a class, so a backlog of any size never delays a source file (the norm catalogue-model crate stayed unapplied behind 975 000 entries on 2026-12-11).
+  * @see ../⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json */
+ import {expect,test} from "bun:test";
+ import vectors from "../⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json" with {type:"json"};
+@@ -6,21 +6,21 @@ import {applyClassV1,applyOrderV1,createdBeforeEditsV1} from "../🟦️.ts";
+ 
+ test("every vector gets its class",()=>{for(const {path,class:expected} of vectors.cases)expect(applyClassV1(path)).toBe((expected) as never);});
+ 
+-test("a source file that arrived last is applied before 100 000 older objects and other files, newest first",()=>{
++test("a source file that arrived last is applied before 100 000 older objects and other files, the oldest event first",()=>{
+  const names:string[]=[],ms:number[]=[];
+  for(let index=0;index<100_000;index++){names.push(`.git/objects/${(index%256).toString(16).padStart(2,"0")}/${index}`);ms.push(1000+index);}
+  for(let index=0;index<50_000;index++){names.push(`docs/file-${index}.md`);ms.push(500+index);}
+  names.push("a/old/Cargo.toml","a/new/🦀️.rs","a/newest/Cargo.toml");ms.push(10,20,30);
+  const ids=Int32Array.from(names.map((_,index)=>index)),taken=applyOrderV1(ids,id=>names[id]!,ms,ms.map(()=>0),4000);
+- expect([...taken.slice(0,3)].map(id=>names[id])).toEqual(["a/newest/Cargo.toml","a/new/🦀️.rs","a/old/Cargo.toml"]);
+- expect(names[taken[3]!]).toBe("docs/file-49999.md");
++ expect([...taken.slice(0,3)].map(id=>names[id])).toEqual(["a/old/Cargo.toml","a/new/🦀️.rs","a/newest/Cargo.toml"]);
++ expect(names[taken[3]!]).toBe("docs/file-0.md");
+  expect(taken.length).toBe(4000);
+  expect(taken.every(id=>!names[id]!.startsWith(".git/"))).toBe(true);
+  const rest=applyOrderV1(Int32Array.from([0,1,names.length-1]),id=>names[id]!,ms,ms.map(()=>0),10);
+  expect(names[rest[0]!]).toBe("a/newest/Cargo.toml");
+ });
+ 
+-test("every order vector is applied class by class, newest first inside each class",()=>{
++test("every order vector is applied class by class, oldest first inside each class",()=>{
+  for(const order of vectors.orders){
+   const names=order.entries.map(entry=>entry.path),ms=order.entries.map(entry=>entry.ms),counter=order.entries.map(entry=>(entry as {counter?:number}).counter??0);
+   const taken=applyOrderV1(Int32Array.from(names.keys()),id=>names[id]!,ms,counter,names.length);
+@@ -33,5 +33,7 @@ test("every wave vector lands the never-applied paths before the edits of known
+   const ids=wave.ids.map((_,index)=>index),known=wave.known as Record<string,string>,split=createdBeforeEditsV1(ids,id=>{const operation=known[wave.ids[id]!];return operation===undefined?undefined:{operation};});
+   expect(split.fresh.map(id=>wave.ids[id])).toEqual(wave.fresh);
+   expect(split.edits.map(id=>wave.ids[id])).toEqual(wave.edits);
++  const taken=applyOrderV1(Int32Array.from(ids),id=>wave.ids[id]!,ids,ids.map(()=>0),ids.length,undefined,id=>known[wave.ids[id]!]!=="put");
++  expect([...taken].map(id=>wave.ids[id])).toEqual(wave.order);
+  }
+ });

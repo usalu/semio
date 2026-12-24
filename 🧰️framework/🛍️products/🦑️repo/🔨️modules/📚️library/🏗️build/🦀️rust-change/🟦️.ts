@@ -45,7 +45,7 @@ export function readRustPolicyV1(value:unknown=policy):RustPolicyV1{
 }
 
 /** ✅️ Checks a document (`Verdict`, `Held`, `Failure`) against the closed schema; the empty list means valid. */
-export function validateRustDocumentV1(definition:"Verdict"|"Held"|"Failure"|"Error"|"Fanout",value:unknown):readonly string[]{
+export function validateRustDocumentV1(definition:"Verdict"|"Held"|"Failure"|"Error"|"Fanout"|"Hedge",value:unknown):readonly string[]{
  return validateJsonSchemaSubset({$ref:"#/definitions/"+definition},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
 }
 

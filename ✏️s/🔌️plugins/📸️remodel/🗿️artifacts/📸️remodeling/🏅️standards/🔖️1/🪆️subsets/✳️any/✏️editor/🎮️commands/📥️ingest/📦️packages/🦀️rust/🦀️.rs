@@ -14,6 +14,12 @@ pub mod editor {
             pub mod import_abort;
             #[path = "../../../🖼️import-frame-payload/🦀️.rs"]
             pub mod import_frame_payload;
+            #[path = "../../../📤️export-model/🦀️.rs"]
+            pub mod export_model;
+            #[path = "../../../📂️import-model/🦀️.rs"]
+            pub mod import_model;
+            #[path = "../../../📥️import-model-file/🦀️.rs"]
+            pub mod import_model_file;
             #[path = "../../../🎞️import-frames/🦀️.rs"]
             pub mod import_frames;
             #[path = "../../../🎥️import-video/🦀️.rs"]

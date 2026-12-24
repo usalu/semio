@@ -17,6 +17,102 @@ pub mod import {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod ifc {
+                #[path = "."]
+                pub mod v4 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🏗️ifc/🔖️4/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod step {
+                #[path = "."]
+                pub mod v_ap214 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod obj {
+                #[path = "."]
+                pub mod v3_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🗿️obj/🔖️3.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod stl {
+                #[path = "."]
+                pub mod v_ascii {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod ply {
+                #[path = "."]
+                pub mod v1_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1024 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod json {
                 #[path = "."]
                 pub mod v_rfc8259 {
@@ -38,6 +134,114 @@ pub mod export {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod ifc {
+                #[path = "."]
+                pub mod v4 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🏗️ifc/🔖️4/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod step {
+                #[path = "."]
+                pub mod v_ap214 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod obj {
+                #[path = "."]
+                pub mod v3_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🗿️obj/🔖️3.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod stl {
+                #[path = "."]
+                pub mod v_ascii {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod ply {
+                #[path = "."]
+                pub mod v1_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1024 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod png {
+                #[path = "."]
+                pub mod v1_2 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod json {
                 #[path = "."]
                 pub mod v_rfc8259 {
@@ -54,11 +258,11 @@ pub mod export {
 }
 //#endregion 🧩️Modules
 
-pub fn import_stdio_kinds() -> Vec<&'static str> {
-    semio_s_artifact_cad_cad_model::snapshot::cad_import_stdio_kinds()
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    semio_s_artifact_cad_cad_model::snapshot::CAD_IMPORT_STDIO_KINDS
 }
-pub fn export_stdio_kinds() -> Vec<&'static str> {
-    semio_s_artifact_cad_cad_model::snapshot::cad_export_stdio_kinds()
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    semio_s_artifact_cad_cad_model::snapshot::CAD_EXPORT_STDIO_KINDS
 }
 pub fn cad_to_wire(from: &semio_s_artifact_cad_cad_model::snapshot::CadSnapshot) -> Vec<u8> {
     pack::snapshot::ArtifactPack::encode_pack(from)
@@ -190,22 +394,23 @@ pub mod io_registry {
 // to stdio's real semio/mesh + semio/brep codecs is io by definition (rule 5), not artifact-engine
 // compute.
 use semio_framework_value::DslValue;
-use semio_plugin::{ArtifactDeserializer, ArtifactSerializer};
-use semio_s_artifact_cad_cad_model::snapshot::{cad_format_of_id, CadExportFidelity, CAD_TESSELLATION_TOLERANCE};
+use semio_s_artifact_cad_cad_model::snapshot::{CadExportFidelity, CAD_TESSELLATION_TOLERANCE};
+#[cfg(test)]
+use semio_s_artifact_cad_cad_model::snapshot::cad_format_of_id;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
-use semio_s_artifact_stdio_semio_brep_export::serializers::artifacts::step::v_ap214::any::SemioBrepToStep;
-use semio_s_artifact_stdio_semio_brep_import::deserializers::artifacts::step::v_ap214::any::SemioBrepFromStep;
 use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, AUTOMATIC_WELD};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+#[cfg(test)]
+use export::serializers::artifacts::step::v_ap214::any::{semio_brep_snapshot_from_step_text, step_text_from_semio_brep_snapshot};
+#[cfg(test)]
+use semio_plugin::ArtifactSerializer;
 #[cfg(test)]
 use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf as SemioMeshToGltfLaw;
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
-use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf;
-use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::stl::v_ascii::any::SemioMeshToStl;
-use semio_s_artifact_stdio_contract::part21::{parse_part21, write_part21};
-use semio_s_artifact_stdio_step::StepSnapshot;
-use semio_s_artifact_stdio_stl::standards::v_ascii::engine::encode_stl_binary;
+use semio_s_artifact_cad_cad_model::{geometry::CadStyling, snapshot::cad_color_channels, snapshot::cad_material};
+use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMaterial;
+use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 
 /// 📤️ A native-geometry export ready to be wrapped into a `Effect::DownloadMediaExport`.
 pub struct CadSolidExport {
@@ -218,83 +423,112 @@ pub struct CadSolidExport {
     pub omitted_curves: usize,
 }
 
-/// 🌉️ Tessellates every solid in `solids` (via the live kernel) into one `SemioMeshSnapshot` —
-/// one `SemioMesh`/one `SemioPrimitive` per solid, real positions/normals carried, `uvs`/`colors`
-/// left empty (the kernel's `MeshTransfer` carries neither). Solids that fail to tessellate or
-/// tessellate to zero triangles are skipped (never a fabricated triangle); `None` only when NOT A
-/// SINGLE solid produced real geometry.
+/// 🌉️ Tessellates one solid (via the live kernel) into one `SemioMesh` named `object-<n>` — real positions/normals carried,
+/// `uvs`/`colors` left empty (the kernel's `MeshTransfer` carries neither). A solid that fails to tessellate or tessellates to
+/// zero triangles appends nothing (never a fabricated triangle).
+pub(crate) fn append_solid_mesh(kernel: &mut Brep, handle: &GeometryHandle, styling: Option<&CadStyling>, deflection: f64, meshes: &mut Vec<SemioMesh>, materials: &mut Vec<SemioMaterial>) {
+    let Ok(transfer) = kernel.tessellate(handle, deflection) else { return };
+    if transfer.index.is_empty() || transfer.position.is_empty() {
+        return;
+    }
+    let positions: Vec<SemioPoint3> = transfer.position.as_chunks::<3>().0.iter().map(|c| SemioPoint3 { x: c[0] as f64, y: c[1] as f64, z: c[2] as f64 }).collect();
+    let normals: Vec<SemioPoint3> = transfer.normal.as_chunks::<3>().0.iter().map(|c| SemioPoint3 { x: c[0] as f64, y: c[1] as f64, z: c[2] as f64 }).collect();
+    let id = format!("object-{}", meshes.len() + 1);
+    let material_id = styling.and_then(|styling| surface_material(materials, styling));
+    meshes.push(SemioMesh { primitives: vec![SemioPrimitive { id: format!("{id}-prim-0"), topology: SemioTopology::Triangles, positions, normals, uvs: Vec::new(), colors: Vec::new(), indices: transfer.index.clone(), material_id }], id });
+}
+
+/// 🧵️ Every solid of `solids` as one unstyled `SemioMeshSnapshot`; `None` when not a single one produced geometry.
 fn semio_mesh_snapshot_from_solids(kernel: &mut Brep, solids: &[GeometryHandle], deflection: f64) -> Option<SemioMeshSnapshot> {
-    let mut meshes = Vec::new();
-    for (index, handle) in solids.iter().enumerate() {
-        let Ok(transfer) = kernel.tessellate(handle, deflection) else { continue };
-        if transfer.index.is_empty() || transfer.position.is_empty() {
-            continue;
+    let (mut meshes, mut materials) = (Vec::new(), Vec::new());
+    for handle in solids {
+        append_solid_mesh(kernel, handle, None, deflection, &mut meshes, &mut materials);
+    }
+    (!meshes.is_empty()).then(|| SemioMeshSnapshot { schema: STDIO_SEMIOMESH_DOCUMENT_SCHEMA.into(), meshes, materials, textures: Vec::new() })
+}
+
+/// 🎨️ The linear channel of an sRGB channel (IEC 61966-2-1), the space glTF's `baseColorFactor` is in.
+pub fn cad_linear_channel(channel: f64) -> f64 {
+    if channel <= 0.040_45 { channel / 12.92 } else { ((channel + 0.055) / 1.055).powf(2.4) }
+}
+
+/// 🧱️ The id of the material `styling` renders with in `materials`, added on first use; `None` for an unstyled solid.
+fn surface_material(materials: &mut Vec<SemioMaterial>, styling: &CadStyling) -> Option<String> {
+    let preset = styling.material.as_deref().and_then(cad_material);
+    let color = styling.color.as_deref().or(preset.map(|material| material.color))?;
+    let [r, g, b] = cad_color_channels(color)?.map(|channel| cad_linear_channel(channel) as f32);
+    let id = preset.map_or_else(|| color.to_string(), |material| format!("{} {color}", material.label_en));
+    if materials.iter().all(|material| material.id != id) {
+        materials.push(SemioMaterial { id: id.clone(), base_color: SemioRgba { r, g, b, a: 1.0 }, metallic: preset.map_or(0.0, |material| material.metallic), roughness: preset.map_or(1.0, |material| material.roughness), ..Default::default() });
+    }
+    Some(id)
+}
+
+/// 🎨️ `text`, an ISO 10303-21 file, with one presentation style per solid item that has a colour: `colors` follows the file's solid items in order. A file whose solid items do not match `colors` one to one is returned unchanged.
+pub fn cad_step_with_colors(text: &str, colors: &[Option<[f64; 3]>]) -> String {
+    let statements: Vec<(u64, &str)> = text
+        .split(';')
+        .filter_map(|statement| {
+            let (id, body) = statement.trim_start().strip_prefix('#')?.split_once('=')?;
+            Some((id.trim().parse().ok()?, body.trim_start()))
+        })
+        .collect();
+    let solids: Vec<u64> = statements.iter().filter(|(_, body)| ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS", "SHELL_BASED_SURFACE_MODEL"].iter().any(|entity| body.split('(').next().is_some_and(|head| head.trim() == *entity))).map(|(id, _)| *id).collect();
+    let Some(end) = text.rfind("ENDSEC;") else { return text.to_string() };
+    if solids.len() != colors.len() || colors.iter().all(Option::is_none) {
+        return text.to_string();
+    }
+    let mut next = statements.iter().map(|(id, _)| *id).max().unwrap_or(0);
+    let mut styles = String::new();
+    let mut styled = Vec::new();
+    for (solid, color) in solids.iter().zip(colors) {
+        let Some([r, g, b]) = color else { continue };
+        let [colour, fill_colour, fill, fill_area, side, usage, assignment, item] = std::array::from_fn(|offset| next + 1 + offset as u64);
+        next = item;
+        styles.push_str(&format!("#{colour}=COLOUR_RGB('',{r:.6},{g:.6},{b:.6});\n#{fill_colour}=FILL_AREA_STYLE_COLOUR('',#{colour});\n#{fill}=FILL_AREA_STYLE('',(#{fill_colour}));\n#{fill_area}=SURFACE_STYLE_FILL_AREA(#{fill});\n#{side}=SURFACE_SIDE_STYLE('',(#{fill_area}));\n#{usage}=SURFACE_STYLE_USAGE(.BOTH.,#{side});\n#{assignment}=PRESENTATION_STYLE_ASSIGNMENT((#{usage}));\n#{item}=STYLED_ITEM('color',(#{assignment}),#{solid});\n"));
+        styled.push(format!("#{item}"));
+    }
+    if let Some((context, _)) = statements.iter().find(|(_, body)| body.contains("GEOMETRIC_REPRESENTATION_CONTEXT")) {
+        styles.push_str(&format!("#{}=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',({}),#{context});\n", next + 1, styled.join(",")));
+    }
+    format!("{}{styles}{}", &text[..end], &text[end..])
+}
+
+/// 🧭️ Turns every position and normal of `mesh`: the CAD model is Z-up, glTF is Y-up by specification.
+pub(crate) fn turned(mut mesh: SemioMeshSnapshot, turn: fn(&SemioPoint3) -> SemioPoint3) -> SemioMeshSnapshot {
+    for primitive in mesh.meshes.iter_mut().flat_map(|mesh| mesh.primitives.iter_mut()) {
+        for point in primitive.positions.iter_mut().chain(primitive.normals.iter_mut()) {
+            *point = turn(point);
         }
-        let positions: Vec<SemioPoint3> = transfer.position.as_chunks::<3>().0.iter().map(|c| SemioPoint3 { x: c[0] as f64, y: c[1] as f64, z: c[2] as f64 }).collect();
-        let normals: Vec<SemioPoint3> = transfer.normal.as_chunks::<3>().0.iter().map(|c| SemioPoint3 { x: c[0] as f64, y: c[1] as f64, z: c[2] as f64 }).collect();
-        meshes.push(SemioMesh {
-            id: format!("{}-{index}", handle.as_str()),
-            primitives: vec![SemioPrimitive { id: format!("{}-{index}-prim-0", handle.as_str()), topology: SemioTopology::Triangles, positions, normals, uvs: Vec::new(), colors: Vec::new(), indices: transfer.index.clone(), material_id: None }],
-        });
     }
-    if meshes.is_empty() {
-        return None;
-    }
-    Some(SemioMeshSnapshot { schema: STDIO_SEMIOMESH_DOCUMENT_SCHEMA.into(), meshes, materials: Vec::new(), textures: Vec::new() })
+    mesh
 }
 
-/// 🌉️ Real AP214 STEP text → `SemioBrepSnapshot`, via stdio's own Part-21 tokenizer + the genuine
-/// `SemioBrepFromStep` entity-graph walk (never a re-implementation of either).
-fn semio_brep_snapshot_from_step_text(text: &str) -> Option<SemioBrepSnapshot> {
-    let document = parse_part21(text).ok()?;
-    let step_snapshot = StepSnapshot::from_part21_document(&document);
-    ::semio_framework_async::poll::resolve_ready(SemioBrepFromStep::deserialize(&step_snapshot)).ok()
+pub(crate) fn z_up_to_y_up(point: &SemioPoint3) -> SemioPoint3 {
+    SemioPoint3 { x: point.x, y: point.z, z: -point.y }
 }
 
-/// 🌉️ Inverse of `semio_brep_snapshot_from_step_text` — real `SemioBrepToStep` serialize +
-/// stdio's own Part-21 writer.
-fn step_text_from_semio_brep_snapshot(brep: &SemioBrepSnapshot) -> Option<String> {
-    let step_snapshot = ::semio_framework_async::poll::resolve_ready(SemioBrepToStep::serialize(brep)).ok()?;
-    Some(write_part21(&step_snapshot.to_part21_document()))
-}
-
-/// 📤️ Encodes `solids` as the CAD format `format_id` of `CAD_FORMATS`. STEP keeps exact solids and curves: it is the BREP
-/// STEP owner's AP214 writer, round-tripped through `semio/brep` when the set holds no wire. Every other format carries
+/// 📤️ Encodes `solids` as the CAD format `format_id` of `CAD_FORMATS`. STEP keeps exact solids and curves: it is the STEP
+/// owner's AP214 writer, declaring the model's metres. Every other format carries
 /// triangles within [`CAD_TESSELLATION_TOLERANCE`], written by stdio's single mesh writers; curves cannot be held there and
 /// are counted in [`CadSolidExport::omitted_curves`]. `None` for an id that is not a solid export (`json` is the model
 /// space document) or when nothing is left to write.
 pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format_id: &str, stem: &str) -> Option<CadSolidExport> {
-    let format = cad_format_of_id(format_id)?;
-    let fidelity = format.export?;
-    let (curves, surfaced): (Vec<GeometryHandle>, Vec<GeometryHandle>) = solids.iter().cloned().partition(|shape| kernel.wire_edge_ids(shape).is_ok());
-    let filename = format!("{stem}.{}", format.extensions[0]);
-    let export = |bytes: Vec<u8>, omitted_curves: usize| {
-        let (data, encoding) = if format.binary { (base64_codec::base64_standard_encode(bytes), Some("base64".to_string())) } else { (String::from_utf8(bytes).ok()?, None) };
-        Some(CadSolidExport { filename: filename.clone(), data: DslValue::String(data), mime_type: format.mime_type.into(), encoding, fidelity, omitted_curves })
-    };
-    if format.id == "step" {
-        let shapes = if curves.is_empty() { surfaced.as_slice() } else { solids };
-        if shapes.is_empty() {
-            return None;
+    export_styled_solids_as(kernel, solids, &[], format_id, stem)
+}
+
+/// 🎨️ [`export_solids_as`] with the colour and material of each solid, kept by the formats that carry them: glTF/GLB as
+/// materials, STEP as styled items. `stylings` follows `solids`; a shorter list leaves the rest unstyled. The drain of
+/// [`CadSolidExportRun`], which the editor steps one turn at a time.
+pub fn export_styled_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], stylings: &[CadStyling], format_id: &str, stem: &str) -> Option<CadSolidExport> {
+    let mut run = CadSolidExportRun::new(kernel, solids, stylings, format_id, stem)?;
+    loop {
+        match run.step(kernel) {
+            CadExportStep::Working { .. } => {}
+            CadExportStep::Complete(export) => return Some(export),
+            CadExportStep::Empty => return None,
         }
-        let kernel_text = semio_s_artifact_stdio_step::geometry::export_step(kernel, shapes).ok()?;
-        let text = if curves.is_empty() { step_text_from_semio_brep_snapshot(&semio_brep_snapshot_from_step_text(&kernel_text)?)? } else { kernel_text };
-        return export(text.into_bytes(), 0);
     }
-    let mesh = semio_mesh_snapshot_from_solids(kernel, &surfaced, CAD_TESSELLATION_TOLERANCE)?;
-    let encode = |format| semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, format).ok();
-    let bytes = match format.id {
-        "gltf" => encode(SemioMeshFormat::Gltf)?,
-        "glb" => semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).ok()?).ok()?,
-        "obj" => encode(SemioMeshFormat::Obj)?,
-        "stl" => encode_stl_binary(&::semio_framework_async::poll::resolve_ready(SemioMeshToStl::serialize(&mesh)).ok()?),
-        "ply" => encode(SemioMeshFormat::Ply)?,
-        "dwg" => encode(SemioMeshFormat::Dwg)?,
-        "dxf" => encode(SemioMeshFormat::Dxf)?,
-        "png" => encode(SemioMeshFormat::Png)?,
-        _ => return None,
-    };
-    export(bytes, curves.len())
 }
 //#endregion 🌉️SolidExport
 
@@ -325,32 +559,9 @@ pub fn cad_file_text_from_payload(payload: &DslValue) -> Option<std::borrow::Cow
     }
 }
 
-/// 🧊️ Imports actual STEP topology and transfers its owned snapshot with the model element.
-pub fn import_step_object(text: &str) -> Option<CadImportedObject> {
-    let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let (handle, _adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(&mut kernel, text).ok()?;
-    Some(model_element_from_solid_handle(&kernel, "object-step", handle))
-}
-
-/// 🧊️ Imports an OBJ payload into the shared kernel as a new `SemioModelElement` — see
-/// `import_step_object`'s doc comment for the returned shape's rationale.
-pub fn import_obj_object(text: &str) -> Option<CadImportedObject> {
-    let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = kernel.import_obj(text, AUTOMATIC_WELD).ok()?;
-    Some(model_element_from_solid_handle(&kernel, "object-obj", handle))
-}
-
-/// 🧊️ Imports an STL payload into the shared kernel as a new `SemioModelElement`.
-pub fn import_stl_object(bytes: &[u8]) -> Option<CadImportedObject> {
-    let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = kernel.import_stl(bytes, AUTOMATIC_WELD).ok()?;
-    Some(model_element_from_solid_handle(&kernel, "object-stl", handle))
-}
-
-/// 🧊️ Imports a triangle-mesh file (glTF, GLB, PLY, DXF 3D faces) as one faceted solid: stdio's mesh reader, then the same
-/// OBJ bridge into the kernel as `import_obj_object`. A mesh without triangles, or one the kernel refuses, is `None`.
-pub fn import_mesh_object(format: SemioMeshFormat, kind: &str, bytes: &[u8]) -> Option<CadImportedObject> {
-    let mesh = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(bytes, format).ok()?;
+/// 🔺️ One faceted solid from a triangle mesh: the same OBJ bridge into the kernel as the OBJ leaf. A mesh without
+/// triangles, or one the kernel refuses, is `None`.
+pub(crate) fn mesh_object(mesh: SemioMeshSnapshot, kind: &str) -> Option<CadImportedObject> {
     if mesh.meshes.iter().all(|mesh| mesh.primitives.iter().all(|primitive| primitive.positions.is_empty())) {
         return None;
     }
@@ -361,34 +572,38 @@ pub fn import_mesh_object(format: SemioMeshFormat, kind: &str, bytes: &[u8]) -> 
 }
 
 /// 🌉️ Transfers actual topology out of the importer before its local kernel is dropped.
-fn model_element_from_solid_handle(kernel: &Brep, kind: &str, handle: GeometryHandle) -> CadImportedObject {
+pub(crate) fn model_element_from_solid_handle(kernel: &Brep, kind: &str, handle: GeometryHandle) -> CadImportedObject {
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
     use semio_s_artifact_stdio_semio_model::schema::snapshot::{ElementClass, GeometryRef, SemioModelElement};
     let geometry = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::snapshot_from_body(kernel.representation());
     let element = SemioModelElement { id: kind.into(), class: ElementClass::Other { name: "spatial.shape.imported".into() }, placement: SemioTransform::identity(), geometry: GeometryRef::Brep { brep_id: handle.0 }, spatial_id: None, psets: Vec::new() };
-    CadImportedObject { element, geometry }
+    CadImportedObject { element, geometry, layer: None, skipped: 0, assumed_unit: false }
 }
 
 /// 🧊️ Actual imported topology remains owned until its composed child publishes or cancels.
 pub struct CadImportedObject {
     pub element: semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelElement,
     pub geometry: SemioBrepSnapshot,
+    /// 🗂️ The layer the file puts the object on, created in the document when no layer has this name.
+    pub layer: Option<CadImportedLayer>,
+    /// 🕳️ Parts of the file this import could not read, recorded on the file's first object.
+    pub skipped: usize,
+    /// 📏️ Whether the file should state its length unit and does not, recorded on the file's first object.
+    pub assumed_unit: bool,
+}
+
+/// 🗂️ One layer as a foreign file names it, with its `#rrggbb` colour when the file says one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CadImportedLayer {
+    pub name: String,
+    pub color: Option<String>,
 }
 
 /// 🗂️ Routes a `requestFileOpen` payload to the matching native-geometry import by the
 /// picked file's extension; returns `None` for anything else so the caller can fall back to the
 /// spatial-JSON document path.
-pub fn import_cad_object_by_extension(name: &str, payload: &DslValue) -> Option<CadImportedObject> {
-    import_admission::decode_cad_import_object(import_admission::CadImportFormat::of_name(name)?, payload).ok()
-}
-
-/// 🗂️ Routes a `requestFileOpen` payload whose picked file's extension is a drawing format to a whole CAD document: a `.dwg` is decoded by stdio's DWG reader and each non-empty layer becomes a real object of the document ([`cad_document_from_dwg`]). `None` when `name` is not a drawing file or carries no readable payload bytes.
-pub fn import_cad_document_by_extension(name: &str, payload: &DslValue) -> Option<Result<DslValue, String>> {
-    if !name.to_ascii_lowercase().ends_with(".dwg") {
-        return None;
-    }
-    let bytes = cad_file_bytes_from_payload(payload)?;
-    Some(semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::dwg_from_bytes(&bytes).and_then(|drawing| cad_document_from_dwg(&drawing)))
+pub fn import_cad_objects_by_extension(name: &str, payload: &DslValue) -> Option<Vec<CadImportedObject>> {
+    import_admission::decode_cad_import_objects(import_admission::CadImportFormat::of_name(name)?, payload).ok()
 }
 //#endregion 📥️FilePayloadImport
 
@@ -480,8 +695,13 @@ pub fn cad_working_scene_from_dwg(drawing: &semio_s_artifact_stdio_dwg_geometry:
     use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::dwg_entities_to_mesh;
     let mut kernel = cad_brep_kernel();
     let mut objects = Vec::new();
-    for (layer_index, layer) in drawing.layers.iter().enumerate() {
-        let entities = drawing.entities.iter().filter(|entity| entity.layer == layer_index);
+    let mut by_layer: Vec<Vec<_>> = drawing.layers.iter().map(|_| Vec::new()).collect();
+    for entity in &drawing.entities {
+        if let Some(entities) = by_layer.get_mut(entity.layer) {
+            entities.push(entity);
+        }
+    }
+    for (layer, entities) in drawing.layers.iter().zip(by_layer) {
         let mesh = dwg_entities_to_mesh(entities).map_err(|error| format!("DWG layer {}: {error}", layer.name))?;
         if !mesh.indices.is_empty() {
             objects.push(cad_object_from_mesh(&mut kernel, next_cad_id("object"), layer.name.clone(), "spatial.shape.imported", &mesh));
@@ -567,8 +787,19 @@ mod third_party_reader_tests;
 #[path = "🧪️tests/🔬️dwg-import/🦀️.rs"]
 mod dwg_import_tests;
 
+#[cfg(test)]
+#[path = "🧪️tests/📥️sample-files/🦀️.rs"]
+mod sample_file_tests;
+
 #[path = "🛡️import-admission/🦀️.rs"]
 pub mod import_admission;
+
+#[path = "📥️import-objects/🦀️.rs"]
+pub mod import_objects;
+
+#[path = "📤️export-run/🦀️.rs"]
+pub mod export_run;
+pub use export_run::{CadExportJob, CadExportStep, CadSolidExportRun};
 
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
@@ -597,6 +828,9 @@ pub mod derived_construction {
             breps: Vec::new(),
             references_by_model_definition_id: CadReferenceIndex::new(),
             nodes: Vec::new(),
+            layers: Vec::new(),
+            annotations: Vec::new(),
+            construction_planes: Vec::new(),
         }
     }
 

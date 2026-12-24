@@ -170,6 +170,7 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
  }
  if(route.kind==="full")return "full";
  if(route.kind==="dashboard"){const code=ports.dashboard?await ports.dashboard(root,route.args,localized):await (await profilePhaseV1("door.dashboard",()=>import("./🎛️control/🟦️.ts"))).runDashboardDoorV1(root,route.args,localized);ports.exit(code);return "handled";}
+ if(route.kind==="light"&&!(route.operation==="fleet"&&route.args[1]==="agents"))try{const {agentUnreadNoticeV1}=await import("../../../📮️agent-mesh/🔔️notice/🟦️.ts"),notice=agentUnreadNoticeV1(root,plan.language==="de"?"de":"en",environment);if(notice!==undefined)ports.error(notice);}catch{}
  let childStarted=false;
  const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
   const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;

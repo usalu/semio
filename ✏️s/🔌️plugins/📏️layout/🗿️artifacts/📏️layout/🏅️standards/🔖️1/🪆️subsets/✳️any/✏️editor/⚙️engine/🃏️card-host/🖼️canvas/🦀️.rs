@@ -61,7 +61,7 @@ fn finite(map: &CardAffine, primitive: &CardPrimitive<'_>) -> bool {
 fn broken(id: &str, index: usize, map: &CardAffine, size: [f64; 2]) -> String {
     let map = if map.iter().all(|value| value.is_finite()) { *map } else { IDENTITY };
     let [width, height] = size.map(|side| if side.is_finite() { side } else { 0.0 });
-    let mut cross = semio_s_artifact_layout_card::drawing::rectangle(0.0, 0.0, width, height);
+    let mut cross = drawing::rectangle(0.0, 0.0, width, height);
     cross.extend([CardSegment::Move { to: [0.0, 0.0] }, CardSegment::Line { to: [width, height] }, CardSegment::Move { to: [width, 0.0] }, CardSegment::Line { to: [0.0, height] }]);
     format!("{{\"id\":{},\"transform\":[{}],\"segments\":{},\"stroke\":{{\"color\":[0.75,0.35,0.2,1],\"width\":1}}}}", json_string(&format!("{id}.card.broken{index}")), map.map(|value| value.to_string()).join(","), segments_json(&cross))
 }

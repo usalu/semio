@@ -181,7 +181,7 @@ fn an_acknowledged_edit_writes_bytes_that_do_not_depend_on_the_document() {
 /// 🧪️ A history of `edits` copies of one recorded edit, sealed with a head of `state` when one is given.
 async fn sealed(edits: u64, state: Option<&[u8]>) -> Vec<u8> {
     let forked: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("forked-log.json")).unwrap();
-    let root = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("sample-{}-{edits}", std::process::id()));
+    let root = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("sample-{}-{edits}-{:?}", std::process::id(), std::thread::current().id()));
     std::fs::create_dir_all(root.join(".semio")).unwrap();
     std::fs::write(root.join(".semio/events.semio"), include_bytes!("forked-log.semio")).unwrap();
     let records: Vec<_> = FolderEventLogStorage::new(root.clone()).events().unwrap().into_iter().filter(|event| event.key == forked["document"].as_str().unwrap()).collect();
@@ -191,7 +191,7 @@ async fn sealed(edits: u64, state: Option<&[u8]>) -> Vec<u8> {
     let mut log = semio_os_spr::HistoryLog { doc_id: recorded.doc_id.clone(), schema: recorded.schema.clone(), ..Default::default() };
     log.edits.extend((0..edits).map(|index| semio_os_spr::HistoryEdit { id: format!("edit-{index:08}"), ..sample.clone() }));
     let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    semio_os_spr::encode_history_sealed(&log, state.map(|state| semio_os_spr::HistorySeal { state, edits, transitions: 0 }), &options).await.unwrap()
+    semio_os_spr::encode_history_sealed(&log, state.map(|state| semio_os_spr::HistorySeal { state, edits: edits.try_into().expect("edit count fits usize"), transitions: 0 }), &options).await.unwrap()
 }
 /// 🧷️ LAW: a head follows an acknowledged append once, changes no history, and compaction keeps only the current head of a document whose heads
 /// outweigh its edits.

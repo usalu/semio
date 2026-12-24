@@ -102,6 +102,12 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-export]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-dxf]
+path = "../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-mesh-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-stl]
 path = "../../../🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀️rust"
 

@@ -413,7 +413,7 @@ fn world_brush_validation_detects_same_length_replacement_and_close_releases_dra
 }
 
 fn world_intent(generation: u64, delta: f32) -> WorldInteractionIntent {
-    WorldInteractionIntent { phase: WorldInteractionPhase::Wheel, generation, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, delta, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false }
+    WorldInteractionIntent { phase: WorldInteractionPhase::Wheel, generation, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, delta, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false, contact: Default::default() }
 }
 
 /// 🧭️ A navigation step moves the orbit and publishes NOTHING: the wire report is the debounced

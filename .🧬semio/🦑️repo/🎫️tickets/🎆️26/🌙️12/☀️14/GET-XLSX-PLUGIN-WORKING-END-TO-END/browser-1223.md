@@ -458,3 +458,24 @@ Found and fixed during the run: the first version opened a menu on a double tap 
 Known and left: after Ctrl/Cmd+1 the Actions pane stays open and takes half of the window until the person folds it. While a preview is still closing (about 0.4 s), Ctrl/Cmd+1 can miss once. A handle pulled beyond the visible grid stops there; it does not scroll on.
 
 Not checked at 768 and 1440 in German with the final version. Not checkable here: real fingers, on-screen keyboard, VoiceOver, NVDA.
+
+## Run on merged-6 (office component only, debug component, dev shell; clone of xlsx-next; 2026-12-24 00:39-01:20; jobs 211 and 2117)
+
+| Area | Result |
+| --- | --- |
+| .xlsm, .xltx, .xltm open, edit, save (en, de) | pass; macro project byte for byte, content type kept |
+| Encrypted and damaged .xlsx (en, de) | refused with a clear reason |
+| .xlsb (en, de) | refused with "content does not match" only |
+| Filter from the column panel | pass (unchecked row hidden) |
+| Journey sort-filter: filter and SUBTOTAL | fail: filter-apply refused with stdio.xlsx.data.range |
+| Journey rules: list validation | fail: after the refused entry Save File gives no download |
+| Pivot table from the dialog | not reached: the label "Table or range" names both a group and its input |
+| Chart title | pass |
+| Type and Tab, undo, Alt+ArrowDown on header and body cells | pass |
+| Reload | the opened workbook is not restored |
+| Source tab as built | shows content and follows edits (empty only in the build with the withdrawn hidden-tab change); some requests answer 403 |
+| Formula entry, Enter to shown, median of 5 | 473 ms at 1 000 cells (2117), 458 ms at 1 000 and 483 ms at 30 000 (211, hidden-tab build) |
+| Marks of one commit at 1 000 cells | 69 page turns about 210 ms, 4 continuations about 110 ms |
+| Chain of 4 096 formulas | fail: over 180 s |
+| German core | cut off by the time limit; roundtrip, keyboard, formula bar pass; 200 typed entries over the time limit |
+| Strict, pictures | not run |

@@ -1,8 +1,20 @@
 use super::*;
 use semio_framework_3d_brep_engine::Brep;
 
+#[path = "../🗒️annotations/🦀️.rs"]
+mod annotation_laws;
+#[path = "../🧭️work-plane/🦀️.rs"]
+mod work_plane_laws;
+#[path = "../🎨️edge-blends/🦀️.rs"]
+mod edge_blend_laws;
+#[path = "../🤏️drags/🦀️.rs"]
+mod drag_laws;
+#[path = "../🔮️results/🦀️.rs"]
+mod result_laws;
 #[path = "../🧾️commits/🦀️.rs"]
 mod commits;
+#[path = "../🛠️modelling-tools/🦀️.rs"]
+mod modelling_tools;
 #[path = "../🪜️vocabulary/🦀️.rs"]
 mod vocabulary;
 #[path = "../🧲️richness/🦀️.rs"]
@@ -43,7 +55,7 @@ async fn catalog_lists_every_model_definition_asset() {
     assert!(interaction_by_id("energy.energy.constructExternalWall").is_some());
     assert!(interaction_by_id("structure.structure.constructReinforcedConcreteColumn").is_some());
     assert!(interaction_by_id("building.building.placeWall").is_some());
-    assert_eq!(list_interactions_for_model_definition("spatial.shape").len(), 38);
+    assert_eq!(list_interactions_for_model_definition("spatial.shape").len(), 69);
     assert_eq!(list_interactions_for_model_definition("aec.building").len(), 11);
     assert_eq!(catalog().len(), RAW_INTERACTION_ASSETS.iter().map(|assets| assets.len()).sum::<usize>(), "every embedded asset parses into a catalog entry");
 }
@@ -184,8 +196,8 @@ async fn building_column_preview_follows_the_asset_display_block() {
     assert!(["point", "parts", "polyline", "dimension", "readout"].iter().all(|kind| kinds.contains(kind)), "grid_span previews the column grid: {kinds:?}");
     let anchor = items.iter().find(|item| item.get("id").and_then(|value| value.as_str()) == Some("anchor")).expect("anchor");
     assert_eq!(anchor.get("position").and_then(parse_vec3), Some([1.0, 2.0, 0.0]));
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Drag to the last grid intersection · [ ] number of bays · click to place");
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Zum letzten Rasterschnittpunkt ziehen · [ ] Felderanzahl · Klick platziert");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Drag to the last grid intersection, then click");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Zum letzten Rasterschnittpunkt ziehen, dann klicken");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -356,7 +368,8 @@ fn wire_scene(interaction_id: &str) -> Option<CommitScene> {
 async fn every_model_definition_interaction_drives_to_a_commit_outcome() {
     let mut stuck = Vec::new();
     let fixture: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧾️interaction-commits/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
-    let scripted: Vec<&str> = fixture.get("cases").and_then(DslValue::as_array).expect("cases").iter().filter_map(|case| case.get("interaction").and_then(DslValue::as_str)).collect();
+    let tools: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🛠️modelling-tools/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let scripted: Vec<&str> = [&fixture, &tools].iter().flat_map(|fixture| fixture.get("cases").and_then(DslValue::as_array).expect("cases")).filter_map(|case| case.get("interaction").and_then(DslValue::as_str)).collect();
     let selection = ["object-a", "object-b", "object-c", "object-d"].map(str::to_string).to_vec();
     for entry in catalog() {
         let pane = semio_s_artifact_cad_cad_model::snapshot::cad_pane_from_model_definition_id(&entry.model_definition_id).unwrap_or(CadPaneId::Shape);
@@ -370,7 +383,7 @@ async fn every_model_definition_interaction_drives_to_a_commit_outcome() {
         }
     }
     assert!(stuck.is_empty(), "every interaction reaches a committable state, generically or by its fixture script: {stuck:?}");
-    assert_eq!(catalog().len(), 63);
+    assert_eq!(catalog().len(), 94);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -417,8 +430,8 @@ async fn numeric_entry_follows_the_state_declared_scalar_event() {
     assert_eq!(numeric_entry_event(&session).as_deref(), Some("set.radius"));
     assert_eq!(parse_repl_line_for("2.5", Some(&session)), Some(("set.radius".to_string(), Some(DslValue::float(2.5)))));
     assert_eq!(parse_repl_line("SetRadius2.5", None), Some(("set.radius".to_string(), Some(DslValue::float(2.5)))));
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Click a point on the circle, or type radius (N) or diameter (D)", "the display prompt label, not the raw state name");
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Punkt auf dem Kreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Click a point on the circle or type the radius", "the display prompt label, not the raw state name");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Punkt auf dem Kreis anklicken oder Radius eingeben");
     assert!(apply_event(&mut session, "set.radius", Some(&DslValue::float(2.5))));
     let mut kernel = Brep::new();
     let Some(CommitOutcome::Curves(curves)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("circle commits") };
@@ -437,7 +450,7 @@ async fn final_state_satisfies_a_dangling_commit_from_state() {
         semio_framework_pack_json::JsonMemberPolicy::Reject,
     )
     .expect("spec");
-    let session = CadEngagementScratch { interaction_id: "t".into(), state: "s".into(), context: CadEngagementContext(HashMap::new()), pane: CadPaneId::Shape, last_response: None, frames: Vec::new(), scene: AttachedScene::default() };
+    let session = CadEngagementScratch { interaction_id: "t".into(), state: "s".into(), context: CadEngagementContext(HashMap::new()), pane: CadPaneId::Shape, last_response: None, frames: Vec::new(), confirmed_in: None, scene: AttachedScene::default(), result: Default::default() };
     assert!(can_commit_compiled(&Compiled::new(&spec), &session), "a final state satisfies a dangling from-state");
 }
 
@@ -460,4 +473,71 @@ async fn engagement_session_json_is_canonical_across_encodes() {
     }
 }
 
+#[test]
+fn a_commit_ready_session_reopens_in_the_step_its_last_event_was_given_in() {
+    let point = |x: f64, y: f64| DslValue::Array(vec![DslValue::float(x), DslValue::float(y), DslValue::float(0.0)]);
+    let mut session = start_session("primitive.box", CadPaneId::Shape).expect("box");
+    assert!(apply_event(&mut session, "start", None));
+    assert!(apply_event(&mut session, "pointer.down", Some(&point(0.0, 0.0))));
+    assert!(apply_event(&mut session, "pointer.down", Some(&point(2.0, 3.0))));
+    assert!(apply_event(&mut session, "set.height", Some(&DslValue::float(2.0))));
+    let before = session.clone();
+    assert!(apply_event(&mut session, "confirm", None));
+    assert!(can_commit(&session));
+    let reopened = reopen(&session);
+    assert_eq!((reopened.state.as_str(), &reopened.context), (before.state.as_str(), &before.context));
+    assert_eq!(reopen(&before), before);
+}
 
+/// ⚖️ LAW: every `interaction.call` of every compiled spec names an interaction, so no call is ever refused for a name.
+#[test]
+fn every_interaction_call_names_a_known_interaction() {
+    for (_, spec) in parsed_specs() {
+        for effect in spec.machine.states.iter().flat_map(|state| &state.on).flat_map(|handler| &handler.transitions).flat_map(|transition| &transition.effects) {
+            if let Effect::InteractionCall { interaction, .. } = effect {
+                assert!(compiled_by_id(interaction).is_some(), "{} calls `{interaction}`", spec.id);
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pick_step_with_nothing_to_draw_ghosts_what_it_can_take() {
+    let scene = wire_scene("surface.loft").expect("two curves");
+    let mut session = start_session("surface.sweep1", CadPaneId::Shape).expect("session");
+    assert!(apply_event(&mut session, "start", None));
+    let ghosts = |session: &CadEngagementScratch| preview_viewport(session, Terminology::Native).items.iter().filter(|item| item.get("role").and_then(DslValue::as_str) == Some("ghost")).count();
+    assert_eq!(ghosts(&session), 0, "without a scene there is nothing to ghost");
+    let index = Arc::new(SceneIndex::build(&scene));
+    let drawn: usize = index.operands().map(|(id, _)| index.outline(id).len()).sum();
+    attach_scene(&mut session, index);
+    assert!(drawn > 0);
+    assert_eq!(ghosts(&session), drawn, "every curve is offered as the rail");
+}
+
+/// 📏️ A prompt says the goal; the keys that act in the state are chips beside it, not prose.
+#[semio_framework_async_macros::async_test]
+async fn every_prompt_states_its_goal_briefly_in_both_languages() {
+    for (_, spec) in parsed_specs() {
+        let selected = spec.machine.states.iter().filter_map(|state| state.selection.as_ref()?.prompt.as_ref());
+        let displayed = spec.display.states.iter().flat_map(|state| state.items.iter()).filter_map(|item| match item {
+            DisplayItemSpec::Label { role, text, .. } if role.as_deref() == Some("prompt") => Some(text),
+            _ => None,
+        });
+        for label in selected.chain(displayed) {
+            for locale in [Locale::En, Locale::De] {
+                let words = label.resolve(Terminology::Native, locale);
+                assert!(!words.is_empty() && words.chars().count() <= 100 && !words.contains(" · ") && !words.contains("u back") && !words.contains("u zurück"), "{}: {words}", spec.id);
+            }
+        }
+    }
+}
+
+/// ▦ A window's grid step replaces the scene index's own.
+#[semio_framework_async_macros::async_test]
+async fn a_window_grid_step_is_what_the_grid_snap_rounds_to() {
+    let index = SceneIndex::build(&CommitScene::default());
+    let snapped = |off: SnapOff| index.snap_from([0.26, 0.49, 0.0], 0.25, None, off).get("point").and_then(parse_vec3);
+    assert_eq!(snapped(SnapOff::default().with_grid_step(0.25)), Some([0.25, 0.5, 0.0]));
+    assert_eq!(snapped(SnapOff::default().with_grid_step(0.5)), Some([0.5, 0.5, 0.0]));
+}

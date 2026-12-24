@@ -88,6 +88,18 @@ test("with stale every lock that fails the lock check is regenerated as cargo re
  for(const [path,text] of Object.entries(row.locks))expect(readFileSync(join(live,path),"utf8")).toBe(text);
 }));
 
+test("with stale a lock that cannot be regenerated is named and fails the run, while every other lock is staged as cargo resolves it",scratch(async directory=>{
+ const row=fixture.stale[0]!,broken=[...row.workspaces].sort()[0]!,rest=row.workspaces.filter(workspace=>workspace!==broken);
+ const {live,stage,lines,run,request}=world(directory,rows[2]!,{cargo:async call=>call.arguments.some(argument=>argument===broken+"/Cargo.toml")?{status:101,output:"error: no matching package\n"}:await cargo(call)});
+ for(const [path,text] of Object.entries(row.locks))put(live,path,text);
+ const result=await stageLockV1({...request,stale:true},run),failure=result.lines[result.lines.length-1]!;
+ expect(result.status).toBe("failed");expect(failure).toContain(broken);expect(failure).toContain("no matching package");expect(lines).toContain(failure);
+ expect(rest.length).toBeGreaterThan(0);
+ expect(Object.keys(entries(stage)).filter(path=>path.endsWith("Cargo.lock")).sort()).toEqual(rest.map(workspace=>workspace+"/Cargo.lock").sort());
+ const oracleSets=expected(row as never);
+ for(const workspace of rest)expect(packages(readFileSync(join(stage,"tree",workspace+"/Cargo.lock"),"utf8"))).toEqual(oracleSets[workspace+"/Cargo.lock"]!);
+}));
+
 test("with stale a tree of resolving locks regenerates nothing, a cancelled check stops before cargo, and only lock takes the flag",scratch(async directory=>{
  let calls=0;
  const {stage,live,request,run}=world(directory,rows[2]!,{cargo:async()=>{calls++;return {status:0,output:""};}}),errors:string[]=[];

@@ -1,0 +1,8 @@
+{
+  "description": "Ziffern und Regler in einem Feld",
+  "field": { "id": "age", "description": "Full years", "error": "Too high" },
+  "cases": [
+    { "id": "optional-valid", "required": false, "invalid": false },
+    { "id": "required-invalid", "required": true, "invalid": true }
+  ]
+}

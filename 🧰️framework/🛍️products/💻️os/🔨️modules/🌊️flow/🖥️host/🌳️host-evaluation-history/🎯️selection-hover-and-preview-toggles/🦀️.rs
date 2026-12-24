@@ -96,6 +96,11 @@ impl FlowHost {
             .collect()
     }
 
+    /// 🏷️ Replaces the element marks from a scene's `marks` array, port targets in the engine's channel codes.
+    pub fn set_marks_json(&mut self, json: &str) {
+        self.dag.set_marks(dag::DagMarks::from_json(json));
+    }
+
     /// 🌫️ Sets preview-off neurons from a JSON array of widget ids.
     pub fn set_preview_off_json(&mut self, json: &str) {
         let ids: Vec<String> = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default();

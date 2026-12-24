@@ -96,3 +96,46 @@ Not applied, not compiled, not run. `git apply --check` passes on the live tree 
 - There is no locked state for elements in the BIM model, so there is nothing to respect beyond hidden (window lists, view filters, design options, worksets).
 - Tests: `📐️section/🎯️pick/🧪️tests/🔬️unit` (table), three cases in the select tool tests.
 - Open (not new, affects plan and 3D too): delete and duplicate drop only what the window's hide and isolate lists hide. Elements selected elsewhere that a design option, workset or view category hides in the window are still acted on.
+
+## Window transient: overtaken publications merge
+
+Changed in `~/.frz/bim` and live, not compiled, no test run.
+
+- `E/🫧️transient`: two new fields `stepGeneration`, `entryGeneration` beside `pointerGeneration` (Rust, JSON schema, GraphQL, proto, TS). `stamped` marks the parts an execution wrote with its order, `over` merges a publication onto the window's current root.
+- `E/🫧️transient/📢️publication`: own owners with a merging preparation task (pattern of the writer plugin) in place of the whole-root transfer. The mutation and its wire form are unchanged.
+- `E/🧵️gestures`: `GestureOwner::tick` numbers publications in execution order. A press, release, key or typed line always publishes, so an Escape is not lost when it looks like nothing changed.
+- `E/🗃️io-and-retained-commands` stamps the emission, `BimDispatchCtx` has `stepped`.
+- Parts: steps (gesture stage, entered group, edited text), entry line, preview (marks, running). A move never writes the step or entry part.
+- Stale computation: committed points and typed locks live in the tool session in execution order, so no point is computed from an old step. An older preview cannot land over a newer one, so the preview does not need to name its step.
+- Needs 1223d (publication restarts on the current root). Without it an overtaken publication is dropped as before.
+- Tests in `E/🫧️transient/🧪️tests`: click, moves, typed length, Escape in every landing order; two windows. They exercise `stamped` and `over`, not the store publication itself.
+
+### Round 31 follow-up (both trees, not compiled)
+
+- Escape, Enter, typed submit and arming a tool end the entry line with a stamp even where it looks unchanged (`BimDispatchCtx::end_entry`).
+- Arming a tool drops gesture and ghost (`drop_ghost`); the arm commands' lanes in `E/🦀️.rs` are `[WindowTransient, Presence]` instead of `[HostOnly]`. Escape at stage 0 clears the preview.
+- Outside gestures and open: leaving the window sends the guest no command, so the ghost stays (needs the shell / host input); a tool switched by the host's `setActiveUtility` without an arm command writes nothing either; undo is a framework command and does not touch window state.
+
+### Final-review fixes (both trees, not compiled)
+
+- Schedule and family windows publish no window state (`transient::holds`), so arm, Escape, Enter and submit no longer fail there with `window-transient.kind-unknown`.
+- A window can only publish its own state, so a tool change hides the ghosts of the other windows at render: `GestureOwner::drop_ghosts` and `BimWindowTransient::shown` (one edit in `E/🖥️play-app`).
+- `canvasCommitDraft` declares the Presence lane it now writes.
+- `E/🧪️tests` runs arm, Escape, Enter and submit on every window kind of the manifest. Not covered: whether the host re-renders the plan right after a tool is armed from another window.
+- `gestures-window-kind.patch` is already applied to `~/.frz/bim`.
+
+### 1223d second pass (both trees, not compiled)
+
+- Carried the wall-edge pick (`pick`, `PlanPick::at`, its test) from the live plan window to `~/.frz/bim`.
+- A click that reaches no line, edge or handle picks the smallest element whose closed plan lines hold the point (`PlanPick::areas`, `ToolContext::pick_areas`, `under` in the select tool); a repeated click goes down the stack. Hover shows the same. A drag from there stays a box and moves nothing. Plan windows only.
+- Not done: Tab does not cycle (no element cycling exists today), and no "select by area" option (none exists today). A slab the plane cuts is a filled region and is still dragged directly, as before.
+
+## Typed line without a tool, plan framing (browser findings 51, 52)
+
+Patch `gestures-typed-line-1223.patch` against live, apply with `patch -p1` from the repo root. Not compiled or run.
+
+- 51: with no tool active and nothing dragged, a non-empty typed line that the select tool has no use for is refused with `bim.tool.none-active` (EN/DE); the field keeps the text. Opening distances, column and storey heights and drag lengths are still taken. Schedule and family windows have no drawing surface and are unchanged.
+- 52: the trigger is in BIM, not the shell. `plan_body` published `Canvas2dScene.framing` whenever the window was not `framed`; the shell (`Canvas2dHost/🗂️layers-session`, `syncFraming`) applies any framing whose revision it has not applied yet, so the first wall of a new model fitted the view and dispatched `setCamera`. Framing is now withheld while a tool is armed, while a gesture runs, and for the rest of the session once the author has pressed, keyed or typed in that window (`GestureOwner::work`). Opening a document still frames it.
+- Section and 3D follow the same hold (second round, same patch). Plan, section and 3D are held while a tool is armed, a gesture runs, or the author has worked in the window on the view it shows (`GestureOwner::worked`, bound to the framing revision, so another view or storey frames again). A held, unnavigated 3D window repaints the camera it painted last (`GestureOwner::overview`).
+- 3D opening: the scene's fit record now carries `boundsMin`/`boundsMax` of the visible solids. Without them `WorldAutoFit` measures whatever meshes are mounted when it first runs; with paged meshes that is the likely cause of the one-wall-fills-the-view and beside-the-IFC-model findings (not reproduced).
+- The patch applies cleanly by dry run to live and to `~/.frz/bim-1223e`.

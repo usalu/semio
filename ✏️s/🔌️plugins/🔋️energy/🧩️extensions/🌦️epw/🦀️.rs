@@ -110,6 +110,59 @@ pub fn bestest_job(operation:crate::bestest::Operation,case: &str, epw_text: &st
 /// 📊 Projects already completed results; simulation remains with its original caller.
 pub fn results_report_json(case:&str,results:&crate::results::Results,epw_file:&str,epw_sha256:&str)->String{crate::bestest::results_report_json(case,results,epw_file,epw_sha256)}
 
+/// 📈️ What a preview states about one set of simulation weather: place, date coverage, temperature and beam and diffuse sun.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WeatherSummary {
+    pub location: String,
+    pub latitude_deg: f64,
+    pub longitude_deg: f64,
+    pub elevation_m: f64,
+    pub time_zone_hours: f64,
+    pub hours: usize,
+    pub first_month_day: (u8, u8),
+    pub last_month_day: (u8, u8),
+    pub mean_dry_bulb_c: f64,
+    pub minimum_dry_bulb_c: f64,
+    pub maximum_dry_bulb_c: f64,
+    pub monthly_mean_dry_bulb_c: [Option<f64>; 12],
+    pub direct_normal_kwh_m2: f64,
+    pub diffuse_horizontal_kwh_m2: f64,
+}
+
+/// 🧮️ Summarizes hourly records in one pass; an empty file has no summary.
+pub fn summarize(weather: &WeatherData) -> Option<WeatherSummary> {
+    let (first, last) = (weather.records.first()?, weather.records.last()?);
+    let mut months = [(0.0_f64, 0_u32); 12];
+    let (mut sum, mut minimum, mut maximum, mut direct, mut diffuse) = (0.0, f64::INFINITY, f64::NEG_INFINITY, 0.0, 0.0);
+    for record in &weather.records {
+        sum += record.dry_bulb_c;
+        minimum = f64::min(minimum, record.dry_bulb_c);
+        maximum = f64::max(maximum, record.dry_bulb_c);
+        direct += record.direct_normal_irradiance_w_m2;
+        diffuse += record.diffuse_horizontal_irradiance_w_m2;
+        if let Some(month) = months.get_mut(usize::from(record.month).wrapping_sub(1)) {
+            month.0 += record.dry_bulb_c;
+            month.1 += 1;
+        }
+    }
+    Some(WeatherSummary {
+        location: weather.location.clone(),
+        latitude_deg: weather.latitude_deg,
+        longitude_deg: weather.longitude_deg,
+        elevation_m: weather.elevation_m,
+        time_zone_hours: weather.time_zone_hours,
+        hours: weather.records.len(),
+        first_month_day: (first.month, first.day),
+        last_month_day: (last.month, last.day),
+        mean_dry_bulb_c: sum / weather.records.len() as f64,
+        minimum_dry_bulb_c: minimum,
+        maximum_dry_bulb_c: maximum,
+        monthly_mean_dry_bulb_c: months.map(|(total, count)| (count > 0).then(|| total / f64::from(count))),
+        direct_normal_kwh_m2: direct / 1000.0,
+        diffuse_horizontal_kwh_m2: diffuse / 1000.0,
+    })
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

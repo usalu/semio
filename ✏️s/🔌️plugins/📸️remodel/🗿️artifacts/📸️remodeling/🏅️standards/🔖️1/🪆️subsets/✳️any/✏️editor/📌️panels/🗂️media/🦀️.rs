@@ -68,6 +68,7 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
         tree_item_desc("remodeling-media-drop", status.as_str(), formats),
         tree_item_with_action("remodeling-media.import-photos", labels.import_photos.as_str(), None, remodeling_action("importFrames", None)?),
         tree_item_with_action("remodeling-media.import-video", labels.import_video.as_str(), None, remodeling_action("importVideo", None)?),
+        tree_item_with_action("remodeling-media.import-model", labels.import_model.as_str(), None, remodeling_action("importModel", None)?),
     ])?;
     let (drop_action, _) = remodeling_action("importFramePayload", None)?;
     PanelTreeBuilder::new("remodeling-media")?

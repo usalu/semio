@@ -313,12 +313,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select another face to add it. Enter accepts the last one, u starts over",
-                "de": "Weitere Fläche auswählen, um sie zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+                "en": "Select another face, or press Enter to accept",
+                "de": "Weitere Fläche wählen oder mit Enter übernehmen"
               },
               "reuse": {
-                "en": "Select another face to add it. Enter accepts the last one, u starts over",
-                "de": "Weitere Fläche auswählen, um sie zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+                "en": "Select another face, or press Enter to accept",
+                "de": "Weitere Fläche wählen oder mit Enter übernehmen"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

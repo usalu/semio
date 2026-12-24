@@ -154,6 +154,14 @@ pub(super) struct ValidationWork {
     pub(super) construction_ids: FixedTable<model::EntityId, ()>,
     pub(super) surface_ids: FixedTable<model::EntityId, ()>,
     pub(super) fatal_code: u8,
+    pub(super) fatal_entity: u32,
+}
+
+impl ValidationWork {
+    pub(super) fn refuse(&mut self, rule: model::ModelRule, entity: u32) {
+        self.fatal_code = rule.code();
+        self.fatal_entity = entity;
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
@@ -161,14 +169,14 @@ pub(super) enum FinalizationStage {
     MeterTotals,
     FloorArea,
     HistoryResilience,
-    TariffPeriod,
-    LifeCycleYear,
     SummaryElectricity,
     SummaryGas,
+    SummaryDistrictHeating,
+    SummaryDistrictCooling,
+    SummaryOtherFuel,
+    SummaryIdealHeating,
+    SummaryIdealCooling,
     SummaryEui,
-    SummaryAnnualCost,
-    SummaryLcca,
-    Environmental,
     Resilience,
     Complete,
 }
@@ -178,14 +186,14 @@ pub const P7C1_FINALIZATION_STAGES: [FinalizationStage; 13] = [
     FinalizationStage::MeterTotals,
     FinalizationStage::FloorArea,
     FinalizationStage::HistoryResilience,
-    FinalizationStage::TariffPeriod,
-    FinalizationStage::LifeCycleYear,
     FinalizationStage::SummaryElectricity,
     FinalizationStage::SummaryGas,
+    FinalizationStage::SummaryDistrictHeating,
+    FinalizationStage::SummaryDistrictCooling,
+    FinalizationStage::SummaryOtherFuel,
+    FinalizationStage::SummaryIdealHeating,
+    FinalizationStage::SummaryIdealCooling,
     FinalizationStage::SummaryEui,
-    FinalizationStage::SummaryAnnualCost,
-    FinalizationStage::SummaryLcca,
-    FinalizationStage::Environmental,
     FinalizationStage::Resilience,
     FinalizationStage::Complete,
 ];
@@ -197,8 +205,11 @@ pub(super) struct FinalizationWork {
     pub(super) electricity_kwh: f64,
     pub(super) gas_kwh: f64,
     pub(super) floor_area_m2: f64,
-    pub(super) annual_cost: f64,
-    pub(super) present_value_energy: f64,
+    pub(super) district_heating_kwh: f64,
+    pub(super) district_cooling_kwh: f64,
+    pub(super) other_fuel_kwh: f64,
+    pub(super) ideal_heating_kwh: f64,
+    pub(super) ideal_cooling_kwh: f64,
     pub(super) resilience: ResilienceMetrics,
     pub(super) row_key: String,
     pub(super) row_unit: String,
@@ -216,8 +227,11 @@ impl Default for FinalizationWork {
             electricity_kwh: 0.0,
             gas_kwh: 0.0,
             floor_area_m2: 0.0,
-            annual_cost: 0.0,
-            present_value_energy: 0.0,
+            district_heating_kwh: 0.0,
+            district_cooling_kwh: 0.0,
+            other_fuel_kwh: 0.0,
+            ideal_heating_kwh: 0.0,
+            ideal_cooling_kwh: 0.0,
             resilience: ResilienceMetrics::default(),
             row_key: String::new(),
             row_unit: String::new(),
@@ -262,14 +276,12 @@ pub(super) enum AggregateZoneStage {
     Temperature,
     HeatingPower,
     CoolingPower,
-    Heating,
-    Cooling,
-    Fan,
+    Ledger,
     Complete,
 }
 
 #[cfg(any(test, feature = "testkit"))]
-pub const P7C1_AGGREGATE_STAGES: [AggregateZoneStage; 7] = [AggregateZoneStage::Temperature, AggregateZoneStage::HeatingPower, AggregateZoneStage::CoolingPower, AggregateZoneStage::Heating, AggregateZoneStage::Cooling, AggregateZoneStage::Fan, AggregateZoneStage::Complete];
+pub const P7C1_AGGREGATE_STAGES: [AggregateZoneStage; 5] = [AggregateZoneStage::Temperature, AggregateZoneStage::HeatingPower, AggregateZoneStage::CoolingPower, AggregateZoneStage::Ledger, AggregateZoneStage::Complete];
 
 #[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub(super) struct AggregateZoneWork {
@@ -307,7 +319,6 @@ impl AggregateZoneWork {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct EnergyAdmittedResultBacking {
     pub series_slots: usize,
-    pub meter_slots: usize,
     pub(super) samples_per_series: usize,
     pub history_slots: usize,
     pub(super) summary_slots: usize,
@@ -317,15 +328,12 @@ pub struct EnergyAdmittedResultBacking {
 pub(super) enum OutputFault {
     MissingResult,
     BackingRejected,
-    MissingMeter,
     MissingSeries,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum CommitCensusStage {
     Base,
-    MeterName,
-    MeterRecord,
     SeriesName,
     SeriesHeader,
     SeriesSample,
@@ -381,6 +389,7 @@ impl Default for ValidationWork {
             construction_ids: FixedTable::default(),
             surface_ids: FixedTable::default(),
             fatal_code: 0,
+            fatal_entity: 0,
         }
     }
 }
@@ -415,17 +424,16 @@ pub struct EnergyJobAuthority {
     pub hour_index: u32,
     pub aggregate_zone_cursor: usize,
     pub aggregate_zone_work: Option<AggregateZoneWork>,
-    pub aggregate_facility_cursor: u8,
-    pub aggregate_facility_work: Option<AggregateZoneWork>,
     pub timestep_work: Option<TimestepWork>,
     pub timestep_builder: Option<TimestepBuilder>,
     pub rng_state: u64,
     pub checkpoint_due: bool,
     pub result_backing: EnergyAdmittedResultBacking,
     pub time_series: TimeSeriesTable,
-    pub meters: MeterTable,
+    /// 📒️ The published figures of the run, admitted once when the run period starts.
+    pub ledger: Option<crate::results::ledger::Ledger>,
+    pub ledger_cursor: usize,
     pub(super) time_series_order: Vec<String>,
-    pub(super) meter_order: Vec<String>,
     pub zone_temperature_history: Vec<f64>,
     pub(super) facility_electricity_j: f64,
     pub publication: EnergyPublicationChannels,
@@ -436,7 +444,6 @@ pub struct EnergyJobAuthority {
     pub sizing_builder: Option<SizingBuilder>,
     pub(super) final_sizing: Option<SizingTables>,
     pub(super) final_summaries: SummaryTables,
-    pub(super) final_environmental: Option<EnvironmentalMetrics>,
     pub(super) final_resilience: Option<ResilienceMetrics>,
     pub finalization: FinalizationWork,
     pub result_build: ResultBuildWork,
@@ -576,17 +583,15 @@ impl EnergyJob {
                 hour_index: 0,
                 aggregate_zone_cursor: 0,
                 aggregate_zone_work: None,
-                aggregate_facility_cursor: 0,
-                aggregate_facility_work: None,
                 timestep_work: None,
                 timestep_builder: None,
                 rng_state: 0x9e37_79b9_7f4a_7c15 ^ operation.seed,
                 checkpoint_due: false,
                 result_backing: EnergyAdmittedResultBacking::default(),
                 time_series: TimeSeriesTable::default(),
-                meters: MeterTable::default(),
+                ledger: None,
+                ledger_cursor: 0,
                 time_series_order: Vec::new(),
-                meter_order: Vec::new(),
                 zone_temperature_history: Vec::new(),
                 facility_electricity_j: 0.0,
                 publication: EnergyPublicationChannels::default(),
@@ -597,7 +602,6 @@ impl EnergyJob {
                 sizing_builder: None,
                 final_sizing: None,
                 final_summaries: SummaryTables::default(),
-                final_environmental: None,
                 final_resilience: None,
                 finalization: FinalizationWork::default(),
                 result_build: ResultBuildWork::default(),

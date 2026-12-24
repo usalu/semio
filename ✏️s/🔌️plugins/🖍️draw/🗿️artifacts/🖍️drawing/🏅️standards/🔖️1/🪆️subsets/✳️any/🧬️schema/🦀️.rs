@@ -544,6 +544,12 @@ pub fn default_drawing_trace_params() -> DrawingTraceParams {
     DrawingTraceParams { threshold: 0.5, simplify_epsilon: 1.5 }
 }
 
+/// 📥️ The stdio formats a drawing is read from; each has a mounted deserializer leaf.
+pub const DRAWING_IMPORT_STDIO_KINDS: [&str; 6] = ["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.svg", "stdio.txt"];
+
+/// 📤️ The stdio formats a drawing is written to; each has a mounted serializer leaf.
+pub const DRAWING_EXPORT_STDIO_KINDS: [&str; 7] = ["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"];
+
 /// 🏷️ The `2d.drawing` artifact kind declaration — lifted out of the old bundle manifest's
 /// `.artifact_kind(...)` call so the app's manifest stitch can reuse it verbatim.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
@@ -558,8 +564,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "drawing.document".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.svg".into(), "stdio.png".into()],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: DRAWING_EXPORT_STDIO_KINDS.map(String::from).to_vec(),
+        import_stdio_kinds: DRAWING_IMPORT_STDIO_KINDS.map(String::from).to_vec(),
     }
 }
 

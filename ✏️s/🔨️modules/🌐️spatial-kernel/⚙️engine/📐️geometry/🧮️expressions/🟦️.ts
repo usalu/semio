@@ -13,6 +13,7 @@ export { EXPR_FUNCTION_NAMES, callExprFunction, finiteOrNull, openingsOverlap, p
 function pathRootRecord(root: PathRoot, env: ExprEnv): unknown {
   if (root === "context") return env.context;
   if (root === "params") return env.params ?? {};
+  if (root === "result") return env.result;
   return env.event;
 }
 
@@ -177,6 +178,7 @@ export interface ExprEnv {
   readonly context: Record<string, unknown>;
   readonly event?: Record<string, unknown>;
   readonly params?: Record<string, unknown>;
+  readonly result?: unknown;
   readonly vars?: Record<string, unknown>;
   readonly model?: Model;
   readonly metadata?: AttributeTable;

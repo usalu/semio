@@ -74,3 +74,41 @@ async fn the_library_topology_lists_materials_and_types_flat() {
 async fn both_domains_are_published_for_pick_revalidation() {
     assert_eq!(topology(&demo()).domains.keys().cloned().collect::<Vec<_>>(), vec![BIM_ELEMENT_DOMAIN.to_string(), BIM_LIBRARY_DOMAIN.to_string()]);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_topology_reads_every_element_once_however_many_storeys_and_hosts_there_are() {
+    let template = demo();
+    let grown = |copies: usize| {
+        let mut snapshot = template.clone();
+        for copy in 0..copies {
+            let storey = format!("st-probe-{copy:04}");
+            snapshot.storeys.cold_insert(storey.clone(), snapshot.storeys["st-ground"].clone());
+            let wall = format!("w-probe-{copy:04}");
+            let mut row = snapshot.walls["w-south"].clone();
+            row.storey = storey;
+            snapshot.walls.cold_insert(wall.clone(), row);
+            let mut opening = snapshot.openings.values().next().expect("an opening").clone();
+            opening.host = wall;
+            snapshot.openings.cold_insert(format!("o-probe-{copy:04}"), opening);
+        }
+        snapshot
+    };
+    let (small, read_small) = walked_element_topology(&grown(10));
+    let (large, read_large) = walked_element_topology(&grown(1010));
+    assert_eq!(read_large - read_small, 2 * 1000, "one read for each added wall and opening");
+    assert_eq!(large.ordered.len() - small.ordered.len(), 3 * 1000, "a storey, a wall and an opening each");
+    let position = |id: &str| large.ordered.iter().position(|node| node.id == id).unwrap_or_else(|| panic!("{id} in topology"));
+    assert_eq!(position("o-probe-0007"), position("w-probe-0007") + 1);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn both_domains_forget_an_id_the_model_no_longer_holds() {
+    assert!(definitions().iter().all(|definition| definition.hierarchy == HierarchyProvider::Topology), "a flat domain keeps a selection an undo removed");
+    let mut snapshot = demo();
+    let added = snapshot.materials.values().next().expect("a material").clone();
+    let known = |snapshot: &ModelSnapshot| library_topology(snapshot).ordered.iter().any(|node| node.id == "m-probe");
+    assert!(!known(&snapshot));
+    snapshot.materials.cold_insert("m-probe".to_string(), added);
+    assert!(known(&snapshot));
+}
+

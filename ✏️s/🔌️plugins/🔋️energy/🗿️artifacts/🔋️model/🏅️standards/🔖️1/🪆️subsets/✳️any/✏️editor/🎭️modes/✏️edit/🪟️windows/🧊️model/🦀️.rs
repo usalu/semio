@@ -3,6 +3,10 @@
 //! `ShadingSurface` is one mesh + one pickable instance, coloured by family (or by a results overlay
 //! when one is supplied); selection/hover paint is the shared `World3dHost` token palette (same as puzzle 3d).
 //!
+//! ✏️ Direct editing (`🧵️gestures`): the armed utility and the selection arm the host's engagement pointer on a working
+//! plane; the gesture lives in this window's transient, is previewed on every render, and only a finished gesture reaches
+//! the document through the editor reducer.
+//!
 //! 🕹️ Picking is entirely framework-owned: the scene carries
 //! `domain_id = ENERGY_MODEL_INTERACTION_DOMAIN`, so the react `World3dHost` raycasts against its own
 //! Three.js geometry and dispatches the framework-RESERVED `interactionSelect`/`interactionHover`
@@ -16,6 +20,14 @@
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
+#[path = "🧵️gestures/🦀️.rs"]
+pub mod gestures;
+#[path = "🫧️transient/🦀️.rs"]
+pub mod transient;
+#[path = "🪛️utilities/🦀️.rs"]
+pub mod utilities;
+#[path = "🎬️actions/🦀️.rs"]
+pub mod actions;
 
 use crate::editor_interaction::{EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_SURFACE, ENERGY_MODEL_INTERACTION_DOMAIN};
 use crate::scene::{energy_model_scene, EnergySceneStyle,EnergySceneColors};
@@ -57,7 +69,7 @@ pub const SET_CAMERA_ACTION_ID: &str = semio_s_artifact_energy_model_editor_comm
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🌬️ The one verb this window owns. `ActionKind::View`: a camera pose is never document data, so it
+/// 🌬️ The camera verb this window owns. `ActionKind::View`: a camera pose is never document data, so it
 /// publishes no model mutation and never enters undo/redo.
 ///
 /// 📐️ It declares its `camera` argument so the host's `{windowId, camera:{position,target,zoom,up?}}`
@@ -75,15 +87,15 @@ pub fn set_camera_action() -> ActionDefinition {
 /// declared exactly once, next to the other manifest calls.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
-        initial_utility_id: None,
+        initial_utility_id: Some(gestures::session::SELECT_UTILITY.into()),
         id: WINDOW_KIND_ID.into(),
         label: LocalizedLabel::native("Model", "Modell"),
         body_key: BODY_KEY.into(),
         surface_kind: SurfaceKind::World3d,
         icon_id: "box".into(),
         options: WindowOptions::default(),
-        actions: vec![set_camera_action()],
-        utilities: Vec::new(),
+        actions: std::iter::once(set_camera_action()).chain(actions::window_actions()).collect(),
+        utilities: utilities::definitions().into_iter().map(|utility| utility.id.as_str().into()).collect(),
         interactions: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: Some(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA.into()),
@@ -234,10 +246,30 @@ pub fn render_with_legend(
     camera: Option<&config::EnergyModelWindowConfig>,
     locale:Locale,
 ) -> UiAssemblyResult<BuiltNode> {
-    let style = EnergySceneStyle { selected_ids: &interaction.selected_ids, hovered_ids: &interaction.hovered_ids, overlay };
+    render_editing(model, interaction, overlay, caption, bounds, camera, locale, None)
+}
+
+/// ✏️ The legend render with the armed tool's engagement and gesture preview.
+#[allow(clippy::too_many_arguments)]
+pub fn render_editing(
+    model: &impl crate::scene::EnergySceneModel,
+    interaction: &EnergyModelInteractionSnapshot,
+    overlay: Option<&dyn EnergySceneColors>,
+    caption: Option<&str>,
+    bounds: Option<(f64, f64)>,
+    camera: Option<&config::EnergyModelWindowConfig>,
+    locale: Locale,
+    editing: Option<Editing<'_>>,
+) -> UiAssemblyResult<BuiltNode> {
+    let building = editing.map(|_| gestures::building::Building::of(model));
+    let shown = building.as_ref().map_or_else(|| interaction.clone(), |building| grabbable(building, interaction));
+    let style = EnergySceneStyle { selected_ids: &shown.selected_ids, hovered_ids: &shown.hovered_ids, overlay };
     let mut scene = energy_model_scene(model, &style, Some((ENERGY_MODEL_INTERACTION_DOMAIN, ENERGY_GRANULARITY_SURFACE)));
     if let Some(window) = camera {
         scene.camera_json = window.camera.scene_camera_json();
+    }
+    if let (Some(editing), Some(building)) = (editing, building.as_ref()) {
+        engage(&mut scene, building, editing, &selected_entities(interaction), locale);
     }
     let node = semio_plugin::scene_surface(BODY_KEY, SemanticSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)?;
     match caption {
@@ -245,12 +277,65 @@ pub fn render_with_legend(
         None => Ok(node),
     }
 }
+/// ✏️ The armed tool and the gesture state of the rendered window.
+#[derive(Clone, Copy)]
+pub struct Editing<'a> {
+    pub state: &'a transient::EnergyModelWindowTransient,
+    pub tool: gestures::session::Tool,
+}
+
+fn selected_entities(interaction: &EnergyModelInteractionSnapshot) -> Vec<u32> {
+    interaction.selected_ids.iter().filter_map(|id| id.parse().ok()).collect()
+}
+
+/// 🧷️ The selection the host hit-tests a press against: a selected zone also lights and grabs its surfaces.
+fn grabbable(building: &gestures::building::Building, interaction: &EnergyModelInteractionSnapshot) -> EnergyModelInteractionSnapshot {
+    let selected = selected_entities(interaction);
+    let mut ids = interaction.selected_ids.clone();
+    ids.extend(building.faces.iter().filter(|face| selected.contains(&face.zone)).map(|face| crate::scene::energy_scene_target_id(crate::model::EntityId(face.id))));
+    EnergyModelInteractionSnapshot { selected_ids: ids, hovered_ids: interaction.hovered_ids.clone() }
+}
+
+fn preview_json(marks: &[gestures::session::Mark]) -> Option<String> {
+    use gestures::session::Mark;
+    let point = |at: [f64; 3]| format!("[{},{},{}]", at[0], at[1], at[2]);
+    let items: Vec<String> = marks
+        .iter()
+        .map(|mark| match mark {
+            Mark::Segment { from, to, bad } => format!("{{\"kind\":\"segment\",\"tone\":\"{}\",\"from\":{},\"to\":{}}}", tone(*bad), point(*from), point(*to)),
+            Mark::Point { at, bad } => format!("{{\"kind\":\"point\",\"tone\":\"{}\",\"position\":{}}}", tone(*bad), point(*at)),
+        })
+        .collect();
+    (!items.is_empty()).then(|| format!("[{}]", items.join(",")))
+}
+
+fn tone(bad: bool) -> &'static str {
+    if bad { "danger" } else { "primary" }
+}
+
+/// 🕹️ Arms the host's engagement pointer and paints the preview of the open gesture into `scene`.
+pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[u32], locale: Locale) {
+    use gestures::session::{self, Engagement};
+    let plane = |origin, x_axis, y_axis| semio_plugin::World3dWorkingPlane { origin, x_axis, y_axis };
+    match session::engagement(editing.state, building, editing.tool, selection) {
+        Engagement::None => {}
+        Engagement::Everywhere { origin, x_axis, y_axis } => scene.selection_json = semio_plugin::world3d_selection_json_engaged(&scene.selection_json, &plane(origin, x_axis, y_axis), true),
+        Engagement::OnSelection { origin, x_axis, y_axis } => scene.selection_json = semio_plugin::world3d_selection_json_engaged_on_selection(&scene.selection_json, &plane(origin, x_axis, y_axis)),
+    }
+    if editing.state.tool == editing.tool.id() && (editing.state.held || !editing.state.points.is_empty()) {
+        if let Some(open) = scene.selection_json.strip_suffix('}') {
+            scene.selection_json = format!("{open},\"engagementGesture\":true}}");
+        }
+    }
+    scene.engagement_preview_json = preview_json(&session::preview(editing.state, building, editing.tool, selection, locale).marks);
+}
+
 /// 🔎️ Paints each surface directly from bounded reads of the retained original result publication.
-pub fn render_indexed<S:crate::editor_results::indexed::EnergyResultSource>(model:&impl crate::scene::EnergySceneModel,interaction:&EnergyModelInteractionSnapshot,results:Option<&crate::editor_results::indexed::IndexedEnergyResults<S>>,field:crate::editor_config::ResultField,locale:semio_ui_locale::Locale,camera:Option<&config::EnergyModelWindowConfig>)->UiAssemblyResult<BuiltNode>{
+pub fn render_indexed<S:crate::editor_results::indexed::EnergyResultSource>(model:&impl crate::scene::EnergySceneModel,interaction:&EnergyModelInteractionSnapshot,results:Option<&crate::editor_results::indexed::IndexedEnergyResults<S>>,field:crate::editor_config::ResultField,locale:semio_ui_locale::Locale,camera:Option<&config::EnergyModelWindowConfig>,editing:Option<Editing<'_>>)->UiAssemblyResult<BuiltNode>{
  struct Colors<'a,S:crate::editor_results::indexed::EnergyResultSource>{results:&'a crate::editor_results::indexed::IndexedEnergyResults<S>,field:crate::editor_config::ResultField}
  impl<S:crate::editor_results::indexed::EnergyResultSource> EnergySceneColors for Colors<'_,S>{fn color(&self,id:u32)->Option<[f64;3]>{self.results.color(id,self.field)}}
  let colors=results.map(|results|Colors{results,field});let caption=results.map(|results|results.caption(field,locale));let bounds=results.map(|results|{let[low,high]=results.bounds(field);(low,high)});
- render_with_legend(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale)
+ render_editing(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale,editing)
 }
 //#endregion 🔖️Render
 

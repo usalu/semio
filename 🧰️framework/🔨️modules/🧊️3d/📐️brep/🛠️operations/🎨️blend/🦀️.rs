@@ -37,11 +37,16 @@
 //! Holes and pockets (faces with inner loops) are carried over unchanged when they stay clear of every
 //! blended region ([`hole_clearance`]); their own rims are not blended.
 //!
-//! Exactness preconditions, each an explicit `Err` rather than a silent approximation: a blended
-//! edge must be CONVEX and shared by exactly two faces; a vertex a blend reaches must be trihedral
-//! with either exactly one or all of its edges blended; the face closing a partially blended
-//! vertex must be planar; a spherical corner needs one of its three face normals perpendicular to
-//! the other two. See `📓️blend-kernel-2026-09-09.md`.
+//! Outward and inward edges are blended alike: the ball rolls inside the solid along the first and outside
+//! along the second, whose patches are `flipped`. Two blends that meet at a corner with an unblended third
+//! edge end in a common mitre curve.
+//!
+//! Exactness preconditions, each an explicit `Err` rather than a silent approximation: a blended edge is
+//! shared by exactly two faces; a vertex a blend reaches is trihedral and the blended edges there all turn
+//! the same way; the face closing a single blend is planar; two blends reach the third edge at one point; a
+//! spherical corner needs one of its three face normals perpendicular to the other two. [`analyse_blend`]
+//! says what a set of edges allows before anything is built.
+//! `🧪️tests/🧫️fixtures/🎨️solid-edges` holds the language-agnostic table, which OpenCASCADE reproduces.
 //!
 //! Ticket `26/09/03/BREP-KERNEL-DEPENDENCY-FREE-RUNTIME` wave W2-D, rewritten onto analytic
 //! supports in ticket `26/09/09/PROCEDURAL-3D-END-TO-END`.
@@ -77,6 +82,8 @@ const FIT_EPS: f64 = 1e-8;
 const DIR_EPS: f64 = 1e-9;
 /// 🎨️ Points this close are one vertex of the result, and a blended edge no longer than this has vanished.
 const WELD: f64 = 1e-7;
+/// 🎨️ The sine of the smallest angle between two faces a blend is built for.
+const FLAT_EPS: f64 = 1e-3;
 
 #[path = "🚫️refusal/🦀️.rs"]
 mod refusal;
@@ -101,8 +108,6 @@ use blend_pcurves::blend_pcurve;
 #[path = "🩹️blend-patches/🦀️.rs"]
 mod blend_patches;
 use blend_patches::{BlendSpec, EndTrim, Patch, build_patch, edge_faces};
-#[cfg(test)]
-use blend_patches::edge_two_faces;
 
 #[path = "⚪️variable-corner/🦀️.rs"]
 mod variable_corner;
@@ -132,6 +137,14 @@ pub use blend_job::BlendJob;
 #[path = "🔪️face-surgery/🦀️.rs"]
 mod face_surgery;
 use face_surgery::{build_corner_face, build_ring_face, build_patch_face, carried_params, mint_carried_edge, rebuild_face, trim_patch};
+
+#[path = "🧭️blend-analysis/🦀️.rs"]
+mod blend_analysis;
+pub use blend_analysis::{analyse_blend, BlendAnalysis, BlendBlock, BlendEdge, BlendPoint, BlendReason, BlendShape};
+
+#[path = "🔎️picked-edges/🦀️.rs"]
+mod picked_edges;
+pub use picked_edges::{blend_allowance, borders_outline, drawn_distance, EdgeBlendAnalysis, EdgeBlendPoint, EdgeBlendRefusal};
 
 #[path = "🕳️hole-clearance/🦀️.rs"]
 mod hole_clearance;

@@ -24,6 +24,27 @@ pub struct WorksetVisibility {
     pub visible: bool,
 }
 
+/// 🎥️ The camera a window last had on one view: the centre it looked at and its zoom.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct ViewPose {
+    pub view: String,
+    pub x: f64,
+    pub y: f64,
+    pub zoom: f64,
+}
+
+/// 💾️ Keeps `viewport` as the camera of `view`.
+pub fn remember_pose(poses: &mut Vec<ViewPose>, view: &str, viewport: &store::Viewport2d) {
+    poses.retain(|pose| pose.view != view);
+    poses.push(ViewPose { view: view.to_owned(), x: viewport.x, y: viewport.y, zoom: viewport.zoom });
+}
+
+/// 🔁️ The camera `view` was left with, none for a view this window never left.
+pub fn recalled_pose(poses: &[ViewPose], view: &str) -> Option<store::Viewport2d> {
+    poses.iter().find(|pose| pose.view == view).map(|pose| store::Viewport2d { x: pose.x, y: pose.y, zoom: pose.zoom })
+}
+
 //#region 🔖️WindowConfig
 /// 🎚️ Declares the persisted-local state of one window kind from its field table: the record with its default, then the shared `semio_s_artifact_bim_model_tests::bim_window_config!` for the codecs, the
 /// sparse diff, the `Replace` mutation and the `WindowConfigOwner` with `current`, `from_snapshot` and `addressed`, and the owner's `register`.

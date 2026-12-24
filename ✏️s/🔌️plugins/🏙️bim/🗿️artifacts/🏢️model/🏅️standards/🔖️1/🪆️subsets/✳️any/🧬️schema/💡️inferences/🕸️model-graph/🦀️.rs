@@ -57,7 +57,7 @@ pub mod original_storeys;
 #[path = "🧰️standalone/🦀️.rs"]
 pub mod standalone;
 
-pub use session::{Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
+pub use session::{Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport, FUNDED_STEP_NODES};
 
 //#region 🔖️Kinds
 /// 🧩️ The kind of a node; the selections of [`kinds`] are sets of kinds.
@@ -214,7 +214,7 @@ impl NodeKind {
             Schedule => &[Quantity, Properties],
             Zone | Scheme => &[Quantity],
             View => &[Plan, Solid],
-            Sheet => &[View],
+            Sheet => &[View, Schedule],
             Probe => &[Solid],
             ClashSet => &[Probe],
             Rule => &[Room, StairRun, RampRun, OpeningFrame, Zone],

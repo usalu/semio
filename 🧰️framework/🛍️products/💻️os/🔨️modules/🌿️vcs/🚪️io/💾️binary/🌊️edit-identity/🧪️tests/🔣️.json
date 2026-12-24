@@ -1,0 +1,8 @@
+{
+  "schema": "semio.vcs.list-edit-identity/v1",
+  "cases": [
+    { "name": "empty", "replica": 7, "sequence": 1, "forwards": [] },
+    { "name": "one", "replica": 7, "sequence": 3, "forwards": [["set", "name", "Zürich"]] },
+    { "name": "several", "replica": 9007199254740991, "sequence": 2147483647, "forwards": [["a"], [], ["quote \" backslash \\", "line\nbreak", "🗺️"]] }
+  ]
+}

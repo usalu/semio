@@ -96,9 +96,23 @@ impl Model {
             diag.push(Error::fatal("model must contain at least one zone"));
         }
 
+        if zone_ids.len() != self.zones.len() {
+            diag.push(Error::severe("two zones share one id"));
+        }
+        if surface_ids.len() != self.surfaces.len() {
+            diag.push(Error::severe("two surfaces share one id"));
+        }
+        if construction_ids.len() != self.constructions.len() {
+            diag.push(Error::severe("two constructions share one id"));
+        }
+        let mut layer_materials = HashSet::new();
+        if !self.materials.iter().map(|m| m.id).chain(self.glazing_materials.iter().map(|m| m.id)).chain(self.gas_materials.iter().map(|m| m.id)).all(|id| layer_materials.insert(id)) {
+            diag.push(Error::severe("two materials share one id"));
+        }
+
         let mut names = HashSet::new();
         for zone in &self.zones {
-            if zone.volume_m3 <= 0.0 {
+            if !zone.has_positive_volume() {
                 diag.push(Error::severe(format!("zone {} has non-positive volume", zone.name)));
             }
             if !names.insert(zone.name.clone()) {
@@ -121,6 +135,8 @@ impl Model {
             }
             if surface.vertices_m.len() < 3 {
                 diag.push(Error::severe(format!("surface {} has fewer than 3 vertices", surface.name)));
+            } else if !surface.encloses_area() {
+                diag.push(Error::severe(format!("surface {} encloses no area", surface.name)));
             }
             if let OutsideBoundary::Interzone(other) = surface.outside_boundary_condition {
                 if !surface_ids.contains(&other) {
@@ -140,43 +156,33 @@ impl Model {
             }
         }
 
-        let glazing_ids: HashSet<_> = self.glazing_materials.iter().map(|m| m.id).collect();
-        let gas_ids: HashSet<_> = self.gas_materials.iter().map(|m| m.id).collect();
-        let glazing_construction_ids: HashSet<_> = self.fenestrations.iter().filter_map(|fen| fen.glazing_construction_id).collect();
+        let layer_ids: HashSet<_> = material_ids.iter().copied().chain(self.glazing_materials.iter().map(|m| m.id)).chain(self.gas_materials.iter().map(|m| m.id)).collect();
         for construction in &self.constructions {
             if construction.layer_material_ids.is_empty() {
                 diag.push(Error::severe(format!("construction {} has no layers", construction.name)));
             }
-            let all_glazing_layers = !construction.layer_material_ids.is_empty() && construction.layer_material_ids.iter().all(|id| glazing_ids.contains(id) || gas_ids.contains(id));
-            if glazing_construction_ids.contains(&construction.id) || all_glazing_layers {
-                let alternates = construction.layer_material_ids.iter().enumerate().all(|(index, id)| if index % 2 == 0 { glazing_ids.contains(id) } else { gas_ids.contains(id) });
-                if !alternates || construction.layer_material_ids.len() % 2 == 0 || construction.layer_material_ids.len() > 2 * MAX_PANES - 1 {
-                    diag.push(Error::severe(format!("glazing construction {} must alternate one to {} glazing panes with gas gaps", construction.name, MAX_PANES)));
-                }
-            } else {
-                for mid in &construction.layer_material_ids {
-                    if !material_ids.contains(mid) {
-                        diag.push(Error::severe(format!("construction {} references unknown material", construction.name)));
-                    }
-                }
+            if construction.layer_material_ids.iter().any(|id| !layer_ids.contains(id)) {
+                diag.push(Error::severe(format!("construction {} references unknown material", construction.name)));
+            }
+            if !self.glazing_stack_is_valid(construction) {
+                diag.push(Error::severe(format!("glazing construction {} must alternate one to {} glazing panes with gas gaps", construction.name, MAX_PANES)));
             }
         }
 
         for material in &self.materials {
-            if material.thickness_m <= 0.0 || material.conductivity_w_m_k <= 0.0 {
+            if !material.has_valid_properties() {
                 diag.push(Error::severe(format!("material {} has invalid thermal properties", material.name)));
             }
         }
 
         for glazing in &self.glazing_materials {
-            let optics = [glazing.solar_transmittance, glazing.solar_reflectance_front, glazing.solar_reflectance_back, glazing.infrared_transmittance, glazing.infrared_emissivity_front, glazing.infrared_emissivity_back];
-            if glazing.thickness_m <= 0.0 || glazing.conductivity_w_m_k <= 0.0 || optics.iter().any(|value| !(0.0..=1.0).contains(value)) || glazing.solar_transmittance + glazing.solar_reflectance_front > 1.0 || glazing.solar_transmittance + glazing.solar_reflectance_back > 1.0 {
+            if !glazing.has_valid_properties() {
                 diag.push(Error::severe(format!("glazing material {} has invalid thermal or optical properties", glazing.name)));
             }
         }
 
         for gas in &self.gas_materials {
-            if gas.thickness_m <= 0.0 {
+            if !gas.has_valid_properties() {
                 diag.push(Error::severe(format!("gas material {} has non-positive thickness", gas.name)));
             }
         }
@@ -268,26 +274,11 @@ impl Model {
         }
 
         for fen in &self.fenestrations {
-            if fen.area_m2 <= 0.0 {
-                diag.push(Error::severe(format!("fenestration {} has non-positive area", fen.name)));
+            if !fen.has_valid_properties() {
+                diag.push(Error::severe(format!("fenestration {} needs a positive area, height and U-value and an SHGC within 0..1", fen.name)));
             }
-            if fen.height_m <= 0.0 {
-                diag.push(Error::severe(format!("fenestration {} has non-positive height", fen.name)));
-            }
-            if fen.u_value_w_m2k <= 0.0 {
-                diag.push(Error::severe(format!("fenestration {} has non-positive U-value", fen.name)));
-            }
-            if !(0.0..=1.0).contains(&fen.shgc) {
-                diag.push(Error::severe(format!("fenestration {} has an SHGC outside 0..1", fen.name)));
-            }
-            if !fen.vertices_m.is_empty() {
-                if fen.vertices_m.len() < 3 {
-                    diag.push(Error::severe(format!("fenestration {} has fewer than 3 vertices", fen.name)));
-                } else if let Some(host) = self.surfaces.iter().find(|surface| surface.id == fen.surface_id) {
-                    if !geometry::polygon_lies_on_plane(&fen.vertices_m, &host.vertices_m, FENESTRATION_PLANE_TOLERANCE_M) {
-                        diag.push(Error::severe(format!("fenestration {} has a polygon outside its host surface's plane", fen.name)));
-                    }
-                }
+            if self.surfaces.iter().find(|surface| surface.id == fen.surface_id).is_some_and(|host| !fen.polygon_fits(host)) {
+                diag.push(Error::severe(format!("fenestration {} has a polygon that is not one in its host surface's plane", fen.name)));
             }
         }
 
@@ -376,6 +367,7 @@ pub fn test_model_single_zone() -> Model {
 pub fn test_model_full_topology() -> Model {
     let mut model = test_model_single_zone();
     model.name = "Full Topology".into();
+    model.schedules.constants.push(crate::schedule::ConstantSchedule { id: ScheduleId(1), value: 22.0 });
     model.thermostats.push(Thermostat { id: EntityId(50), zone_id: EntityId(1), heating_setpoint_schedule_id: ScheduleId(1), cooling_setpoint_schedule_id: ScheduleId(1), heating_throttle_range_k: 2.0, cooling_throttle_range_k: 2.0 });
     model.plant_loops.push(PlantLoopConfig { id: EntityId(60), name: "Hot Water".into(), loop_type: PlantLoopType::Heating, supply_temperature_c: 55.0, return_temperature_c: 45.0, design_flow_kg_s: 2.0, equipment_ids: vec![EntityId(61)] });
     model.pv_systems.push(PvSystemAssignment { id: EntityId(70), dc_capacity_w: 5000.0, area_m2: 25.0, tilt_deg: 30.0, azimuth_deg: 180.0, module_efficiency: 0.2, inverter_efficiency: 0.96, temperature_coefficient: -0.004, faiman_heat_loss_constant_w_m2k: 25.0, faiman_heat_loss_wind_w_s_m3k: 6.84, mounting: crate::PhotovoltaicMounting::OpenRack});

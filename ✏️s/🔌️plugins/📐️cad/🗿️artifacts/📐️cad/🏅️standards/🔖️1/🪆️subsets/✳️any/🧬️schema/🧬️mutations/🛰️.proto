@@ -25,6 +25,19 @@ message CadMutation {
     ReplaceReferences replace_references = 19;
     CreateBrep create_brep = 20;
     DeleteBrep delete_brep = 21;
+    CreateAnnotation create_annotation = 22;
+    ReplaceAnnotation replace_annotation = 23;
+    DeleteAnnotation delete_annotation = 24;
+    CreateConstructionPlane create_construction_plane = 25;
+    DeleteConstructionPlane delete_construction_plane = 26;
+    CreateLayer create_layer = 27;
+    DeleteLayer delete_layer = 28;
+    RenameLayer rename_layer = 29;
+    ReorderLayer reorder_layer = 30;
+    ChangeLayerHidden change_layer_hidden = 31;
+    ChangeLayerLocked change_layer_locked = 32;
+    ChangeLayerColor change_layer_color = 33;
+    ChangeLayerMaterial change_layer_material = 34;
   }
 }
 message CreateShapeModel { string child_id = 1; semio.framework.schema.artifact_reference.ArtifactRef target = 2; }
@@ -48,3 +61,16 @@ message ReplaceReferenceMedia { string model_definition_id = 1; string reference
 message ReplaceReferences { string model_definition_id = 1; repeated semio.s.cad.cad.artifact.CadReference references = 2; }
 message CreateBrep { string child_id = 1; semio.framework.schema.artifact_reference.ArtifactRef target = 2; uint32 index = 3; }
 message DeleteBrep { string child_id = 1; }
+message CreateAnnotation { semio.s.cad.cad.artifact.CadAnnotation annotation = 1; optional uint32 index = 2; }
+message ReplaceAnnotation { semio.s.cad.cad.artifact.CadAnnotation annotation = 1; }
+message DeleteAnnotation { string annotation_id = 1; }
+message CreateConstructionPlane { semio.s.cad.cad.artifact.CadConstructionPlane plane = 1; optional uint32 index = 2; }
+message DeleteConstructionPlane { string plane_id = 1; }
+message CreateLayer { semio.s.cad.cad.artifact.CadLayer layer = 1; optional uint32 index = 2; }
+message DeleteLayer { string layer_id = 1; }
+message RenameLayer { string layer_id = 1; string new_name = 2; }
+message ReorderLayer { string layer_id = 1; uint32 new_index = 2; }
+message ChangeLayerHidden { string layer_id = 1; bool new_hidden = 2; }
+message ChangeLayerLocked { string layer_id = 1; bool new_locked = 2; }
+message ChangeLayerColor { string layer_id = 1; optional string new_color = 2; }
+message ChangeLayerMaterial { string layer_id = 1; optional string new_material = 2; }

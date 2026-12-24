@@ -1069,12 +1069,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the objects to move, then press Enter or right-click",
-                "de": "Objekte zum Verschieben auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to move, then press Enter",
+                "de": "Zu verschiebende Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the objects to move, then press Enter or right-click",
-                "de": "Objekte zum Verschieben auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to move, then press Enter",
+                "de": "Zu verschiebende Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1129,12 +1129,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the base point, or press Enter for the selection centre. Lock keys: q X, w Y, v Z, o free; u back",
-                "de": "Basispunkt anklicken oder Enter für die Auswahlmitte. Sperren: q X, w Y, v Z, o frei; u zurück"
+                "en": "Click the base point, or press Enter for the centre",
+                "de": "Basispunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               },
               "reuse": {
-                "en": "Click the base point, or press Enter for the selection centre. Lock keys: q X, w Y, v Z, o free; u back",
-                "de": "Basispunkt anklicken oder Enter für die Auswahlmitte. Sperren: q X, w Y, v Z, o frei; u zurück"
+                "en": "Click the base point, or press Enter for the centre",
+                "de": "Basispunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1267,12 +1267,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the destination or type a distance. Lock keys: q X, w Y, v Z, o free; u back",
-                "de": "Zielpunkt anklicken oder Abstand eingeben. Sperren: q X, w Y, v Z, o frei; u zurück"
+                "en": "Click the destination or type a distance",
+                "de": "Ziel anklicken oder Abstand eingeben"
               },
               "reuse": {
-                "en": "Click the destination or type a distance. Lock keys: q X, w Y, v Z, o free; u back",
-                "de": "Zielpunkt anklicken oder Abstand eingeben. Sperren: q X, w Y, v Z, o frei; u zurück"
+                "en": "Click the destination or type a distance",
+                "de": "Ziel anklicken oder Abstand eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

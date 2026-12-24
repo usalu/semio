@@ -25,7 +25,6 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value = { workspace = true }
-semio-framework-value-native-owned = { workspace = true }
 semio-os-host-media-raster = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🖥️host/🖼️media-export-raster/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
@@ -49,9 +48,6 @@ semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-tiff = { workspace = true }
 
 [dev-dependencies]
-png = "0.17.16"
-semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-semio-image-import = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📥️import/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }

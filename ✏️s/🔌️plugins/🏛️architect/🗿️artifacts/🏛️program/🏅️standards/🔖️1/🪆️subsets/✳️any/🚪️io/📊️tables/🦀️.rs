@@ -1,558 +1,731 @@
-//! 📊️ Register table projection shared by native exchange codecs.
-use crate::standards::v1::subsets::any::schema::{snapshot::ProgramSnapshot, kernel::{EntityHeader, EntityId, PluginError}};
+//! 📊️ Program tables: the named tables every tabular codec writes, the 7-column register sheet, and the import of both as document mutations that merge by id.
+use crate::standards::v1::subsets::any::schema::kernel::{EntityHeader, EntityId, PluginError, TraceLink};
 use crate::standards::v1::subsets::any::schema::mutations::{self as leaves, ProgramMutation};
 use crate::standards::v1::subsets::any::schema::registers::catalog::{RegisterKey, RegisterRow};
-use crate::standards::v1::subsets::any::schema::registers::*;
-use crate::standards::v1::subsets::any::schema::kernel::*;
+use crate::standards::v1::subsets::any::schema::registers::{Adjacency, Governance, ProgramMeta, ProjectDefinition};
+use crate::standards::v1::subsets::any::schema::snapshot::{ProgramBenchmarksChild, ProgramKnowledgeChild, ProgramSnapshot, ARCHITECT_PROGRAM_SCHEMA};
+use semio_framework_diagnostic::Severity;
+use semio_framework_value::{DslValue, FromValue, Number, ToValue};
+use semio_ui_locale::Locale;
 use std::collections::HashSet;
-use semio_s_artifact_stdio_csv as stdio_csv;
-use semio_s_artifact_stdio_tsv as stdio_tsv;
 
-/// 🏷️ Fixed 7-column header shared by the CSV and TSV register exchange shape.
+/// 🏷️ The header of the register sheet.
 pub const REGISTER_ROW_COLUMNS: [&str; 7] = ["register", "id", "name", "status", "priority", "tags", "source"];
 
-/// 📊️ One CSV/TSV row representing a register entity for spreadsheet round-trip.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
-pub struct RegisterCsvRow {
-    pub register: String,
-    pub id: EntityId,
-    pub name: String,
-    pub status: String,
-    pub priority: String,
-    pub tags: String,
-    pub source: String,
+const SINGLETON_TABLES: [&str; 3] = ["meta", "project", "governance"];
+const EDGE_TABLES: [&str; 2] = ["adjacencies", "traces"];
+const DERIVED_TABLE: &str = "program";
+/// 📏️ The longest text one spreadsheet cell holds.
+const CELL_CHARACTERS: usize = 32_767;
+/// 🔢️ The largest integer a spreadsheet number cell holds exactly.
+pub const EXACT_INTEGER: u64 = (1 << 53) - 1;
+
+//#region 📤️Tables
+/// 📊️ One named program table; a row is an object's own entries in field-declaration order.
+pub struct ProgramExportTable {
+    pub name: &'static str,
+    pub rows: Vec<Vec<(String, DslValue)>>,
 }
 
-impl RegisterCsvRow {
-    /// 🧵️ This row's 7 columns in `REGISTER_ROW_COLUMNS` order.
-    pub fn columns(&self) -> [String; 7] {
-        [self.register.clone(), self.id.to_string(), self.name.clone(), self.status.clone(), self.priority.clone(), self.tags.clone(), self.source.clone()]
-    }
+struct ProgramIdentity<'a> {
+    schema: &'a str,
+    knowledge: &'a ProgramKnowledgeChild,
+    benchmarks: &'a ProgramBenchmarksChild,
+}
 
-    /// 🧵️ Rebuilds a row from 7 ordered column values (inverse of `columns`).
-    pub fn from_columns(fields: &[String]) -> Result<Self, PluginError> {
-        if fields.len() < 7 {
-            return Err(PluginError::Csv(format!("malformed row: expected 7 columns, got {}", fields.len())));
-        }
-        Ok(Self { register: fields[0].clone(), id: EntityId(fields[1].clone()), name: fields[2].clone(), status: fields[3].clone(), priority: fields[4].clone(), tags: fields[5].clone(), source: fields[6].clone() })
+impl ToValue for ProgramIdentity<'_> {
+    fn to_value(&self) -> DslValue {
+        DslValue::object([("schema".to_string(), self.schema.to_value()), ("knowledge".to_string(), self.knowledge.to_value()), ("benchmarks".to_string(), self.benchmarks.to_value())])
     }
 }
 
-pub fn collect_rows(program: &ProgramSnapshot) -> Vec<RegisterCsvRow> {
-    let mut rows = Vec::new();
-    macro_rules! push_rows {
-        ($register:literal, $collection:expr) => {
-            for item in $collection {
-                rows.push(header_row($register, &item.header, None));
-            }
+impl ProgramExportTable {
+    fn records<T: ToValue>(name: &'static str, records: &[T]) -> Result<Self, String> {
+        let rows = records.iter().enumerate().map(|(index, record)| match record.to_value() {
+            DslValue::Object(fields) => Ok(fields),
+            _ => Err(format!("program export table {name} row {index} is not an object")),
+        });
+        Ok(Self { name, rows: rows.collect::<Result<_, _>>()? })
+    }
+
+    fn singleton<T: ToValue>(name: &'static str, value: &T) -> Result<Self, String> {
+        Self::records(name, std::slice::from_ref(value))
+    }
+}
+
+/// 🧭️ Every persisted program field as a stable named table.
+pub fn program_export_tables(snapshot: &ProgramSnapshot) -> Result<Vec<ProgramExportTable>, String> {
+    let mut tables = vec![
+        ProgramExportTable::singleton(DERIVED_TABLE, &ProgramIdentity { schema: &snapshot.schema, knowledge: &snapshot.knowledge, benchmarks: &snapshot.benchmarks })?,
+        ProgramExportTable::singleton("meta", &snapshot.meta)?,
+        ProgramExportTable::singleton("project", &snapshot.project)?,
+    ];
+    macro_rules! registers {
+        ($($field:ident),+ $(,)?) => {
+            $(tables.push(ProgramExportTable::records(stringify!($field), &snapshot.$field)?);)+
         };
     }
-    push_rows!("stakeholders", &program.stakeholders);
-    push_rows!("users", &program.users);
-    push_rows!("activities", &program.activities);
-    push_rows!("functions", &program.functions);
-    push_rows!("elements", &program.elements);
-    push_rows!("quantities", &program.quantities);
-    for rel in &program.relationships {
-        rows.push(RegisterCsvRow {
-            register: "relationships".into(),
-            id: rel.header.id.clone(),
-            name: rel.header.name.clone(),
-            status: format!("{:?}", rel.header.status),
-            priority: format!("{:?}", rel.header.priority),
-            tags: rel.header.tags.join(";"),
-            source: format!("{}>{}", rel.source_id, rel.target_id),
-        });
-    }
-    for adj in &program.adjacencies {
-        rows.push(RegisterCsvRow {
-            register: "adjacencies".into(),
-            id: adj.header.id.clone(),
-            name: adj.header.name.clone(),
-            status: format!("{:?}", adj.header.status),
-            priority: format!("{:?}", adj.header.priority),
-            tags: adj.header.tags.join(";"),
-            source: format!("{}>{}", adj.element_a_id, adj.element_b_id),
-        });
-    }
-    push_rows!("processes", &program.processes);
-    push_rows!("flows", &program.flows);
-    push_rows!("access_rules", &program.access_rules);
-    push_rows!("operations", &program.operations);
-    push_rows!("equipment", &program.equipment);
-    push_rows!("resources", &program.resources);
-    push_rows!("storage", &program.storage);
-    push_rows!("environmental", &program.environmental);
-    push_rows!("human_factors", &program.human_factors);
-    push_rows!("accessibility", &program.accessibility);
-    push_rows!("privacy", &program.privacy);
-    push_rows!("safety", &program.safety);
-    push_rows!("security", &program.security);
-    push_rows!("regulatory", &program.regulatory);
-    push_rows!("site_context", &program.site_context);
-    push_rows!("organizational", &program.organizational);
-    push_rows!("services", &program.services);
-    push_rows!("infrastructure", &program.infrastructure);
-    push_rows!("information", &program.information);
-    push_rows!("communication", &program.communication);
-    push_rows!("wayfinding", &program.wayfinding);
-    push_rows!("schedules", &program.schedules);
-    push_rows!("flexibility", &program.flexibility);
-    push_rows!("growth", &program.growth);
-    push_rows!("sustainability", &program.sustainability);
-    push_rows!("resilience", &program.resilience);
-    push_rows!("costs", &program.costs);
-    push_rows!("delivery", &program.delivery);
-    push_rows!("risks", &program.risks);
-    push_rows!("conflicts", &program.conflicts);
-    push_rows!("requirements", &program.requirements);
-    push_rows!("priorities", &program.priorities);
-    push_rows!("scenarios", &program.scenarios);
-    push_rows!("options", &program.options);
-    push_rows!("decisions", &program.decisions);
-    push_rows!("validations", &program.validations);
-    push_rows!("performance", &program.performance);
-    push_rows!("quality", &program.quality);
-    push_rows!("documents", &program.artifacts);
-    push_rows!("changes", &program.changes);
-    push_rows!("collaboration", &program.collaboration);
-    push_rows!("analyses", &program.analyses);
-    push_rows!("reports", &program.reports);
-    push_rows!("search_filters", &program.search_filters);
-    push_rows!("status_records", &program.status_records);
-    push_rows!("workshops", &program.workshops);
-    push_rows!("surveys", &program.surveys);
-    push_rows!("issues", &program.issues);
-    push_rows!("audit_events", &program.audit_events);
-    push_rows!("templates", &program.templates);
-    push_rows!("knowledge", &program.knowledge_payload);
-    push_rows!("benchmarks", &program.benchmarks_payload);
-    rows
+    registers!(
+        stakeholders, users, activities, functions, elements, quantities, relationships, adjacencies, processes, flows, access_rules, operations, equipment, resources, storage, environmental,
+        human_factors, accessibility, privacy, safety, security, regulatory, site_context, organizational, services, infrastructure, information, communication, wayfinding, schedules, flexibility,
+        growth, sustainability, resilience, costs, delivery, risks, conflicts, requirements, priorities, scenarios, options, decisions, validations, performance, quality, artifacts, assumptions,
+        constraints, compliance_records, approvals, meetings, changes, collaboration, analyses, reports, search_filters, status_records, workshops, surveys, issues, audit_events, templates,
+    );
+    tables.push(ProgramExportTable::records("knowledge", &snapshot.knowledge_payload)?);
+    tables.push(ProgramExportTable::records("benchmarks", &snapshot.benchmarks_payload)?);
+    tables.push(ProgramExportTable::records("traces", &snapshot.traces)?);
+    tables.push(ProgramExportTable::singleton("governance", &snapshot.governance)?);
+    Ok(tables)
 }
 
-fn header_row(register: &str, header: &EntityHeader, source: Option<String>) -> RegisterCsvRow {
-    RegisterCsvRow { register: register.into(), id: header.id.clone(), name: header.name.clone(), status: format!("{:?}", header.status), priority: format!("{:?}", header.priority), tags: header.tags.join(";"), source: source.unwrap_or_default() }
-}
-
-//#region 📤️ExchangeImport
-/// 🔀️ Strategy for merging imported register rows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
-pub enum MergeStrategy {
-    Replace,
-    SkipDuplicates,
-    Upsert,
-}
-
-fn csv_snapshot_to_rows(snapshot: &stdio_csv::CsvSnapshot) -> Result<Vec<RegisterCsvRow>, PluginError> {
-    let mut records = snapshot.records.iter();
-    let header = records.next().ok_or_else(|| PluginError::Csv("empty delimited file".into()))?;
-    let header_values: Vec<&str> = header.fields.iter().map(|f| f.value.as_str()).collect();
-    if header_values != ["register", "id", "name", "status", "priority", "tags", "source"] {
-        return Err(PluginError::Csv(format!("unexpected header: {}", header_values.join(","))));
+/// 🔤️ One field value as the text a spreadsheet cell shows for it.
+pub fn cell_text(value: &DslValue) -> String {
+    match value {
+        DslValue::Null => String::new(),
+        DslValue::Bool(flag) => flag.to_string(),
+        DslValue::Number(Number::UInt(word)) if *word > EXACT_INTEGER => word.to_string(),
+        DslValue::Number(_) => value.as_f64().map(|number| number.to_string()).unwrap_or_default(),
+        DslValue::String(text) => text.clone(),
+        DslValue::Bytes(_) | DslValue::Array(_) | DslValue::Object(_) => semio_framework_pack_json::to_json_string(value),
     }
-    let mut rows = Vec::new();
-    for record in records {
-        if record.fields.len() == 1 && record.fields[0].value.trim().is_empty() {
-            continue;
+}
+
+fn member<'a>(entries: &'a [(String, DslValue)], key: &str) -> Option<&'a DslValue> {
+    entries.iter().find(|(name, _)| name == key).map(|(_, value)| value)
+}
+
+fn text_member<'a>(entries: &'a [(String, DslValue)], key: &str) -> &'a str {
+    member(entries, key).and_then(DslValue::as_str).unwrap_or_default()
+}
+
+fn set_member(entries: &mut Vec<(String, DslValue)>, key: &str, value: Option<DslValue>) {
+    let position = entries.iter().position(|(name, _)| name == key);
+    match (position, value) {
+        (Some(position), Some(value)) => entries[position].1 = value,
+        (Some(position), None) => {
+            entries.remove(position);
         }
-        let values: Vec<String> = record.fields.iter().map(|f| f.value.clone()).collect();
-        rows.push(RegisterCsvRow::from_columns(&values)?);
+        (None, Some(value)) => entries.push((key.to_string(), value)),
+        (None, None) => {}
     }
-    Ok(rows)
 }
 
-/// 📥️ The outcome of a register import: the mutations that perform it, the program they produce when folded through the central
-/// applier, and the ids the import touched.
+fn endpoints(table: &str) -> Option<(&'static str, &'static str)> {
+    match table {
+        "relationships" => Some(("sourceId", "targetId")),
+        "adjacencies" => Some(("elementAId", "elementBId")),
+        "traces" => Some(("fromId", "toId")),
+        _ => None,
+    }
+}
+
+fn register_row(table: &str, row: &[(String, DslValue)]) -> Vec<String> {
+    let tags = member(row, "tags").and_then(DslValue::as_array).map(|tags| tags.iter().filter_map(DslValue::as_str).collect::<Vec<_>>().join(";")).unwrap_or_default();
+    let source = match endpoints(table) {
+        Some((left, right)) => format!("{}>{}", text_member(row, left), text_member(row, right)),
+        None if table == "requirements" => text_member(row, "source").to_string(),
+        None => String::new(),
+    };
+    let name = text_member(row, if table == "traces" { "kind" } else { "name" });
+    vec![table.to_string(), text_member(row, "id").to_string(), name.to_string(), text_member(row, "status").to_string(), text_member(row, "priority").to_string(), tags, source]
+}
+
+fn is_register_table(name: &str) -> bool {
+    name != DERIVED_TABLE && !SINGLETON_TABLES.contains(&name)
+}
+
+/// 📋️ The register sheet: the header, then one row per entity of every register and edge table, with what the sheet cannot carry.
+pub fn register_grid(program: &ProgramSnapshot) -> Result<(Vec<Vec<String>>, Vec<TableDiagnostic>), PluginError> {
+    let mut grid = vec![REGISTER_ROW_COLUMNS.iter().map(|column| column.to_string()).collect::<Vec<_>>()];
+    let mut diagnostics = vec![TableDiagnostic::new(TableProblem::IdentityOnly, "", None, "")];
+    for table in program_export_tables(program).map_err(PluginError::Csv)?.into_iter().filter(|table| is_register_table(table.name)) {
+        for row in &table.rows {
+            if member(row, "tags").and_then(DslValue::as_array).is_some_and(|tags| tags.iter().any(|tag| tag.as_str().is_some_and(|tag| tag.contains(';')))) {
+                diagnostics.push(TableDiagnostic::new(TableProblem::Unrepresentable, table.name, Some(grid.len() + 1), "tags"));
+            }
+            grid.push(register_row(table.name, row));
+        }
+    }
+    Ok((grid, diagnostics))
+}
+
+/// 📏️ The cells too long for a spreadsheet, per table and row.
+pub fn oversized_cells(tables: &[ProgramExportTable]) -> Vec<TableDiagnostic> {
+    tables
+        .iter()
+        .flat_map(|table| table.rows.iter().enumerate().flat_map(move |(index, row)| row.iter().filter(|(_, value)| cell_text(value).chars().count() > CELL_CHARACTERS).map(move |(column, _)| TableDiagnostic::new(TableProblem::Unrepresentable, table.name, Some(index + 2), column))))
+        .collect()
+}
+//#endregion 📤️Tables
+
+//#region ⚠️Diagnostics
+/// ⚠️ Why a table, column or row could not be carried.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TableProblem {
+    UnknownColumn,
+    UnknownSheet,
+    UnknownRegister,
+    MissingId,
+    DuplicateId,
+    BadValue,
+    MissingEndpoints,
+    ColumnIgnored,
+    Rejected,
+    Unrepresentable,
+    IdentityOnly,
+}
+
+/// 🩺️ One reported problem: where it is (spreadsheet row, header is row 1) and what it concerns.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TableDiagnostic {
+    pub problem: TableProblem,
+    pub table: String,
+    pub row: Option<usize>,
+    pub detail: String,
+}
+
+impl TableDiagnostic {
+    fn new(problem: TableProblem, table: &str, row: Option<usize>, detail: &str) -> Self {
+        Self { problem, table: table.to_string(), row, detail: detail.to_string() }
+    }
+
+    /// 🗣️ The sentence shown to the user.
+    pub fn message(&self, locale: Locale) -> String {
+        let (en, de) = match self.problem {
+            TableProblem::UnknownColumn => ("unknown column was not imported", "unbekannte Spalte wurde nicht importiert"),
+            TableProblem::UnknownSheet => ("unknown table was not imported", "unbekannte Tabelle wurde nicht importiert"),
+            TableProblem::UnknownRegister => ("row skipped, unknown register", "Zeile übersprungen, unbekanntes Register"),
+            TableProblem::MissingId => ("row skipped, the id is missing", "Zeile übersprungen, die Kennung fehlt"),
+            TableProblem::DuplicateId => ("row skipped, the id appeared before", "Zeile übersprungen, die Kennung kam bereits vor"),
+            TableProblem::BadValue => ("row skipped, unreadable value", "Zeile übersprungen, unlesbarer Wert"),
+            TableProblem::MissingEndpoints => ("row skipped, both endpoints are needed as from>to", "Zeile übersprungen, beide Endpunkte werden als von>nach benötigt"),
+            TableProblem::ColumnIgnored => ("value ignored, this register has no such field", "Wert ignoriert, dieses Register hat kein solches Feld"),
+            TableProblem::Rejected => ("row refused", "Zeile abgelehnt"),
+            TableProblem::Unrepresentable => ("the file format cannot hold this value", "das Dateiformat kann diesen Wert nicht aufnehmen"),
+            TableProblem::IdentityOnly => ("the register sheet carries identity columns only, use xlsx or json for all fields", "die Registertabelle enthält nur Stammspalten, für alle Felder xlsx oder json verwenden"),
+        };
+        let row_word = match locale {
+            Locale::En => "row",
+            Locale::De => "Zeile",
+        };
+        let place = [(!self.table.is_empty()).then(|| self.table.clone()), self.row.map(|row| format!("{row_word} {row}"))].into_iter().flatten().collect::<Vec<_>>().join(", ");
+        let text = match locale {
+            Locale::En => en,
+            Locale::De => de,
+        };
+        let detail = if self.detail.is_empty() { String::new() } else { format!(" ({})", self.detail) };
+        if place.is_empty() {
+            format!("{text}{detail}")
+        } else {
+            format!("{place}: {text}{detail}")
+        }
+    }
+}
+//#endregion ⚠️Diagnostics
+
+//#region 🧬️Schema
+static SCHEMA: std::sync::LazyLock<DslValue> = std::sync::LazyLock::new(|| semio_framework_pack_json::from_json_str(include_str!("../../🧬️schema/📸️snapshot/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the committed program schema is JSON"));
+
+fn entries(value: &DslValue) -> &[(String, DslValue)] {
+    match value {
+        DslValue::Object(entries) => entries,
+        _ => &[],
+    }
+}
+
+fn path<'a>(value: &'a DslValue, keys: &[&str]) -> Option<&'a DslValue> {
+    keys.iter().try_fold(value, |value, key| member(entries(value), key))
+}
+
+fn definition(name: &str) -> &'static DslValue {
+    path(&SCHEMA, &["$defs", name]).expect("the schema defines every row type")
+}
+
+fn row_definition(table: &str) -> Option<&'static DslValue> {
+    let name = match table {
+        "adjacencies" => "Adjacency",
+        "traces" => "TraceLink",
+        "meta" => "ProgramMeta",
+        "project" => "ProjectDefinition",
+        "governance" => "Governance",
+        table => {
+            let collections = path(&SCHEMA, &["x-semio-collection-catalog", "collections"])?.as_array()?;
+            collections.iter().find(|collection| text_member(entries(collection), "diffField") == table).map(|collection| text_member(entries(collection), "row"))?
+        }
+    };
+    Some(definition(name))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum CellType {
+    Text,
+    Integer,
+    Number,
+    Boolean,
+    Json,
+}
+
+fn resolve(schema: &'static DslValue) -> (CellType, bool, &'static DslValue) {
+    let fields = entries(schema);
+    if let Some(reference) = member(fields, "$ref").and_then(DslValue::as_str) {
+        return match reference.rsplit('/').next().unwrap_or_default() {
+            "Binary64Transport" => (CellType::Number, false, schema),
+            "Unsigned64Transport" => (CellType::Integer, false, schema),
+            name => resolve(definition(name)),
+        };
+    }
+    if let Some(options) = member(fields, "anyOf").and_then(DslValue::as_array) {
+        let is_null = |option: &DslValue| text_member(entries(option), "type") == "null";
+        let nullable = options.iter().any(is_null);
+        return match options.iter().find(|option| !is_null(option)) {
+            Some(option) => {
+                let (kind, inner, schema) = resolve(option);
+                (kind, nullable || inner, schema)
+            }
+            None => (CellType::Json, true, schema),
+        };
+    }
+    let kind = match text_member(fields, "type") {
+        "string" => CellType::Text,
+        "integer" => CellType::Integer,
+        "number" => CellType::Number,
+        "boolean" => CellType::Boolean,
+        _ => CellType::Json,
+    };
+    (kind, false, schema)
+}
+
+fn default_value(schema: &'static DslValue) -> DslValue {
+    let (kind, nullable, schema) = resolve(schema);
+    if nullable {
+        return DslValue::Null;
+    }
+    let fields = entries(schema);
+    match kind {
+        CellType::Text => member(fields, "enum").and_then(DslValue::as_array).and_then(|values| values.first()).cloned().unwrap_or_else(|| DslValue::String(String::new())),
+        CellType::Integer => DslValue::uint(0),
+        CellType::Number => DslValue::float(0.0),
+        CellType::Boolean => DslValue::Bool(false),
+        CellType::Json if text_member(fields, "type") == "array" => DslValue::Array(Vec::new()),
+        CellType::Json => default_object(schema),
+    }
+}
+
+fn default_object(schema: &'static DslValue) -> DslValue {
+    let properties = path(schema, &["properties"]).map(entries).unwrap_or_default();
+    let required = path(schema, &["required"]).and_then(DslValue::as_array).unwrap_or_default();
+    DslValue::Object(required.iter().filter_map(DslValue::as_str).filter_map(|name| Some((name.to_string(), default_value(member(properties, name)?)))).collect())
+}
+
+fn enum_value(name: &str, text: &str) -> Option<DslValue> {
+    path(definition(name), &["enum"])?.as_array()?.iter().find(|value| value.as_str().is_some_and(|value| value.eq_ignore_ascii_case(text))).cloned()
+}
+
+fn read_cell(schema: &'static DslValue, required: bool, text: &str) -> Result<Option<DslValue>, ()> {
+    let (kind, nullable, _) = resolve(schema);
+    if text.is_empty() {
+        return Ok(if nullable { Some(DslValue::Null) } else { required.then(|| default_value(schema)) });
+    }
+    let value = match kind {
+        CellType::Text => DslValue::String(text.to_string()),
+        CellType::Integer => DslValue::uint(text.parse::<u64>().map_err(|_| ())?),
+        CellType::Number => DslValue::float(text.parse::<f64>().ok().filter(|number| number.is_finite()).ok_or(())?),
+        CellType::Boolean => DslValue::Bool(match text.to_ascii_lowercase().as_str() {
+            "true" | "1" => true,
+            "false" | "0" => false,
+            _ => return Err(()),
+        }),
+        CellType::Json => semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| ())?,
+    };
+    Ok(Some(value))
+}
+//#endregion 🧬️Schema
+
+//#region 📥️Import
+/// 📥️ One import: the mutations that perform it, the program they produce through the central applier, and what was reported.
 #[derive(Clone, Debug, PartialEq)]
-pub struct RegisterImport {
+pub struct TableImport {
     pub snapshot: ProgramSnapshot,
     pub mutations: Vec<ProgramMutation>,
-    pub touched: Vec<EntityId>,
+    pub diagnostics: Vec<TableDiagnostic>,
 }
 
-/// 📥️ Decodes CSV via stdio's real RFC 4180 codec, then merges rows into matching
-/// register collections via `MergeStrategy`.
-pub fn import_registers_csv(program: &ProgramSnapshot, csv: &str, strategy: MergeStrategy) -> Result<RegisterImport, PluginError> {
-    let snapshot = stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with(csv, true);
-    import_rows(program, csv_snapshot_to_rows(&snapshot)?, strategy)
+/// 📄️ One sheet as display text; `rows[0]` is the header in spreadsheet row 1.
+pub struct TextTable {
+    pub name: String,
+    pub rows: Vec<Vec<String>>,
 }
 
-fn tsv_snapshot_to_rows(snapshot: &stdio_tsv::TsvSnapshot) -> Result<Vec<RegisterCsvRow>, PluginError> {
-    let mut records = snapshot.records.iter();
-    let header = records.next().ok_or_else(|| PluginError::Csv("empty delimited file".into()))?;
-    let header_values: Vec<&str> = header.iter().map(|s| s.as_str()).collect();
-    if header_values != ["register", "id", "name", "status", "priority", "tags", "source"] {
-        return Err(PluginError::Csv(format!("unexpected header: {}", header.join("\t"))));
-    }
-    let mut rows = Vec::new();
-    for record in records {
-        if record.len() == 1 && record[0].trim().is_empty() {
-            continue;
-        }
-        rows.push(RegisterCsvRow::from_columns(record)?);
-    }
-    Ok(rows)
+/// 🧾️ One record of a named table in native field values, with the row or entry it came from.
+pub struct TableRecord {
+    pub table: String,
+    pub row: usize,
+    pub value: DslValue,
 }
 
-/// 📥️ Decodes TSV via stdio's real IANA TSV codec, then merges rows into matching
-/// register collections via `MergeStrategy`.
-pub fn import_registers_tsv(program: &ProgramSnapshot, tsv: &str, strategy: MergeStrategy) -> Result<RegisterImport, PluginError> {
-    let snapshot = stdio_tsv::standards::iana::subsets::any::io::text::snapshot::decode_tsv(tsv);
-    import_rows(program, tsv_snapshot_to_rows(&snapshot)?, strategy)
-}
-
-/// 🧬️ One import run: the working program every row decision reads, and the mutations emitted so far. A mutation enters the run only
-/// through [`ImportRun::emit`], which folds its diff into the working program via the central applier.
 struct ImportRun {
     work: ProgramSnapshot,
     mutations: Vec<ProgramMutation>,
+    diagnostics: Vec<TableDiagnostic>,
+    seen: HashSet<(String, String)>,
 }
 
 impl ImportRun {
-    fn emit(&mut self, mutation: ProgramMutation) {
+    fn new(program: &ProgramSnapshot) -> Self {
+        Self { work: program.clone(), mutations: Vec::new(), diagnostics: Vec::new(), seen: HashSet::new() }
+    }
+
+    fn report(&mut self, problem: TableProblem, table: &str, row: Option<usize>, detail: &str) {
+        self.diagnostics.push(TableDiagnostic::new(problem, table, row, detail));
+    }
+
+    fn finish(self) -> TableImport {
+        TableImport { snapshot: self.work, mutations: self.mutations, diagnostics: self.diagnostics }
+    }
+
+    fn emit(&mut self, mutation: ProgramMutation, table: &str, row: usize) -> bool {
         use protocol::{ColdMutation, Mutation};
-        if let Ok(next) = protocol::apply_diff_cold(mutation.diff(&self.work).diff(), &self.work) {
-            self.work = next;
-            self.mutations.push(mutation);
+        let (diff, messages) = mutation.diff(&self.work).into_parts();
+        if let Some(message) = messages.iter().find(|message| matches!(message.level, Severity::Error | Severity::Fatal)) {
+            self.report(TableProblem::Rejected, table, Some(row), &message.message);
+            return false;
+        }
+        match protocol::apply_diff_cold(&diff, &self.work) {
+            Ok(next) => {
+                self.work = next;
+                self.mutations.push(mutation);
+                true
+            }
+            Err(error) => {
+                self.report(TableProblem::Rejected, table, Some(row), &error.message);
+                false
+            }
+        }
+    }
+
+    /// 🔎️ The record the program already holds under this table and id.
+    fn existing(&self, table: &str, id: &str) -> Option<DslValue> {
+        let id = EntityId(id.to_string());
+        match table {
+            "meta" => Some(self.work.meta.to_value()),
+            "project" => Some(self.work.project.to_value()),
+            "governance" => Some(self.work.governance.to_value()),
+            "adjacencies" => self.work.adjacencies.iter().find(|row| row.header.id == id).map(ToValue::to_value),
+            "traces" => self.work.traces.iter().find(|row| row.id == id).map(ToValue::to_value),
+            table => {
+                let key = RegisterKey::from_diff_field(table)?;
+                let tagged = key.row_at(&self.work, key.position(&self.work, &id)?)?.to_value();
+                member(entries(&tagged), "row").cloned()
+            }
+        }
+    }
+
+    fn record(&mut self, table: &str, row: usize, value: DslValue) {
+        let outcome = match table {
+            "meta" => ProgramMeta::from_value(value).map(|next| {
+                if next != self.work.meta {
+                    self.emit(ProgramMutation::ReplaceMeta(leaves::replace_meta::ReplaceMeta { new_meta: next }), table, row);
+                }
+            }),
+            "project" => ProjectDefinition::from_value(value).map(|next| {
+                if next != self.work.project {
+                    self.emit(ProgramMutation::ReplaceProject(leaves::replace_project::ReplaceProject { new_project: next }), table, row);
+                }
+            }),
+            "governance" => Governance::from_value(value).map(|next| {
+                if next != self.work.governance {
+                    self.emit(ProgramMutation::ReplaceGovernance(leaves::replace_governance::ReplaceGovernance { new_governance: next }), table, row);
+                }
+            }),
+            "adjacencies" => Adjacency::from_value(value).map(|next| self.adjacency(next, row)),
+            "traces" => TraceLink::from_value(value).map(|next| {
+                if !self.work.traces.contains(&next) {
+                    self.emit(ProgramMutation::ConnectTrace(leaves::connect_trace::ConnectTrace { trace: next, index: None }), table, row);
+                }
+            }),
+            table => {
+                let Some(key) = RegisterKey::from_diff_field(table) else { return self.report(TableProblem::UnknownSheet, table, None, "") };
+                RegisterRow::from_value(DslValue::object([("register".to_string(), key.to_value()), ("row".to_string(), value)])).map(|next| self.register(key, next, table, row))
+            }
+        };
+        if let Err(error) = outcome {
+            self.report(TableProblem::BadValue, table, Some(row), &error.to_string());
+        }
+    }
+
+    fn register(&mut self, key: RegisterKey, next: RegisterRow, table: &str, row: usize) {
+        let id = next.header().id.clone();
+        let Some(existing) = key.position(&self.work, &id).and_then(|position| key.row_at(&self.work, position)) else {
+            self.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: next, index: None }), table, row);
+            return;
+        };
+        if existing == next {
+            return;
+        }
+        let new_name = next.header().name.clone();
+        let mut tagged = entries(&existing.to_value()).to_vec();
+        let mut record = member(&tagged, "row").map(entries).unwrap_or_default().to_vec();
+        set_member(&mut record, "name", Some(DslValue::String(new_name.clone())));
+        set_member(&mut tagged, "row", Some(DslValue::Object(record)));
+        let renamed = RegisterRow::from_value(DslValue::Object(tagged)).is_ok_and(|candidate| candidate == next);
+        let mutation = if renamed {
+            ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: key, id, new_name })
+        } else {
+            ProgramMutation::ReplaceRegisterRow(leaves::replace_register_row::ReplaceRegisterRow { row: next })
+        };
+        self.emit(mutation, table, row);
+    }
+
+    fn adjacency(&mut self, next: Adjacency, row: usize) {
+        if self.work.adjacencies.contains(&next) {
+            return;
+        }
+        let moved = self.work.adjacencies.iter().any(|edge| edge.header.id == next.header.id && (&edge.element_a_id, &edge.element_b_id) != (&next.element_a_id, &next.element_b_id));
+        if moved && !self.emit(ProgramMutation::DisconnectAdjacency(leaves::disconnect_adjacency::DisconnectAdjacency { id: next.header.id.clone() }), "adjacencies", row) {
+            return;
+        }
+        self.emit(ProgramMutation::ConnectAdjacency(leaves::connect_adjacency::ConnectAdjacency { adjacency: next, index: None }), "adjacencies", row);
+    }
+
+    fn sheet_row(&mut self, columns: &[Option<usize>; 7], cells: &[String], row: usize) {
+        let cell = |column: usize| columns[column].map(|index| cells.get(index).map(String::as_str).unwrap_or_default());
+        let table = cell(0).unwrap_or_default().trim();
+        let id = cell(1).unwrap_or_default().trim();
+        let Some(schema) = row_definition(table).filter(|_| is_register_table(table)) else { return self.report(TableProblem::UnknownRegister, "", Some(row), table) };
+        if id.is_empty() {
+            return self.report(TableProblem::MissingId, table, Some(row), "");
+        }
+        if !self.seen.insert((table.to_string(), id.to_string())) {
+            return self.report(TableProblem::DuplicateId, table, Some(row), id);
+        }
+        let existing = self.existing(table, id);
+        let new = existing.is_none();
+        let mut record = entries(&existing.unwrap_or_else(|| {
+            let mut record = entries(&default_object(schema)).to_vec();
+            if table != "traces" {
+                for (name, value) in entries(&EntityHeader::new(EntityId(id.to_string()), "").to_value()) {
+                    set_member(&mut record, name, Some(value.clone()));
+                }
+            }
+            set_member(&mut record, "id", Some(DslValue::String(id.to_string())));
+            DslValue::Object(record)
+        }))
+        .to_vec();
+        if let Some(name) = cell(2) {
+            if table != "traces" {
+                set_member(&mut record, "name", Some(DslValue::String(name.to_string())));
+            } else if !name.is_empty() {
+                let Some(kind) = enum_value("TraceKind", name.trim()) else { return self.report(TableProblem::BadValue, table, Some(row), name) };
+                set_member(&mut record, "kind", Some(kind));
+            }
+        }
+        for (column, field, values) in [(3, "status", "LifecycleStatus"), (4, "priority", "Priority")] {
+            let Some(text) = cell(column).map(str::trim).filter(|text| !text.is_empty()) else { continue };
+            if table == "traces" {
+                self.report(TableProblem::ColumnIgnored, table, Some(row), field);
+                continue;
+            }
+            let Some(value) = enum_value(values, text) else { return self.report(TableProblem::BadValue, table, Some(row), text) };
+            set_member(&mut record, field, Some(value));
+        }
+        if let Some(tags) = cell(5) {
+            if table != "traces" {
+                let tags: Vec<DslValue> = tags.split(';').filter(|tag| !tag.is_empty()).map(|tag| DslValue::String(tag.to_string())).collect();
+                set_member(&mut record, "tags", (!tags.is_empty()).then(|| DslValue::Array(tags)));
+            }
+        }
+        let source = cell(6);
+        if let Some((left, right)) = endpoints(table) {
+            match source.and_then(|source| source.split_once('>')).map(|(a, b)| (a.trim(), b.trim())).filter(|(a, b)| !a.is_empty() && !b.is_empty()) {
+                Some((a, b)) => {
+                    set_member(&mut record, left, Some(DslValue::String(a.to_string())));
+                    set_member(&mut record, right, Some(DslValue::String(b.to_string())));
+                }
+                None if new || source.is_some_and(|source| !source.is_empty()) => return self.report(TableProblem::MissingEndpoints, table, Some(row), source.unwrap_or_default()),
+                None => {}
+            }
+        } else if table == "requirements" {
+            if let Some(source) = source {
+                if !source.is_empty() {
+                    set_member(&mut record, "source", Some(DslValue::String(source.to_string())));
+                } else if member(&record, "source").is_some_and(|value| value.as_str().is_some_and(|value| !value.is_empty())) {
+                    set_member(&mut record, "source", Some(DslValue::Null));
+                }
+            }
+        } else if source.is_some_and(|source| !source.is_empty()) {
+            self.report(TableProblem::ColumnIgnored, table, Some(row), "source");
+        }
+        self.record(table, row, DslValue::Object(record));
+    }
+
+    fn register_sheet(&mut self, rows: &[Vec<String>]) -> Result<(), PluginError> {
+        let header = rows.first().ok_or_else(|| PluginError::Csv("the file is empty".into()))?;
+        let mut columns = [None; 7];
+        for (index, name) in header.iter().enumerate() {
+            let name = name.trim_start_matches('\u{feff}').trim();
+            match REGISTER_ROW_COLUMNS.iter().position(|column| column.eq_ignore_ascii_case(name)) {
+                Some(column) if columns[column].is_none() => columns[column] = Some(index),
+                _ if !name.is_empty() => self.report(TableProblem::UnknownColumn, "", Some(1), name),
+                _ => {}
+            }
+        }
+        if columns[0].is_none() || columns[1].is_none() {
+            return Err(PluginError::Csv(format!("the header needs the columns register and id, got: {}", header.join(", "))));
+        }
+        let mut data: Vec<(usize, &Vec<String>)> = rows.iter().enumerate().skip(1).filter(|(_, cells)| cells.iter().any(|cell| !cell.trim().is_empty())).map(|(index, cells)| (index + 1, cells)).collect();
+        data.sort_by_key(|(_, cells)| columns[0].and_then(|index| cells.get(index)).is_some_and(|table| EDGE_TABLES.contains(&table.trim())));
+        for (row, cells) in data {
+            self.sheet_row(&columns, cells, row);
+        }
+        Ok(())
+    }
+
+    fn typed_sheet(&mut self, sheet: &TextTable) {
+        let table = sheet.name.as_str();
+        let Some((header, data)) = sheet.rows.split_first() else { return };
+        let Some(schema) = row_definition(table) else {
+            if table != DERIVED_TABLE {
+                self.report(TableProblem::UnknownSheet, table, None, "");
+            }
+            return;
+        };
+        let properties = path(schema, &["properties"]).map(entries).unwrap_or_default();
+        let required = path(schema, &["required"]).and_then(DslValue::as_array).unwrap_or_default();
+        for name in header.iter().filter(|name| !name.is_empty() && member(properties, name).is_none()) {
+            self.report(TableProblem::UnknownColumn, table, Some(1), name);
+        }
+        let singleton = SINGLETON_TABLES.contains(&table);
+        let id_column = header.iter().position(|name| name == "id");
+        'rows: for (index, cells) in data.iter().enumerate().filter(|(_, cells)| cells.iter().any(|cell| !cell.is_empty())) {
+            let row = index + 2;
+            let id = id_column.and_then(|column| cells.get(column)).map(String::as_str).unwrap_or_default();
+            if !singleton {
+                if id.is_empty() {
+                    self.report(TableProblem::MissingId, table, Some(row), "");
+                    continue;
+                }
+                if !self.seen.insert((table.to_string(), id.to_string())) {
+                    self.report(TableProblem::DuplicateId, table, Some(row), id);
+                    continue;
+                }
+            }
+            let existing = self.existing(table, id);
+            let new = existing.is_none();
+            let mut record = entries(&existing.unwrap_or_else(|| default_object(schema))).to_vec();
+            for (column, name) in header.iter().enumerate() {
+                let Some(property) = member(properties, name) else { continue };
+                let text = cells.get(column).map(String::as_str).unwrap_or_default();
+                if !new && text == member(&record, name).map(cell_text).unwrap_or_default() {
+                    continue;
+                }
+                match read_cell(property, required.iter().any(|field| field.as_str() == Some(name)), text) {
+                    Ok(value) => set_member(&mut record, name, value),
+                    Err(()) => {
+                        self.report(TableProblem::BadValue, table, Some(row), name);
+                        continue 'rows;
+                    }
+                }
+            }
+            self.record(table, row, DslValue::Object(record));
         }
     }
 }
 
-/// 🔀️ Applies `MergeStrategy` upsert semantics to already-decoded rows — shared by the
-/// CSV and TSV import paths, the decode step itself lives entirely in stdio's real codecs.
-fn import_rows(program: &ProgramSnapshot, rows: Vec<RegisterCsvRow>, strategy: MergeStrategy) -> Result<RegisterImport, PluginError> {
-    let mut run = ImportRun { work: program.clone(), mutations: Vec::new() };
-    let mut touched = Vec::new();
-    let mut seen: HashSet<(String, EntityId)> = HashSet::new();
-    for row in rows {
-        let key = (row.register.clone(), row.id.clone());
-        if !seen.insert(key.clone()) {
-            return Err(PluginError::Csv(format!("duplicate import id {} in register {}", row.id, row.register)));
+/// 📋️ Imports one register sheet (header mapped by name) into `program`.
+pub fn import_register_grid(program: &ProgramSnapshot, rows: &[Vec<String>]) -> Result<TableImport, PluginError> {
+    let mut run = ImportRun::new(program);
+    run.register_sheet(rows)?;
+    Ok(run.finish())
+}
+
+/// 📚️ Imports a workbook: a single register sheet, or one sheet per program table with every field.
+pub fn import_sheets(program: &ProgramSnapshot, sheets: &[TextTable]) -> Result<TableImport, PluginError> {
+    let register_sheet = |sheet: &TextTable| sheet.rows.first().is_some_and(|header| header.iter().any(|name| name.trim().eq_ignore_ascii_case("register")) && header.iter().any(|name| name.trim().eq_ignore_ascii_case("id")));
+    if let [sheet] = sheets {
+        if register_sheet(sheet) {
+            return import_register_grid(program, &sheet.rows);
         }
-        if strategy == MergeStrategy::SkipDuplicates && register_contains(&run.work, &row.register, &row.id) {
+    }
+    if !sheets.iter().any(|sheet| row_definition(&sheet.name).is_some()) {
+        return Err(PluginError::Csv("no sheet is a register sheet or a program table".into()));
+    }
+    let mut run = ImportRun::new(program);
+    let mut ordered: Vec<&TextTable> = sheets.iter().collect();
+    ordered.sort_by_key(|sheet| EDGE_TABLES.contains(&sheet.name.as_str()));
+    for sheet in ordered {
+        run.typed_sheet(sheet);
+    }
+    Ok(run.finish())
+}
+
+/// 🧾️ Imports records that already carry native field values.
+pub fn import_records(program: &ProgramSnapshot, mut records: Vec<TableRecord>) -> TableImport {
+    let mut run = ImportRun::new(program);
+    records.sort_by_key(|record| EDGE_TABLES.contains(&record.table.as_str()));
+    for record in records.into_iter().filter(|record| record.table != DERIVED_TABLE) {
+        let id = text_member(entries(&record.value), "id").to_string();
+        if !SINGLETON_TABLES.contains(&record.table.as_str()) && !id.is_empty() && !run.seen.insert((record.table.clone(), id.clone())) {
+            run.report(TableProblem::DuplicateId, &record.table, Some(record.row), &id);
             continue;
         }
-        if strategy == MergeStrategy::Replace {
-            remove_register_item(&mut run, &row.register, &row.id);
-        }
-        upsert_register_row(&mut run, row.clone())?;
-        touched.push(row.id);
+        run.record(&record.table, record.row, record.value);
     }
-    Ok(RegisterImport { snapshot: run.work, mutations: run.mutations, touched })
+    run.finish()
 }
 
-fn register_contains(program: &ProgramSnapshot, register: &str, id: &EntityId) -> bool {
-    match register {
-        "elements" => program.elements.iter().any(|e| &e.header.id == id),
-        "stakeholders" => program.stakeholders.iter().any(|s| &s.header.id == id),
-        "requirements" => program.requirements.iter().any(|r| &r.header.id == id),
-        "relationships" => program.relationships.iter().any(|r| &r.header.id == id),
-        "adjacencies" => program.adjacencies.iter().any(|a| &a.header.id == id),
-        _ => false,
-    }
+/// 📸️ Imports another program (a parsed document) record by record.
+pub fn import_snapshot(program: &ProgramSnapshot, source: &ProgramSnapshot) -> Result<TableImport, PluginError> {
+    let records = program_export_tables(source)
+        .map_err(PluginError::Csv)?
+        .into_iter()
+        .flat_map(|table| table.rows.into_iter().enumerate().map(move |(index, row)| TableRecord { table: table.name.to_string(), row: index + 1, value: DslValue::Object(row) }))
+        .collect();
+    Ok(import_records(program, records))
 }
 
-fn remove_register_item(run: &mut ImportRun, register: &str, id: &EntityId) {
-    if !register_contains(&run.work, register, id) {
-        return;
+/// 🔣️ Imports the program JSON projection: every top-level table it carries, entry by entry.
+pub fn import_json_value(program: &ProgramSnapshot, document: DslValue) -> Result<TableImport, PluginError> {
+    use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::program_json::convert;
+    let DslValue::Object(fields) = document else { return Err(PluginError::Csv("the JSON document is not an object".into())) };
+    if member(&fields, "schema").and_then(DslValue::as_str).is_some_and(|schema| !schema.is_empty() && schema != ARCHITECT_PROGRAM_SCHEMA) {
+        return Err(PluginError::Csv(format!("the JSON document is not an {ARCHITECT_PROGRAM_SCHEMA}")));
     }
-    let id = id.clone();
-    match register {
-        "elements" => run.emit(ProgramMutation::DeleteRegisterRow(leaves::delete_register_row::DeleteRegisterRow { register: RegisterKey::ProgramElement, id })),
-        "stakeholders" => run.emit(ProgramMutation::DeleteRegisterRow(leaves::delete_register_row::DeleteRegisterRow { register: RegisterKey::Stakeholder, id })),
-        "requirements" => run.emit(ProgramMutation::DeleteRegisterRow(leaves::delete_register_row::DeleteRegisterRow { register: RegisterKey::Requirement, id })),
-        "relationships" => run.emit(ProgramMutation::DeleteRegisterRow(leaves::delete_register_row::DeleteRegisterRow { register: RegisterKey::Relationship, id })),
-        "adjacencies" => run.emit(ProgramMutation::DisconnectAdjacency(leaves::disconnect_adjacency::DisconnectAdjacency { id })),
-        _ => {}
-    }
-}
-
-fn upsert_register_row(run: &mut ImportRun, row: RegisterCsvRow) -> Result<(), PluginError> {
-    match row.register.as_str() {
-        "elements" => upsert_element(run, row),
-        "stakeholders" => upsert_stakeholder(run, row),
-        "requirements" => upsert_requirement(run, row),
-        "relationships" => upsert_relationship(run, row),
-        "adjacencies" => upsert_adjacency(run, row),
-        "knowledge" => upsert_knowledge(run, row),
-        "benchmarks" => upsert_benchmark(run, row),
-        other => {
-            return Err(PluginError::Csv(format!("unsupported register import: {other}")));
-        }
-    }
-    Ok(())
-}
-
-fn upsert_element(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(element) = run.work.elements.iter().find(|e| e.header.id == row.id) {
-        if element.header.name != row.name {
-            run.emit(ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: RegisterKey::ProgramElement, id: row.id, new_name: row.name }));
-        }
-        return;
-    }
-    let program_element = ProgramElement {
-        header: EntityHeader::new(row.id, row.name),
-        code: String::new(),
-        kind: ProgramElementKind::Room,
-        parent_id: None,
-        level: None,
-        area: crate::standards::v1::subsets::any::schema::kernel::QuantitySpec::default(),
-        volume: crate::standards::v1::subsets::any::schema::kernel::QuantitySpec::default(),
-        height: crate::standards::v1::subsets::any::schema::kernel::QuantitySpec::default(),
-        occupancy: crate::standards::v1::subsets::any::schema::kernel::QuantitySpec::default(),
-        function_ids: Vec::new(),
-        activity_ids: Vec::new(),
-        user_profile_ids: Vec::new(),
-        adjacency_ids: Vec::new(),
-        quantity_ids: Vec::new(),
-        requirement_ids: Vec::new(),
-        location_hint: None,
-        orientation: None,
-        daylight_requirement: None,
-        acoustic_class: None,
-        security_zone: None,
-        flexibility_notes: Vec::new(),
-        growth_allocation: None,
-        circulation_role: None,
-        visibility_level: None,
-        adjacency_preferences: Vec::new(),
-        environmental_zone: None,
+    let template = convert(ProgramSnapshot::default().to_value(), false).map_err(PluginError::Csv)?;
+    let tables = program_export_tables(program).map_err(PluginError::Csv)?;
+    let camel = |name: &str| {
+        let mut words = name.split('_');
+        let head = words.next().unwrap_or_default().to_string();
+        words.fold(head, |out, word| out + &word[..1].to_ascii_uppercase() + &word[1..])
     };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::ProgramElement(program_element), index: None }));
-}
-
-fn upsert_stakeholder(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(stakeholder) = run.work.stakeholders.iter().find(|s| s.header.id == row.id) {
-        if stakeholder.header.name != row.name {
-            run.emit(ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: RegisterKey::Stakeholder, id: row.id, new_name: row.name }));
-        }
-        return;
-    }
-    let stakeholder = Stakeholder {
-        header: EntityHeader::new(row.id, row.name),
-        role: String::new(),
-        organization: String::new(),
-        department: None,
-        contact_email: None,
-        contact_phone: None,
-        influence: crate::standards::v1::subsets::any::schema::registers::InfluenceLevel::Medium,
-        interest: crate::standards::v1::subsets::any::schema::registers::InfluenceLevel::Medium,
-        engagement: crate::standards::v1::subsets::any::schema::registers::EngagementLevel::Neutral,
-        expectations: Vec::new(),
-        concerns: Vec::new(),
-        requirement_ids: Vec::new(),
-        decision_authority: false,
-        communication_preferences: Vec::new(),
-        reporting_frequency: None,
-        involvement_phases: Vec::new(),
-        availability: None,
-        representative_of: None,
-        delegated_to: None,
-        relationship_to_client: None,
-        power_interest_notes: Vec::new(),
-        stakeholder_type: String::new(),
-        influence_strategy: None,
-        communication_channels: Vec::new(),
-        success_metrics: Vec::new(),
-    };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::Stakeholder(stakeholder), index: None }));
-}
-
-fn upsert_requirement(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(existing) = run.work.requirements.iter().find(|r| r.header.id == row.id) {
-        let source = (!row.source.is_empty()).then(|| row.source.clone());
-        if existing.header.name != row.name || source.as_ref().is_some_and(|source| existing.source.as_ref() != Some(source)) {
-            let mut requirement = existing.clone();
-            requirement.header.name = row.name;
-            if source.is_some() {
-                requirement.source = source;
+    let mut records = Vec::new();
+    let mut unreadable = Vec::new();
+    let mut known = vec!["schema".to_string(), "knowledge".to_string(), "benchmarks".to_string()];
+    for table in tables.iter().filter(|table| table.name != DERIVED_TABLE) {
+        let key = match table.name {
+            "knowledge" => "knowledgePayload".to_string(),
+            "benchmarks" => "benchmarksPayload".to_string(),
+            name => camel(name),
+        };
+        known.push(key.clone());
+        let Some(value) = member(&fields, &key) else { continue };
+        let singleton = SINGLETON_TABLES.contains(&table.name);
+        let values = if singleton { std::slice::from_ref(value) } else { value.as_array().unwrap_or_default() };
+        for (index, value) in values.iter().enumerate() {
+            let mut wire = entries(&template).to_vec();
+            set_member(&mut wire, &key, Some(if singleton { value.clone() } else { DslValue::Array(vec![value.clone()]) }));
+            match convert(DslValue::Object(wire), true) {
+                Ok(native) => {
+                    let native = member(entries(&native), &key).cloned().unwrap_or(DslValue::Null);
+                    let native = if singleton { native } else { native.as_array().and_then(|rows| rows.first()).cloned().unwrap_or(DslValue::Null) };
+                    records.push(TableRecord { table: table.name.to_string(), row: index + 1, value: native });
+                }
+                Err(message) => unreadable.push(TableDiagnostic::new(TableProblem::BadValue, table.name, Some(index + 1), &message)),
             }
-            run.emit(ProgramMutation::ReplaceRegisterRow(leaves::replace_register_row::ReplaceRegisterRow { row: RegisterRow::Requirement(requirement) }));
-        }
-        return;
-    }
-    let requirement = Requirement {
-        header: EntityHeader::new(row.id, row.name),
-        code: String::new(),
-        kind: RequirementKind::Functional,
-        statement: TextField::plain(""),
-        rationale: None,
-        source: if row.source.is_empty() { None } else { Some(row.source) },
-        stakeholder_ids: Vec::new(),
-        element_ids: Vec::new(),
-        function_ids: Vec::new(),
-        parent_requirement_id: None,
-        child_requirement_ids: Vec::new(),
-        acceptance_criteria: Vec::new(),
-        verification_method: None,
-        validation_status: ValidationStatus::Pending,
-        conflict_ids: Vec::new(),
-        risk_ids: Vec::new(),
-        cost_estimate: None,
-        schedule_constraint: None,
-        regulatory_refs: Vec::new(),
-        trace_links: Vec::new(),
-        superseded_by: None,
-    };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::Requirement(requirement), index: None }));
-}
-
-/// 🔗 Parses `source_id>target_id` from the CSV `source` column (export fidelity encoding).
-fn parse_endpoint_pair(encoded: &str, program: &ProgramSnapshot) -> (EntityId, EntityId) {
-    if let Some((left, right)) = encoded.split_once('>') {
-        let source = EntityId(left.trim().to_string());
-        let target = EntityId(right.trim().to_string());
-        if !source.0.is_empty() && !target.0.is_empty() {
-            return (source, target);
         }
     }
-    let fallback = program.elements.first().map_or_else(|| EntityId::new_serial("element", "element"), |e| e.header.id.clone());
-    (fallback.clone(), program.elements.get(1).map_or_else(|| fallback.clone(), |e| e.header.id.clone()))
+    let mut import = import_records(program, records);
+    unreadable.extend(fields.iter().filter(|(name, _)| !known.contains(name)).map(|(name, _)| TableDiagnostic::new(TableProblem::UnknownSheet, name, None, "")));
+    import.diagnostics.splice(0..0, unreadable);
+    Ok(import)
 }
-
-fn upsert_relationship(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(existing) = run.work.relationships.iter().find(|r| r.header.id == row.id) {
-        if existing.header.name != row.name {
-            run.emit(ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: RegisterKey::Relationship, id: row.id, new_name: row.name }));
-        }
-        return;
-    }
-    let (source_id, target_id) = parse_endpoint_pair(&row.source, &run.work);
-    let relationship = Relationship {
-        header: EntityHeader::new(row.id, row.name),
-        source_id,
-        target_id,
-        kind: RelationshipKind::AdjacentTo,
-        strength: None,
-        directional: true,
-        rationale: None,
-        constraints: Vec::new(),
-        conditions: Vec::new(),
-        relationship_priority: crate::standards::v1::subsets::any::schema::kernel::Priority::Preferred,
-        valid_from: None,
-        valid_until: None,
-        evidence: Vec::new(),
-        conflict_ids: Vec::new(),
-        trace_links: Vec::new(),
-        bidirectional: false,
-        distance_constraint_m: None,
-        capacity_constraint: None,
-        regulatory_basis: Vec::new(),
-        review_cycle: None,
-        owner_id: None,
-        proximity_requirement: None,
-        compatibility_requirement: None,
-        incompatibility_requirement: None,
-        separation_requirements: Vec::new(),
-    };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::Relationship(relationship), index: None }));
-}
-
-fn upsert_adjacency(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(existing) = run.work.adjacencies.iter().find(|a| a.header.id == row.id) {
-        if existing.header.name != row.name {
-            let mut adjacency = existing.clone();
-            adjacency.header.name = row.name;
-            run.emit(ProgramMutation::ConnectAdjacency(leaves::connect_adjacency::ConnectAdjacency { adjacency, index: None }));
-        }
-        return;
-    }
-    let (a, b) = parse_endpoint_pair(&row.source, &run.work);
-    let (left, right) = normalize_pair(&a, &b);
-    let adjacency = Adjacency {
-        header: EntityHeader::new(row.id, row.name),
-        element_a_id: left,
-        element_b_id: right,
-        kind: AdjacencyKind::Preferred,
-        connection: ConnectionKind::Direct,
-        separations: Vec::new(),
-        weight: 1.0,
-        rationale: None,
-        distance_max_m: None,
-        distance_min_m: None,
-        level_constraint: None,
-        access_path: None,
-        shared_wall: false,
-        shared_entry: false,
-        traffic_isolation: false,
-        circulation_overlap: false,
-        conflict_ids: Vec::new(),
-        normalized: true,
-        verification_status: ValidationStatus::Pending,
-        source_relationship_id: None,
-        internal_external_access: None,
-    };
-    run.emit(ProgramMutation::ConnectAdjacency(leaves::connect_adjacency::ConnectAdjacency { adjacency, index: None }));
-}
-
-/// 📚️ Upserts a COMPOSED `knowledge` register row through create/rename mutations.
-fn upsert_knowledge(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(existing) = run.work.knowledge_payload.iter().find(|record| record.header.id == row.id) {
-        if existing.header.name != row.name {
-            run.emit(ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: RegisterKey::KnowledgeRecord, id: row.id, new_name: row.name }));
-        }
-        return;
-    }
-    let knowledge_record = crate::standards::v1::subsets::any::schema::registers::KnowledgeRecord {
-        header: EntityHeader::new(row.id, row.name),
-        topic: String::new(),
-        category: String::new(),
-        summary: TextField::plain(""),
-        content: TextField::plain(""),
-        sources: Vec::new(),
-        references: Vec::new(),
-        lessons_learned: Vec::new(),
-        best_practices: Vec::new(),
-        applicable_sectors: Vec::new(),
-        related_entity_kinds: Vec::new(),
-        author_ids: Vec::new(),
-        expertise_level: None,
-        validation_status: ValidationStatus::Pending,
-        last_reviewed: None,
-        keywords: Vec::new(),
-        attachments: Vec::new(),
-        citations: Vec::new(),
-        usage_count: 0,
-    };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::KnowledgeRecord(knowledge_record), index: None }));
-}
-
-/// 🏁️ Upserts a COMPOSED `benchmarks` register row through create/rename mutations.
-fn upsert_benchmark(run: &mut ImportRun, row: RegisterCsvRow) {
-    if let Some(existing) = run.work.benchmarks_payload.iter().find(|record| record.header.id == row.id) {
-        if existing.header.name != row.name {
-            run.emit(ProgramMutation::RenameRegisterRow(leaves::rename_register_row::RenameRegisterRow { register: RegisterKey::BenchmarkRecord, id: row.id, new_name: row.name }));
-        }
-        return;
-    }
-    let benchmark_record = crate::standards::v1::subsets::any::schema::registers::BenchmarkRecord {
-        header: EntityHeader::new(row.id, row.name),
-        benchmark_name: String::new(),
-        sector: String::new(),
-        metric: String::new(),
-        value: 0.0,
-        unit: String::new(),
-        sample_size: None,
-        source: None,
-        collection_year: None,
-        geography: None,
-        building_type: None,
-        confidence: None,
-        methodology: None,
-        applicable_element_kinds: Vec::new(),
-        related_requirement_ids: Vec::new(),
-        comparison_notes: Vec::new(),
-        limitations: Vec::new(),
-        license: None,
-        knowledge_id: None,
-        last_verified: None,
-    };
-    run.emit(ProgramMutation::CreateRegisterRow(leaves::create_register_row::CreateRegisterRow { row: RegisterRow::BenchmarkRecord(benchmark_record), index: None }));
-}
-//#endregion 📤️ExchangeImport
+//#endregion 📥️Import

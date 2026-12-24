@@ -5,6 +5,7 @@ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMEN
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
+use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -95,17 +96,16 @@ fn step(snapshot: &ModelSnapshot, ctx: &mut BimDispatchCtx, steps: i32) -> Resul
         plan::WINDOW_KIND_ID => {
             let from = plan::active_storey(snapshot, &ctx.plan).ok_or_else(beyond)?;
             let to = semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey::neighbour(snapshot, &from, steps).ok_or_else(beyond)?;
-            let mut config = ctx.plan.clone();
-            config.view = plan::plan_views(snapshot).into_iter().find(|id| snapshot.views.get(id).is_some_and(|view| view.kind != ViewKind::CeilingPlan && view.storey.as_ref() == Some(&to))).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view of storey '{to}'")))?;
-            config.framed = false;
-            ctx.presence_out.push(ctx.presence.on_storey(&to));
+            let target = plan::plan_views(snapshot).into_iter().find(|id| snapshot.views.get(id).is_some_and(|view| view.kind != ViewKind::CeilingPlan && view.storey.as_ref() == Some(&to))).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view of storey '{to}'")))?;
+            let config = ctx.plan.showing(plan::active_view(snapshot, &ctx.plan).as_deref(), &target);
+            ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey: to.to_string() });
             plan::config::addressed(view, config)?
         }
         world::WINDOW_KIND_ID => {
             let from = world::world_storey(snapshot, &ctx.world.isolated_storey);
             let mut config = ctx.world.clone();
             config.isolated_storey = semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey::neighbour(snapshot, &from, steps).ok_or_else(beyond)?;
-            ctx.presence_out.push(ctx.presence.on_storey(&config.isolated_storey));
+            ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey: config.isolated_storey.clone() });
             world::config::addressed(view, config)?
         }
         other => return Err(unsupported(other)),

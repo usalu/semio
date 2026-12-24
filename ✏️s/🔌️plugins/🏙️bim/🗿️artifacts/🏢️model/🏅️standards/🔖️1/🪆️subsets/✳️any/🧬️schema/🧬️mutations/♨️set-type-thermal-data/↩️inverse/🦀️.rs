@@ -10,17 +10,17 @@ where
 {
     let restore = if let Some(record) = base.window_types.get(&payload.id) {
         let patch = payload.window_patch().minimal(record).restoring(record);
-        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: patch.g_value, frame_fraction: patch.frame_fraction }
+        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: patch.g_value, visible_transmittance: patch.visible_transmittance, frame_fraction: patch.frame_fraction }
     } else if let Some(record) = base.curtain_wall_types.get(&payload.id) {
         let patch = payload.curtain_patch().minimal(record).restoring(record);
-        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: patch.g_value, frame_fraction: patch.frame_fraction }
+        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: patch.g_value, visible_transmittance: patch.visible_transmittance, frame_fraction: patch.frame_fraction }
     } else if let Some(record) = base.door_types.get(&payload.id) {
         let patch = payload.door_patch().minimal(record).restoring(record);
-        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: None, frame_fraction: None }
+        SetTypeThermalData { id: payload.id.clone(), u_value: patch.u_value, g_value: None, visible_transmittance: None, frame_fraction: None }
     } else {
         return Vec::new();
     };
-    if restore.u_value.is_none() && restore.g_value.is_none() && restore.frame_fraction.is_none() {
+    if restore.u_value.is_none() && restore.g_value.is_none() && restore.visible_transmittance.is_none() && restore.frame_fraction.is_none() {
         return Vec::new();
     }
     vec![Op::from(restore)]

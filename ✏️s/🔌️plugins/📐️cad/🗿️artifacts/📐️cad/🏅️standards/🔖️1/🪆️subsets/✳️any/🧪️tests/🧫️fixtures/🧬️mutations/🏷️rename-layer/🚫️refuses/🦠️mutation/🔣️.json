@@ -1,0 +1,5 @@
+{
+  "mutation": "renameLayer",
+  "layerId": "layer-9",
+  "newName": "Attic"
+}

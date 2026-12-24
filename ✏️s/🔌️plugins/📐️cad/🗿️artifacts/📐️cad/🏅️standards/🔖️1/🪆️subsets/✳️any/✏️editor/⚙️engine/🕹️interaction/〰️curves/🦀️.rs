@@ -259,9 +259,9 @@ fn corner_of(first: &[CurvePiece], second: &[CurvePiece]) -> Result<Corner, Comm
 }
 
 /// 🔘️ The corner of two curves rounded by a tangent arc (`rounded`) or bevelled by a straight segment, as one joined curve.
-/// The tangent length is `radius / tan(angle / 2)` for a round (`round`) and `bevel` for a bevel; a missing size is refused
-/// as `corner-size`. A size beyond the shorter leg is refused with the largest one that fits, cut to millimetres.
-pub fn corner_wire(scene: &CommitScene, targets: (&[String], &[String]), round: Option<f64>, bevel: Option<f64>, name: &CadObjectName, next_id: &impl Fn(&str) -> String, rounded: bool) -> Result<CommitOutcome, CommitRefusal> {
+/// The tangent length is `size / tan(angle / 2)` for a round and `size` for a bevel; a missing size is refused as
+/// `corner-size`. A size beyond the shorter leg is refused with the largest one that fits, cut to millimetres.
+pub fn corner_wire(scene: &CommitScene, targets: (&[String], &[String]), size: Option<f64>, name: &CadObjectName, next_id: &impl Fn(&str) -> String, rounded: bool) -> Result<Replacement, CommitRefusal> {
     let first = scene.runs(targets.0).into_iter().next().ok_or_else(|| RefusalReason::NotInDocument.of(targets.0.join(", ")))?;
     let second = scene.runs(targets.1).into_iter().next().ok_or_else(|| RefusalReason::NotInDocument.of(targets.1.join(", ")))?;
     if first.0 == second.0 {
@@ -269,7 +269,7 @@ pub fn corner_wire(scene: &CommitScene, targets: (&[String], &[String]), round: 
     }
     let corner = corner_of(&first.1, &second.1)?;
     let half = (corner.angle * 0.5).tan();
-    let size = if rounded { round } else { bevel }.filter(|size| size.is_finite() && *size > 0.0).ok_or(RefusalReason::CornerSize)?;
+    let size = size.filter(|size| size.is_finite() && *size > 0.0).ok_or(RefusalReason::CornerSize)?;
     let tangent = if rounded { size / half } else { size };
     if tangent <= EPSILON {
         return Err(RefusalReason::CornerSize.into());
@@ -290,5 +290,5 @@ pub fn corner_wire(scene: &CommitScene, targets: (&[String], &[String]), round: 
         CurvePiece::Line { from: tangent_first, to: tangent_second }
     };
     let joined: Run = corner.first.into_iter().chain(line_run(&[corner.far_first, tangent_first], false)).chain([bridge]).chain(line_run(&[tangent_second, corner.far_second], false)).chain(corner.second).collect();
-    replaced(vec![first.0, second.0], curve_objects(&[joined], name, next_id)?)
+    Ok(Replacement::new(curve_objects(&[joined], name, next_id)?, vec![first.0, second.0]))
 }

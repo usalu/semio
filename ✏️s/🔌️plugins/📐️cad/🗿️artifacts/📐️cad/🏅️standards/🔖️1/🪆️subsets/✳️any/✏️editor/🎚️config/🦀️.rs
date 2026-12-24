@@ -13,6 +13,97 @@ pub mod schema;
 use protocol::Mutation;
 use semio_framework_value_derive::{FromValue, ToValue};
 
+//#region 🔖️WindowView
+/// 🎨️ How one world window paints solids.
+pub const CAD_DISPLAY_MODES: [&str; 4] = ["shaded", "shadedEdges", "wireframe", "xray"];
+/// 🫵️ What hover and selection may reach in one world window.
+pub const CAD_PICK_FILTERS: [&str; 5] = ["all", "object", "face", "edge", "vertex"];
+/// ✂️ The axis a window's section plane cuts across, or `off`.
+pub const CAD_SECTION_AXES: [&str; 4] = ["off", "x", "y", "z"];
+/// 👁️ The most objects one window may isolate away, bounded by the window-config publication envelope.
+pub const CAD_ISOLATION_MAXIMUM_IDS: usize = 1_000;
+/// 🧲️ The object snaps one world window can switch off, in the order the scene index ranks them.
+pub const CAD_SNAP_KINDS: [&str; 10] = ["endpoint", "intersection", "midpoint", "center", "quadrant", "perpendicular", "tangent", "edge", "nearest", "grid"];
+
+/// ▦ The grid steps one world window offers, metres.
+pub const CAD_GRID_STEPS: [f64; 5] = [0.1, 0.25, 0.5, 1.0, 5.0];
+
+/// 👁️ One world window's local view state: display mode, pick filter, section plane, isolation and the last framing request.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct CadWindowView {
+    pub display_mode: String,
+    pub pick_filter: String,
+    pub section_axis: String,
+    pub section_offset: f64,
+    pub section_minimum: f64,
+    pub section_maximum: f64,
+    pub section_flipped: bool,
+    pub isolation_hidden_ids: Vec<String>,
+    pub snaps_off: Vec<String>,
+    pub grid_step: f64,
+    pub frame_count: u32,
+    pub frame_basis: u32,
+    #[dsl(coord)]
+    pub frame_minimum: [f64; 3],
+    #[dsl(coord)]
+    pub frame_maximum: [f64; 3],
+}
+
+impl Default for CadWindowView {
+    fn default() -> Self {
+        Self { display_mode: "shadedEdges".into(), pick_filter: "all".into(), section_axis: "off".into(), section_offset: 0.0, section_minimum: -10.0, section_maximum: 10.0, section_flipped: false, isolation_hidden_ids: Vec::new(), snaps_off: Vec::new(), grid_step: 1.0, frame_count: 0, frame_basis: 0, frame_minimum: [0.0; 3], frame_maximum: [0.0; 3] }
+    }
+}
+
+impl CadWindowView {
+    /// 🖊️ Whether the renderers draw outlines.
+    pub fn show_edges(&self) -> bool {
+        self.display_mode != "shaded"
+    }
+
+    /// 🌗️ The selection lane's `shading` word, `None` for opaque surfaces.
+    pub fn shading(&self) -> Option<&'static str> {
+        match self.display_mode.as_str() {
+            "wireframe" => Some("wireframe"),
+            "xray" => Some("xray"),
+            _ => None,
+        }
+    }
+
+    /// 🫵️ The renderers' granularity filter.
+    pub fn pick_granularity(&self) -> Option<semio_plugin::World3dPickGranularity> {
+        match self.pick_filter.as_str() {
+            "object" => Some(semio_plugin::World3dPickGranularity::Shape),
+            "face" => Some(semio_plugin::World3dPickGranularity::Face),
+            "edge" => Some(semio_plugin::World3dPickGranularity::Edge),
+            "vertex" => Some(semio_plugin::World3dPickGranularity::Vertex),
+            _ => None,
+        }
+    }
+
+    /// ✂️ The capped section plane: geometry beyond `section_offset` along the axis (before it when flipped) is removed.
+    pub fn section(&self) -> Option<semio_plugin::World3dSection> {
+        let axis = ["x", "y", "z"].iter().position(|axis| *axis == self.section_axis)?;
+        let (mut origin, mut normal) = ([0.0; 3], [0.0; 3]);
+        origin[axis] = self.section_offset;
+        normal[axis] = if self.section_flipped { -1.0 } else { 1.0 };
+        Some(semio_plugin::World3dSection::new(origin, normal).capped(semio_plugin::World3dTone::Neutral))
+    }
+
+    /// 👁️ Whether this window's isolation keeps the object on screen.
+    pub fn shows(&self, object_id: &str) -> bool {
+        !self.isolation_hidden_ids.iter().any(|id| id == object_id)
+    }
+
+    /// 🔭️ The fit revision and bounds of the last framing request while the pane still holds the object set it framed (`basis`).
+    pub fn framing(&self, basis: u32) -> Option<(u32, ([f64; 3], [f64; 3]))> {
+        (self.frame_count > 0 && self.frame_basis == basis).then(|| (basis.wrapping_add(self.frame_count), (self.frame_minimum, self.frame_maximum)))
+    }
+}
+//#endregion 🔖️WindowView
+
 //#region 🔖️Config
 /// 🎛️ Handle preferences persisted by one exact CAD world-window configuration owner.
 #[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]

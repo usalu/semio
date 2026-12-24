@@ -189,6 +189,7 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_shooting_shooting_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_shooting_shooting_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }
                         }

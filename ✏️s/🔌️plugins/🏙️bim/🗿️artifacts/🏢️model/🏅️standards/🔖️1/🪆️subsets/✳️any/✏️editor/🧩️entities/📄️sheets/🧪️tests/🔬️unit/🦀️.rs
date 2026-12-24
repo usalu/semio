@@ -1,6 +1,6 @@
 //! 🧪️ The sheet rows: papers and dates read as text, every field reads and the writable ones become the mutation that sets exactly that field, a new sheet, viewport or revision applies cleanly, and the inferred rows read off the layout.
 
-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
@@ -106,6 +106,16 @@ fn a_new_viewport_shows_the_next_view_that_is_not_on_the_sheet_at_its_scale() {
     assert_eq!(scale_of(&model, "v-plan-st-base"), 200);
     model.views.get_mut("v-plan-st-base").unwrap().scale = 5000;
     assert_eq!(scale_of(&model, "v-plan-st-base"), 100);
+}
+
+#[test]
+fn a_new_viewport_prefers_the_view_the_author_works_on_while_it_is_not_on_the_sheet() {
+    let model = house_with_sheets();
+    let shown = working_plan_view(&model, "st-ground").expect("the ground floor has a plan");
+    assert_eq!(shown, "v-plan-st-ground");
+    let ModelMutation::CreateViewport(payload) = create_viewport(&model, "vp-new", "sh-sections", &shown).expect("a create-viewport") else { panic!("a create-viewport") };
+    assert_eq!(payload.viewport.view, shown);
+    assert_eq!(default_view(&model, "sh-plans", Some(&shown)), next_view(&model, "sh-plans"));
 }
 
 #[test]

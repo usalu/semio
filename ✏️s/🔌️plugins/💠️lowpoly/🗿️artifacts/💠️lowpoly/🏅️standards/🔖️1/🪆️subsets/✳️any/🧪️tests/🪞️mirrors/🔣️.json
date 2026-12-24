@@ -1,0 +1,278 @@
+{
+  "description": "Rules of the mirror consistency check of s.lowpoly.lowpoly: the Rust source is the reference, every other representation must state the same names, types, optionality and defaults.",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "germanTransliterations": [
+    "fuer",
+    "ueber",
+    "zurueck",
+    "waehl",
+    "flaeche",
+    "loesch",
+    "oeffn",
+    "aender",
+    "groess",
+    "hinzufueg",
+    "schliess",
+    "wuerfel",
+    "koerper"
+  ],
+  "frameworkActions": [
+    "undo",
+    "redo",
+    "setInteractionGranularity",
+    "setActiveUtility",
+    "setSelectionMode"
+  ],
+  "scalars": {
+    "string": {
+      "json": [
+        "string"
+      ],
+      "graphql": [
+        "String",
+        "ID"
+      ],
+      "proto": [
+        "string"
+      ],
+      "typescript": [
+        "string"
+      ]
+    },
+    "bool": {
+      "json": [
+        "boolean"
+      ],
+      "graphql": [
+        "Boolean"
+      ],
+      "proto": [
+        "bool"
+      ],
+      "typescript": [
+        "boolean"
+      ]
+    },
+    "u8": {
+      "json": [
+        "integer"
+      ],
+      "graphql": [
+        "Int",
+        "UInt32",
+        "Octet"
+      ],
+      "proto": [
+        "uint32"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "u32": {
+      "json": [
+        "integer"
+      ],
+      "graphql": [
+        "Int",
+        "UInt32"
+      ],
+      "proto": [
+        "uint32"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "u64": {
+      "json": [
+        "integer"
+      ],
+      "graphql": [
+        "Int",
+        "UInt64"
+      ],
+      "proto": [
+        "uint64"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "usize": {
+      "json": [
+        "integer"
+      ],
+      "graphql": [
+        "Int",
+        "UInt32"
+      ],
+      "proto": [
+        "uint32",
+        "uint64"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "i32": {
+      "json": [
+        "integer"
+      ],
+      "graphql": [
+        "Int"
+      ],
+      "proto": [
+        "int32"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "f32": {
+      "json": [
+        "number"
+      ],
+      "graphql": [
+        "Float"
+      ],
+      "proto": [
+        "float"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "f64": {
+      "json": [
+        "number"
+      ],
+      "graphql": [
+        "Float"
+      ],
+      "proto": [
+        "double"
+      ],
+      "typescript": [
+        "number"
+      ]
+    },
+    "bytes": {
+      "json": [
+        "string",
+        "[integer]"
+      ],
+      "graphql": [
+        "String",
+        "[Octet]"
+      ],
+      "proto": [
+        "bytes",
+        "string"
+      ],
+      "typescript": [
+        "string",
+        "Uint8Array",
+        "[number]"
+      ]
+    },
+    "DslValue": {
+      "json": [
+        "DslValue",
+        "any"
+      ],
+      "graphql": [
+        "DslValue"
+      ],
+      "proto": [
+        "DslValue"
+      ],
+      "typescript": [
+        "DslValue",
+        "unknown"
+      ]
+    }
+  },
+  "encodings": {
+    "binary32": "The managed mesh states f32 as exact words: JSON and TypeScript may name a word type, GraphQL LowpolyBinary32, protobuf fixed32 or a fixed32 vector message.",
+    "splitFields": {
+      "LowpolyMeshHalfedge.uv": [
+        "u",
+        "v"
+      ]
+    },
+    "renamedFields": {
+      "LowpolyMeshTexture.bytes": "content"
+    },
+    "typeAliases": {
+      "ArtifactChild": [
+        "ArtifactChild",
+        "LowpolyMeshHandle"
+      ],
+      "MeshAttributeDomain": [
+        "LowpolyMeshAttributeDomain",
+        "string"
+      ],
+      "MeshAttributeSemantic": [
+        "LowpolyMeshAttributeSemantic",
+        "string"
+      ],
+      "MeshAttributeInterpolation": [
+        "LowpolyMeshAttributeInterpolation",
+        "LowpolyMeshInterpolation",
+        "string"
+      ],
+      "DslValue": [
+        "IntrinsicValue"
+      ]
+    },
+    "jsonDefinitions": {
+      "b32": "Binary32",
+      "value": "DslValue"
+    },
+    "jsonInline": {
+      "LowpolyMeshVertex": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "properties/vertices/items"
+      },
+      "LowpolyMeshHalfedge": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "properties/halfedges/items"
+      },
+      "LowpolyMeshFace": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "properties/faces/items"
+      },
+      "LowpolyMeshAttribute": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "properties/attributes/items"
+      },
+      "LowpolyMeshMaterial": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "$defs/member"
+      },
+      "LowpolyMeshTexture": {
+        "id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json",
+        "pointer": "properties/textures/items"
+      }
+    },
+    "fieldTypes": {
+      "proto:[u32]": [
+        "LowpolyMeshIndices"
+      ],
+      "proto:[LowpolyMeshMaterial]": [
+        "LowpolyMeshMaterialList"
+      ],
+      "proto:[LowpolyMeshTexture]": [
+        "LowpolyMeshTextureList"
+      ],
+      "proto:[[f32]]": [
+        "[StrokePoint]"
+      ]
+    }
+  },
+  "configDefaultsDeclaredIn": "json"
+}

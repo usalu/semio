@@ -1,0 +1,1 @@
+formats -> codecs: nothing changed in idf, inventory or idml (no file edited, read, built or tested by formats beyond audit-formats.md), so all of their codec, registration, carrier-edge and test work is unfinished.

@@ -1,0 +1,14 @@
+//! 📚️ Example `grindelwald-hiking`: stations, summits, mountain trails and areas around Grindelwald in the Bernese Alps.
+
+use semio_plugin::ExampleSource;
+use semio_ui_locale::LocalizedLabel;
+
+pub const ID: &str = "grindelwald-hiking";
+pub fn label() -> LocalizedLabel {
+    LocalizedLabel::native("Grindelwald Hiking Area", "Wandergebiet Grindelwald")
+}
+pub const ICON: &str = "file";
+pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
+pub fn source() -> ExampleSource {
+    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
+}

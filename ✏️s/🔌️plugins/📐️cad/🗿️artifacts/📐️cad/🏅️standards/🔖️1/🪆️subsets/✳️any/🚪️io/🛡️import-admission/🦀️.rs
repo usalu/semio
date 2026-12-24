@@ -3,10 +3,10 @@
 use semio_framework_diagnostic::{Fault, FaultCode, FaultOrigin};
 use semio_framework_value::{ByteReadSource, DslValue};
 
-use semio_s_artifact_cad_cad_model::snapshot::{cad_format_of_id, CadPaneId, CAD_FORMATS};
-use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
+use semio_s_artifact_cad_cad_model::snapshot::{cad_format_of_id, CadPaneId};
 
-use super::{cad_file_bytes_from_payload, cad_file_text_from_payload, import_cad_document_by_extension, import_mesh_object, import_obj_object, import_step_object, import_stl_object, CadImportedObject};
+use super::{cad_file_bytes_from_payload, cad_file_text_from_payload, CadImportedObject};
+use crate::import_objects::CadObjectImport;
 
 //#region 🔖️Limits
 /// 📏️ The most bytes one CAD import accepts — the framework's raw original-media ceiling (`RAW_MEDIA_BYTES`), the largest file the paged picker route can lend one guest. The language-agnostic fixture `🧫️fixtures/📥️import-admission` declares the same number and the TypeScript twin reads it from there.
@@ -42,6 +42,7 @@ pub fn cad_import_stl_binary_bytes(triangles: u64) -> Option<u64> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CadImportFormat {
     Step,
+    Ifc,
     Obj,
     Stl,
     Glb,
@@ -53,12 +54,13 @@ pub enum CadImportFormat {
 }
 
 impl CadImportFormat {
-    pub const ALL: [CadImportFormat; 9] = [Self::Step, Self::Obj, Self::Stl, Self::Glb, Self::Gltf, Self::Ply, Self::Dxf, Self::Scene, Self::Dwg];
+    pub const ALL: [CadImportFormat; 10] = [Self::Step, Self::Ifc, Self::Obj, Self::Stl, Self::Glb, Self::Gltf, Self::Ply, Self::Dxf, Self::Scene, Self::Dwg];
 
     /// 🏷️ The format id fault notices and language-agnostic fixtures name.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Step => "step",
+            Self::Ifc => "ifc",
             Self::Obj => "obj",
             Self::Stl => "stl",
             Self::Glb => "glb",
@@ -70,20 +72,20 @@ impl CadImportFormat {
         }
     }
 
-    /// 🧾️ The `CAD_FORMATS` row this format is read as.
-    fn row(self) -> &'static semio_s_artifact_cad_cad_model::snapshot::CadFormat {
-        let id = if self == Self::Scene { "json" } else { self.id() };
-        cad_format_of_id(id).filter(|row| row.import).unwrap_or_else(|| unreachable!("{id} is an import row of {} CAD formats", CAD_FORMATS.len()))
+    /// 🧾️ The `CAD_FORMATS` row this format is read as. A table without it offers the format under no kind and no extension,
+    /// so admission refuses such a file as unknown.
+    fn row(self) -> Option<&'static semio_s_artifact_cad_cad_model::snapshot::CadFormat> {
+        cad_format_of_id(if self == Self::Scene { "json" } else { self.id() }).filter(|row| row.import)
     }
 
     /// 🚪️ The stdio kind this format is declared under — what Open File offers.
     pub fn stdio_kind(self) -> &'static str {
-        self.row().kind
+        self.row().map_or("", |row| row.kind)
     }
 
     /// 🏷️ The file extensions (lowercase, no dot) this format is read from — the one list the chooser, admission and the language-agnostic fixture share.
     pub fn extensions(self) -> &'static [&'static str] {
-        self.row().extensions
+        self.row().map_or(&[], |row| row.extensions)
     }
 
     /// 🔎️ The format a file name's extension declares, ignoring case; `None` for every other extension.
@@ -111,7 +113,8 @@ impl CadImportFormat {
         let text = head.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(head);
         let text = &text[text.iter().position(|byte| !byte.is_ascii_whitespace()).unwrap_or(text.len())..];
         if text.starts_with(b"ISO-10303-21") {
-            return Some(Self::Step);
+            let ifc = text.windows(11).position(|window| window == b"FILE_SCHEMA").is_some_and(|at| text[at..].iter().take(32).copied().collect::<Vec<u8>>().windows(4).any(|window| window == b"'IFC"));
+            return Some(if ifc { Self::Ifc } else { Self::Step });
         }
         if text.starts_with(b"ply\n") || text.starts_with(b"ply\r") {
             return Some(Self::Ply);
@@ -136,8 +139,9 @@ impl CadImportFormat {
         OBJ_STATEMENTS.contains(&keyword).then_some(Self::Obj)
     }
 
+    /// 📦️ Whether the file adds objects to a pane; a scene replaces the document instead.
     pub const fn is_object(self) -> bool {
-        !matches!(self, Self::Scene | Self::Dwg)
+        !matches!(self, Self::Scene)
     }
 }
 //#endregion 🔖️Format
@@ -183,7 +187,7 @@ impl CadImportRefusal {
         let fault = |message: String| Fault::new(FaultOrigin::App, FaultCode::new(self.code()), message);
         match self {
             Self::Oversize { bytes } => fault(format!("a CAD import holds {bytes} bytes; it accepts at most {CAD_IMPORT_MAXIMUM_BYTES}")).with_param("bytes", bytes.to_string()).with_param("maximum", CAD_IMPORT_MAXIMUM_BYTES.to_string()),
-            Self::UnknownFormat => fault("the file is not a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file".to_string()),
+            Self::UnknownFormat => fault("the file is not a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file".to_string()),
             Self::Unreadable(format) => fault(format!("the file cannot be read as {}", format.id())).with_param("format", format.id()),
             Self::Memory { bytes } => fault(format!("a CAD import of {bytes} bytes needs more guest memory than is free")).with_param("bytes", bytes.to_string()),
             Self::Truncated { bytes, received } => fault(format!("the file ended after {received} of {bytes} bytes")).with_param("bytes", bytes.to_string()).with_param("received", received.to_string()),
@@ -329,18 +333,45 @@ impl CadImportRun {
 //#endregion 🔖️Reader
 
 //#region 🔖️Decode
-/// 🧊️ Decodes one admitted object file; a payload the format's reader refuses is a typed refusal, never a guess.
-pub fn decode_cad_import_object(format: CadImportFormat, payload: &DslValue) -> Result<CadImportedObject, CadImportRefusal> {
+/// 🧊️ Decodes one admitted object file into its objects, at least one; a payload the format's reader refuses is a typed refusal, never a guess.
+pub fn decode_cad_import_objects(format: CadImportFormat, payload: &DslValue) -> Result<Vec<CadImportedObject>, CadImportRefusal> {
+    use crate::import::deserializers::artifacts as readers;
     let unreadable = CadImportRefusal::Unreadable(format);
+    let text = || cad_file_text_from_payload(payload).ok_or(unreadable.clone());
+    let bytes = || cad_file_bytes_from_payload(payload).ok_or(unreadable.clone());
     match format {
-        CadImportFormat::Step => import_step_object(&cad_file_text_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Obj => import_obj_object(&cad_file_text_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Stl => import_stl_object(&cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Glb => import_mesh_object(SemioMeshFormat::Gltf, "object-glb", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Gltf => import_mesh_object(SemioMeshFormat::Gltf, "object-gltf", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Ply => import_mesh_object(SemioMeshFormat::Ply, "object-ply", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Dxf => import_mesh_object(SemioMeshFormat::Dxf, "object-dxf", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Scene | CadImportFormat::Dwg => None,
+        CadImportFormat::Step => readers::step::v_ap214::any::deserialize_objects(&text()?),
+        CadImportFormat::Ifc => readers::ifc::v4::any::deserialize_objects(&text()?),
+        CadImportFormat::Obj => readers::obj::v3_0::any::deserialize_objects(&text()?),
+        CadImportFormat::Stl => readers::stl::v_ascii::any::deserialize_objects(&bytes()?),
+        CadImportFormat::Glb => readers::gltf::v2_0::any::deserialize_objects("object-glb", &bytes()?),
+        CadImportFormat::Gltf => readers::gltf::v2_0::any::deserialize_objects("object-gltf", &bytes()?),
+        CadImportFormat::Ply => readers::ply::v1_0::any::deserialize_objects(&bytes()?),
+        CadImportFormat::Dxf => readers::dxf::v_r12::any::deserialize_objects(&bytes()?),
+        CadImportFormat::Dwg => readers::dwg::v_ac1024::any::deserialize_objects(&bytes()?),
+        CadImportFormat::Scene => None,
+    }
+    .ok_or(unreadable)
+}
+
+/// 🧵️ [`decode_cad_import_objects`] in steps: reads an object file and leaves its parts to be converted one per turn.
+pub fn plan_cad_import_objects(format: CadImportFormat, payload: &DslValue) -> Result<CadObjectImport, CadImportRefusal> {
+    use crate::import_objects::{gltf_plan, ifc_plan, mesh_file_plan, obj_plan, step_plan, stl_plan};
+    use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
+    let unreadable = CadImportRefusal::Unreadable(format);
+    let text = || cad_file_text_from_payload(payload).ok_or(unreadable.clone());
+    let bytes = || cad_file_bytes_from_payload(payload).ok_or(unreadable.clone());
+    match format {
+        CadImportFormat::Step => step_plan(&text()?),
+        CadImportFormat::Ifc => ifc_plan(&text()?),
+        CadImportFormat::Obj => obj_plan(&text()?),
+        CadImportFormat::Stl => stl_plan(&bytes()?),
+        CadImportFormat::Glb => gltf_plan(&bytes()?, "object-glb"),
+        CadImportFormat::Gltf => gltf_plan(&bytes()?, "object-gltf"),
+        CadImportFormat::Ply => mesh_file_plan(&bytes()?, SemioMeshFormat::Ply, "object-ply"),
+        CadImportFormat::Dxf => mesh_file_plan(&bytes()?, SemioMeshFormat::Dxf, "object-dxf"),
+        CadImportFormat::Dwg => mesh_file_plan(&bytes()?, SemioMeshFormat::Dwg, "object-dwg"),
+        CadImportFormat::Scene => None,
     }
     .ok_or(unreadable)
 }
@@ -351,27 +382,48 @@ pub fn decode_cad_import_scene(text: &str) -> Result<DslValue, CadImportRefusal>
 }
 //#endregion 🔖️Decode
 
-/// 📐️ Decodes one admitted DWG drawing into a whole spatial document; a drawing stdio's reader refuses is a typed refusal.
-pub fn decode_cad_import_dwg(payload: &DslValue) -> Result<DslValue, CadImportRefusal> {
-    let unreadable = CadImportRefusal::Unreadable(CadImportFormat::Dwg);
-    import_cad_document_by_extension("import.dwg", payload).ok_or(unreadable.clone())?.map_err(|_| unreadable)
+/// 🕳️ What an import of `format` does not carry into the model, as English and German sentences: the format's own limits, then what this file lacked.
+pub fn cad_import_losses(format: CadImportFormat, objects: &[CadImportedObject]) -> Vec<(String, String)> {
+    use CadImportFormat::{Dwg, Dxf, Glb, Gltf, Ifc, Obj, Ply, Stl};
+    let name = format.id().to_ascii_uppercase();
+    let mut losses = Vec::new();
+    let mut say = |en: &str, de: &str| losses.push((format!("{name}: {en}"), format!("{name}: {de}")));
+    if matches!(format, Glb | Gltf | Obj | Stl | Ply | Dxf | Dwg) {
+        say("the geometry arrives as faceted solids; curved surfaces stay triangles.", "Die Geometrie kommt als facettierte Körper an; gekrümmte Flächen bleiben Dreiecke.");
+    }
+    if matches!(format, Obj | Stl | Ply | Dxf | Dwg) {
+        say("the file states no unit; its numbers were read as metres.", "Die Datei nennt keine Einheit; ihre Zahlen wurden als Meter gelesen.");
+    }
+    if matches!(format, Dxf | Dwg) {
+        say("only faces were imported; lines, arcs and text were not.", "Nur Flächen wurden importiert; Linien, Bögen und Texte nicht.");
+    }
+    if format == Ifc {
+        say("geometry, names, layers and colours were imported; properties and the spatial structure were not.", "Geometrie, Namen, Ebenen und Farben wurden importiert; Eigenschaften und die räumliche Struktur nicht.");
+    }
+    if objects.iter().any(|object| object.assumed_unit) {
+        say("no readable length unit; numbers were read as metres.", "Keine lesbare Längeneinheit; die Zahlen wurden als Meter gelesen.");
+    }
+    let skipped: usize = objects.iter().map(|object| object.skipped).sum();
+    if skipped > 0 {
+        say(&format!("{skipped} part(s) of the file could not be read and are missing."), &format!("{skipped} Teil(e) der Datei konnten nicht gelesen werden und fehlen."));
+    }
+    losses
 }
 
-/// 🎁️ What one admitted file decodes to: one object placed into the addressed pane's model, or a whole spatial document that replaces the open one.
+/// 🎁️ What one admitted file decodes to: objects placed into the addressed pane's model, or a whole spatial document that replaces the open one.
 pub enum CadImportDecoded {
-    Object(CadImportedObject),
+    Objects(Vec<CadImportedObject>),
     Document(DslValue),
 }
 
-/// 🧊️ The ONE decode of every CAD import route — the inline `importCadFile` command and the paged picker read the same way: an object format becomes an object, a scene or a drawing a whole document, and a payload the format's reader refuses is a typed refusal.
+/// 🧊️ The ONE decode of every CAD import route — the inline `importCadFile` command and the paged picker read the same way: an object format becomes objects, a scene a whole document, and a payload the format's reader refuses is a typed refusal.
 pub fn decode_cad_import(format: CadImportFormat, payload: &DslValue) -> Result<CadImportDecoded, CadImportRefusal> {
     match format {
-        CadImportFormat::Dwg => decode_cad_import_dwg(payload).map(CadImportDecoded::Document),
         CadImportFormat::Scene => {
             let text = cad_file_text_from_payload(payload).ok_or(CadImportRefusal::Unreadable(format))?;
             decode_cad_import_scene(&text).map(CadImportDecoded::Document)
         }
-        _ => decode_cad_import_object(format, payload).map(CadImportDecoded::Object),
+        _ => decode_cad_import_objects(format, payload).map(CadImportDecoded::Objects),
     }
 }
 

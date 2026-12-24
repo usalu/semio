@@ -22,6 +22,8 @@ pub struct ExprEnv<'a> {
     pub context: &'a HashMap<String, DslValue>,
     pub event: Option<&'a DslValue>,
     pub definitions: Option<&'a DefinitionPass<'a>>,
+    /// 🔮️ The result of the tool's commit as far as it is computed.
+    pub result: Option<&'a DslValue>,
 }
 
 thread_local! {
@@ -121,6 +123,7 @@ fn resolve<'v>(env: &ExprEnv<'v>, root: ExprPathRoot, segments: &[ExprPathSegmen
         },
         ExprPathRoot::Event => walk(env.event?, segments).map(Cow::Borrowed),
         ExprPathRoot::Params => None,
+        ExprPathRoot::Result => walk(env.result?, segments).map(Cow::Borrowed),
     }
 }
 

@@ -25,7 +25,7 @@ test("hidden rulers and guides leave no controls behind", () => {
 
 test("released drags become the arguments the guide commands decode", () => {
   for (const row of fixture.drags) {
-    if (!row.edit) continue;
+    if (!("edit" in row) || !row.edit) continue;
     const edit = row.edit as Parameters<typeof guideActionArgs>[0];
     const args = guideActionArgs(edit);
     expect("position" in args).toBe(false);

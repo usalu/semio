@@ -15637,17 +15637,14 @@
         "y": 1
       },
       "scale": 1,
-      "crop": {
-        "min": {
-          "x": 1,
-          "y": 1
-        },
-        "max": {
-          "x": 1,
-          "y": 1
-        }
-      },
-      "label": "external/λ"
+      "label": "external/λ",
+      "table": {
+        "width": 1,
+        "height": 1,
+        "columns": 1,
+        "text_size": 1,
+        "continues": "external/λ"
+      }
     },
     "witness/003": {
       "sheet": "external/λ",
@@ -31336,6 +31333,7 @@
       "heating_setpoint": 20.5,
       "cooling_setpoint": 26.25,
       "ventilation_rate": 1.4,
+      "air_change_rate": 0.4,
       "lighting_power_density": 8.5,
       "equipment_power_density": 12.0,
       "schedule": "Office 08–18"

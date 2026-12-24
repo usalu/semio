@@ -48,14 +48,14 @@ fn column(x: &mut Export<'_>, id: &str, row: &Column) {
 fn column_with_geometry(x: &mut Export<'_>, id: &str, row: &Column, vertical: Option<(f64, f64)>, quantities: Option<[f64; 4]>) {
     let model = x.model;
     let (Some(storey), Some(kind), Some((base, top))) = (x.storeys.get(&row.storey).copied(), model.column_types.get(&row.column_type), vertical) else {
-        x.skip("column", id, "its storey, type or inferred solid is missing");
+        x.skip("column", id, "storey-type-solid-missing");
         return;
     };
     let height = top - base;
     let leaning = row.tilt.filter(|tilt| tilt.angle.abs() > 1e-12 && tilt.angle.abs() < std::f64::consts::FRAC_PI_2);
     let family = matches!(kind.profile, Profile::Family { .. });
     let Some(section) = (if leaning.is_none() && !family { profile(x, &kind.profile) } else { Some(0) }).filter(|_| height > 1e-9) else {
-        x.skip("column", id, "its profile or height is not positive");
+        x.skip("column", id, "profile-or-height");
         return;
     };
     let direction = (row.rotation.abs() > 1e-12 && leaning.is_none()).then(|| [row.rotation.cos(), row.rotation.sin(), 0.0]);
@@ -63,7 +63,7 @@ fn column_with_geometry(x: &mut Export<'_>, id: &str, row: &Column, vertical: Op
     let placement = x.ifc.place(Some(storey.placement), axis);
     let shape = if family {
         let Some(shape) = x.solid(id).and_then(|solid| brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |_, _| true))) else {
-            x.skip("column", id, "its family-profile solid is empty");
+            x.skip("column", id, "family-solid-empty");
             return;
         };
         shape
@@ -73,7 +73,7 @@ fn column_with_geometry(x: &mut Export<'_>, id: &str, row: &Column, vertical: Op
         Some(tilt) => {
             let ring: Vec<Vertex> = footprint(row, &kind.profile, base, base).iter().map(|p| Vertex { point: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2 { x: p.x - row.position.x, y: p.y - row.position.y }, bulge: 0.0 }).collect();
             if ring.len() < 3 {
-                x.skip("column", id, "its tilted section is not a polygon");
+                x.skip("column", id, "tilted-section");
                 return;
             }
             let curve = x.ifc.loop_curve(&ccw(&ring));
@@ -134,7 +134,7 @@ pub fn emit_cold_column(x: &mut Export<'_>, id: &str, row: &Column, level: &dyn 
 fn beam(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Beam) {
     let model = x.model;
     let (Some(storey), Some(kind), Some(bounds)) = (x.storeys.get(&row.storey).copied(), model.beam_types.get(&row.beam_type), x.solid(id).map(|solid| solid.bounds)) else {
-        x.skip("beam", id, "its storey, type or inferred solid is missing");
+        x.skip("beam", id, "storey-type-solid-missing");
         return;
     };
     let (start, end, bulge) = match &row.axis {
@@ -149,7 +149,7 @@ fn beam(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snapshot:
     let family = matches!(kind.profile, Profile::Family { .. });
     let (placement, shape, joined) = if level_line && uncut && !family {
         let Some(section) = profile(x, &kind.profile).filter(|_| length > 1e-9) else {
-            x.skip("beam", id, "its profile or length is not positive");
+            x.skip("beam", id, "profile-or-length");
             return;
         };
         let z = top - profile_top(&kind.profile) - storey.elevation;
@@ -160,11 +160,11 @@ fn beam(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snapshot:
         (placement, x.ifc.definition(&[body]), false)
     } else {
         let Some(solid) = x.solid(id) else {
-            x.skip("beam", id, "its solid is not inferred");
+            x.skip("beam", id, "solid-missing");
             return;
         };
         let Some(brep) = mesh_item(&mut x.ifc, &mesh_where(solid, storey.elevation, |_, _| true)) else {
-            x.skip("beam", id, "its solid is empty");
+            x.skip("beam", id, "solid-empty");
             return;
         };
         let trace = x.ifc.edge_curve([start.x, start.y], [end.x, end.y], bulge);

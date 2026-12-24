@@ -1,6 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/app/bim/model/presence/schema.json",
+  "definitions": {
+    "mutation": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["typed"], "properties": { "typed": { "type": "object", "additionalProperties": false, "required": ["engagementInput"], "properties": { "engagementInput": { "type": "string" } } } } },
+        { "type": "object", "additionalProperties": false, "required": ["lookedThrough"], "properties": { "lookedThrough": { "type": "object", "additionalProperties": false, "required": ["camera"], "properties": { "camera": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/2d" } } } } },
+        { "type": "object", "additionalProperties": false, "required": ["movedToStorey"], "properties": { "movedToStorey": { "type": "object", "additionalProperties": false, "required": ["storey"], "properties": { "storey": { "type": "string" } } } } },
+        { "type": "object", "additionalProperties": false, "required": ["claimedWorkset"], "properties": { "claimedWorkset": { "type": "object", "additionalProperties": false, "required": ["workset", "claimed"], "properties": { "workset": { "type": "string" }, "claimed": { "type": "boolean" } } } } }
+      ]
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": ["engagementInput", "storey", "camera", "ownedWorksets"],

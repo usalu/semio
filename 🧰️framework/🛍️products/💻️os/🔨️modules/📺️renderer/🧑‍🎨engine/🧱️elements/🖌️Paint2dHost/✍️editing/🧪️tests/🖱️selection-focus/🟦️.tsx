@@ -460,7 +460,7 @@ test("a brush stroke keeps its canvas size, draws once per frame and only the ne
   const paint=()=>{for(const frame of frames.splice(0))frame(0);};
   const context={setTransform:vi.fn(),clearRect:vi.fn(),translate:vi.fn(),scale:vi.fn(),transform:vi.fn(),setLineDash:vi.fn(),beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),stroke:vi.fn(),strokeRect:vi.fn(),drawImage:vi.fn(),createImageData:(width:number,height:number)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),putImageData:vi.fn()};
   const canvas=strokeCanvas(vi.fn());
-  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as never);
   const resized=vi.spyOn(HTMLCanvasElement.prototype,"width","set");
   paint();
   const sized=resized.mock.calls.length;
@@ -687,4 +687,13 @@ for(const [utility,extra,notice] of [
 test("keys the editor handles are claimed from the shell's app keybindings",()=>{
   const {canvas}=toolCanvas("paintBrush");
   for(const key of gestures.claimedKeys)expect(fireEvent.keyDown(canvas,key),JSON.stringify(key)).toBe(false);
+});
+
+import snapping from "../../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🧲️snapping/🧪️tests/🧫️fixtures/🔣️.json";
+import {unlessHeld,viewSnapper} from "../../../📏️view-aids/🟦️.tsx";
+
+for(const row of snapping.views)test("snap view: "+row.name,()=>{
+  const actual=unlessHeld(viewSnapper(JSON.stringify(row.document),"{}",row.selected,{rulers:false,...row.aids},row.zoom),row.held)([row.point[0]!,row.point[1]!]);
+  expect(actual[0]).toBeCloseTo(row.expected[0]!,9);
+  expect(actual[1]).toBeCloseTo(row.expected[1]!,9);
 });

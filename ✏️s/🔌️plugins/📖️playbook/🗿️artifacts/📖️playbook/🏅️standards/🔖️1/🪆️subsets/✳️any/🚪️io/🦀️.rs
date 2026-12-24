@@ -1,11 +1,45 @@
-//! 🚪️ IO s.playbook (1/✳️any) — registration now flows through 🎹️composer::register
-//! (called once from the artifact root's `declaration()`), not per-leaf register().
+//! 🚪️ IO s.playbook (1/✳️any) — the declaration tree owns this table: every foreign leaf is a `Serializer<PlaybookSnapshot>` or
+//! `Deserializer<PlaybookSnapshot>` registered via `serializer_entry`/`deserializer_entry`.
+
+use crate::{PlaybookSnapshot, PLAYBOOK_DIALECT};
+use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
+
+//#region 🔖️Io
+/// 🚪️ Every foreign hop of a playbook.
+pub fn entries() -> &'static [IoEntry] {
+    use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
+    static ENTRIES: std::sync::OnceLock<Vec<IoEntry>> = std::sync::OnceLock::new();
+    ENTRIES
+        .get_or_init(|| {
+            vec![
+                deserializer_entry::<PlaybookSnapshot, import::txt::v_utf_8::any::TxtIntoPlaybook>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::txt::v_utf_8::any::PlaybookIntoTxt>(PLAYBOOK_DIALECT),
+                deserializer_entry::<PlaybookSnapshot, import::json::v_rfc8259::any::JsonIntoPlaybook>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::json::v_rfc8259::any::PlaybookIntoJson>(PLAYBOOK_DIALECT),
+                deserializer_entry::<PlaybookSnapshot, import::md::v_commonmark::any::MdIntoPlaybook>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::md::v_commonmark::any::PlaybookIntoMd>(PLAYBOOK_DIALECT),
+                deserializer_entry::<PlaybookSnapshot, import::docx::v_ecma_376::any::DocxIntoPlaybook>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::docx::v_ecma_376::any::PlaybookIntoDocx>(PLAYBOOK_DIALECT),
+                deserializer_entry::<PlaybookSnapshot, import::html::v_5::any::HtmlIntoPlaybook>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::html::v_5::any::PlaybookIntoHtml>(PLAYBOOK_DIALECT),
+                serializer_entry::<PlaybookSnapshot, export::pdf::v1_7::any::PlaybookIntoPdf>(PLAYBOOK_DIALECT),
+            ]
+        })
+        .as_slice()
+}
+
+/// 📥️ The stdio kinds a playbook is read from.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    crate::PLAYBOOK_IMPORT_STDIO_KINDS
 }
+
+/// 📤️ The stdio kinds a playbook is written to.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    crate::PLAYBOOK_EXPORT_STDIO_KINDS
 }
+//#endregion 🔖️Io
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::standards::v1::subsets::any::io::PlaybookAnalyzer;
@@ -13,8 +47,6 @@ pub mod derived_composition {
     use {store::io::AnalyzeSource,semio_plugin::ArtifactComposition,store::io::ComposeError,store::io::ComposeSource,store::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.playbook.playbook", standard: StandardId("1"), subset: SubsetId("*") };
-    const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
 
     pub struct PlaybookComposerComposition;
 
@@ -23,7 +55,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -38,24 +70,6 @@ pub mod derived_composition {
                         return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
                     }
                 }
-                if source.dialect == DEP_JSON {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_TXT {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
             }
             Err(ComposeError { message: "PlaybookComposerComposition: no source in a known read dialect".into(), diagnostics: Vec::new() })
         }
@@ -63,83 +77,6 @@ pub mod derived_composition {
 }
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
-
-//#region 🚪️DerivedIoRegistry
-/// 🚪️ Relocated from the deleted `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES).
-/// The artifact root's own `io_registry` (a `&'static [&'static ComposerEntry]` view) wraps THIS
-/// module's `entries()` (`&'static [ComposerEntry]`, owning storage) — deliberately different return
-/// types; do not conflate them when qualifying paths.
-pub mod io_registry {
-    use crate::standards::v1::subsets::any::io::PlaybookBuilder as PlaybookAnyBuilder;
-    use crate::standards::v1::subsets::any::io::PlaybookComposer as PlaybookAnyComposer;
-    use {semio_plugin::composer_entry_of,semio_plugin::ArtifactBuilder,store::io::ComposeError,semio_plugin::app::ComposedArtifact,semio_plugin::app::ComposerEntry,semio_framework_artifact_reference::Dialect,semio_plugin::app::ErasedComposeSource,semio_plugin::app::IoPayload,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-    use std::sync::OnceLock;
-
-    static ENTRIES: OnceLock<Vec<ComposerEntry>> = OnceLock::new();
-
-    //#region 🔖️ExportEntries
-    /// 🗄️ Ticket 26/08/10/STDIO-ARTIFACTS-AND-IO W15: the typed registry (W11-W14) only ever grew
-    /// IMPORT-direction entries (each composer's own `reads()`) -- nothing registers the REVERSE
-    /// ("this domain artifact can be exported AS format Y"), because `ArtifactComposer` only models
-    /// "produce my own snapshot." These entries wrap the artifact's EXISTING `🚪️io/📤️export/🧵️serializers`
-    /// leaves (which already convert this artifact's snapshot straight to target-format bytes/text) as
-    /// their own `ComposerEntry` rows: `writes` = the target format's dialect, `reads` = just this
-    /// artifact's own dialect. `register_composer_entries` already inserts BOTH an Import key (target
-    /// reads from us) and an Export key (we export to target) per entry, so no framework change was
-    /// needed, only populating the missing direction. Generated by generators/w15_add_export_entries.py
-    /// -- hand-validated pattern on note/json first (see that file's own tests), pilot kept as reference.
-    const PLAYBOOK_DIALECT: Dialect = Dialect { artifact_kind: "s.playbook.playbook", standard: StandardId("1"), subset: SubsetId("*") };
-    const PLAYBOOK_JSON_BRIDGE_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-
-    fn rebuild_native_snapshot(sources: &[ErasedComposeSource]) -> Result<crate::PlaybookSnapshot, ComposeError> {
-        if let Some(source) = sources.iter().find(|s| s.dialect == PLAYBOOK_DIALECT) {
-            let builder = match &source.payload {
-                IoPayload::Text(t) => PlaybookAnyBuilder::from_text(t).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?,
-                IoPayload::Binary(b) => PlaybookAnyBuilder::from_binary(b).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?,
-            };
-            return builder.build().map_err(|diagnostics| ComposeError { message: "PlaybookComposer export: build() failed".into(), diagnostics });
-        }
-        if let Some(source) = sources.iter().find(|s| s.dialect == PLAYBOOK_JSON_BRIDGE_DIALECT) {
-            let bytes: Vec<u8> = match &source.payload {
-                IoPayload::Text(t) => t.as_bytes().to_vec(),
-                IoPayload::Binary(b) => b.clone(),
-            };
-            return crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|e| ComposeError { message: e, diagnostics: Vec::new() });
-        }
-        Err(ComposeError { message: "PlaybookComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
-    }
-
-    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
-    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
-        Box::pin(async move {
-            let snapshot = rebuild_native_snapshot(sources)?;
-            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e, diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
-        })
-    }
-    const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
-        Box::pin(async move {
-            let snapshot = rebuild_native_snapshot(sources)?;
-            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e, diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
-        })
-    }
-    //#endregion 🔖️ExportEntries
-
-    pub fn entries() -> &'static [ComposerEntry] {
-        ENTRIES
-            .get_or_init(|| {
-                vec![
-                    composer_entry_of::<PlaybookAnyComposer>(),
-                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[PLAYBOOK_DIALECT], compose: compose_export_txt },
-                    ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[PLAYBOOK_DIALECT], compose: compose_export_json },
-                ]
-            })
-            .as_slice()
-    }
-}
-//#endregion 🚪️DerivedIoRegistry
 
 pub mod binary {
     pub use semio_s_artifact_playbook_playbook_schema::standards::v1::subsets::any::io::binary::*;

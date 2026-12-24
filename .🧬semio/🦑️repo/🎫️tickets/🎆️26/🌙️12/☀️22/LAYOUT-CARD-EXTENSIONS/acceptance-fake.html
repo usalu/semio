@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- 🎭️ A stand-in page for `acceptance.mjs`: only enough DOM and canvas behaviour to exercise the script's own logic. `?break=preview` paints no drag preview. -->
+<meta charset="utf-8">
+<style>body{margin:0;display:flex;font:12px sans-serif}[data-surface-id]{position:relative;width:800px;height:700px}[data-canvas-outline]{position:absolute;left:0;bottom:0;max-height:80px;overflow:auto}[role=treeitem]{height:16px}</style>
+<button data-tab-id="framework.panel.artifact" aria-pressed="false">A</button>
+<button data-tab-id="framework.panel.inspection" aria-pressed="false">I</button>
+<button data-tab-id="framework.panel.catalogue" aria-pressed="false">C</button>
+<button data-tab-id="framework.category.command" aria-pressed="false">K</button>
+<div data-surface-id="layout.play.blueprint"><canvas width="800" height="700"></canvas><div data-canvas-outline><ul role="listbox" tabindex="0"></ul></div><svg style="position:absolute;inset:0;width:800px;height:700px;pointer-events:none"></svg></div>
+<div data-surface-id="layout.play.preview" style="width:10px"></div>
+<div style="width:300px"><ul id="tree"></ul><ul><li role="treeitem" id="panel:c/layout-catalogue.rect">Rectangle</li></ul><ul><li role="treeitem" id="command.app.x.addFrame">addFrame</li></ul><div id="command-app.x.addFrame-execute"></div><input id="command-app.x.addFrame.x.input" style="width:40px"><input id="command-app.x.addFrame.y.input" style="width:40px"><button role="combobox" id="command-app.x.addFrame.kind.input">kind</button><div role="option">Rectangle</div><div id="inspector"></div></div>
+<script>
+const html = document.documentElement, canvas = document.querySelector("canvas"), context = canvas.getContext("2d");
+const list = document.querySelector("[role=listbox]"), svg = document.querySelector("svg");
+let frames = [1, 2].map((n) => ({ id: `frame-${n}`, x: 40 * n, y: 50 * n, width: 60, height: 40, rotation: 0 })), selection = [], active = 0, tool = "v", drag = null, past = [], future = [], next = 2;
+const save = () => { past.push(JSON.stringify(frames)); future = []; };
+const travel = (from, to) => { if (from.length) { to.push(JSON.stringify(frames)); frames = JSON.parse(from.pop()); } };
+const create = (x, y) => { save(); frames.push({ id: `frame-${++next}`, x, y, width: 60, height: 40, rotation: 0 }); update(); };
+const apply = (f, d) => d.mode === "move" ? { ...f, x: f.x + d.dx, y: f.y + d.dy } : d.mode === "resize" ? { ...f, width: f.width + d.dx, height: f.height + d.dy } : { ...f, rotation: f.rotation + d.dy / 100 };
+const paint = () => {
+  context.clearRect(0, 0, 800, 700);
+  for (const f of frames) { const d = drag?.id === f.id && !location.search.includes("preview") ? drag : { mode: "move", dx: 0, dy: 0 }; const g = apply(f, d); context.save(); context.translate(g.x + g.width / 2, g.y + g.height / 2); context.rotate(g.rotation); context.fillStyle = selection.includes(f.id) ? "#06c" : "#999"; context.fillRect(-g.width / 2, -g.height / 2, g.width, g.height); context.restore(); }
+};
+const chrome = () => {
+  list.innerHTML = frames.map((f, i) => `<li role="option" aria-setsize="${frames.length}" aria-selected="${selection.includes(f.id)}">${i === active ? ">" : ""}${f.id}</li>`).join("");
+  document.getElementById("tree").innerHTML = [...frames.map((f) => `<li role="treeitem" id="panel:t/${f.id}" aria-selected="${selection.includes(f.id)}">${f.id}</li>`), `<li role="treeitem" id="panel:t/layout-document.page.page-1">page-1</li>`].join("");
+  const f = frames.find((f) => f.id === selection[0]);
+  document.getElementById("inspector").innerHTML = f ? ["x", "y", "width", "height", "rotation"].map((k) => `<input id="layout-play-inspector.patchFrame.${k}.input" value="${f[k]}">`).join("") : "";
+  svg.innerHTML = f && tool === "t" ? `<rect class="cursor-move" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" fill="none"/><circle class="cursor-grab" cx="${f.x + f.width / 2}" cy="${f.y + f.height / 2}" r="50" fill="none" stroke="red" stroke-width="12" style="pointer-events:stroke"/>` : "";
+};
+const update = () => { chrome(); requestAnimationFrame(paint); };
+for (const tab of document.querySelectorAll("[data-tab-id]")) tab.onclick = () => tab.setAttribute("aria-pressed", tab.getAttribute("aria-pressed") !== "true");
+document.getElementById("tree").onclick = (e) => { const id = e.target.id.split("/")[1]; if (id?.startsWith("frame-")) { selection = e.ctrlKey ? [...selection, id] : [id]; update(); } };
+const start = (mode, f, e) => { selection = [f.id]; drag = { mode, id: f.id, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; update(); };
+canvas.onpointerdown = (e) => {
+  const held = frames.find((f) => f.id === selection[0]);
+  if (held && Math.hypot(e.offsetX - held.x - held.width, e.offsetY - held.y - held.height) <= 7) return start("resize", held, e);
+  const f = [...frames].reverse().find((f) => e.offsetX >= f.x && e.offsetX <= f.x + f.width && e.offsetY >= f.y && e.offsetY <= f.y + f.height);
+  if (f) start("move", f, e);
+};
+svg.onpointerdown = (e) => { if (e.target.classList.contains("cursor-grab")) start("rotate", frames.find((f) => f.id === selection[0]), e); };
+addEventListener("pointermove", (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; requestAnimationFrame(paint); } });
+addEventListener("pointerup", (e) => {
+  if (drag) { save(); frames = frames.map((f) => (f.id === drag.id ? apply(f, drag) : f)); drag = null; update(); }
+  else if (carried) { const box = canvas.getBoundingClientRect(); create(e.clientX - box.left, e.clientY - box.top); }
+  carried = false;
+});
+let carried = false;
+document.querySelector('[id$="layout-catalogue.rect"]').onpointerdown = () => (carried = true);
+document.getElementById("command-app.x.addFrame-execute").onclick = () => create(Number(document.getElementById("command-app.x.addFrame.x.input").value), Number(document.getElementById("command-app.x.addFrame.y.input").value));
+document.getElementById("command-app.x.addFrame-execute").textContent = "run";
+document.getElementById("inspector").onkeydown = (e) => { if (e.key === "Enter") { save(); frames.find((f) => f.id === selection[0])[e.target.id.split(".").at(-2)] = Number(e.target.value); update(); } };
+list.onkeydown = (e) => {
+  if (e.key === "Home") active = 0; else if (e.key === "ArrowDown") active++; else if (e.key === " ") { const id = frames[active].id; selection = selection.includes(id) ? selection.filter((s) => s !== id) : [...selection, id]; } else return;
+  e.preventDefault(); e.stopPropagation(); update();
+};
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === "z") e.shiftKey ? travel(future, past) : travel(past, future);
+  else if (e.ctrlKey && e.key === "a") selection = frames.map((f) => f.id);
+  else if (e.ctrlKey && e.key === "d") { save(); const copies = frames.filter((f) => selection.includes(f.id)).map((f, i) => ({ ...f, id: `frame-${++next}`, x: f.x + 1, y: f.y + 1 })); frames = [...frames, ...copies]; selection = copies.map((f) => f.id); }
+  else if (e.key === "Escape") selection = [];
+  else if (e.key === "t" || e.key === "v") tool = e.key;
+  else return;
+  e.preventDefault(); update();
+});
+update();
+html.dataset.semioOsReady = "layout";
+</script>

@@ -442,6 +442,7 @@
       "material": "m-timber",
       "u_value": 1.4,
       "g_value": 0.55,
+      "visible_transmittance": 0.72,
       "frame_fraction": 0.3
     },
     "wn-wc": {
@@ -455,6 +456,7 @@
       "material": "m-timber",
       "u_value": 1.1,
       "g_value": 0.5,
+      "visible_transmittance": 0.7,
       "frame_fraction": 0.25
     },
     "wn-casement": {
@@ -468,6 +470,7 @@
       "material": "m-timber",
       "u_value": 0.95,
       "g_value": 0.5,
+      "visible_transmittance": 0.7,
       "frame_fraction": 0.25
     },
     "wn-picture": {
@@ -481,6 +484,7 @@
       "material": "m-timber",
       "u_value": 0.8,
       "g_value": 0.5,
+      "visible_transmittance": 0.7,
       "frame_fraction": 0.15
     },
     "wn-bay": {
@@ -494,6 +498,7 @@
       "material": "m-timber",
       "u_value": 1,
       "g_value": 0.5,
+      "visible_transmittance": 0.7,
       "frame_fraction": 0.25
     }
   },
@@ -5495,6 +5500,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.2,
+      "air_change_rate": 0.15,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Residential day"
@@ -5504,6 +5510,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 20,
       "ventilation_rate": 0.5,
+      "air_change_rate": 0.15,
       "lighting_power_density": 5,
       "equipment_power_density": 1,
       "schedule": "Residential day"
@@ -5513,6 +5520,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.2,
+      "air_change_rate": 0.15,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Residential day"
@@ -5523,6 +5531,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 26,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.15,
       "lighting_power_density": 6,
       "equipment_power_density": 4,
       "schedule": "Residential day"
@@ -5533,6 +5542,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 26,
       "ventilation_rate": 0.4,
+      "air_change_rate": 0.15,
       "lighting_power_density": 6,
       "equipment_power_density": 8,
       "schedule": "Residential day"
@@ -5542,6 +5552,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.2,
+      "air_change_rate": 0.15,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Residential night"
@@ -5551,6 +5562,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 24,
       "ventilation_rate": 0.5,
+      "air_change_rate": 0.15,
       "lighting_power_density": 5,
       "equipment_power_density": 2,
       "schedule": "Residential night"
@@ -5561,6 +5573,7 @@
       "heating_setpoint": 18,
       "cooling_setpoint": 26,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.15,
       "lighting_power_density": 4,
       "equipment_power_density": 2,
       "schedule": "Residential night"
@@ -5571,6 +5584,7 @@
       "heating_setpoint": 20,
       "cooling_setpoint": 26,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.15,
       "lighting_power_density": 4,
       "equipment_power_density": 2,
       "schedule": "Residential night"

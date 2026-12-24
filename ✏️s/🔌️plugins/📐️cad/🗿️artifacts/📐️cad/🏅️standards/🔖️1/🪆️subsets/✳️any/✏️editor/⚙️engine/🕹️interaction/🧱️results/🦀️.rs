@@ -52,9 +52,32 @@ pub fn topology_of(kernel: &mut Brep, shapes: &[GeometryHandle]) -> SemioBrepSna
     snapshot_from_body(kernel.representation())
 }
 
-/// 🧊️ `shapes` as derived objects of `typology`: one object each, every one persisting the exact topology of its own
-/// shape (a result set is first compacted to its live handles, then split into per-shape snapshots).
+/// ⚓️ [`local_results`] of shapes computed in the world: each object stands at the low corner of its bounds with its
+/// topology about that corner, so that origin and extent read true in bounds, selections, snapping and the inspection panel.
 pub fn derived_results(kernel: &mut Brep, shapes: &[GeometryHandle], typology: &str, name: &CadObjectName, next_id: &impl Fn(&str) -> String) -> Result<Vec<CreatedObject>, CommitRefusal> {
+    let lows = shapes.iter().map(|shape| shape_bounds(kernel, shape).map(|bounds| bounds.0)).collect::<Result<Vec<_>, _>>()?;
+    let mut created = local_results(kernel, shapes, typology, name, next_id)?;
+    for (created, low) in created.iter_mut().zip(lows) {
+        anchor(created, low)?;
+    }
+    Ok(created)
+}
+
+/// ⚓️ Moves the topology of `created` so that `low` is its own zero, and the object to `low`.
+fn anchor(created: &mut CreatedObject, low: [f64; 3]) -> Result<(), CommitRefusal> {
+    let Some(geometry) = created.geometry.as_ref().filter(|_| low.iter().any(|side| side.abs() > 1e-9)) else { return Ok(()) };
+    let mut kernel = Brep::new();
+    let shapes = kernel.merge_representation(body_from_snapshot(geometry).map_err(|error| RefusalReason::Kernel.of(format!("{error:?}")))?);
+    let moved = shapes.iter().map(|shape| kernel.translate(shape, low.map(|side| -side))).collect::<Result<Vec<_>, _>>()?;
+    created.geometry = Some(topology_of(&mut kernel, &moved));
+    created.object.origin = low;
+    Ok(())
+}
+
+/// 🧊️ `shapes`, given in the frame of the object they belong to, as derived objects of `typology` at that frame's zero: one
+/// object each, every one persisting the exact topology of its own shape (a result set is first compacted to its live
+/// handles, then split into per-shape snapshots).
+pub fn local_results(kernel: &mut Brep, shapes: &[GeometryHandle], typology: &str, name: &CadObjectName, next_id: &impl Fn(&str) -> String) -> Result<Vec<CreatedObject>, CommitRefusal> {
     let bounds = shapes.iter().map(|shape| shape_bounds(kernel, shape)).collect::<Result<Vec<_>, _>>()?;
     let centers: Vec<Option<[f64; 3]>> = shapes.iter().map(|shape| if shapes.len() > 1 { kernel.center_of_mass(shape).ok() } else { None }).collect();
     kernel.retain(&shapes.iter().map(|shape| shape.0.clone()).collect::<HashSet<_>>());
@@ -79,6 +102,7 @@ pub fn derived_results(kernel: &mut Brep, shapes: &[GeometryHandle], typology: &
                 extent: Some([max[0] - min[0], max[1] - min[1], max[2] - min[2]]),
                 solid_handle: None,
                 primitives: Vec::new(),
+                styling: Default::default(),
             },
             geometry: Some(geometry),
             attributes: Vec::new(),

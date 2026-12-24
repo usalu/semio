@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.surface.trimmed",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Trimmed surface",
+      "de": "Getrimmte Fläche"
+    },
+    "reuse": {
+      "en": "Trimmed surface",
+      "de": "Getrimmte Fläche"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by surface.trim.",
+      "de": "Typologie, die von surface.trim erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by surface.trim.",
+      "de": "Typologie, die von surface.trim erzeugt wird."
+    }
+  },
+  "actions": [
+    "surface.trim"
+  ],
+  "interactions": [
+    "surface.trim"
+  ],
+  "primitiveKinds": [
+    "surface"
+  ]
+}

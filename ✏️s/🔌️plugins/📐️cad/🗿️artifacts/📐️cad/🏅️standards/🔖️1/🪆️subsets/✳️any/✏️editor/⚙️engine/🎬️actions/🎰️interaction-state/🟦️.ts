@@ -13,6 +13,8 @@ import { type ActionRegistry, applyActionPatchToContext } from "../🧬️action
 import { modelDefinitionActionRegistry, runRegisteredAction } from "../🏃️action-execution/🟦️.ts";
 import { sceneIndexFor, type HostLevel } from "./🧲️scene-index/🟦️.ts";
 import { distinctWires, sceneCurves } from "./〰️wires/🟦️.ts";
+import { edgeBlendValue } from "./🎨️edge-blend/🧊️scene-solids/🟦️.ts";
+import { snapReach } from "./🤏️pointer/🟦️.ts";
 
 // #region 📦️🎬️actions
 // #region 🎬️Statechart
@@ -118,15 +120,21 @@ export async function applyEffectAsync(
   } else if (a.mutation === "scene.snap" || a.mutation === "scene.host") {
     const point = vec3OrNull(evalExpr(a.point, env));
     const tolerance = finiteOrNull(evalExpr(a.tolerance, env));
+    const free = a.mutation === "scene.snap" && event.alt === true;
     let found: unknown = null;
     if (point && tolerance !== null && tolerance >= 0) {
-      const index = sceneIndexFor(model);
-      found = a.mutation === "scene.snap" ? index.snap(point, tolerance) : index.host(point, a.typologies, tolerance, a.by === "footprint", hostLevel(a, env));
+      if (free) found = { point, kind: "none", id: null };
+      else {
+        const index = sceneIndexFor(model);
+        found = a.mutation === "scene.snap" ? index.snap(point, snapReach(event.unitsPerPixel, tolerance)) : index.host(point, a.typologies, tolerance, a.by === "footprint", hostLevel(a, env));
+      }
     }
-    const snapped = a.mutation === "scene.snap" && drag && found ? vec3OrNull((found as { point?: unknown }).point) : null;
+    const snapped = a.mutation === "scene.snap" && !free && drag && found ? vec3OrNull((found as { point?: unknown }).point) : null;
     writePathTarget(a.assignTo, env, snapped ? { ...(found as object), point: alongAxis(snapped, drag!) } : found);
   } else if (a.mutation === "scene.wires") {
     writePathTarget(a.assignTo, env, distinctWires(sceneCurves(model), evalExpr(a.selection, env)));
+  } else if (a.mutation === "scene.edgeBlend") {
+    writePathTarget(a.assignTo, env, edgeBlendValue(model, evalExpr(a.selection, env), a.shape));
   } else if (a.mutation === "interaction.call") {
     return;
   } else if (a.mutation === "action") {
@@ -200,12 +208,7 @@ export async function applyTransition(
       return { ok: true, transient: Boolean(tr.transient), nextState: state, childCall, branchIndex: i };
     }
     let nextState = state;
-    if (tr.target) {
-      nextState = tr.target;
-      if (tr.target === spec.machine.initial && tr.target !== state) {
-        for (const k of Object.keys(context)) delete context[k];
-      }
-    }
+    if (tr.target) nextState = tr.target;
     for (const kind of depth < RAISE_DEPTH_LIMIT ? raised : []) {
       const followed = await applyTransition(spec, nextState, context, { kind } as InteractionEvent, kernel, actions, graph, preview, activeModelDefinitionId, depth + 1);
       if (followed.childCall) return followed;

@@ -1,0 +1,1061 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️window-config/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️window-config/🦀️.rs
+@@ -22,6 +22,27 @@
+ pub struct WorksetVisibility {
+     pub workset: String,
+     pub visible: bool,
++}
++
++/// 🎥️ The camera a window last had on one view: the centre it looked at and its zoom.
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving)]
++#[canonical_json(owner = semio_framework_pack_json)]
++pub struct ViewPose {
++    pub view: String,
++    pub x: f64,
++    pub y: f64,
++    pub zoom: f64,
++}
++
++/// 💾️ Keeps `viewport` as the camera of `view`.
++pub fn remember_pose(poses: &mut Vec<ViewPose>, view: &str, viewport: &store::Viewport2d) {
++    poses.retain(|pose| pose.view != view);
++    poses.push(ViewPose { view: view.to_owned(), x: viewport.x, y: viewport.y, zoom: viewport.zoom });
++}
++
++/// 🔁️ The camera `view` was left with, none for a view this window never left.
++pub fn recalled_pose(poses: &[ViewPose], view: &str) -> Option<store::Viewport2d> {
++    poses.iter().find(|pose| pose.view == view).map(|pose| store::Viewport2d { x: pose.x, y: pose.y, zoom: pose.zoom })
+ }
+ 
+ //#region 🔖️WindowConfig
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -262,7 +262,7 @@
+ #[path = "🖇️underlays/🦀️.rs"]
+ pub mod underlays;
+ 
+-pub use semio_s_artifact_bim_model_window_config::{OptionSelection, WorksetVisibility};
++pub use semio_s_artifact_bim_model_window_config::{recalled_pose, remember_pose, OptionSelection, ViewPose, WorksetVisibility};
+ pub use semio_s_artifact_bim_model_window_config::window_config;
+ 
+ /// 🎚️ The selected option for one group in a window.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🦀️.rs
+@@ -3,7 +3,7 @@
+ use crate::editor::bim::kit::path;
+ use crate::editor::bim::kit::window_config;
+ 
+-use crate::editor::bim::kit::{OptionSelection, WorksetVisibility};
++use crate::editor::bim::kit::{recalled_pose, remember_pose, OptionSelection, ViewPose, WorksetVisibility};
+ 
+ window_config! {
+     window: crate::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID,
+@@ -19,8 +19,28 @@
+     hidden_elements: Vec<String> = Vec::new();
+     selected_options: Vec<OptionSelection> = Vec::new();
+     workset_visibility: Vec<WorksetVisibility> = Vec::new();
++    cameras: Vec<ViewPose> = Vec::new();
+     #[dsl(block)]
+     viewport: store::Viewport2d = store::Viewport2d { x: 0.0, y: 0.0, zoom: 40.0 };
++}
++
++impl BimPlanWindowConfig {
++    /// 🎥️ The configuration that shows `view` after `shown`: the camera on `shown` is remembered and the one `view` was left with comes back. All plan views share one plane, so a view this window never left keeps the current scale and place.
++    pub fn showing(&self, shown: Option<&str>, view: &str) -> Self {
++        let mut next = self.clone();
++        if shown == Some(view) {
++            next.view = view.to_owned();
++            return next;
++        }
++        if let Some(shown) = shown.filter(|_| self.framed) {
++            remember_pose(&mut next.cameras, shown, &self.viewport);
++        }
++        if let Some(viewport) = recalled_pose(&next.cameras, view) {
++            (next.viewport, next.framed) = (viewport, true);
++        }
++        next.view = view.to_owned();
++        next
++    }
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🔣️.json
+@@ -10,7 +10,8 @@
+     "isolatedElements",
+     "hiddenElements",
+     "selectedOptions",
+-    "worksetVisibility"
++    "worksetVisibility",
++    "cameras"
+   ],
+   "properties": {
+     "view": {
+@@ -45,9 +46,39 @@
+       "items": {
+         "$ref": "#/$defs/WorksetVisibility"
+       }
++    },
++    "cameras": {
++      "type": "array",
++      "items": {
++        "$ref": "#/$defs/ViewPose"
++      }
+     }
+   },
+   "$defs": {
++    "ViewPose": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "view",
++        "x",
++        "y",
++        "zoom"
++      ],
++      "properties": {
++        "view": {
++          "type": "string"
++        },
++        "x": {
++          "type": "number"
++        },
++        "y": {
++          "type": "number"
++        },
++        "zoom": {
++          "type": "number"
++        }
++      }
++    },
+     "OptionSelection": {
+       "type": "object",
+       "additionalProperties": false,
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🔗️.graphql
+@@ -6,6 +6,13 @@
+   hiddenElements: [String!]!
+   selectedOptions: [OptionSelection!]!
+   worksetVisibility: [WorksetVisibility!]!
++  cameras: [ViewPose!]!
++}
++type ViewPose {
++  view: String!
++  x: Float!
++  y: Float!
++  zoom: Float!
+ }
+ type OptionSelection {
+   group: String!
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🛰️.proto
+@@ -9,6 +9,13 @@
+   repeated string hidden_elements = 5;
+   repeated OptionSelection selected_options = 6;
+   repeated WorksetVisibility workset_visibility = 7;
++  repeated ViewPose cameras = 8;
++}
++message ViewPose {
++  string view = 1;
++  double x = 2;
++  double y = 3;
++  double zoom = 4;
+ }
+ message OptionSelection {
+   string group = 1;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧬️schema/🟦️.ts
+@@ -31,6 +31,18 @@
+   const row = exact(value, at, ["workset", "visible"]);
+   return { workset: text(row.workset, `${at}.workset`), visible: flag(row.visible, `${at}.visible`) };
+ }
++/** 🎥️ The camera a window last had on one view. */
++export interface BimViewPose {
++  view: string;
++  x: number;
++  y: number;
++  zoom: number;
++}
++/** 🚪️ Parses one exact remembered camera. */
++export function parseBimViewPose(value: unknown, at = "$"): BimViewPose {
++  const row = exact(value, at, ["view", "x", "y", "zoom"]);
++  return { view: text(row.view, `${at}.view`), x: num(row.x, `${at}.x`), y: num(row.y, `${at}.y`), zoom: num(row.zoom, `${at}.zoom`) };
++}
+ /** 🎚️ Persisted plan view and navigation of one exact BIM plan window. */
+ export interface BimPlanWindowConfig {
+   view: string;
+@@ -40,6 +52,7 @@
+   hiddenElements: string[];
+   selectedOptions: BimOptionSelection[];
+   worksetVisibility: BimWorksetVisibility[];
++  cameras: BimViewPose[];
+ }
+ /** 🧬️ The one `replace` mutation of BimPlanWindowConfig: its payload is the window's whole configuration; its diff names only the fields that differ from the base. */
+ export type BimPlanWindowConfigMutation = { kind: "replace"; config: BimPlanWindowConfig };
+@@ -47,7 +60,7 @@
+ export type BimPlanWindowConfigDiff = Partial<BimPlanWindowConfig>;
+ /** 🚪️ Parses one exact BimPlanWindowConfig. */
+ export function parseBimPlanWindowConfig(value: unknown): BimPlanWindowConfig {
+-  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility"]);
++  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility", "cameras"]);
+   return {
+     view: text(row.view, "$.view"),
+     framed: flag(row.framed, "$.framed"),
+@@ -56,6 +69,7 @@
+     hiddenElements: list(row.hiddenElements, "$.hiddenElements", text),
+     selectedOptions: list(row.selectedOptions, "$.selectedOptions", parseBimOptionSelection),
+     worksetVisibility: list(row.worksetVisibility, "$.worksetVisibility", parseBimWorksetVisibility),
++    cameras: list(row.cameras, "$.cameras", parseBimViewPose),
+   };
+ }
+ /** 🔺️ The sparse diff one exact BimPlanWindowConfig mutation produces over `base`. */
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧪️tests/🔬️unit/🦀️.rs
+@@ -5,7 +5,7 @@
+ use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
+ 
+ fn pinned() -> BimPlanWindowConfig {
+-    BimPlanWindowConfig { view: "v-first".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), viewport: store::Viewport2d { x: 3.0, y: -2.0, zoom: 55.0 } }
++    BimPlanWindowConfig { view: "v-first".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), cameras: vec![crate::editor::bim::kit::ViewPose { view: "v-other".into(), x: 1.0, y: 2.0, zoom: 25.0 }], viewport: store::Viewport2d { x: 3.0, y: -2.0, zoom: 55.0 } }
+ }
+ 
+ fn replace(config: BimPlanWindowConfig) -> BimPlanWindowConfigMutation {
+@@ -35,3 +35,21 @@
+     assert_eq!(BimPlanWindowConfigMutation::parse_op(&mutation.print_op()).expect("op text"), mutation);
+     assert_eq!(BimPlanWindowConfigMutation::decode_op(&mutation.encode_op().expect("encode")).expect("op binary"), mutation);
+ }
++
++#[test]
++fn every_view_keeps_its_camera_across_view_changes() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️view-cameras.json")).expect("the fixture is JSON");
++    let viewport = |row: &serde_json::Value| store::Viewport2d { x: row["x"].as_f64().unwrap(), y: row["y"].as_f64().unwrap(), zoom: row["zoom"].as_f64().unwrap() };
++    let start = &fixture["start"];
++    let mut config = BimPlanWindowConfig { view: start["view"].as_str().unwrap().into(), framed: start["framed"].as_bool().unwrap(), viewport: viewport(&start["viewport"]), ..BimPlanWindowConfig::default() };
++    for step in fixture["steps"].as_array().expect("steps") {
++        match step["show"].as_str() {
++            Some(view) => {
++                let shown = config.view.clone();
++                config = config.showing(Some(&shown), view);
++                assert_eq!((config.view.as_str(), config.framed, config.viewport), (view, step["framed"].as_bool().unwrap(), viewport(&step["viewport"])), "{step}");
++            }
++            None => (config.viewport, config.framed) = (viewport(&step["look"]), true),
++        }
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🎚️config/🧪️tests/🔬️unit/🧫️view-cameras.json
+@@ -0,0 +1,47 @@
++{
++  "start": {
++    "view": "v-a",
++    "framed": true,
++    "viewport": {
++      "x": 1,
++      "y": 2,
++      "zoom": 30
++    }
++  },
++  "steps": [
++    {
++      "show": "v-b",
++      "framed": true,
++      "viewport": {
++        "x": 1,
++        "y": 2,
++        "zoom": 30
++      }
++    },
++    {
++      "look": {
++        "x": 5,
++        "y": 6,
++        "zoom": 55
++      }
++    },
++    {
++      "show": "v-a",
++      "framed": true,
++      "viewport": {
++        "x": 1,
++        "y": 2,
++        "zoom": 30
++      }
++    },
++    {
++      "show": "v-b",
++      "framed": true,
++      "viewport": {
++        "x": 5,
++        "y": 6,
++        "zoom": 55
++      }
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use crate::editor::bim::kit::window_config;
+ 
+-use crate::editor::bim::kit::{OptionSelection, WorksetVisibility};
++use crate::editor::bim::kit::{recalled_pose, remember_pose, OptionSelection, ViewPose, WorksetVisibility};
+ 
+ window_config! {
+     window: crate::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
+@@ -18,8 +18,29 @@
+     hidden_elements: Vec<String> = Vec::new();
+     selected_options: Vec<OptionSelection> = Vec::new();
+     workset_visibility: Vec<WorksetVisibility> = Vec::new();
++    cameras: Vec<ViewPose> = Vec::new();
+     #[dsl(block)]
+     viewport: store::Viewport2d = store::Viewport2d { x: 5.0, y: -1.5, zoom: 40.0 };
++}
++
++impl BimSectionWindowConfig {
++    /// 🎥️ The configuration that shows `view` after `shown`: the camera on `shown` is remembered and the one `view` was left with comes back. Every section has its own plane, so a view this window never left is framed anew.
++    pub fn showing(&self, shown: Option<&str>, view: &str) -> Self {
++        let mut next = self.clone();
++        if shown == Some(view) {
++            next.view = view.to_owned();
++            return next;
++        }
++        if let Some(shown) = shown.filter(|_| self.framed) {
++            remember_pose(&mut next.cameras, shown, &self.viewport);
++        }
++        match recalled_pose(&next.cameras, view) {
++            Some(viewport) => (next.viewport, next.framed) = (viewport, true),
++            None => next.framed = false,
++        }
++        next.view = view.to_owned();
++        next
++    }
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🔣️.json
+@@ -10,7 +10,8 @@
+     "isolatedElements",
+     "hiddenElements",
+     "selectedOptions",
+-    "worksetVisibility"
++    "worksetVisibility",
++    "cameras"
+   ],
+   "properties": {
+     "view": {
+@@ -45,9 +46,39 @@
+       "items": {
+         "$ref": "#/$defs/WorksetVisibility"
+       }
++    },
++    "cameras": {
++      "type": "array",
++      "items": {
++        "$ref": "#/$defs/ViewPose"
++      }
+     }
+   },
+   "$defs": {
++    "ViewPose": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "view",
++        "x",
++        "y",
++        "zoom"
++      ],
++      "properties": {
++        "view": {
++          "type": "string"
++        },
++        "x": {
++          "type": "number"
++        },
++        "y": {
++          "type": "number"
++        },
++        "zoom": {
++          "type": "number"
++        }
++      }
++    },
+     "OptionSelection": {
+       "type": "object",
+       "additionalProperties": false,
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🔗️.graphql
+@@ -6,6 +6,13 @@
+   hiddenElements: [String!]!
+   selectedOptions: [OptionSelection!]!
+   worksetVisibility: [WorksetVisibility!]!
++  cameras: [ViewPose!]!
++}
++type ViewPose {
++  view: String!
++  x: Float!
++  y: Float!
++  zoom: Float!
+ }
+ type OptionSelection {
+   group: String!
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🛰️.proto
+@@ -9,6 +9,13 @@
+   repeated string hidden_elements = 5;
+   repeated OptionSelection selected_options = 6;
+   repeated WorksetVisibility workset_visibility = 7;
++  repeated ViewPose cameras = 8;
++}
++message ViewPose {
++  string view = 1;
++  double x = 2;
++  double y = 3;
++  double zoom = 4;
+ }
+ message OptionSelection {
+   string group = 1;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧬️schema/🟦️.ts
+@@ -31,6 +31,18 @@
+   const row = exact(value, at, ["workset", "visible"]);
+   return { workset: text(row.workset, `${at}.workset`), visible: flag(row.visible, `${at}.visible`) };
+ }
++/** 🎥️ The camera a window last had on one view. */
++export interface BimViewPose {
++  view: string;
++  x: number;
++  y: number;
++  zoom: number;
++}
++/** 🚪️ Parses one exact remembered camera. */
++export function parseBimViewPose(value: unknown, at = "$"): BimViewPose {
++  const row = exact(value, at, ["view", "x", "y", "zoom"]);
++  return { view: text(row.view, `${at}.view`), x: num(row.x, `${at}.x`), y: num(row.y, `${at}.y`), zoom: num(row.zoom, `${at}.zoom`) };
++}
+ /** 🎚️ Persisted section or elevation view and navigation of one exact BIM section window. */
+ export interface BimSectionWindowConfig {
+   view: string;
+@@ -40,6 +52,7 @@
+   hiddenElements: string[];
+   selectedOptions: BimOptionSelection[];
+   worksetVisibility: BimWorksetVisibility[];
++  cameras: BimViewPose[];
+ }
+ /** 🧬️ The one `replace` mutation of BimSectionWindowConfig: its payload is the window's whole configuration; its diff names only the fields that differ from the base. */
+ export type BimSectionWindowConfigMutation = { kind: "replace"; config: BimSectionWindowConfig };
+@@ -47,7 +60,7 @@
+ export type BimSectionWindowConfigDiff = Partial<BimSectionWindowConfig>;
+ /** 🚪️ Parses one exact BimSectionWindowConfig. */
+ export function parseBimSectionWindowConfig(value: unknown): BimSectionWindowConfig {
+-  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility"]);
++  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility", "cameras"]);
+   return {
+     view: text(row.view, "$.view"),
+     framed: flag(row.framed, "$.framed"),
+@@ -56,6 +69,7 @@
+     hiddenElements: list(row.hiddenElements, "$.hiddenElements", text),
+     selectedOptions: list(row.selectedOptions, "$.selectedOptions", parseBimOptionSelection),
+     worksetVisibility: list(row.worksetVisibility, "$.worksetVisibility", parseBimWorksetVisibility),
++    cameras: list(row.cameras, "$.cameras", parseBimViewPose),
+   };
+ }
+ /** 🔺️ The sparse diff one exact BimSectionWindowConfig mutation produces over `base`. */
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧪️tests/🔬️unit/🦀️.rs
+@@ -5,7 +5,7 @@
+ use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
+ 
+ fn pinned() -> BimSectionWindowConfig {
+-    BimSectionWindowConfig { view: "v-section".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), viewport: store::Viewport2d { x: 4.0, y: -1.0, zoom: 30.0 } }
++    BimSectionWindowConfig { view: "v-section".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), cameras: vec![crate::editor::bim::kit::ViewPose { view: "v-other".into(), x: 1.0, y: 2.0, zoom: 25.0 }], viewport: store::Viewport2d { x: 4.0, y: -1.0, zoom: 30.0 } }
+ }
+ 
+ fn replace(config: BimSectionWindowConfig) -> BimSectionWindowConfigMutation {
+@@ -21,3 +21,21 @@
+     assert_eq!(BimSectionWindowConfigMutation::parse_op(&mutation.print_op()).expect("op text"), mutation);
+     assert_eq!(BimSectionWindowConfigMutation::decode_op(&mutation.encode_op().expect("encode")).expect("op binary"), mutation);
+ }
++
++#[test]
++fn every_view_keeps_its_camera_across_view_changes() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️view-cameras.json")).expect("the fixture is JSON");
++    let viewport = |row: &serde_json::Value| store::Viewport2d { x: row["x"].as_f64().unwrap(), y: row["y"].as_f64().unwrap(), zoom: row["zoom"].as_f64().unwrap() };
++    let start = &fixture["start"];
++    let mut config = BimSectionWindowConfig { view: start["view"].as_str().unwrap().into(), framed: start["framed"].as_bool().unwrap(), viewport: viewport(&start["viewport"]), ..BimSectionWindowConfig::default() };
++    for step in fixture["steps"].as_array().expect("steps") {
++        match step["show"].as_str() {
++            Some(view) => {
++                let shown = config.view.clone();
++                config = config.showing(Some(&shown), view);
++                assert_eq!((config.view.as_str(), config.framed, config.viewport), (view, step["framed"].as_bool().unwrap(), viewport(&step["viewport"])), "{step}");
++            }
++            None => (config.viewport, config.framed) = (viewport(&step["look"]), true),
++        }
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎚️config/🧪️tests/🔬️unit/🧫️view-cameras.json
+@@ -0,0 +1,47 @@
++{
++  "start": {
++    "view": "v-a",
++    "framed": true,
++    "viewport": {
++      "x": 1,
++      "y": 2,
++      "zoom": 30
++    }
++  },
++  "steps": [
++    {
++      "show": "v-b",
++      "framed": false,
++      "viewport": {
++        "x": 1,
++        "y": 2,
++        "zoom": 30
++      }
++    },
++    {
++      "look": {
++        "x": 5,
++        "y": 6,
++        "zoom": 55
++      }
++    },
++    {
++      "show": "v-a",
++      "framed": true,
++      "viewport": {
++        "x": 1,
++        "y": 2,
++        "zoom": 30
++      }
++    },
++    {
++      "show": "v-b",
++      "framed": true,
++      "viewport": {
++        "x": 5,
++        "y": 6,
++        "zoom": 55
++      }
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️set-view/🦀️.rs
+@@ -65,8 +65,7 @@
+     match payload.field.as_str() {
+         "view" => {
+             let storey = snapshot.views.get(&payload.value).filter(|view| view.kind.is_plan()).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view '{}'", payload.value)))?;
+-            config.view = payload.value.clone();
+-            config.framed = false;
++            config = config.showing(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, &config).as_deref(), &payload.value);
+             ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey: storey.to_string() });
+         }
+         other => return Err(unknown(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, other)),
+@@ -125,8 +124,7 @@
+             if !snapshot.views.get(&payload.value).is_some_and(|view| view.kind.is_vertical()) {
+                 return Err(fault("bim.view.view-missing", format!("no section or elevation view '{}'", payload.value)));
+             }
+-            config.view = payload.value.clone();
+-            config.framed = false;
++            config = config.showing(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).as_deref(), &payload.value);
+         }
+         other => return Err(unknown(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID, other)),
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👁️view-actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👁️view-actions/🦀️.rs
+@@ -96,9 +96,8 @@
+         plan::WINDOW_KIND_ID => {
+             let from = plan::active_storey(snapshot, &ctx.plan).ok_or_else(beyond)?;
+             let to = semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey::neighbour(snapshot, &from, steps).ok_or_else(beyond)?;
+-            let mut config = ctx.plan.clone();
+-            config.view = plan::plan_views(snapshot).into_iter().find(|id| snapshot.views.get(id).is_some_and(|view| view.kind != ViewKind::CeilingPlan && view.storey.as_ref() == Some(&to))).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view of storey '{to}'")))?;
+-            config.framed = false;
++            let target = plan::plan_views(snapshot).into_iter().find(|id| snapshot.views.get(id).is_some_and(|view| view.kind != ViewKind::CeilingPlan && view.storey.as_ref() == Some(&to))).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view of storey '{to}'")))?;
++            let config = ctx.plan.showing(plan::active_view(snapshot, &ctx.plan).as_deref(), &target);
+             ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey: to.to_string() });
+             plan::config::addressed(view, config)?
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🏗️create-entity/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🏗️create-entity/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🏗️ `createEntity`: brings one entity of a kind into the model. The entity table owns what a new entity of the kind looks like and which `create-*` mutation brings it; this
+ //! command resolves its container (the explicit parent, else the selection, else the first container), mints its id from the authoring seed, names it and selects it.
+ 
++use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::working_plan_view;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::views::unique_name;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::{id_taken, kind_of, ENTITIES};
+ use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
+@@ -78,8 +79,10 @@
+     let model = started.as_ref().map_or(snapshot, |started| &started.model);
+     let parent = if row.kind == "schedule" { payload.parent.clone() } else { resolve_parent(model, row.kind, &payload.parent, &ctx.selected) };
+     let id = IdMint::new(doc.operation_optional()).mint(row.kind, |id| id_taken(model, id));
++    let shown = || if ctx.window_kind == plan::WINDOW_KIND_ID { plan::active_view(model, &ctx.plan) } else { working_plan_view(model, &ctx.presence.storey) };
+     let name = match (payload.name.is_empty(), ctx.labels()) {
+         (false, _) => payload.name.clone(),
++        (true, labels) if row.kind == "viewport" => shown().unwrap_or_else(|| default_name(row, labels, (row.ids)(model).len())),
+         (true, Some(labels)) if row.kind == "storey" && model.storeys.is_empty() => labels.name_ground_floor.as_str().to_string(),
+         (true, labels) => default_name(row, labels, (row.ids)(model).len()),
+     };
+@@ -103,7 +106,7 @@
+     }
+     let mut emit = Emit::mutations(mutations);
+     if let (Some(view_id), Some(view)) = (emit_view, ctx.view.filter(|_| ctx.window_kind == plan::WINDOW_KIND_ID)) {
+-        emit.window_config_mutations.push(plan::config::addressed(view, plan::config::BimPlanWindowConfig { view: view_id, framed: false, ..ctx.plan.clone() })?);
++        emit.window_config_mutations.push(plan::config::addressed(view, ctx.plan.showing(plan::active_view(snapshot, &ctx.plan).as_deref(), &view_id))?);
+     }
+     emit.effects.push(select_effect(domain, &[(row.kind.to_string(), id)], "replace"));
+     Ok(emit)
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs
+@@ -9,7 +9,7 @@
+ use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets;
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::title_block::scale_text;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{view_is_drawn, ModelSnapshot, Sheet, SheetRevision, Viewport, DEFAULT_VIEWPORT_SCALE, MAX_VIEWPORT_SCALE};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2, TableFrame};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2, TableFrame, ViewKind};
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_plugin::plugin_app_close_prelude::InputKind;
+@@ -157,6 +157,17 @@
+     drawable.find(|id| !placed.contains(id)).cloned().or(first)
+ }
+ 
++/// 🗺️ The floor plan of the storey the author works on: the plan the plan window shows or showed last.
++pub fn working_plan_view(snapshot: &ModelSnapshot, storey: &str) -> Option<String> {
++    snapshot.views.iter().find(|(_, view)| view.kind == ViewKind::Plan && view.storey.as_deref() == Some(storey)).map(|(id, _)| id.clone())
++}
++
++/// 🎯️ The view a new viewport of `sheet` shows when none is picked: `shown` while it is drawn and not on the sheet yet, else [`next_view`].
++pub fn default_view(snapshot: &ModelSnapshot, sheet: &str, shown: Option<&str>) -> Option<String> {
++    let free = |id: &str| snapshot.views.get(id).is_some_and(|view| view_is_drawn(view.kind)) && !snapshot.viewports.values().any(|row| row.sheet == sheet && row.view == id);
++    shown.filter(|id| free(id)).map(str::to_owned).or_else(|| next_view(snapshot, sheet))
++}
++
+ /// 🖼️ A new viewport of the sheet `parent`, staggered by ten millimetres from the viewports already there: the schedule `name` names as a table, else the next drawable view at its scale.
+ pub fn create_viewport(snapshot: &ModelSnapshot, id: &str, parent: &str, name: &str) -> Created {
+     let sheet = container(snapshot, parent)?;
+@@ -165,7 +176,7 @@
+     let viewport = if snapshot.schedules.contains_key(name) {
+         Viewport { table: Some(TableFrame::standard()), ..Viewport::standard(&sheet, name, at) }
+     } else {
+-        let view = next_view(snapshot, &sheet).ok_or("bim.create.view-missing")?;
++        let view = default_view(snapshot, &sheet, Some(name)).ok_or("bim.create.view-missing")?;
+         Viewport { scale: scale_of(snapshot, &view), ..Viewport::standard(&sheet, &view, at) }
+     };
+     Ok(ModelMutation::CreateViewport(semio_s_artifact_bim_model_mut_any_146::standards::v1::subsets::any::schema::mutations::create_viewport::CreateViewport { id: id.into(), viewport }))
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ The sheet rows: papers and dates read as text, every field reads and the writable ones become the mutation that sets exactly that field, a new sheet, viewport or revision applies cleanly, and the inferred rows read off the layout.
+ 
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{REVISION, SHEET, VIEWPORT, create_revision, create_sheet, create_viewport, default_view, next_view, working_plan_view, next_mark, next_number, orientation_choices, parse_paper, scale_of, sheet_choices, view_choices};
+ use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
+@@ -109,6 +109,16 @@
+ }
+ 
+ #[test]
++fn a_new_viewport_prefers_the_view_the_author_works_on_while_it_is_not_on_the_sheet() {
++    let model = house_with_sheets();
++    let shown = working_plan_view(&model, "st-ground").expect("the ground floor has a plan");
++    assert_eq!(shown, "v-plan-st-ground");
++    let ModelMutation::CreateViewport(payload) = create_viewport(&model, "vp-new", "sh-sections", &shown).expect("a create-viewport") else { panic!("a create-viewport") };
++    assert_eq!(payload.viewport.view, shown);
++    assert_eq!(default_view(&model, "sh-plans", Some(&shown)), next_view(&model, "sh-plans"));
++}
++
++#[test]
+ fn a_new_revision_takes_the_next_free_letter() {
+     let model = house_with_sheets();
+     assert_eq!(next_mark(&model, "sh-plans"), "C");
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{dist, point2, P};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Pointer, Step, Surface, Tool, ToolContext, ToolEvent, PICK_PIXELS};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{next_view, scale_of};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{default_view, scale_of, working_plan_view};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
+ use semio_s_artifact_bim_model_mut_any_146::standards::v1::subsets::any::schema::mutations::create_viewport::CreateViewport;
+ use semio_s_artifact_bim_model_mut_any_37::standards::v1::subsets::any::schema::mutations::set_viewport::SetViewport;
+@@ -200,7 +200,7 @@
+         let Surface::Sheet { sheet } = &ctx.surface else { return None };
+         let viewed = ctx.selected.iter().find(|id| ctx.snapshot.schedules.contains_key(*id) || ctx.snapshot.views.get(*id).is_some_and(|view| view_is_drawn(view.kind)));
+         let chosen = viewed.or_else(|| ctx.library.iter().find(|id| ctx.snapshot.schedules.contains_key(*id))).cloned();
+-        chosen.or_else(|| next_view(ctx.snapshot, sheet)).map(|view| (sheet.clone(), view))
++        chosen.or_else(|| default_view(ctx.snapshot, sheet, working_plan_view(ctx.snapshot, ctx.working).as_deref())).map(|view| (sheet.clone(), view))
+     }
+ 
+     fn viewport(ctx: &ToolContext<'_>, sheet: &str, source: &str, at: P) -> Viewport {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+@@ -181,11 +181,13 @@
+     /// 🗂️ The configuration of the section window addressed; its design options and worksets hide what is not picked.
+     pub section: Option<&'a semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig>,
+     pub entered: &'a str,
++    /// 🏢️ The storey the author works on.
++    pub working: &'a str,
+ }
+ 
+ impl<'a> ToolContext<'a> {
+     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
+-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, viewed: None, section: None, entered: "" }
++        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, viewed: None, section: None, entered: "", working: "" }
+     }
+ 
+     /// 🪜️ The storey a plan or world tool draws on.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+@@ -825,6 +825,7 @@
+         tool.labels = labels;
+         tool.entry = &ctx.window_transient.engagement_input;
+         tool.entered = &ctx.window_transient.entered_group;
++        tool.working = &ctx.presence.storey;
+         tool.identity = operation.map(|operation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::identity_of(&operation.canonical_base_revision));
+         owner.with_mut::<GestureOwner, _>(|owner| {
+             let advanced = match &feed {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎥️set-camera/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎥️set-camera/🦀️.rs
+@@ -1,8 +1,8 @@
+ //! 🎥️ `setCamera`: stores the navigation pose of the addressed window in that window's own config, so each window keeps its own pose and a reopened window finds it again.
+-//! The plan and section windows take a 2D pose, the world window an orbit pose; a plan camera is also shared as presence.
++//! The plan, section and sheet windows take a 2D pose, the world window an orbit pose; a plan camera is also shared as presence, with its storey as the working storey.
+ 
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+ use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+@@ -20,13 +20,16 @@
+     pub camera3d: Option<store::Viewport3dOrbit>,
+ }
+ 
+-pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++pub fn handle(payload: &SetCamera, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let view = ctx.view.ok_or_else(|| fault("bim.camera.window-required", "a camera belongs to one open window"))?;
+     let invalid = |error: semio_framework_value::ValueError| fault("bim.camera.invalid", error.to_string());
+     let mutation = match (ctx.window_kind.as_str(), payload.camera2d, payload.camera3d) {
+         (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, Some(camera), _) => {
+             camera.validate().map_err(invalid)?;
+             ctx.presence_out.push(BimPresenceMutation::LookedThrough { camera });
++            if let Some(storey) = plan::active_storey(doc.snapshot, &ctx.plan).filter(|storey| *storey != ctx.presence.storey) {
++                ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey });
++            }
+             semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig { viewport: camera, framed: true, ..ctx.plan.clone() })?
+         }
+         (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID, Some(camera), _) => {
+@@ -37,6 +40,10 @@
+             camera.validate().map_err(invalid)?;
+             semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig { camera, framed: true, ..ctx.world.clone() })?
+         }
++        (sheet::WINDOW_KIND_ID, Some(camera), _) => {
++            camera.validate().map_err(invalid)?;
++            sheet::config::addressed(view, sheet::config::BimSheetWindowConfig { viewport: camera, framed: true, ..ctx.sheet.clone() })?
++        }
+         (window, _, _) => return Err(fault("bim.camera.pose-mismatch", format!("the window '{window}' takes no such camera pose"))),
+     };
+     let mut emit = Emit::default();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎥️set-camera/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎥️set-camera/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,5 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, world};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, sheet, world};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_plugin::{Emit, Fault};
+@@ -38,7 +38,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn each_window_kind_takes_its_own_pose_and_writes_only_its_config() {
+-    for (kind, payload) in [(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, pose2d(2.0)), (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID, pose2d(3.0)), (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID, pose3d())] {
++    for (kind, payload) in [(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, pose2d(2.0)), (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID, pose2d(3.0)), (sheet::WINDOW_KIND_ID, pose2d(4.0)), (semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID, pose3d())] {
+         let (result, _) = set(kind, &payload);
+         let emit = result.unwrap_or_else(|fault| panic!("{kind}: {}", fault.message));
+         assert_eq!(emit.window_config_mutations.len(), 1);
+@@ -49,7 +49,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn a_plan_camera_is_shared_as_presence_and_a_world_camera_is_not() {
+     let (_, plan_presence) = set(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, &pose2d(2.0));
+-    assert_eq!(plan_presence, 1);
++    assert_eq!(plan_presence, 2);
+     let (_, world_presence) = set(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID, &pose3d());
+     assert_eq!(world_presence, 0);
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🔤️field-codecs/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🔤️field-codecs/🦀️.rs
+@@ -7,8 +7,9 @@
+ use std::collections::BTreeMap;
+ 
+ //#region 🔖️Helpers
++/// 🔢️ The one text of a number in the editor: a millionth of its unit is the finest digit shown, so 3.1019999999999888 reads 3.102.
+ pub fn number(value: f64) -> String {
+-    format!("{value}")
++    format!("{}", (value * 1e6).round() / 1e6 + 0.0)
+ }
+ 
+ pub fn point(x: f64, y: f64) -> String {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧮️field-tables/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧮️field-tables/🦀️.rs
+@@ -70,11 +70,6 @@
+ }
+ //#endregion 🔖️Choices
+ 
+-/// 📏️ A derived measure without the noise of floating point sums: a millionth of its unit is the finest digit shown, so 3.1019999999999888 reads 3.102.
+-pub fn measured(value: f64) -> String {
+-    number((value * 1e6).round() / 1e6)
+-}
+-
+ //#region 🔖️Fields
+ pub static SITE_FIELDS: &[FieldRow] = &[
+     field!("name", field_name, Text, |s, id| s.sites.get(id).map(|row| row.name.clone()), rename),
+@@ -195,8 +190,8 @@
+     field!("kind", field_kind, Text, |s, id| s.openings.get(id).map(|row| opening_text(&row.kind)), |s, id, value| opening_kind(s, id, value)),
+     field!("offset", field_offset, Number, |s, id| s.openings.get(id).map(|row| number(row.offset)), parse_number => move_opening::MoveOpening),
+     field!("sill_override", field_sill, Number, |s, id| s.openings.get(id).map(|row| number(row.sill_override.unwrap_or_else(|| type_sill(s, &row.kind)))), |_, id, value| set!(set_opening::SetOpening, id, "sill_override", &Assigned::new(parse_optional_number(value)?))),
+-    field!("width", field_width, Number, |s, id| s.openings.get(id).and_then(|row| row.width).map(number), |_, id, value| set!(set_opening::SetOpening, id, "width", &Assigned::new(Some(parse_number(value)?)))),
+-    field!("height", field_height, Number, |s, id| s.openings.get(id).and_then(|row| row.height).map(number), |_, id, value| set!(set_opening::SetOpening, id, "height", &Assigned::new(Some(parse_number(value)?)))),
++    field!("width", field_width, Number, |s, id| s.openings.get(id).map(|row| row.width.map(number).unwrap_or_default()), |_, id, value| set!(set_opening::SetOpening, id, "width", &Assigned::new(parse_optional_number(value)?))),
++    field!("height", field_height, Number, |s, id| s.openings.get(id).map(|row| row.height.map(number).unwrap_or_default()), |_, id, value| set!(set_opening::SetOpening, id, "height", &Assigned::new(parse_optional_number(value)?))),
+     field!("flip_hand", field_flip_hand, Text, |s, id| s.openings.get(id).map(|row| row.flip_hand.to_string()), parse_flag => set_opening::SetOpening),
+     field!("flip_facing", field_flip_facing, Text, |s, id| s.openings.get(id).map(|row| row.flip_facing.to_string()), parse_flag => set_opening::SetOpening),
+     field!("reveal_depth", field_reveal_depth, Number, |s, id| wall_sweeps::reveal_depth_text(s, id), |s, id, value| wall_sweeps::write_reveal_depth(s, id, value)),
+@@ -334,12 +329,12 @@
+ pub static QUANTITY_INFERRED: &[InferredRow] = &[
+     inferred!("elevation", field_elevation, |_, inference, id| inference.wall_layout.get(id).map(|row| number(row.base_z))),
+     inferred!("top_elevation", field_top_elevation, |_, inference, id| inference.wall_layout.get(id).map(|row| number(row.top_z))),
+-    inferred!("length", field_length, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.length > 0.0).map(|row| measured(row.length))),
+-    inferred!("width", field_width, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.width > 0.0).map(|row| measured(row.width))),
+-    inferred!("height", field_height, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.height > 0.0).map(|row| measured(row.height))),
+-    inferred!("area", field_area, |_, inference, id| inference.quantities.elements.get(id).map(|row| row.area()).filter(|area| *area > 0.0).map(measured)),
+-    inferred!("volume", field_volume, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.net_volume > 0.0).map(|row| measured(row.net_volume))),
+-    inferred!("mass", field_mass, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.mass > 0.0).map(|row| measured(row.mass))),
++    inferred!("length", field_length, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.length > 0.0).map(|row| number(row.length))),
++    inferred!("width", field_width, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.width > 0.0).map(|row| number(row.width))),
++    inferred!("height", field_height, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.height > 0.0).map(|row| number(row.height))),
++    inferred!("area", field_area, |_, inference, id| inference.quantities.elements.get(id).map(|row| row.area()).filter(|area| *area > 0.0).map(number)),
++    inferred!("volume", field_volume, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.net_volume > 0.0).map(|row| number(row.net_volume))),
++    inferred!("mass", field_mass, |_, inference, id| inference.quantities.elements.get(id).filter(|row| row.mass > 0.0).map(|row| number(row.mass))),
+     inferred!("floor_finish_area", field_floor_finish_area, |_, inference, id| zoning::finish_area(inference, id, semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::finishes::FinishSurface::Floor)),
+     inferred!("wall_finish_area", field_wall_finish_area, |_, inference, id| zoning::finish_area(inference, id, semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::finishes::FinishSurface::Wall)),
+     inferred!("ceiling_finish_area", field_ceiling_finish_area, |_, inference, id| zoning::finish_area(inference, id, semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::finishes::FinishSurface::Ceiling)),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
+@@ -256,7 +256,7 @@
+             .build();
+     };
+     let heading = format!("{} {}", (row.label)(labels).as_str(), if ids.len() > 1 { format!("× {}", ids.len()) } else { (row.name)(snapshot, ids[0]).unwrap_or_default() });
+-    let authored = ui_node_list(fields_of(row).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
++    let authored = ui_node_list(fields_of(row).filter(|field| ids.iter().any(|id| (field.read)(snapshot, id).is_some())).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
+     let mut builder = builder.section(format!("{ROOT}.authored"), Some(ui_label(&heading)?), true, authored)?;
+     let inferred = inferred_rows(snapshot, inference, row, &ids, labels, checking);
+     if !inferred.is_empty() {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -121,6 +121,17 @@
+     let (snapshot, inference) = demo();
+     let rendered = text(&snapshot, &inference, &["w-south", "w-east"], &[], Locale::En);
+     assert!(rendered.contains("Wall × 2") && rendered.contains("Mixed"), "{rendered}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_single_section_leaves_out_what_its_kind_does_not_own_and_rounds_its_plane() {
++    let (mut snapshot, inference) = demo();
++    snapshot.views.get_mut("v-section-a").expect("the section").plane.as_mut().expect("a plane").start.x = 3.101_999_999_999_988_8;
++    let rendered = text(&snapshot, &inference, &["v-section-a"], &[], Locale::En);
++    for absent in ["Mixed", "bim-properties.storey", "bim-properties.camera", "bim-properties.cut_height"] {
++        assert!(!rendered.contains(absent), "the section panel has no '{absent}': {rendered}");
++    }
++    assert!(rendered.contains("3.102") && !rendered.contains("3.1019999"), "{rendered}");
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧪️tests/🔬️unit/🦀️.rs
+@@ -214,6 +214,6 @@
+ 
+ #[test]
+ fn a_derived_measure_shows_no_floating_point_noise() {
+-    use semio_s_artifact_bim_model_entities::editor::bim::entities::field_tables::measured;
+-    assert_eq!([3.1019999999999888, 3101.9999999999886, 16.11, 10.0, 0.000004].map(measured), ["3.102", "3102", "16.11", "10", "0.000004"]);
+-}
++    use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::number;
++    assert_eq!([3.1019999999999888, 3101.9999999999886, 16.11, 10.0, 0.000004].map(number), ["3.102", "3102", "16.11", "10", "0.000004"]);
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
+@@ -5,8 +5,8 @@
+ 
+ use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc4;
+ use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus, ViewKind};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot, View};
+ use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileStream, NATURAL_FILE_PORT};
+ use std::collections::BTreeMap;
+ 
+@@ -69,6 +69,17 @@
+     );
+ }
+ 
++/// 🗺️ Gives every storey without a floor plan one named after it, so an opened file shows its plan.
++fn plan_views(model: &mut ModelSnapshot) {
++    let bare: Vec<(String, String, String)> = model.storeys.iter().filter(|(id, _)| !model.views.values().any(|view| view.kind == ViewKind::Plan && view.storey.as_ref() == Some(*id))).map(|(id, storey)| (id.clone(), storey.building.clone(), storey.name.clone())).collect();
++    for (storey, building, name) in bare {
++        let free = |base: String, joined: fn(&str, usize) -> String, taken: &dyn Fn(&str) -> bool| std::iter::once(base.clone()).chain((2..).map(|count| joined(&base, count))).find(|candidate| !taken(candidate)).unwrap_or(base);
++        let id = free(format!("v-plan-{storey}"), |base, count| format!("{base}-{count}"), &|id| model.views.contains_key(id));
++        let title = free(name, |base, count| format!("{base} ({count})"), &|title| model.views.values().any(|view| view.building == building && view.name == title));
++        model.views.cold_insert(id, View::of_storey(&building, &title, ViewKind::Plan, &storey));
++    }
++}
++
+ /// 📥️ The model of the bytes of an IFC 2x3 or IFC4 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
+ pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
+     let mut stream = IfcStream::default();
+@@ -97,6 +108,7 @@
+     fn finish(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {
+         Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {
+             report(&mut model, &notes);
++            plan_views(&mut model);
+             model
+         }))
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🧪️tests/🔬️unit/🦀️.rs
+@@ -29,6 +29,21 @@
+ }
+ 
+ #[test]
++fn every_storey_of_an_opened_file_has_a_floor_plan_also_after_saving_it() {
++    for case in fixture()["files"].as_array().expect("files") {
++        let file = case["file"].as_str().expect("file");
++        let opened = decode(&read(file)).expect(file);
++        let again = decode(&encode(&opened).expect(file)).expect(file);
++        for model in [&opened, &again] {
++            assert_eq!(Some(model.storeys.len() as u64), case["storeys"].as_u64(), "{file}");
++            for storey in model.storeys.keys() {
++                assert!(model.views.values().any(|view| view.kind.is_plan() && view.storey.as_ref() == Some(storey)), "{file} {storey}");
++            }
++        }
++    }
++}
++
++#[test]
+ fn what_the_import_leaves_out_is_reported_as_an_issue() {
+     let report = &fixture()["report"];
+     let opened = decode(&read(report["file"].as_str().expect("file"))).expect("the file opens");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -88,6 +88,15 @@
+ 
+ /** 🏷️ A {@link SemioFaultError} decoded from a typed-operation fault page: the guest's own refusal of one operation. It is told with {@link settledFaultNoticeV1}'s words (the app's declared notice, else the code and cause) whether its page arrives after the owning call returned (the fault fan-out) or inside it (this error reaching the dispatch's `catch`): an inline one-shot publishes its refusal in the very turn of its dispatch. */
+ export class TypedOperationFaultError extends SemioFaultError {}
++
++const quietOperationFaults = new Set<string>();
++const QUIET_OPERATION_CAPACITY = 256;
++
++/** 🤫️ Marks an operation the host started on its own (a framing tick): its refusal is logged, never announced to the person. */
++export function quietOperationFaultsV1(receiver: number, operation: bigint): void {
++  quietOperationFaults.add(`${receiver}/${operation}`);
++  if (quietOperationFaults.size > QUIET_OPERATION_CAPACITY) quietOperationFaults.delete(quietOperationFaults.values().next().value!);
++}
+ 
+ /** 🔎️ Whether `error` is the refusal of a typed operation ({@link TypedOperationFaultError}) and not a fault of the dispatch itself. */
+ export function isTypedOperationFault(error: unknown): error is TypedOperationFaultError {
+@@ -224,13 +233,13 @@
+     if (!owner || !this.live.has(owner)) {
+       const error = typedOperationFaultError(message);
+       const settled = this.settleFault(token.receiver, BigInt(operation), error);
+-      if (!this.publishFault(token.receiver, error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
++      if (!this.announce(token.receiver, BigInt(operation), error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
+       return false;
+     }
+     if (this.parked.length >= TYPED_OPERATION_PARK_CAPACITY) {
+       const evicted = this.parked.shift()!;
+       this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
+-      this.publishFault(evicted.receiver, typedOperationFaultError(evicted.message));
++      this.announce(evicted.receiver, BigInt(evicted.operation), typedOperationFaultError(evicted.message));
+     }
+     this.parked.push({ call: owner, receiver: token.receiver, operation, message });
+     return false;
+@@ -296,6 +305,11 @@
+     entry.delivered = true;
+     return entry.effect;
+   }
++  private announce(receiver: number, operation: bigint, error: SemioFaultError): boolean {
++    if (!quietOperationFaults.delete(`${receiver}/${operation}`)) return this.publishFault(receiver, error);
++    console.debug(`[os-shell] a host operation was refused: ${error.fault.code}: ${error.fault.message}`);
++    return true;
++  }
+   takeFault(call: TypedOperationCall): string | null {
+     const index = this.parked.findIndex((entry) => entry.call === call);
+     return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
+@@ -309,7 +323,7 @@
+       if (this.parked[index]!.call !== call) continue;
+       const dropped = this.parked.splice(index, 1)[0]!;
+       this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.operation} outlived ${call.label})`);
+-      this.publishFault(dropped.receiver, typedOperationFaultError(dropped.message));
++      this.announce(dropped.receiver, BigInt(dropped.operation), typedOperationFaultError(dropped.message));
+     }
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -4,7 +4,7 @@
+ import { noteShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
+ import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
+ import { COMMAND_INGRESS_CAPACITY_FAULT } from "../../../../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
+-import { isTypedOperationFault, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
++import { isTypedOperationFault, quietOperationFaultsV1, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+ import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
+ import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
+ import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
+@@ -212,6 +212,7 @@
+       const startedOperation = startedTypedOperationV1(response.output);
+       releaseSourceWork?.admit(startedOperation?.operation);
+       if (startedOperation !== undefined) noteShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, entry.provenance.inputSeq);
++      if (startedOperation !== undefined && !inputOriginNotifiesV1(entry.provenance.origin)) quietOperationFaultsV1(targetSession.instanceId, startedOperation.operation);
+       if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) {
+         const cancel = () => onAction(typedOperationCancellationActionV1(action, startedOperation), actionOrigin!, false, undefined, actionOwner);
+         task?.admit(startedOperation.operation, cancel, startedOperation.generationValue);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts
+@@ -4,7 +4,7 @@
+ import { syncShellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { dispatchFaultNoticeV1, settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json";
+-import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
++import { consumeTypedOperationEffects, quietOperationFaultsV1, operationFaultFanouts, operationFaultSettlers, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
+ import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
+ import Ajv2020 from "ajv";
+ import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
+@@ -99,6 +99,17 @@
+       await expect(withTypedOperationCall(actorId, "refresh-ui", async (call) => call.observe(token(0)), false)).resolves.toBe(false);
+     });
+   }
++
++  test("the refusal of an operation the host started itself is logged and not told, once", () => {
++    const published: SemioFaultError[] = [];
++    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }, () => true);
++    const refused = () => consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 0)] as never, router.open("refresh-ui", false));
++    quietOperationFaultsV1(fixture.receiver, BigInt(fixture.operation));
++    refused();
++    expect(published).toEqual([]);
++    refused();
++    expect(published.length).toBe(1);
++  });
+ 
+   test("archive commands deliver a foreign action fault to its subscriber and retain their own reply", async () => {
+     const { encodeAppCommand } = await import("@semio-tech/framework/app-channel");

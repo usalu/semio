@@ -432,6 +432,7 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
                     if let Some(unserved) = unserved.filter(|_| !windows.is_empty()) {
                         owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
                     }
+                    emit.effects.extend(import_document::notices(payload, input.context.and_then(|context| context.view_state.as_deref())));
                     Ok(emit)
                 })?
             }

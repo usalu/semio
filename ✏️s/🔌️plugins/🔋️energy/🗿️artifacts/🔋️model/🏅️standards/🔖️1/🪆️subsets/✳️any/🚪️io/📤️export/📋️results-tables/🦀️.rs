@@ -65,9 +65,9 @@ pub fn results_tables(results: &Results, names: &dyn Fn(u32) -> String) -> Vec<T
         }
         tables.push(table);
     }
-    let mut meters = Table::new("meters", ["name", "fuel", "endUse", "energyJ", "peakDemandW", "peakDemandHour"]);
-    for (_, meter) in results.meters.meters.iter() {
-        meters.push(vec![Cell::from(meter.name.as_str()), Cell::from(format!("{:?}", meter.fuel)), Cell::from(format!("{:?}", meter.end_use)), Cell::from(meter.energy_j), Cell::from(meter.peak_demand_w), Cell::from(meter.peak_demand_hour)]);
+    let mut meters = Table::new("meters", ["carrier", "endUse", "energyKwh"]);
+    for meter in results.figures().iter().flat_map(|figures| &figures.meters) {
+        meters.push(vec![Cell::from(format!("{:?}", meter.carrier)), Cell::from(format!("{:?}", meter.end_use)), Cell::from(meter.annual_kwh())]);
     }
     tables.push(meters);
     let mut series = Table::new("timeSeries", ["series", "hour", "value", "unit"]);
@@ -77,8 +77,6 @@ pub fn results_tables(results: &Results, names: &dyn Fn(u32) -> String) -> Vec<T
         }
     }
     tables.push(series);
-    let environmental = &results.environmental;
-    tables.push(key_value("environmental", vec![("siteEnergyKwh", Cell::from(environmental.site_energy_kwh)), ("sourceEnergyKwh", Cell::from(environmental.source_energy_kwh)), ("co2Kg", Cell::from(environmental.co2_kg))]));
     let resilience = &results.resilience;
     tables.push(key_value(
         "resilience",

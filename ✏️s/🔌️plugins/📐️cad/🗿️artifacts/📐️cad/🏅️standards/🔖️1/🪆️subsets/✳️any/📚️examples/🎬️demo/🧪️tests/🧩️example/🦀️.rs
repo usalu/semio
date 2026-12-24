@@ -28,6 +28,24 @@ fn demo_asset_is_the_concrete_forest_and_every_pane_resolves() {
     }
 }
 
+/// 🏠️ The `house` example parses, every pane handle it spells resolves to a genesis scene, and every object sits on a layer the document declares.
+#[test]
+fn house_asset_parses_and_its_objects_sit_on_declared_layers() {
+    use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_model, cad_scene_pane_objects, CadPaneId, CadSnapshot};
+    let snapshot = <CadSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(crate::house::PRIMARY_TEXT).expect("house asset parses");
+    assert_eq!(snapshot.id, semio_s_artifact_cad_cad_play::house::CAD_HOUSE_DOCUMENT_ID);
+    assert_eq!(snapshot.layers.len(), 4);
+    for pane in CadPaneId::all() {
+        let child = cad_pane_model(&snapshot, pane).unwrap_or_else(|| panic!("{pane:?} pane composes a model child"));
+        let scene = semio_s_artifact_cad_cad_play::cad_bundled_pane_scene(&child.child_id).unwrap_or_else(|| panic!("{pane:?} pane resolves its genesis scene"));
+        let objects = cad_scene_pane_objects(&scene, pane);
+        assert_eq!(objects.is_empty(), pane == CadPaneId::Energy, "{pane:?}");
+        for object in objects {
+            assert!(snapshot.layers.iter().any(|layer| object.styling.layer.as_ref() == Some(&layer.id)), "{}", object.id);
+        }
+    }
+}
+
 //#region 🧪️InferenceLaws
 #[semio_framework_async_macros::async_test]
 async fn inference_determinism_law() {

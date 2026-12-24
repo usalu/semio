@@ -79,6 +79,41 @@ field target bytes
 field index varint
 record delete-brep tag=20
 field child-id utf8
+record create-annotation tag=21
+field annotation bytes
+field index varint optional
+record replace-annotation tag=22
+field annotation bytes
+record delete-annotation tag=23
+field annotation-id utf8
+record create-construction-plane tag=24
+field plane bytes
+field index varint optional
+record delete-construction-plane tag=25
+field plane-id utf8
 
 # target owns a nested record body with four UTF-8 fields in canonical order:
 # artifact-id, artifact-kind, standard, subset. URI text is not a target payload.
+record create-layer tag=26
+field layer bytes
+field index varint optional
+record delete-layer tag=27
+field layer-id utf8
+record rename-layer tag=28
+field layer-id utf8
+field new-name utf8
+record reorder-layer tag=29
+field layer-id utf8
+field new-index varint
+record change-layer-hidden tag=30
+field layer-id utf8
+field new-hidden u8
+record change-layer-locked tag=31
+field layer-id utf8
+field new-locked u8
+record change-layer-color tag=32
+field layer-id utf8
+field new-color utf8 optional
+record change-layer-material tag=33
+field layer-id utf8
+field new-material utf8 optional

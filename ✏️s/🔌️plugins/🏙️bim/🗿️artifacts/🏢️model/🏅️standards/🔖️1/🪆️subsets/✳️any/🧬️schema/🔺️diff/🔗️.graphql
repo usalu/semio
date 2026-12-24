@@ -83,6 +83,7 @@ type SpaceConditionsPatch {
   heating_setpoint: Float
   cooling_setpoint: Float
   ventilation_rate: Float
+  air_change_rate: Float
   lighting_power_density: Float
   equipment_power_density: Float
   schedule: String
@@ -237,6 +238,7 @@ type ViewportPatch {
   scale: Int
   crop: ViewCrop
   label: String
+  table: TableFrame
 }
 
 type SheetRevisionPatch {
@@ -317,6 +319,7 @@ type WindowTypePatch {
   material: String
   u_value: Float
   g_value: Float
+  visible_transmittance: Float
   frame_fraction: Float
 }
 
@@ -389,6 +392,7 @@ type CurtainWallTypePatch {
   mullion_material: String
   u_value: Float
   g_value: Float
+  visible_transmittance: Float
   frame_fraction: Float
 }
 

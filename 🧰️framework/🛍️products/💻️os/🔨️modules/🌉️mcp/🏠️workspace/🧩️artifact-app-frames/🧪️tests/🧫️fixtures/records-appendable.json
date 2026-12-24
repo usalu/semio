@@ -1,0 +1,7 @@
+[
+  { "id": "tail-edits-of-the-same-author", "newTransitions": 0, "tailAuthor": "a", "newAuthors": ["a", "a"], "appended": true },
+  { "id": "the-first-edit", "newTransitions": 0, "tailAuthor": null, "newAuthors": ["a"], "appended": true },
+  { "id": "nothing-new", "newTransitions": 0, "tailAuthor": "a", "newAuthors": [], "appended": true },
+  { "id": "a-supersession-or-any-other-transition", "newTransitions": 1, "tailAuthor": "a", "newAuthors": [], "appended": false },
+  { "id": "another-author", "newTransitions": 0, "tailAuthor": "a", "newAuthors": ["b"], "appended": false }
+]

@@ -208,24 +208,42 @@ async fn reject_zero_radius_and_empty_edges() {
     assert!(chamfer_edges(&mut body, solid, &[], 0.1, 0.1, &mut rec).is_err());
 }
 
+/// 🧪 A box's edge whose middle is `at`.
+fn edge_at(body: &Body, solid: SolidId, at: Pnt3) -> EdgeId {
+    let middle = |edge: &EdgeId| {
+        let ent = body.edges.get(*edge).unwrap();
+        body.curves3.get(ent.curve).unwrap().eval(0.5 * (ent.range.0 + ent.range.1)).distance(at)
+    };
+    box_edges(body, solid).into_iter().min_by(|a, b| middle(a).total_cmp(&middle(b))).unwrap()
+}
+
 #[semio_framework_async_macros::async_test]
-async fn reject_partially_blended_corner() {
+async fn two_edges_of_a_corner_meet_in_a_mitre() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
-    let solid = make_box(&mut body, 2.0, 2.0, 2.0, &mut rec).unwrap();
-    let solid_faces: BTreeSet<FaceId> = body.solid_faces(solid).into_iter().collect();
-    let all = box_edges(&body, solid);
-    let first = all[0];
-    let ends = body.edges.get(first).map(|e| [e.v0, e.v1]).unwrap();
-    let neighbour = all
-        .iter()
-        .copied()
-        .find(|&e| {
-            e != first
-                && body.edges.get(e).map(|x| ends.contains(&x.v0) || ends.contains(&x.v1)).unwrap_or(false)
-                && edge_two_faces(&body, &solid_faces, e).map(|(a, b)| edge_two_faces(&body, &solid_faces, first).map(|(c, d)| [a, b].contains(&c) || [a, b].contains(&d)).unwrap_or(false)).unwrap_or(false)
-        })
-        .expect("a box corner has two more edges");
-    let error = fillet_edges(&mut body, solid, &[first, neighbour], 0.2, &mut rec).unwrap_err();
-    assert!(format!("{error:?}").contains("either one or all"), "expected an explicit partial-corner refusal, got {error:?}");
+    let solid = make_box(&mut body, 4.0, 3.0, 2.0, &mut rec).unwrap();
+    let low = body.vertices.iter().map(|(_, vertex)| vertex.position).fold(Pnt3::new(f64::MAX, f64::MAX, f64::MAX), |low, at| Pnt3::new(low.x.min(at.x), low.y.min(at.y), low.z.min(at.z)));
+    let picks = [low + Vec3::new(2.0, 0.0, 2.0), low + Vec3::new(4.0, 1.5, 2.0)].map(|at| edge_at(&body, solid, at));
+    let out = fillet_edges(&mut body, solid, &picks, 0.5, &mut rec).unwrap();
+    assert_well_formed(&body, out);
+    assert_eq!(body.solid_faces(out).len(), 8);
+    let volume = solid_volume(&body, out, 1e-5).unwrap();
+    assert!((volume - 23.636431).abs() < 1e-3, "{volume}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_analysis_names_the_largest_size_and_why_it_refuses() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let solid = make_box(&mut body, 4.0, 3.0, 2.0, &mut rec).unwrap();
+    let edges = box_edges(&body, solid);
+    let analysis = analyse_blend(&body, solid, &edges, BlendShape::Fillet).unwrap();
+    assert!((analysis.largest - 0.9999).abs() < 1e-9, "{}", analysis.largest);
+    assert!(analysis.edges.iter().all(|edge| edge.convex));
+    let out = fillet_edges(&mut body, solid, &edges, analysis.largest, &mut rec).unwrap();
+    assert_well_formed(&body, out);
+    assert_eq!(analyse_blend(&body, solid, &[], BlendShape::Fillet).unwrap_err().reason, BlendReason::NoEdges);
+    let other = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
+    let foreign = box_edges(&body, other)[0];
+    assert_eq!(analyse_blend(&body, solid, &[foreign], BlendShape::Chamfer), Err(BlendBlock { reason: BlendReason::EdgeGone, edge: Some(foreign) }));
 }

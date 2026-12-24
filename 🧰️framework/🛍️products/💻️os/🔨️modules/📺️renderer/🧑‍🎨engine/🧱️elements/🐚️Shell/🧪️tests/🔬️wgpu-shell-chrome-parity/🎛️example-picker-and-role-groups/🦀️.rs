@@ -107,12 +107,12 @@ fn the_boot_example_query_reaches_the_picker_through_the_shared_resolver() {
     assert!(body.contains("shell_offered_examples("), "boot and role sync use the declared example offer authority");
     assert!(body.contains("resolve_boot_example_id("), "sync_session_chrome resolves through the shared predicate, never its own inline rule");
     assert!(body.contains("semio_renderer_wgpu_host_base::boot_app_example()"), "`?example=` is the declared default the resolver is handed");
-    let apply = WGPU_SHELL_SOURCE().split("async fn announce_session_example").nth(1).expect("the shell declares announce_session_example");
+    let apply = WGPU_SHELL_SOURCE().split("async fn announce_session_example(&mut self) -> Result<(), String> {").nth(1).expect("the shell declares announce_session_example");
     let apply_body = apply.split("\n    /// ").next().expect("the body of announce_session_example");
     assert!(apply_body.contains("\"setActiveExample\""), "the resolved example is ANNOUNCED to the guest, not only painted on the trigger");
     assert!(!apply_body.contains("boot_app_example"), "the announcement never depends on a `?example=` query: a boot without one opens the dialect's first example as React does");
     assert!(!WGPU_SHELL_SOURCE().contains("fn apply_boot_example"), "the boot has no example path of its own");
-    let settle = WGPU_SHELL_SOURCE().split("async fn settle_boot").nth(1).expect("the shell declares settle_boot");
+    let settle = WGPU_SHELL_SOURCE().split("async fn settle_boot(&mut self) -> Result<(), String> {").nth(1).expect("the shell declares settle_boot");
     let settle_body = settle.split("\n    /// ").next().expect("the body of settle_boot");
     let push = settle_body.find("push_contributions").expect("settle_boot pushes contributions");
     let example = settle_body.find("announce_session_example").expect("settle_boot announces the resolved example");

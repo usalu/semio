@@ -101,7 +101,13 @@
       "name": "snappedAngle",
       "value": {
         "kind": "if",
-        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "angleMode"}, "right": {"kind": "const", "value": "ortho"}},
+        "condition": {
+          "kind": "any",
+          "args": [
+            {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "angleMode"}, "right": {"kind": "const", "value": "ortho"}},
+            {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]}
+          ]
+        },
         "then": {"kind": "definition", "name": "rightAngle"},
         "else": {
           "kind": "if",
@@ -1604,6 +1610,7 @@
       },
       {
         "name": "drawing",
+        "release": "click",
         "on": [
           {
             "event": "set.length",
@@ -2048,8 +2055,11 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Wall: click the start point", "de": "Wand: Startpunkt anklicken"},
-              "reuse": {"en": "Wall: click the start point", "de": "Wand: Startpunkt anklicken"}
+              "native": {
+                "en": "Wall: click or drag from the start point. Alt: no snap",
+                "de": "Wand: Startpunkt anklicken oder von dort ziehen. Alt: ohne Fang"
+              },
+              "reuse": {"en": "Wall: click or drag from the start point. Alt: no snap", "de": "Wand: Startpunkt anklicken oder von dort ziehen. Alt: ohne Fang"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2128,8 +2138,8 @@
             "role": "prompt",
             "when": "isClosable",
             "text": {
-              "native": {"en": "Wall: next point, F finishes, C closes", "de": "Wand: nächster Punkt, F beendet, C schließt"},
-              "reuse": {"en": "Wall: next point, F finishes, C closes", "de": "Wand: nächster Punkt, F beendet, C schließt"}
+              "native": {"en": "Wall: click the next point, or press Enter to finish", "de": "Wand: nächsten Punkt anklicken oder mit Enter beenden"},
+              "reuse": {"en": "Wall: click the next point, or press Enter to finish", "de": "Wand: nächsten Punkt anklicken oder mit Enter beenden"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2139,8 +2149,8 @@
             "role": "prompt",
             "when": "isFinishable",
             "text": {
-              "native": {"en": "Wall: next point, F finishes", "de": "Wand: nächster Punkt, F beendet"},
-              "reuse": {"en": "Wall: next point, F finishes", "de": "Wand: nächster Punkt, F beendet"}
+              "native": {"en": "Wall: click the next point, or press Enter to finish", "de": "Wand: nächsten Punkt anklicken oder mit Enter beenden"},
+              "reuse": {"en": "Wall: click the next point, or press Enter to finish", "de": "Wand: nächsten Punkt anklicken oder mit Enter beenden"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2149,8 +2159,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Wall: next point, or type a length", "de": "Wand: nächster Punkt oder Länge eingeben"},
-              "reuse": {"en": "Wall: next point, or type a length", "de": "Wand: nächster Punkt oder Länge eingeben"}
+              "native": {
+                "en": "Wall: click the next point or type a length (Shift: 90°)",
+                "de": "Wand: nächsten Punkt anklicken oder Länge eingeben (Umschalt: 90°)"
+              },
+              "reuse": {
+                "en": "Wall: click the next point or type a length (Shift: 90°)",
+                "de": "Wand: nächsten Punkt anklicken oder Länge eingeben (Umschalt: 90°)"
+              }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },

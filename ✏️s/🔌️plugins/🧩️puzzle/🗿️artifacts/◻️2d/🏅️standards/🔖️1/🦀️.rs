@@ -98,15 +98,9 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 /// the ONLY registration channel for schema/io/viewer/editor rows. `definition()` (old
 /// `ArtifactDefinition`/capability rows, above) is kept per debt D1.
 pub fn artifact<PA: ArtifactApps>() -> semio_plugin::app::declarations::ArtifactDeclaration<PA> {
-    artifact_with::<PA>(crate::standards::v1::subsets::any::io::routes::entries())
-}
-
-/// 🧩️ The declaration tree with `routes` as the subset's foreign-format routes: this subset's own
-/// (`io::routes::rows`) plus those a composition root adds.
-pub fn artifact_with<PA: ArtifactApps>(routes: &'static [semio_os_kernel::io::io_mechanism::IoEntry]) -> semio_plugin::app::declarations::ArtifactDeclaration<PA> {
     use semio_plugin::app::declarations::ArtifactDeclaration;
     use {semio_framework_artifact_reference::ArtifactKindId};
-    ArtifactDeclaration { kind: ArtifactKindId::parse("s.puzzle.puzzle2d").expect("canonical puzzle2d kind"), localization: &[], standards: vec![crate::standards::v1::standard::<PA>(routes)] }
+    ArtifactDeclaration { kind: ArtifactKindId::parse("s.puzzle.puzzle2d").expect("canonical puzzle2d kind"), localization: &[], standards: vec![crate::standards::v1::standard::<PA>(crate::standards::v1::subsets::any::io::routes::entries())] }
 }
 
 /// 📌️ Handcrafted facet grammars (text) and protocols (binary) for in-process execution — built once

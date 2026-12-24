@@ -7,7 +7,7 @@ mod marked_text;
 use semio_framework_io_ports::{VectorScene,VectorCanvas,VectorLayer,VectorNode,VectorStyle,VectorRgba,VectorTransform};
 pub use marked_text::PDF_LAYOUT_TEXT_TAG;
 use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::{io, schema::snapshot::{PdfFont, PdfOp, PdfPage, PdfSnapshot, PdfTextString, PdfColorSpace, PdfImageBody, PdfObject, PdfImage, PdfExtGState, PdfDictEntry, PdfPropertyList}};
-pub(super) fn import(bytes: &[u8], name: &str, control: &mut InterchangeControl<'_>,drawing_sources:&mut Vec<PendingDrawingSource>) -> Result<InterchangeResult<LayoutSnapshot>, String> {
+pub(crate) fn import(bytes: &[u8], name: &str, control: &mut InterchangeControl<'_>,drawing_sources:&mut Vec<PendingDrawingSource>) -> Result<InterchangeResult<LayoutSnapshot>, String> {
     let pdf = io::import::decode_pdf(bytes).map_err(|error| error.to_string())?;
     if pdf.pages.len() > MAX_INTERCHANGE_PAGES { return Err("layout.interchange.page-limit".into()); }
     let mut doc = document(name);
@@ -36,7 +36,7 @@ fn shown_frames(doc: &LayoutSnapshot, page: &Page) -> Vec<Frame> {
         entry.frame.visible() && !layers.iter().any(|layer| layer.id == entry.frame.layer_id() && !layer.visible)
     }).map(|entry| entry.frame).collect()
 }
-pub(super) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
+pub(crate) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
     let mut pdf = PdfSnapshot::default();
     let content = doc.stories.iter().map(|story| story.content.as_str()).collect::<Vec<_>>().join("\n");
     let font = io::export::embedded_map_label_font(&mut pdf, "F1", Some(&content))?;

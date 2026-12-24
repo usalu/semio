@@ -54,16 +54,14 @@ impl TerrainSessionCore {
         }
         let (z, x, y) = ELEVATION_GRID_TILE;
         let mesh = self.tile_mesh(z, x, y)?;
-        let vertex = |index: u32| {
-            std::array::from_fn(|axis| f64::from(mesh.positions[index as usize * 3 + axis]))
-        };
-        let (distance, face) = mesh.indices.as_chunks::<3>().0.iter().filter_map(|&face| {
-            let [a, b, c] = face.map(vertex);
-            triangle_hit(origin, direction, a, b, c).map(|distance| (distance, face))
-        }).min_by(|(first, _), (second, _)| first.total_cmp(second))?;
+        if mesh.indices.is_empty() {
+            return None;
+        }
+        let [width, height] = grid.dimensions()?;
+        let topology = TerrainGridTopology::new([width, height], grid.missing_samples.as_deref());
+        let (distance, face) = nearest_face(&mesh.positions, topology, [width, height].map(|extent| extent as usize), origin, direction, [entrance, exit])?;
         let position = std::array::from_fn(|axis| direction[axis].mul_add(distance, origin[axis]));
         let (lon, lat) = projection::local_meters_to_lonlat(position[0], position[1], self.origin_lon, self.origin_lat);
-        let [width, height] = grid.dimensions()?;
         let sample_index = |fraction: f64, extent| {
             let cells = f64::from(extent - 1);
             (fraction * cells).round().clamp(0.0, cells) as u32
@@ -72,7 +70,6 @@ impl TerrainSessionCore {
         let sample = if grid.missing_samples.is_none() {
             [sample_index(fractions[0], width), sample_index(fractions[1], height)]
         } else {
-            let topology = TerrainGridTopology::new([width, height], grid.missing_samples.as_deref());
             let x = fractions[0] * f64::from(width - 1);
             let y = fractions[1] * f64::from(height - 1);
             let distance = |[column, row]: [u32; 2]| {
@@ -90,6 +87,71 @@ impl TerrainSessionCore {
             .ok().and_then(|ray| self.pick_elevation_grid(ray.origin, ray.direction));
         hit.map_or_else(|| "null".to_owned(), |hit| to_json_string(&hit))
     }
+}
+
+/// 🚶 Tests only the cells under the ray, strip by strip along its faster horizontal axis, and stops once no later
+/// strip can hold a nearer face. Equal distances resolve in the renderer's face order.
+/// @see http://www.cse.yorku.ca/~amana/research/grid.pdf
+fn nearest_face(
+    positions: &[f32],
+    topology: TerrainGridTopology<'_>,
+    [width, height]: [usize; 2],
+    origin: [f64; 3],
+    direction: [f64; 3],
+    [entrance, exit]: [f64; 2],
+) -> Option<(f64, [u32; 3])> {
+    let vertex = |index: u32| std::array::from_fn(|axis| f64::from(positions[index as usize * 3 + axis]));
+    let lines: [Vec<f64>; 2] = [
+        (0..width).map(|column| f64::from(positions[column * 3])).collect(),
+        (0..height).map(|row| -f64::from(positions[row * width * 3 + 1])).collect(),
+    ];
+    let start = [origin[0], -origin[1]];
+    let step = [direction[0], -direction[1]];
+    let span = [0, 1].map(|axis| (lines[axis][lines[axis].len() - 1] - lines[axis][0]).abs());
+    let margin = [0, 1].map(|axis| {
+        let line = &lines[axis];
+        span[axis] / (line.len() - 1) as f64 * 1.0e-5 + 1.0e-9 * line[0].abs().max(line[line.len() - 1].abs()).max(1.0)
+    });
+    let cells = |axis: usize, from: f64, to: f64| {
+        let line = &lines[axis];
+        let first = line[1..].partition_point(|&edge| edge < from.min(to) - margin[axis]);
+        let last = line[..line.len() - 1].partition_point(|&edge| edge <= from.max(to) + margin[axis]);
+        first..last.max(first)
+    };
+    let at = |axis: usize, distance: f64| if step[axis] == 0.0 { start[axis] } else { step[axis].mul_add(distance, start[axis]) };
+    let rate = [0, 1].map(|axis| step[axis].abs() * (lines[axis].len() - 1) as f64 / span[axis].max(f64::MIN_POSITIVE));
+    let major = usize::from(rate[1] > rate[0]);
+    let minor = 1 - major;
+    let mut strips = cells(major, at(major, entrance), at(major, exit));
+    let mut best: Option<(f64, [u32; 3], [u32; 3])> = None;
+    while let Some(strip) = if step[major] < 0.0 { strips.next_back() } else { strips.next() } {
+        let [near, far] = if step[major] == 0.0 {
+            [0.0, f64::INFINITY]
+        } else {
+            let first = (lines[major][strip] - margin[major] - start[major]) / step[major];
+            let second = (lines[major][strip + 1] + margin[major] - start[major]) / step[major];
+            [first.min(second).max(0.0), first.max(second)]
+        };
+        if far < 0.0 {
+            continue;
+        }
+        if best.is_some_and(|(distance, ..)| distance < near) {
+            break;
+        }
+        for cross in cells(minor, at(minor, near), at(minor, far)) {
+            let [column, row] = if major == 0 { [strip, cross] } else { [cross, strip] }.map(|index| index as u32);
+            for (half, face) in topology.cell_faces(row, column).into_iter().enumerate() {
+                let Some(face) = face else { continue };
+                let [a, b, c] = face.vertices.map(vertex);
+                let Some(distance) = triangle_hit(origin, direction, a, b, c) else { continue };
+                let order = [row, column, half as u32];
+                if best.is_none_or(|(nearest, first, _)| distance.total_cmp(&nearest).then(order.cmp(&first)).is_lt()) {
+                    best = Some((distance, order, face.vertices));
+                }
+            }
+        }
+    }
+    best.map(|(distance, _, vertices)| (distance, vertices))
 }
 
 fn triangle_hit(origin: [f64; 3], direction: [f64; 3], a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> Option<f64> {
@@ -118,3 +180,7 @@ fn triangle_hit(origin: [f64; 3], direction: [f64; 3], a: [f64; 3], b: [f64; 3],
     let distance = dot(ac, transverse) / determinant;
     (distance.is_finite() && distance >= 0.0).then_some(distance)
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

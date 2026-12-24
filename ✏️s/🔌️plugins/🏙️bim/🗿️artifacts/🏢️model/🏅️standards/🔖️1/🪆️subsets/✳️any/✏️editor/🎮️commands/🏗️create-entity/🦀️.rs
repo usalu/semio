@@ -1,6 +1,7 @@
 //! 🏗️ `createEntity`: brings one entity of a kind into the model. The entity table owns what a new entity of the kind looks like and which `create-*` mutation brings it; this
 //! command resolves its container (the explicit parent, else the selection, else the first container), mints its id from the authoring seed, names it and selects it.
 
+use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::working_plan_view;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::views::unique_name;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::{id_taken, kind_of, ENTITIES};
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
@@ -9,6 +10,8 @@ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEME
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect, IdMint};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+use semio_s_artifact_bim_model_dispatch_context::editor::bim::starter::{starter, Need};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
 use semio_s_artifact_bim_model_mut_any_137::standards::v1::subsets::any::schema::mutations::create_view::CreateView;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, View};
@@ -61,19 +64,50 @@ pub fn handle(payload: &CreateEntity, doc: &ArtifactView<'_, ModelSnapshot>, _cf
     let snapshot = doc.snapshot;
     let row = kind_of(&payload.kind).ok_or_else(|| fault("bim.create.kind-unknown", format!("'{}' is not an entity kind of the model", payload.kind)))?;
     let create = row.create.ok_or_else(|| fault("bim.create.unsupported", format!("no create mutation exists for '{}' yet", payload.kind)))?;
-    let parent = if row.kind == "schedule" { payload.parent.clone() } else { resolve_parent(snapshot, row.kind, &payload.parent, &ctx.selected) };
-    let id = IdMint::new(doc.operation_optional()).mint(row.kind, |id| id_taken(snapshot, id));
-    let name = if payload.name.is_empty() { default_name(row, ctx.labels(), (row.ids)(snapshot).len()) } else { payload.name.clone() };
-    let mutation = create(snapshot, &id, &parent, &name).map_err(|code| fault(code, format!("a {} needs its container first", row.kind)))?;
+    let need = match container_kind(row.kind) {
+        Some("site") => Need::Site,
+        Some("building") => Need::Building,
+        Some("storey") => Need::Storey,
+        _ => Need::Nothing,
+    };
+    let family = match need {
+        Need::Storey => Some(format!("{}-type", row.kind)),
+        _ if row.kind.ends_with("-type") => Some("material".to_string()),
+        _ => None,
+    };
+    let started = starter(snapshot, need, family.as_deref(), ctx.labels()).map_err(|code| fault(code, format!("a {} needs its container first", row.kind)))?;
+    let model = started.as_ref().map_or(snapshot, |started| &started.model);
+    let parent = if row.kind == "schedule" { payload.parent.clone() } else { resolve_parent(model, row.kind, &payload.parent, &ctx.selected) };
+    let id = IdMint::new(doc.operation_optional()).mint(row.kind, |id| id_taken(model, id));
+    let shown = || if ctx.window_kind == plan::WINDOW_KIND_ID { plan::active_view(model, &ctx.plan) } else { working_plan_view(model, &ctx.presence.storey) };
+    let name = match (payload.name.is_empty(), ctx.labels()) {
+        (false, _) => payload.name.clone(),
+        (true, labels) if row.kind == "viewport" => shown().unwrap_or_else(|| default_name(row, labels, (row.ids)(model).len())),
+        (true, Some(labels)) if row.kind == "storey" && model.storeys.is_empty() => labels.name_ground_floor.as_str().to_string(),
+        (true, labels) => default_name(row, labels, (row.ids)(model).len()),
+    };
+    let mutation = create(model, &id, &parent, &name).map_err(|code| fault(code, format!("a {} needs its container first", row.kind)))?;
     let domain = if row.library { BIM_LIBRARY_DOMAIN } else { BIM_ELEMENT_DOMAIN };
-    let mut mutations = vec![mutation];
-    if let Some(ModelMutation::CreateStorey(created)) = mutations.first().cloned() {
-        let view_id = IdMint::new(doc.operation_optional()).mint("view", |view_id| view_id == id || id_taken(snapshot, view_id));
-        let title = ctx.labels().map_or_else(|| format!("Plan {}", created.storey.name), |labels| BimLabels::named(labels.view_plan_of, &created.storey.name));
-        let view = View::of_storey(&created.storey.building, &unique_name(snapshot, &created.storey.building, &title), ViewKind::Plan, &id);
+    let plan_view = match &mutation {
+        ModelMutation::CreateStorey(created) => {
+            let view_id = IdMint::new(doc.operation_optional()).mint("view", |view_id| view_id == id || id_taken(model, view_id));
+            let title = ctx.labels().map_or_else(|| format!("Plan {}", created.storey.name), |labels| BimLabels::named(labels.view_plan_of, &created.storey.name));
+            let view = View::of_storey(&created.storey.building, &unique_name(model, &created.storey.building, &title), ViewKind::Plan, &id);
+            Some((view_id, view))
+        }
+        _ => None,
+    };
+    let mut mutations = started.map(|started| started.mutations).unwrap_or_default();
+    mutations.push(mutation);
+    let mut emit_view = None;
+    if let Some((view_id, view)) = plan_view {
+        emit_view = Some(view_id.clone());
         mutations.push(ModelMutation::CreateView(CreateView { id: view_id, view }));
     }
     let mut emit = Emit::mutations(mutations);
+    if let (Some(view_id), Some(view)) = (emit_view, ctx.view.filter(|_| ctx.window_kind == plan::WINDOW_KIND_ID)) {
+        emit.window_config_mutations.push(plan::config::addressed(view, ctx.plan.showing(plan::active_view(snapshot, &ctx.plan).as_deref(), &view_id))?);
+    }
     emit.effects.push(select_effect(domain, &[(row.kind.to_string(), id)], "replace"));
     Ok(emit)
 }

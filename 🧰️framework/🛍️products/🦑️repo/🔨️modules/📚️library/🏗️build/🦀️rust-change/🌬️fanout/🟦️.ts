@@ -46,7 +46,7 @@ export function rustNativeBatchesV1(groups:readonly Readonly<{workspace:string;f
  return runs;
 }
 
-/** 🧵️ The native fallback of a fan-out: groups the fleet declined wait `native.coalesceMilliseconds` for company, then every pending group of one workspace goes into one shared `repo cargo check -p ...` (chunked by {@link rustNativeBoundV1}); runs go one after another, never two cargos here. Each group gets the answer of its run with the batch it was in, so the caller attributes failures per crate; a cancelled signal ends a waiting group and a queued run before it starts, and `report` announces each run. */
+/** 🧵️ The native fallback of a fan-out: groups the fleet declined wait `native.coalesceMilliseconds` for company, then every pending group of one workspace goes into one shared `repo cargo check -p ...` (chunked by {@link rustNativeBoundV1}); runs go one after another, never two cargos here. Each group gets the answer of its run with the batch it was in, so the caller attributes failures per crate; a cancelled signal ends a waiting group and a queued run before it starts, a running batch ends once every group in it is cancelled, and `report` announces each run. */
 export function rustNativeBatcherV1(inner:RustLocalPortV1,ports:Readonly<{limits?:RustPolicyV1;freeMegabytes?:()=>number|undefined;sleep?:(milliseconds:number)=>Promise<void>;report?:(batch:RustNativeBatchV1)=>void}>={}):RustNativePortV1{
  const limits=ports.limits??rules,sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);}));
  type Entry=Readonly<{request:Parameters<RustLocalPortV1>[0];done:(run:RustNativeRunV1)=>void;fail:(error:unknown)=>void}>;
@@ -63,11 +63,14 @@ export function rustNativeBatcherV1(inner:RustLocalPortV1,ports:Readonly<{limits
     for(const run of rustNativeBatchesV1(live.map(entry=>({workspace:entry.request.group.workspace,...entry.request.group.family===undefined?{}:{family:entry.request.group.family},phase:entry.request.phase,crates:entry.request.group.crates.length})),rustNativeBoundV1(ports.freeMegabytes?.(),limits))){
      const entries=run.map(at=>live[at]!),lead=entries[0]!,crates=entries.flatMap(entry=>entry.request.group.crates),batch={id:++counter,groups:entries.length,crates,workspace:lead.request.group.workspace};
      if(entries.every(entry=>entry.request.signal?.aborted)){for(const entry of entries)entry.fail(cancelled());continue;}
+     const stop=new AbortController(),abandoned=():void=>{if(entries.every(entry=>entry.request.signal?.aborted))stop.abort();};
+     for(const entry of entries)entry.request.signal?.addEventListener("abort",abandoned,{once:true});
      try{
       ports.report?.({...batch,lead:true});
-      const answer=await inner({...lead.request,group:{...lead.request.group,crates}});
+      const answer=await inner({...lead.request,group:{...lead.request.group,crates},signal:stop.signal});
       entries.forEach((entry,at)=>entry.done({...answer,batch:{...batch,lead:at===0}}));
      }catch(error){for(const entry of entries)entry.fail(error);}
+     finally{for(const entry of entries)entry.request.signal?.removeEventListener("abort",abandoned);}
     }
    }
   }finally{running=false;if(pending.length>0)void pump();}

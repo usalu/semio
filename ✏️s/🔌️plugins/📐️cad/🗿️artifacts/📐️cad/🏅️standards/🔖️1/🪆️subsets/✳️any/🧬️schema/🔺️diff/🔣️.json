@@ -115,6 +115,39 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "annotations": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadAnnotationsDelta"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "constructionPlanes": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadConstructionPlanesDelta"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "layers": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadLayersDelta"
+        }
+      ],
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {

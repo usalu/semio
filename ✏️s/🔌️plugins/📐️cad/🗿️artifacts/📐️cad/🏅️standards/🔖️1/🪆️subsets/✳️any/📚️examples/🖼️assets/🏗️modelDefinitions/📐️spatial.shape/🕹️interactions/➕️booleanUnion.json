@@ -149,12 +149,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the surfaces or solids to unite, then press Enter or right-click. u clears, x cancels",
-                "de": "Zu vereinende Flächen oder Körper auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+                "en": "Select the surfaces or solids to unite, then press Enter",
+                "de": "Zu vereinende Flächen oder Körper wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the surfaces or solids to unite, then press Enter or right-click. u clears, x cancels",
-                "de": "Zu vereinende Flächen oder Körper auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+                "en": "Select the surfaces or solids to unite, then press Enter",
+                "de": "Zu vereinende Flächen oder Körper wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -187,23 +187,6 @@
             "tone": {"kind": "const", "value": "warning"}
           },
           {
-            "kind": "label",
-            "id": "result",
-            "role": "info",
-            "text": {
-              "native": {"en": "{n} objects become one; the originals are removed", "de": "{n} Objekte werden zu einem; die Originale werden entfernt"},
-              "reuse": {"en": "{n} objects become one; the originals are removed", "de": "{n} Objekte werden zu einem; die Originale werden entfernt"}
-            },
-            "position": {
-              "kind": "if",
-              "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 2}},
-              "then": {"kind": "const", "value": [0, 0.25, 1.1]},
-              "else": {"kind": "const", "value": null}
-            },
-            "values": {"n": {"value": {"kind": "definition", "name": "selectedCount"}, "quantity": "count"}},
-            "tone": {"kind": "const", "value": "good"}
-          },
-          {
             "kind": "readout",
             "id": "readout",
             "rows": [
@@ -228,6 +211,54 @@
                 }
               }
             ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "overlapVolume",
+                "label": {"native": {"en": "Overlap", "de": "Überlappung"}, "reuse": {"en": "Overlap", "de": "Überlappung"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "overlapVolume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 2}}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
           }
         ]
       }
@@ -245,8 +276,8 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "solid.booleanUnion"}, "resultKind": {"kind": "const", "value": "booleanUnion"}}
+      "action": "solid.union",
+      "params": {"targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}}
     }
   }
 }

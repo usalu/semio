@@ -2,7 +2,7 @@
 import table from "./🧾️formats/🔣️.json";
 import { parseDialectCoordinate, type IoEntryDescriptor } from "@semio-tech/framework/io/schema";
 
-export type CadIoFormat = Readonly<{ id: string; kind: string; extensions: readonly string[]; mime: string; binary: boolean; import: boolean; export: "exact" | "tessellated" | "picture" | null; label: Readonly<{ en: string; de: string }> }>;
+export type CadIoFormat = Readonly<{ id: string; kind: string; extensions: readonly string[]; mime: string; binary: boolean; import: boolean; export: "exact" | "tessellated" | "picture" | "drawing" | null; label: Readonly<{ en: string; de: string }> }>;
 
 export const CAD_IO_FORMATS = table.formats as readonly CadIoFormat[];
 export const CAD_IO_TESSELLATION_TOLERANCE: number = table.tessellationTolerance;
@@ -19,7 +19,7 @@ export function cadIoAcceptFilter(): string {
 /** 📏️ The limits of every CAD import route, as the language-agnostic fixture `🧪️tests/🧫️fixtures/📥️import-admission` declares them once (`maximumBytes`, `sliceBytes`, `sniffBytes`, `workingSetFactor`); Rust derives the same numbers from the framework's raw original-media ceiling. */
 export type CadIoImportLimits = Readonly<{ maximumBytes: number; sliceBytes: number; sniffBytes: number; workingSetFactor: number }>;
 
-export type CadIoImportKind = "step" | "obj" | "stl" | "glb" | "gltf" | "ply" | "dxf" | "scene" | "dwg";
+export type CadIoImportKind = "step" | "ifc" | "obj" | "stl" | "glb" | "gltf" | "ply" | "dxf" | "scene" | "dwg";
 
 const startsWith = (bytes: Uint8Array, text: string, offset = 0): boolean => text.length + offset <= bytes.length && [...text].every((character, index) => bytes[offset + index] === character.charCodeAt(0));
 
@@ -38,7 +38,11 @@ export function cadIoSniffFormat(head: Uint8Array, total: number, limits: Pick<C
   let start = 0;
   while (start < text.length && isSpace(text[start]!)) start++;
   text = text.subarray(start);
-  if (startsWith(text, "ISO-10303-21")) return "step";
+  if (startsWith(text, "ISO-10303-21")) {
+    const header = String.fromCharCode(...text);
+    const schema = header.indexOf("FILE_SCHEMA");
+    return schema >= 0 && header.slice(schema, schema + 32).includes("'IFC") ? "ifc" : "step";
+  }
   if (startsWith(text, "ply\n") || startsWith(text, "ply\r")) return "ply";
   if (text[0] === 0x7b || text[0] === 0x5b) {
     const json = new TextDecoder("latin1").decode(text);

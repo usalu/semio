@@ -34,10 +34,13 @@ impl TimestepWork {
                 daylight_area_m2: 0.0,
                 lighting_dim: 1.0,
                 internal_gain: GainDecomposition::default(),
+                lighting_w: 0.0,
+                equipment_w: 0.0,
                 infiltration_flow_m3_s: 0.0,
                 airflow_zone_node: None,
                 airflow_flow_m3_s: 0.0,
                 mechanical_flow_m3_s: 0.0,
+                ventilation_fan_w: 0.0,
                 heating_setpoint_c: setpoints.heating_c,
                 cooling_setpoint_c: setpoints.cooling_c,
                 thermostat_schedule: 0,
@@ -108,6 +111,7 @@ impl TimestepWork {
                         };
                         let fraction = schedule * work.lighting_dim;
                         let power = dimmed_lighting_power_w(light.watts_per_area * work.floor_area_m2, fraction);
+                        work.lighting_w += power;
                         work.internal_gain = work.internal_gain.add(&compute_lighting_gain_w(power / work.floor_area_m2.max(1.0), work.floor_area_m2, 1.0, light.radiant_fraction, light.return_air_fraction));
                     }
                     work.cursor += 1;
@@ -121,6 +125,7 @@ impl TimestepWork {
                         let Some(schedule) = schedule_lookup_step(&mut self.schedule_lookup, &config.schedules, equipment.schedule_id, &self.context) else {
                             return;
                         };
+                        work.equipment_w += equipment.watts_per_area * work.floor_area_m2 * schedule;
                         work.internal_gain = work.internal_gain.add(&compute_equipment_gain_w(equipment.watts_per_area, work.floor_area_m2, schedule, equipment.radiant_fraction, equipment.latent_fraction));
                     }
                     work.cursor += 1;
@@ -192,6 +197,9 @@ impl TimestepWork {
                             return;
                         };
                         work.mechanical_flow_m3_s += ventilation.design_flow_m3_s * schedule;
+                        if ventilation.fan_total_efficiency > 0.0 {
+                            work.ventilation_fan_w += ventilation.design_flow_m3_s * schedule * ventilation.fan_delta_pressure_pa / ventilation.fan_total_efficiency;
+                        }
                     }
                     work.cursor += 1;
                 } else {
@@ -245,11 +253,18 @@ impl TimestepWork {
                     radiant_w: work.internal_gain.radiant_w,
                     latent_w: work.internal_gain.latent_w,
                     outdoor_air_m3_s: work.infiltration_flow_m3_s + work.airflow_flow_m3_s + work.mechanical_flow_m3_s,
+                    ventilation_fan_w: work.ventilation_fan_w,
                     heating_setpoint_c: work.heating_setpoint_c,
                     cooling_setpoint_c: work.cooling_setpoint_c,
                     floor_area_m2: work.floor_area_m2,
                     controlled: work.controlled,
                 };
+                if let Some(zone_state) = state.zones.get_mut(&work.zone_id) {
+                    zone_state.lighting_w = work.lighting_w;
+                    zone_state.equipment_w = work.equipment_w;
+                    zone_state.internal_gains_w = work.internal_gain.total_w;
+                    zone_state.convective_gains_w = work.internal_gain.convective_w;
+                }
                 self.zone_preparation = None;
                 self.zone_cursor += 1;
             }

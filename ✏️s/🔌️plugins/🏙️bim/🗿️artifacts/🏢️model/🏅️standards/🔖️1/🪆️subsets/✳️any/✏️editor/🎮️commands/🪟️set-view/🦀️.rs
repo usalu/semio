@@ -5,6 +5,7 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::{OptionSelection, WorksetV
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::markers::{open_effect, window_kind_of};
+use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
@@ -64,9 +65,8 @@ fn plan_view(payload: &SetView, snapshot: &ModelSnapshot, ctx: &mut BimDispatchC
     match payload.field.as_str() {
         "view" => {
             let storey = snapshot.views.get(&payload.value).filter(|view| view.kind.is_plan()).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view '{}'", payload.value)))?;
-            config.view = payload.value.clone();
-            config.framed = false;
-            ctx.presence_out.push(ctx.presence.on_storey(&storey));
+            config = config.showing(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, &config).as_deref(), &payload.value);
+            ctx.presence_out.push(BimPresenceMutation::MovedToStorey { storey: storey.to_string() });
         }
         other => return Err(unknown(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, other)),
     }
@@ -124,8 +124,7 @@ fn section_view(payload: &SetView, snapshot: &ModelSnapshot, ctx: &BimDispatchCt
             if !snapshot.views.get(&payload.value).is_some_and(|view| view.kind.is_vertical()) {
                 return Err(fault("bim.view.view-missing", format!("no section or elevation view '{}'", payload.value)));
             }
-            config.view = payload.value.clone();
-            config.framed = false;
+            config = config.showing(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).as_deref(), &payload.value);
         }
         other => return Err(unknown(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID, other)),
     }
@@ -167,7 +166,7 @@ pub fn handle(payload: &SetView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &C
     if payload.field == "workset_owner" {
         if !doc.snapshot.worksets.contains_key(&payload.value) { return Err(fault("bim.view.workset-missing", "Workset is missing")); }
         let claim = payload.pressed.unwrap_or_else(|| !ctx.presence.owned_worksets.contains(&payload.value));
-        ctx.presence_out.push(ctx.presence.claim_workset(&payload.value, claim));
+        ctx.presence_out.push(BimPresenceMutation::ClaimedWorkset { workset: payload.value.to_string(), claimed: claim });
         return Ok(Emit::default());
     }
     let view = ctx.view.ok_or_else(|| fault("bim.view.window-required", "a view parameter belongs to one open window"))?;

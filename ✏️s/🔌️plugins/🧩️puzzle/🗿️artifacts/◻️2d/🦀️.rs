@@ -47,7 +47,7 @@ fn retained_command_test_catalog() -> (&'static str, &'static str, &'static [&'s
 
 //#endregion 🔖️ArtifactKind
 
-pub use semio_s_artifact_puzzle_2d_v1::{ArtifactApps, artifact, artifact_with, definition, pilot_languages};
+pub use semio_s_artifact_puzzle_2d_v1::{ArtifactApps, artifact, definition, pilot_languages};
 
 pub use crate::editor::puzzle2d::snapshot::Puzzle2dPlaySnapshot;
 

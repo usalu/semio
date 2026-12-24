@@ -19,6 +19,12 @@ pub mod add_vortex_kind;
 pub mod edit;
 #[path = "🖌️hover-surface/🦀️.rs"]
 pub mod hover_surface;
+#[path = "📤️export-snapshot/🦀️.rs"]
+pub mod export_snapshot;
+#[path = "📥️import-snapshot/🦀️.rs"]
+pub mod import_snapshot;
+#[path = "🗂️open-import-snapshot/🦀️.rs"]
+pub mod open_import_snapshot;
 #[path = "👋️leave-surface/🦀️.rs"]
 pub mod leave_surface;
 #[path = "🏷️patch-object-kind/🦀️.rs"]

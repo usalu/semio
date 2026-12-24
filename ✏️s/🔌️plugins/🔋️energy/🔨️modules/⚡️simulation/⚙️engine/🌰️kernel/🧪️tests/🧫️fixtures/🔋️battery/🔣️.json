@@ -1,0 +1,175 @@
+{
+ "zoneMultiplier": 3,
+ "batteries": [
+  {
+   "capacityKwh": 4.0,
+   "maxChargeW": 1500.0,
+   "maxDischargeW": 1000.0,
+   "roundTripEfficiency": 0.81
+  },
+  {
+   "capacityKwh": 1.0,
+   "maxChargeW": 2000.0,
+   "maxDischargeW": 2000.0,
+   "roundTripEfficiency": 1.0
+  }
+ ],
+ "hours": [
+  {
+   "zoneElectricityW": 300.0,
+   "facilityElectricityW": 100.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 1000.0,
+   "importW": 0.0,
+   "exportW": -0.0,
+   "soc": [
+    0.22222222222222224,
+    0.5
+   ]
+  },
+  {
+   "zoneElectricityW": 100.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 6000.0,
+   "chargeW": 2000.0,
+   "dischargeW": 0.0,
+   "importW": 0.0,
+   "exportW": 3700.0,
+   "soc": [
+    0.5597222222222221,
+    1.0
+   ]
+  },
+  {
+   "zoneElectricityW": 100.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 6000.0,
+   "chargeW": 1500.0,
+   "dischargeW": 0.0,
+   "importW": 0.0,
+   "exportW": 4200.0,
+   "soc": [
+    0.8972222222222221,
+    1.0
+   ]
+  },
+  {
+   "zoneElectricityW": 100.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 6000.0,
+   "chargeW": 456.79012345679035,
+   "dischargeW": 0.0,
+   "importW": 0.0,
+   "exportW": 5243.209876543209,
+   "soc": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "zoneElectricityW": 0.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 800.0,
+   "chargeW": 0.0,
+   "dischargeW": 0.0,
+   "importW": 0.0,
+   "exportW": 800.0,
+   "soc": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "zoneElectricityW": 400.0,
+   "facilityElectricityW": 200.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 1400.0,
+   "importW": 0.0,
+   "exportW": -0.0,
+   "soc": [
+    0.7222222222222222,
+    0.6
+   ]
+  },
+  {
+   "zoneElectricityW": 900.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 1600.0,
+   "importW": 1100.0,
+   "exportW": 0.0,
+   "soc": [
+    0.4444444444444444,
+    0.0
+   ]
+  },
+  {
+   "zoneElectricityW": 900.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 1000.0,
+   "importW": 1700.0,
+   "exportW": 0.0,
+   "soc": [
+    0.16666666666666663,
+    0.0
+   ]
+  },
+  {
+   "zoneElectricityW": 900.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 599.9999999999999,
+   "importW": 2100.0,
+   "exportW": 0.0,
+   "soc": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "zoneElectricityW": 900.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 0.0,
+   "importW": 2700.0,
+   "exportW": 0.0,
+   "soc": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "zoneElectricityW": 900.0,
+   "facilityElectricityW": 500.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 0.0,
+   "importW": 3200.0,
+   "exportW": 0.0,
+   "soc": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "zoneElectricityW": 0.0,
+   "facilityElectricityW": 0.0,
+   "generationW": 0.0,
+   "chargeW": 0.0,
+   "dischargeW": 0.0,
+   "importW": 0.0,
+   "exportW": -0.0,
+   "soc": [
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

@@ -100,6 +100,19 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | move-reference                 | 📍move-reference/📍️moves                           |
       | replace-reference-media        | 🖇️replace-reference-media/🖼️reattaches          |
       | replace-references             | 📎replace-references/🔄️swaps                             |
+      | create-annotation              | 🗒️create-annotation/🌱️appends                                                    |
+      | replace-annotation             | 🖍️replace-annotation/✏️relabels                                                  |
+      | delete-annotation              | 🚮delete-annotation/🚮️removes-first                                               |
+      | create-construction-plane      | 🛬create-construction-plane/🌱️appends                                             |
+      | delete-construction-plane      | 🛫delete-construction-plane/🛫️removes                                             |
+      | create-layer                   | ➕create-layer/🌱️inserts                                                            |
+      | delete-layer                   | 🗑️delete-layer/🚫️removes                                                           |
+      | rename-layer                   | 🏷️rename-layer/🔤️renames                                                           |
+      | reorder-layer                  | 🔀️reorder-layer/🔝️raises                                                           |
+      | change-layer-hidden            | 👁️change-layer-hidden/🙈️hides                                                      |
+      | change-layer-locked            | 🔒change-layer-locked/🔒️locks                                                       |
+      | change-layer-color             | 🎨️change-layer-color/🎨️paints                                                      |
+      | change-layer-material          | 🧱️change-layer-material/🧱️assigns                                                  |
 
   @id-inverse
   @level-exhaustive
@@ -141,6 +154,19 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | move-reference                 | 📍move-reference/📍️moves                           |
       | replace-reference-media        | 🖇️replace-reference-media/🖼️reattaches          |
       | replace-references             | 📎replace-references/🔄️swaps                             |
+      | create-annotation              | 🗒️create-annotation/🌱️appends                                                    |
+      | replace-annotation             | 🖍️replace-annotation/✏️relabels                                                  |
+      | delete-annotation              | 🚮delete-annotation/🚮️removes-first                                               |
+      | create-construction-plane      | 🛬create-construction-plane/🌱️appends                                             |
+      | delete-construction-plane      | 🛫delete-construction-plane/🛫️removes                                             |
+      | create-layer                   | ➕create-layer/🌱️inserts                                                            |
+      | delete-layer                   | 🗑️delete-layer/🚫️removes                                                           |
+      | rename-layer                   | 🏷️rename-layer/🔤️renames                                                           |
+      | reorder-layer                  | 🔀️reorder-layer/🔝️raises                                                           |
+      | change-layer-hidden            | 👁️change-layer-hidden/🙈️hides                                                      |
+      | change-layer-locked            | 🔒change-layer-locked/🔒️locks                                                       |
+      | change-layer-color             | 🎨️change-layer-color/🎨️paints                                                      |
+      | change-layer-material          | 🧱️change-layer-material/🧱️assigns                                                  |
 
   @id-outcome
   @level-exhaustive
@@ -193,6 +219,26 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | replace-reference-media-no-op | replace-reference-media | no-op | 🖇️replace-reference-media/🔁️warns |
       | replace-reference-media-rejected | replace-reference-media | rejected | 🖇️replace-reference-media/🚫️refuses |
       | replace-references-no-op | replace-references | no-op | 📎replace-references/🔁️warns |
+      | create-annotation-rejected | create-annotation | rejected | 🗒️create-annotation/🚫️refuses |
+      | replace-annotation-rejected | replace-annotation | rejected | 🖍️replace-annotation/🚫️refuses |
+      | delete-annotation-rejected | delete-annotation | rejected | 🚮delete-annotation/🚫️refuses |
+      | create-construction-plane-rejected | create-construction-plane | rejected | 🛬create-construction-plane/🚫️refuses |
+      | delete-construction-plane-rejected | delete-construction-plane | rejected | 🛫delete-construction-plane/🚫️refuses |
+      | replace-annotation-no-op | replace-annotation | no-op | 🖍️replace-annotation/🔁️warns |
+      | create-layer-rejected | create-layer | rejected | ➕create-layer/🚫️refuses |
+      | delete-layer-rejected | delete-layer | rejected | 🗑️delete-layer/🚫️refuses |
+      | rename-layer-no-op | rename-layer | no-op | 🏷️rename-layer/🔁️warns |
+      | rename-layer-rejected | rename-layer | rejected | 🏷️rename-layer/🚫️refuses |
+      | reorder-layer-no-op | reorder-layer | no-op | 🔀️reorder-layer/🔁️warns |
+      | reorder-layer-rejected | reorder-layer | rejected | 🔀️reorder-layer/🚫️refuses |
+      | change-layer-hidden-no-op | change-layer-hidden | no-op | 👁️change-layer-hidden/🔁️warns |
+      | change-layer-hidden-rejected | change-layer-hidden | rejected | 👁️change-layer-hidden/🚫️refuses |
+      | change-layer-locked-no-op | change-layer-locked | no-op | 🔒change-layer-locked/🔁️warns |
+      | change-layer-locked-rejected | change-layer-locked | rejected | 🔒change-layer-locked/🚫️refuses |
+      | change-layer-color-no-op | change-layer-color | no-op | 🎨️change-layer-color/🔁️warns |
+      | change-layer-color-rejected | change-layer-color | rejected | 🎨️change-layer-color/🚫️refuses |
+      | change-layer-material-no-op | change-layer-material | no-op | 🧱️change-layer-material/🔁️warns |
+      | change-layer-material-rejected | change-layer-material | rejected | 🧱️change-layer-material/🚫️refuses |
 
   @id-identity-round-trip
   @level-long

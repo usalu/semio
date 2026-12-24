@@ -15,24 +15,24 @@
 //! no row quota and no starvation — a closed container costs one stamped `total` and nothing else, and
 //! scrolling or expanding asks the host for the next slice.
 //!
-//! 🪪️ A family `energy_entity_kind` does not resolve (humidistats, air/plant loops, schedules — the
-//! last in its own `ScheduleId` space, which would collide with `EntityId` on the wire) is rendered
-//! READ-ONLY, so the tree never hands the inspector a target it cannot resolve back.
+//! 🗂️ Every persisted collection of the catalogue is listed and picked by its target id (schedules, room air
+//! models, adjacencies and output variables carry prefixed ids), and a family the engine does not take at face
+//! value says so in its rows.
 
+use crate::editor_interaction::catalogue::{self, Family};
 use crate::editor_interaction::{
-    energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_HVAC, ENERGY_GRANULARITY_LOAD,
-    ENERGY_GRANULARITY_MATERIAL, ENERGY_GRANULARITY_SHADING, ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_THERMOSTAT, ENERGY_GRANULARITY_ZONE, ENERGY_MODEL_INTERACTION_DOMAIN,
+    energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL, ENERGY_GRANULARITY_SHADING,
+    ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_ZONE, ENERGY_MODEL_INTERACTION_DOMAIN,
 };
 use crate::editor_commands::{surface_class_id, ui_label, ENERGY_MODEL_EDITOR_CONTROLLER_ID};
 use crate::model::{Construction, Fenestration, GasMaterial, GlazingMaterial, Material, ShadingSurface, Space, Surface, Zone};
-use crate::snapshot::state::EnergyRowsView;
+use crate::snapshot::state::{EnergyModelView, EnergyRowsView};
 use crate::snapshot::EnergyModelSnapshot;
 use semio_plugin::plugin_app_close_prelude::Buildable;
 use semio_plugin::plugin_app_close_prelude::BuiltNode;
 use semio_plugin::plugin_app_close_prelude::HasBase;
 use semio_ui_contract::Label as UiLabel;
 use semio_plugin::row_target;
-use semio_plugin::tree_item_desc;
 use semio_plugin::tree_window_indexed_item;
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
@@ -169,11 +169,8 @@ fn site_row_target() -> UiAssemblyResult<semio_plugin::RowTarget> {
     row_target(ENERGY_MODEL_EDITOR_CONTROLLER_ID, Some(args), Some(INTERACTION_SELECT_ACTION_ID))
 }
 
-/// ➖️ How a row reports the framework-owned selection/hover it belongs to. `PanelTreeBuilder::selected`
-/// / `::highlighted` are DECLARED on the built tree but do not paint in this SDK wave (lane C verified
-/// that), so the state also rides in the row's own label: `●` for selected, `○` for hovered. That is
-/// what makes tree ⇄ 3d agreement visible to a reader today; the prefix goes away the moment the
-/// builder's own marking reaches the renderer.
+/// ➖️ How a row reports the framework-owned selection and hover it belongs to. Selection is the row's own
+/// `selected` state (`aria-selected` in the host); hover additionally rides in the label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkedAs {
     Unmarked,
@@ -182,13 +179,11 @@ pub enum MarkedAs {
 }
 
 impl MarkedAs {
-    /// 🔄️ The marker this state prefixes a row label with — the empty string when unmarked, so an
-    /// unmarked tree reads exactly as it did before.
+    /// 🔄️ The marker a hovered row prefixes its label with.
     pub fn prefix(self) -> &'static str {
         match self {
-            Self::Unmarked => "",
             Self::Hovered => "○ ",
-            Self::Selected => "● ",
+            Self::Unmarked | Self::Selected => "",
         }
     }
 
@@ -209,6 +204,7 @@ impl MarkedAs {
 fn entity_item(id: &str, granularity: &str, label: &str, description: &str, icon: &str, dimmed: bool, marked: MarkedAs) -> UiAssemblyResult<ui::TreeItemBuilder> {
     let label = format!("{}{label}", marked.prefix());
     let item = ui::tree_item(UiLabel(UiText::clipped(&label))).icon(ui_text(icon)?).description(UiText::clipped(description)).dimmed(dimmed).granularity(ui_text(granularity)?);
+    let item = if marked == MarkedAs::Selected { item.selected(true) } else { item };
     item.try_id(id).map_err(|_| capacity_error("energy artifact row id admission failed"))
 }
 
@@ -217,24 +213,6 @@ fn entity_row(id: &str, granularity: &str, label: &str, description: &str, icon:
     entity_item(id, granularity, label, description, icon, dimmed, marked)?.default_open(false).try_build().map_err(|_| capacity_error("energy artifact row assembly failed"))
 }
 
-/// 📖️ One read-only row: a family no interaction granularity resolves (a schedule, an air loop). It
-/// binds NO action and declares NO granularity, so it is never a pick target.
-fn read_row(id: String, label: &str, description: &str) -> UiAssemblyResult<BuiltNode> {
-    tree_item_desc(id, UiLabel(UiText::clipped(label)), Some(description.to_string()))
-}
-
-/// 🧾️ One row of a flat catalogue section before it is built: `(key, label, description, icon,
-/// granularity)`. A `None` granularity is a family the interaction resolver does not name
-/// (humidistat, air/plant loop, schedule kind) and renders read-only.
-type RowEntry = (String, String, String, &'static str, Option<&'static str>);
-
-fn entry_row(entry: &RowEntry, interaction: &EnergyModelInteractionSnapshot) -> UiAssemblyResult<BuiltNode> {
-    let (id, label, description, icon, granularity) = entry;
-    match *granularity {
-        Some(granularity) => entity_row(id, granularity, label, description, icon, false, MarkedAs::of(interaction, id)),
-        None => read_row(id.clone(), label, description),
-    }
-}
 //#endregion 🔖️Rows
 
 //#region 🔖️Sections
@@ -312,103 +290,41 @@ fn locate(counts: &[usize], mut index: usize) -> Option<(usize, usize)> {
     None
 }
 
-/// ⚡️ Internal loads: the four families that share the `load` granularity, flattened into one
-/// section because each is tiny and they read as one list. Only the addressed row is projected.
-fn load_total(model: &EnergyRowsView<'_>) -> usize {
-    model.people.len() + model.lighting.len() + model.equipment.len() + model.infiltrations.len()
+/// 🗂️ The catalogue families one section lists, flattened into one windowed list.
+fn family_total(view: &EnergyModelView<'_>, families: &[&Family]) -> usize {
+    families.iter().map(|family| catalogue::count(view, &family.family)).sum()
 }
 
-fn load_entry(model: &EnergyRowsView<'_>, locale: Locale, index: usize) -> Option<RowEntry> {
-    let (family, at) = locate(&[model.people.len(), model.lighting.len(), model.equipment.len(), model.infiltrations.len()], index)?;
-    Some(match family {
-        0 => {
-            let people = model.people.get(at)?;
-            (energy_target_id(people.id), format!("{} · {} p/m²", say(locale, "People", "Personen"), scalar(people.people_per_area)), say(locale, "People", "Personen").to_string(), "users", Some(ENERGY_GRANULARITY_LOAD))
-        }
-        1 => {
-            let lighting = model.lighting.get(at)?;
-            (energy_target_id(lighting.id), format!("{} · {} W/m²", say(locale, "Lighting", "Beleuchtung"), scalar(lighting.watts_per_area)), say(locale, "Lighting", "Beleuchtung").to_string(), "lightbulb", Some(ENERGY_GRANULARITY_LOAD))
-        }
-        2 => {
-            let equipment = model.equipment.get(at)?;
-            (energy_target_id(equipment.id), format!("{} · {} W/m²", say(locale, "Equipment", "Geräte"), scalar(equipment.watts_per_area)), say(locale, "Equipment", "Geräte").to_string(), "plug", Some(ENERGY_GRANULARITY_LOAD))
-        }
-        _ => {
-            let infiltration = model.infiltrations.get(at)?;
-            (energy_target_id(infiltration.id), format!("{} · {} ACH", say(locale, "Infiltration", "Infiltration"), scalar(infiltration.design_flow_ach)), say(locale, "Infiltration", "Infiltration").to_string(), "wind", Some(ENERGY_GRANULARITY_LOAD))
-        }
-    })
+fn family_row(view: &EnergyModelView<'_>, families: &[&Family], interaction: &EnergyModelInteractionSnapshot, locale: Locale, index: usize) -> UiAssemblyResult<BuiltNode> {
+    let counts: Vec<usize> = families.iter().map(|family| catalogue::count(view, &family.family)).collect();
+    let (at, position) = locate(&counts, index).ok_or_else(missing_row)?;
+    let family = families[at];
+    let row = catalogue::row(view, &family.family, position).ok_or_else(missing_row)?;
+    let id = catalogue::target_id(family, &row, position);
+    let description = match catalogue::family_note(&family.family, locale) {
+        Some(note) => format!("{} · {note}", family.label.get(locale)),
+        None => family.label.get(locale).to_string(),
+    };
+    entity_row(&id, &family.granularity, &catalogue::title(view, family, &row, position, locale), &description, &family.icon, false, MarkedAs::of(interaction, &id))
 }
 
-/// 🌡️ Controls: thermostats pick at their own granularity; humidistats are read-only because
-/// `energy_entity_kind` resolves no `humidistat` family, and a row must never hand the inspector a
-/// target it cannot resolve back.
-fn control_total(model: &EnergyRowsView<'_>) -> usize {
-    model.thermostats.len() + model.humidistats.len()
+/// 🧺️ The sections after the geometry and fabric ones: `(key, default open, families)`.
+fn family_sections() -> Vec<(&'static str, Vec<&'static Family>)> {
+    let group = |group: &str| catalogue::families().iter().filter(|family| family.group == group).collect::<Vec<_>>();
+    let grouping = ["space_lists", "thermal_enclosures", "adjacency_pairs"].iter().filter_map(|key| catalogue::family(key)).collect();
+    vec![("loads", group("loads")), ("controls", group("controls")), ("hvac", group("hvac")), ("generation", group("generation")), ("schedules", group("schedules")), ("grouping", grouping), ("outputs", group("outputs"))]
 }
 
-fn control_entry(model: &EnergyRowsView<'_>, locale: Locale, index: usize) -> Option<RowEntry> {
-    let section_id = format!("{TREE_NAMESPACE}.controls");
-    let (family, at) = locate(&[model.thermostats.len(), model.humidistats.len()], index)?;
-    Some(match family {
-        0 => {
-            let thermostat = model.thermostats.get(at)?;
-            (
-                energy_target_id(thermostat.id),
-                format!("{} {} · ±{} K", say(locale, "Thermostat", "Thermostat"), thermostat.id.0, scalar(thermostat.heating_throttle_range_k)),
-                say(locale, "Thermostat", "Thermostat").to_string(),
-                "thermometer",
-                Some(ENERGY_GRANULARITY_THERMOSTAT),
-            )
-        }
-        _ => {
-            let humidistat = model.humidistats.get(at)?;
-            (format!("{section_id}.humidistat.{}", humidistat.id.0), format!("{} {}", say(locale, "Humidistat", "Hygrostat"), humidistat.id.0), say(locale, "Humidistat", "Hygrostat").to_string(), "droplet", None)
-        }
-    })
-}
-
-/// 🌬️ HVAC: ideal-loads systems pick at the `hvac` granularity; air and plant loops are read-only
-/// until the shared resolver names them.
-fn hvac_total(model: &EnergyRowsView<'_>) -> usize {
-    model.ideal_loads.len() + model.air_loops.len() + model.plant_loops.len()
-}
-
-fn hvac_entry(model: &EnergyRowsView<'_>, locale: Locale, index: usize) -> Option<RowEntry> {
-    let section_id = format!("{TREE_NAMESPACE}.hvac");
-    let (family, at) = locate(&[model.ideal_loads.len(), model.air_loops.len(), model.plant_loops.len()], index)?;
-    Some(match family {
-        0 => {
-            let system = model.ideal_loads.get(at)?;
-            (energy_target_id(system.id), format!("{} {}", say(locale, "Ideal loads", "Idealanlage"), system.id.0), say(locale, "Ideal loads", "Idealanlage").to_string(), "fan", Some(ENERGY_GRANULARITY_HVAC))
-        }
-        1 => {
-            let air_loop = model.air_loops.get(at)?;
-            (format!("{section_id}.air-loop.{}", air_loop.id.0), air_loop.name, say(locale, "Air loop", "Luftkreis").to_string(), "route", None)
-        }
-        _ => {
-            let plant_loop = model.plant_loops.get(at)?;
-            (format!("{section_id}.plant-loop.{}", plant_loop.id.0), plant_loop.name, say(locale, "Plant loop", "Anlagenkreis").to_string(), "route", None)
-        }
-    })
-}
-
-/// 🗓️ Schedules, read-only and free: a `ScheduleId` lives in its OWN id space, so a schedule row
-/// keyed by its raw number would collide with an `EntityId` on the interaction wire.
-fn schedule_entries(model: &EnergyRowsView<'_>, locale: Locale) -> Vec<RowEntry> {
-    let section_id = format!("{TREE_NAMESPACE}.schedules");
-    let schedules = &model.schedules;
-    [
-        (say(locale, "Constant", "Konstant"), schedules.constants.len()),
-        (say(locale, "Daily", "Täglich"), schedules.daily.len()),
-        (say(locale, "Weekly", "Wöchentlich"), schedules.weekly.len()),
-        (say(locale, "Annual", "Jährlich"), schedules.annual.len()),
-        (say(locale, "Time series", "Zeitreihe"), schedules.time_series.len()),
-    ]
-    .into_iter()
-    .enumerate()
-    .map(|(index, (label, count))| (format!("{section_id}.{index}"), label.to_string(), count.to_string(), "calendar", None))
-    .collect()
+fn family_section_title(key: &str, locale: Locale) -> &'static str {
+    match key {
+        "loads" => say(locale, "Internal loads", "Innere Lasten"),
+        "controls" => say(locale, "Controls", "Regelung"),
+        "hvac" => say(locale, "HVAC", "Anlagentechnik"),
+        "generation" => say(locale, "Energy and water", "Energie und Wasser"),
+        "schedules" => say(locale, "Schedules", "Zeitpläne"),
+        "grouping" => say(locale, "Grouping", "Gruppierung"),
+        _ => say(locale, "Outputs", "Ausgaben"),
+    }
 }
 //#endregion 🔖️Sections
 
@@ -417,21 +333,20 @@ fn marked_ids(ids: &[String]) -> Vec<String> {
     ids.iter().take(MARKED_IDS_LIMIT).cloned().collect()
 }
 
-/// 🔋️ The outliner: eleven windowed sections bound to the `"energyModel"` domain and marked from the
+/// 🔋️ The outliner: windowed sections bound to the `"energyModel"` domain and marked from the
 /// live interaction snapshot. Every container stamps its full `total`; the host decides which slice
 /// of each is materialised, so the tree never truncates and never invents a `+N` row.
 pub fn build_artifact_tree(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let latch = crate::snapshot::state::ProjectionFault::default();
     let view = snapshot.model.read();
     let rows = view.rows(&latch);
-    let tree = build_tree_rows(&rows, interaction, locale, windows);
+    let tree = build_tree_rows(&view, &rows, interaction, locale, windows);
     latch.finish().map_err(|_| capacity_error("energy artifact row failed to project from the native state"))?;
     tree
 }
 
-fn build_tree_rows(model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+fn build_tree_rows(view: &EnergyModelView<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let placeholder = ui_label(say(locale, "None", "Keine"))?;
-    let schedules = schedule_entries(model, locale);
 
     let builder = PanelTreeBuilder::new(TREE_NAMESPACE)?
         .window_section(windows, &format!("{TREE_NAMESPACE}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, std::slice::from_ref(&model.site), |_| site_row(model, locale))?;
@@ -466,11 +381,12 @@ fn build_tree_rows(model: &EnergyRowsView<'_>, interaction: &EnergyModelInteract
         let id = energy_target_id(construction.id);
         entity_row(&id, ENERGY_GRANULARITY_CONSTRUCTION, &construction_label(&construction), say(locale, "Construction", "Konstruktion"), "bricks", dangling, MarkedAs::of(interaction, &id))
     })?;
-    let builder = indexed_section(builder, windows, "loads", section_label(say(locale, "Internal loads", "Innere Lasten"), load_total(model))?, false, load_total(model), &placeholder, |index| entry_row(&load_entry(model, locale, index).ok_or_else(missing_row)?, interaction))?;
-    let builder = indexed_section(builder, windows, "controls", section_label(say(locale, "Controls", "Regelung"), control_total(model))?, false, control_total(model), &placeholder, |index| entry_row(&control_entry(model, locale, index).ok_or_else(missing_row)?, interaction))?;
-    let builder = indexed_section(builder, windows, "hvac", section_label(say(locale, "HVAC", "Anlagentechnik"), hvac_total(model))?, false, hvac_total(model), &placeholder, |index| entry_row(&hvac_entry(model, locale, index).ok_or_else(missing_row)?, interaction))?;
+    let mut builder = builder;
+    for (key, families) in family_sections() {
+        let total = family_total(view, &families);
+        builder = indexed_section(builder, windows, key, section_label(family_section_title(key, locale), total)?, false, total, &placeholder, |index| family_row(view, &families, interaction, locale, index))?;
+    }
     builder
-        .window_section(windows, &format!("{TREE_NAMESPACE}.schedules"), Some(ui_label(say(locale, "Schedules", "Zeitpläne"))?), false, &schedules, |entry| entry_row(entry, interaction))?
         .interaction_domain(ENERGY_MODEL_EDITOR_CONTROLLER_ID, ENERGY_MODEL_INTERACTION_DOMAIN)?
         .selected(marked_ids(&interaction.selected_ids))?
         .highlighted(marked_ids(&interaction.hovered_ids))?

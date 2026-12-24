@@ -160,3 +160,19 @@ The cold first drawing of shaded pins: median 511 (494 to 523), 550 in the one b
 Candidates not done: fill regions in a worker beside the line cleanup; a cheaper bake and pair traversal for surface contacts.
 
 Proof: `drawing-identity.py check` against a baseline written before the changes (all 14 scenes pass); `run-typescript-suite.py` 366 pass; spans of 24,000 random edges equal the old search when a step is cut to 3 units (2.5 million resumptions); `tsc --noEmit --strict` on `🖋️drawing/🟦️.ts` passes. The baseline predates the textured-material change.
+
+## Rust exporter after the split (2026-12-23)
+
+`native-svg-export-isolation.py`: 29 pass, 2 ignored (run separately). `linework-isolation.py`: 41 pass, 2 ignored. Optimized test build, one run, load 6 to 9. First drawing / new camera in ms (`benchmark_clean_drawing`); longest step at most 3.4 ms.
+
+| 100k triangles | flat | shaded |
+| --- | --- | --- |
+| sphere | 185 / 36 | 240 / 100 |
+| city | 366 / 252 | **508** / 419 |
+| pins | 377 / 249 | **526** / 393 |
+
+Before (original exporter): city 508/621, pins 679/807 first. Two first drawings remain just over 500 ms.
+
+- `draw_scenes` wrote the identity drawings for all scenes. There is no drawing of the original exporter to compare them with byte by byte.
+- `real-model-rust.mjs`: Rust and React agree on layers, paints, backings and line length on nine drawings; only the hidden lines of `components-flat` differ (12906 against 12870 px).
+- One stale test fixed: `section-drawing` summed outer and hole loops of united cut faces.

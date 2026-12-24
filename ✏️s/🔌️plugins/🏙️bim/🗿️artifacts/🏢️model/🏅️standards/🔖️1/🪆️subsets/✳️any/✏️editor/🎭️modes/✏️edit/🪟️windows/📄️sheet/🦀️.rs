@@ -6,7 +6,10 @@
 pub mod config;
 
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Colour, Ink, Medium};
+use semio_s_artifact_bim_model_interaction::editor::bim::modes::edit::windows::schedule::vocabulary;
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::ScheduleCell;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ScheduleCategory, ScheduleColumn, ScheduleField, ScheduleKey};
+use crate::editor::bim::kit::{canvas_surface_json, empty_record, meta_record, path, path_record, text_record, Paint, Colour, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
@@ -72,7 +75,15 @@ pub fn active_sheet(snapshot: &ModelSnapshot, config: &config::BimSheetWindowCon
 /// 🗣️ The headings a sheet prints, in the language of `labels`.
 pub fn title_labels(labels: &BimLabels) -> TitleLabels {
     let text = |value: semio_ui_locale::LabelText| value.as_str().to_string();
+    let column = |field: ScheduleField| ScheduleColumn { key: ScheduleKey::Field { field }, heading: None, total: false };
+    let headings = ScheduleField::ALL.iter().map(|field| (field.token().to_string(), vocabulary::heading(labels, &column(*field)))).collect();
+    let kinds = ScheduleCategory::ALL.iter().map(|category| (ScheduleField::Kind, category.token()));
+    let others = [(ScheduleField::Phase, "existing"), (ScheduleField::Phase, "new"), (ScheduleField::Phase, "demolished"), (ScheduleField::Phase, "temporary"), (ScheduleField::Swing, "left"), (ScheduleField::Swing, "right"), (ScheduleField::Leaves, "single"), (ScheduleField::Leaves, "double"), (ScheduleField::Surface, "floor"), (ScheduleField::Surface, "ceiling"), (ScheduleField::Surface, "wall")];
+    let values = kinds.chain(others).map(|(field, token)| (format!("{}/{token}", field.token()), vocabulary::cell_text(labels, &ScheduleKey::Field { field }, &ScheduleCell::text(token)))).collect();
     TitleLabels {
+        headings,
+        values,
+        total: text(labels.row_total),
         project: text(labels.sheet_project),
         number: text(labels.sheet_number),
         title: text(labels.sheet_title),
@@ -93,9 +104,10 @@ pub fn handle_of(window: &PaperRect) -> [f64; 2] {
     [window.right(), window.bottom()]
 }
 
-/// 🖱️ The topmost viewport (the last one drawn) whose window holds the paper point `at`, grown by `tolerance` millimetres.
+/// 🖱️ The topmost viewport (schedules lie over the drawings, else the last one drawn) whose window holds the paper point `at`, grown by `tolerance` millimetres.
 pub fn pick(layout: &SheetLayout, at: [f64; 2], tolerance: f64) -> Option<&PlacedViewport> {
-    layout.viewports.iter().rev().find(|placed| at[0] >= placed.window.x - tolerance && at[0] <= placed.window.right() + tolerance && at[1] >= placed.window.y - tolerance && at[1] <= placed.window.bottom() + tolerance)
+    let (schedules, drawings): (Vec<_>, Vec<_>) = layout.viewports.iter().rev().partition(|placed| placed.table.is_some());
+    schedules.into_iter().chain(drawings).find(|placed| at[0] >= placed.window.x - tolerance && at[0] <= placed.window.right() + tolerance && at[1] >= placed.window.y - tolerance && at[1] <= placed.window.bottom() + tolerance)
 }
 //#endregion 🔖️Sheet
 
@@ -154,19 +166,19 @@ fn mark_record(index: usize, mark: &Mark) -> DslValue {
 pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
     let mut records = vec![meta_record(utility)];
     let Some(layout) = layout else {
-        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, Colour::Ink(Ink::Muted, 1.0)));
+        records.push(empty_record(labels.empty_sheet.as_str(), Vec::new()));
         return records;
     };
     let paper = PaperRect { x: 0.0, y: 0.0, width: layout.width, height: layout.height };
     records.push(path_record("paper", "node", path(&rect_points(&paper), true), Paint { fill: Some(PAPER), stroke: Some((EDGE, 0.4)), dash: None }));
     for placed in &layout.viewports {
-        let Some(drawing) = inference.view_linework.get(&placed.view) else { continue };
+        let Some(drawing) = placed.drawn_view().and_then(|view| inference.view_linework.get(view)) else { continue };
         let (map, window) = (&placed.map, &placed.window);
         let cut = placed.cropped.then(|| semio_s_artifact_bim_model_plan_linework::render::plan::clipped(drawing.at(placed.scale), [map.min_x, map.max_y - window.height / map.mm, map.min_x + window.width / map.mm, map.max_y]));
         records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(cut.as_ref().unwrap_or(drawing.at(placed.scale)), &[], Medium::Paper), placed));
     }
     let marks = sheet_marks(layout, &title_labels(labels));
-    for (index, mark) in marks.frame.iter().chain(&marks.captions).chain(&marks.title_block).chain(&marks.revisions).enumerate() {
+    for (index, mark) in marks.frame.iter().chain(marks.schedules.iter().flat_map(|(_, marks)| marks)).chain(&marks.captions).chain(&marks.title_block).chain(&marks.revisions).enumerate() {
         records.push(mark_record(index, mark));
     }
     for finding in &layout.findings {
@@ -193,11 +205,30 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 🎨️ [`render`] with the records of the authoring overlay (the handles of the selected viewports, the gesture preview) painted last, over everything.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSheetWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    surface(snapshot, inference, config, revision, locale, layers_json(snapshot, inference, config, selection, utility, labels, overlay))
+}
+
+/// 🔍️ What the shown sheet is drawn from: its layout and the drawings of the views it places. An edit that changes neither draws the same sheet.
+pub fn drawn(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSheetWindowConfig) -> (Option<SheetLayout>, Vec<Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework>>) {
+    let layout = active_sheet(snapshot, config).and_then(|id| inference.sheet_layouts.get(&id)).cloned();
+    let drawings = layout.iter().flat_map(|layout| &layout.viewports).map(|placed| placed.drawn_view().and_then(|view| inference.view_linework.get(view)).cloned()).collect();
+    (layout, drawings)
+}
+
+/// 🧾️ The layers lane of the shown sheet with the `overlay` records over it.
+#[allow(clippy::too_many_arguments)]
+pub fn layers_json(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSheetWindowConfig, selection: &[String], utility: &str, labels: &BimLabels, overlay: &[DslValue]) -> String {
     let layout = active_sheet(snapshot, config).and_then(|id| inference.sheet_layouts.get(&id));
-    let framing = layout.filter(|_| !config.framed).map(|layout| semio_plugin::Canvas2dFraming { revision, bounds: [0.0, 0.0, layout.width, layout.height], padding: FRAMING_PADDING });
     let mut records = records(layout, inference, selection, utility, labels);
     records.extend(overlay.iter().cloned());
-    canvas_surface(SURFACE_ID, config.viewport, framing, &records, semio_plugin::surface_name(locale, "Sheet", "Blatt"))
+    semio_framework_pack_json::to_json_string(&records)
+}
+
+/// 🪟️ Publishes the sheet window over its encoded layers, framed on the paper until the author has navigated.
+pub fn surface(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSheetWindowConfig, revision: u32, locale: semio_plugin::Locale, layers_json: String) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let layout = active_sheet(snapshot, config).and_then(|id| inference.sheet_layouts.get(&id));
+    let framing = layout.filter(|_| !config.framed).map(|layout| semio_plugin::Canvas2dFraming { revision, bounds: [0.0, 0.0, layout.width, layout.height], padding: FRAMING_PADDING });
+    canvas_surface_json(SURFACE_ID, config.viewport, framing, layers_json, semio_plugin::surface_name(locale, "Sheet", "Blatt"))
 }
 //#endregion 🔖️Render
 

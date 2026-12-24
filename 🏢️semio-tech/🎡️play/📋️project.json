@@ -1106,17 +1106,6 @@
         "sharedGlobals"
       ],
       "outputs": [
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/0",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/1",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/2",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/3",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/4",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/5",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/6",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/7",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/8",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/9",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/10",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/0",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/1",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/2",

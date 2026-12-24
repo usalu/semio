@@ -1,0 +1,26 @@
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -96135,7 +96135,6 @@
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
+  "semio-framework-geometry",
+- "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+@@ -96248,7 +96247,6 @@
+  "semio-s-artifact-stdio-png",
+  "semio-s-artifact-stdio-semio-image",
+  "semio-s-artifact-stdio-txt",
+- "semio-s-artifact-wfc-2d-schema",
+  "semio-s-plugin-wfc-engine",
+  "semio-s-wfc-sqlite-bitmap",
+  "semio-ui-contract",
+@@ -96648,7 +96646,6 @@
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
+  "semio-framework-geometry",
+- "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",

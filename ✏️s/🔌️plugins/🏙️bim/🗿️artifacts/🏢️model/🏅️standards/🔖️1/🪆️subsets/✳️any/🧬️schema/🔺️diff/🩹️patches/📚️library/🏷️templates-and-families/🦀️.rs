@@ -113,6 +113,8 @@ pub struct SpaceConditionsPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub ventilation_rate: Option<Assigned<Option<f64>>>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub air_change_rate: Option<Assigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub lighting_power_density: Option<Assigned<Option<f64>>>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub equipment_power_density: Option<Assigned<Option<f64>>>,
@@ -122,10 +124,10 @@ pub struct SpaceConditionsPatch {
 
 impl Patch<SpaceConditions> for SpaceConditionsPatch {
     fn write(&self, base: &SpaceConditions) -> SpaceConditions {
-        SpaceConditions { occupancy: take_assigned(&self.occupancy, &base.occupancy), occupancy_density: take_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: take_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: take_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: take_assigned(&self.ventilation_rate, &base.ventilation_rate), lighting_power_density: take_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: take_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: take_assigned(&self.schedule, &base.schedule) }
+        SpaceConditions { occupancy: take_assigned(&self.occupancy, &base.occupancy), occupancy_density: take_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: take_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: take_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: take_assigned(&self.ventilation_rate, &base.ventilation_rate), air_change_rate: take_assigned(&self.air_change_rate, &base.air_change_rate), lighting_power_density: take_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: take_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: take_assigned(&self.schedule, &base.schedule) }
     }
     fn restoring(&self, base: &SpaceConditions) -> Self {
-        Self { occupancy: restore_assigned(&self.occupancy, &base.occupancy), occupancy_density: restore_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: restore_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: restore_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: restore_assigned(&self.ventilation_rate, &base.ventilation_rate), lighting_power_density: restore_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: restore_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: restore_assigned(&self.schedule, &base.schedule) }
+        Self { occupancy: restore_assigned(&self.occupancy, &base.occupancy), occupancy_density: restore_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: restore_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: restore_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: restore_assigned(&self.ventilation_rate, &base.ventilation_rate), air_change_rate: restore_assigned(&self.air_change_rate, &base.air_change_rate), lighting_power_density: restore_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: restore_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: restore_assigned(&self.schedule, &base.schedule) }
     }
     fn merge(&mut self, later: Self) {
         merge_slot(&mut self.occupancy, later.occupancy);
@@ -133,12 +135,13 @@ impl Patch<SpaceConditions> for SpaceConditionsPatch {
         merge_slot(&mut self.heating_setpoint, later.heating_setpoint);
         merge_slot(&mut self.cooling_setpoint, later.cooling_setpoint);
         merge_slot(&mut self.ventilation_rate, later.ventilation_rate);
+        merge_slot(&mut self.air_change_rate, later.air_change_rate);
         merge_slot(&mut self.lighting_power_density, later.lighting_power_density);
         merge_slot(&mut self.equipment_power_density, later.equipment_power_density);
         merge_slot(&mut self.schedule, later.schedule);
     }
     fn minimal(&self, base: &SpaceConditions) -> Self {
-        Self { occupancy: changed_assigned(&self.occupancy, &base.occupancy), occupancy_density: changed_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: changed_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: changed_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: changed_assigned(&self.ventilation_rate, &base.ventilation_rate), lighting_power_density: changed_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: changed_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: changed_assigned(&self.schedule, &base.schedule) }
+        Self { occupancy: changed_assigned(&self.occupancy, &base.occupancy), occupancy_density: changed_assigned(&self.occupancy_density, &base.occupancy_density), heating_setpoint: changed_assigned(&self.heating_setpoint, &base.heating_setpoint), cooling_setpoint: changed_assigned(&self.cooling_setpoint, &base.cooling_setpoint), ventilation_rate: changed_assigned(&self.ventilation_rate, &base.ventilation_rate), air_change_rate: changed_assigned(&self.air_change_rate, &base.air_change_rate), lighting_power_density: changed_assigned(&self.lighting_power_density, &base.lighting_power_density), equipment_power_density: changed_assigned(&self.equipment_power_density, &base.equipment_power_density), schedule: changed_assigned(&self.schedule, &base.schedule) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -156,6 +159,9 @@ impl Patch<SpaceConditions> for SpaceConditionsPatch {
         }
         if self.ventilation_rate.is_some() {
             out.push("ventilation_rate".to_string());
+        }
+        if self.air_change_rate.is_some() {
+            out.push("air_change_rate".to_string());
         }
         if self.lighting_power_density.is_some() {
             out.push("lighting_power_density".to_string());

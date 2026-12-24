@@ -1,0 +1,36 @@
+{
+  "objects": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "obj-hull",
+        "patch": {
+          "paintLayers": {
+            "edits": [
+              {
+                "op": "move",
+                "index": 2,
+                "to": 0
+              }
+            ]
+          },
+          "patch": {
+            "mesh": null,
+            "meshContent": null,
+            "name": null,
+            "smoothShading": null,
+            "meshState": null,
+            "position": null,
+            "rotation": null,
+            "scale": null
+          },
+          "meshVertices": [],
+          "meshAttributes": []
+        }
+      }
+    ]
+  },
+  "schema": null
+}

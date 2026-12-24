@@ -1,0 +1,29 @@
+{
+  "schema": "cad.interaction-spec.drags",
+  "note": "Press, drag and release. A `drag` row presses at `from`, moves to `to` and lets go there; its session must equal the one that clicks the same two points. `unitsPerPixel` is how many metres one screen pixel covers. Letting go within 5 pixels of the press is a plain click and changes nothing. `prelude` are events before the press.",
+  "dragPixels": 5,
+  "drags": [
+    { "name": "a line in one gesture", "interaction": "curve.line", "from": [0.3, 0.4, 0], "to": [4.3, 3.4, 0], "unitsPerPixel": 0.01, "state": "committed" },
+    { "name": "a wall segment in one gesture, the tool stays open", "interaction": "building.building.placeWall", "from": [0, 0, 0], "to": [5, 0, 0], "unitsPerPixel": 0.01, "state": "drawing" },
+    { "name": "a rectangle in one gesture", "interaction": "surface.plane", "from": [0, 0, 0], "to": [3, 2, 0], "unitsPerPixel": 0.01, "state": "committed" },
+    { "name": "the footprint of a box, its height follows", "interaction": "primitive.box", "from": [0, 0, 0], "to": [3, 2, 0], "unitsPerPixel": 0.01, "state": "first_corner_height" },
+    { "name": "the diagonal of a box", "interaction": "primitive.box", "prelude": ["mode.diagonal"], "from": [1, 1, 0], "to": [3, 2, 0], "unitsPerPixel": 0.01, "state": "first_corner_height" },
+    { "name": "a slab in one gesture", "interaction": "building.building.placeSlab", "from": [0, 0, 0], "to": [6, 4, 0], "unitsPerPixel": 0.01, "state": "committed" }
+  ],
+  "clicks": [
+    { "name": "letting go within five pixels is a click", "interaction": "curve.line", "from": [0.3, 0.4, 0], "to": [0.34, 0.4, 0], "unitsPerPixel": 0.01, "state": "end_of_line" },
+    { "name": "the same way is a drag when the view is closer", "interaction": "curve.line", "from": [0.3, 0.4, 0], "to": [0.34, 0.4, 0], "unitsPerPixel": 0.001, "state": "committed" },
+    { "name": "a release without a press means nothing", "interaction": "curve.line", "from": null, "to": [4, 0, 0], "unitsPerPixel": 0.01, "state": "start_of_line" }
+  ],
+  "snaps": {
+    "note": "`from` an endpoint at the origin: the reach is 12 pixels where the viewport tells the size of one, else the tool's own tolerance; `alt` turns snapping off.",
+    "wire": [[0, 0, 0], [8, 0, 0]],
+    "tolerance": 0.2,
+    "rows": [
+      { "name": "no pixel size: the tolerance of the tool", "point": [0.1, 0.1, 0], "expect": { "point": [0, 0, 0], "kind": "endpoint" } },
+      { "name": "close view: 6 centimetres reach", "point": [0.1, 0.1, 0], "unitsPerPixel": 0.005, "expect": { "point": [0.1, 0.1, 0], "kind": "none" } },
+      { "name": "far view: 60 centimetres reach", "point": [0.4, 0.3, 0], "unitsPerPixel": 0.05, "expect": { "point": [0, 0, 0], "kind": "endpoint" } },
+      { "name": "alt held", "point": [0.1, 0.1, 0], "unitsPerPixel": 0.05, "alt": true, "expect": { "point": [0.1, 0.1, 0], "kind": "none" } }
+    ]
+  }
+}

@@ -10,6 +10,7 @@
 
 use semio_renderer_wgpu_fixtures::shell::actions_shell;
 use super::*;
+use semio_renderer_wgpu_shell_commands::{engagement_option_focuses_line, engagement_option_text, search_inline_completion, search_space_confirms_line};
 use semio_renderer_wgpu_shell_windows::section_fixtures::{engagements_fixture, engagements_section_document};
 use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, UtilityDefinition};
 
@@ -814,4 +815,213 @@ fn retain_draft_only_for_the_same_window_input() {
         assert_eq!(shell.windows.engagement_inputs.get("pane-top").map(String::as_str), row["keepsDraft"].as_bool().unwrap().then_some("edited"));
         assert_eq!(shell.windows.engagement_inputs.get("pane-perspective").map(String::as_str), Some("other"));
     }
+}
+
+fn value_row_engagement(fixture: &Value, case: &Value) -> WindowEngagement {
+    let verb = |action: &str| Some(ActionDescriptor { controller_id: "pane.controller".into(), action: action.into(), args: None });
+    let line = case["line"].as_str().expect("line state");
+    WindowEngagement {
+        session_active: Some(true),
+        options: Some(vec![semio_ui_layout::layout::WindowEngagementOption {
+            id: fixture["optionId"].as_str().expect("option id").into(),
+            label: Some("Angle".into()),
+            icon_id: None,
+            pressed: Some(false),
+            disabled: case["optionDisabled"].as_bool(),
+            action: case["optionHasAction"].as_bool().expect("option action").then(|| verb("markValue")).flatten(),
+        }]),
+        input: (line != "absent").then(|| semio_ui_layout::layout::WindowEngagementInput {
+            id: fixture["lineId"].as_str().map(Into::into),
+            value: Some(String::new()),
+            placeholder: None,
+            disabled: Some(line == "disabled"),
+            on_change: verb("engagementInput"),
+            on_submit: verb("engagementSubmit"),
+            on_repeat_last: None,
+            on_abort: verb("engagementAbort"),
+        }),
+        control: None,
+        controls: None,
+        status: None,
+        possible_engagements: Some(vec![semio_ui_layout::layout::WindowEngagementPossible { id: "angle".into(), label: "Angle".into(), detail: None, shortcut: case["shortcut"].as_str().map(Into::into), action: verb("markValue") }]),
+        requested_utility: None,
+    }
+}
+
+#[test]
+fn a_pressed_option_focuses_the_action_line_by_reacts_rule() {
+    let fixture = pane_fixture();
+    let rule = &fixture["actionLineFocus"];
+    for case in rule["cases"].as_array().expect("focus cases") {
+        let focuses = engagement_option_focuses_line(&value_row_engagement(rule, case), case["pressed"].as_str().expect("pressed control"));
+        assert_eq!(focuses, case["focusesLine"].as_bool().expect("expectation"), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_physical_press_on_a_value_row_puts_the_keyboard_into_the_action_line() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture = pane_fixture();
+    let rule = &fixture["actionLineFocus"];
+    let mut shell = actions_shell();
+    shell.windows.window_engagements.insert("pane-top".into(), value_row_engagement(rule, &rule["cases"][0]));
+    SessionCtx::of(&mut shell).sync_dock_tabs();
+    for chip in [WindowPaneChip::Actions, WindowPaneChip::Search] {
+        shell.dock.toggle_window_pane_chip("pane-top", chip, &shell.surfaces, &mut shell.docs, &mut shell.windows, false).expect("pane unfolds");
+    }
+    let mut faults = Vec::new();
+    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&["pane-top".into(), "pane-perspective".into()], &mut faults).expect("panes publish");
+    assert!(faults.is_empty(), "pane publication is fault-free: {faults:?}");
+    let mut caller = pane_turns();
+    let mut input = InputState::<ActionDescriptor>::default();
+    let _ = publish_dense_actions_chrome(&mut caller, &mut shell, &mut input);
+    let option = rule["optionId"].as_str().expect("option id");
+    let hit = input.hits().iter().find(|hit| hit.kind == HitKind::Toggle && hit.control_id.as_deref().is_some_and(|control| control.ends_with(option))).expect("the value row is published").clone();
+    let point = (hit.rect.x + hit.rect.w * 0.5, hit.rect.y + hit.rect.h * 0.5);
+    let _ = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+    for down in [true, false] {
+        semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(point.0, point.1, down, 0, &mut input, &Theme::light())).expect("value row press routes");
+    }
+    let names = |input: &mut InputState<ActionDescriptor>| semio_renderer_wgpu_frame_actions::collect_fixture_actions(input).into_iter().map(|action| action.action).collect::<Vec<_>>();
+    assert_eq!(names(&mut input), ["markValue"], "the row still marks its value");
+    assert_eq!(SessionCtx::of(&mut shell).retained_keyboard_focus().map(|(surface, _)| surface), Some(window_search_surface_id("pane-top")), "the keyboard moved into the action line");
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(KeyAction::Char("3".into()), &PointerModifiers::default(), &mut input)).expect("typed digit");
+    assert_eq!(names(&mut input), ["engagementInput"], "a digit is typed into the line");
+    let line = PointerCtx::of(&mut shell).action_line("pane-top").expect("the published line");
+    assert_eq!((line.focused, line.text.as_str()), (true, "3"), "the line shows what was typed");
+
+    let mut faults = Vec::new();
+    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("pane owners retire");
+    shell.docs.drain_retained_document_arenas();
+    caller.finish();
+}
+
+#[test]
+fn space_completion_and_option_text_follow_reacts_line_rules() {
+    let fixture = pane_fixture();
+    let rules = &fixture["lineKeys"];
+    for case in rules["space"].as_array().expect("space cases") {
+        let draft = case["draft"].as_str().expect("draft");
+        let confirms = search_space_confirms_line(draft, case["sessionActive"].as_bool().expect("session"), case["keyed"].as_bool().expect("keyed"));
+        assert_eq!(confirms, case["confirms"].as_bool().expect("expectation"), "space on {draft:?}");
+    }
+    let possibles: Vec<semio_ui_layout::layout::WindowEngagementPossible> = rules["possibles"].as_array().expect("possibles").iter().map(|row| semio_ui_layout::layout::WindowEngagementPossible { id: row["id"].as_str().expect("id").into(), label: row["label"].as_str().expect("label").into(), detail: None, shortcut: None, action: None }).collect();
+    for case in rules["completion"].as_array().expect("completion cases") {
+        let query = case["query"].as_str().expect("query");
+        let matches = filter_search_possibles(query, &possibles);
+        let completed = search_inline_completion(query, &matches, case["highlighted"].as_u64().expect("highlight") as usize);
+        assert_eq!(completed.as_deref(), case["completes"].as_str(), "completion of {query:?}");
+    }
+    for case in rules["optionText"].as_array().expect("option text cases") {
+        let option = semio_ui_layout::layout::WindowEngagementOption {
+            id: case["id"].as_str().expect("id").into(),
+            label: case["label"].as_str().map(Into::into),
+            icon_id: case["icon"].as_bool().expect("icon").then_some(semio_ui_layout::IconName::CircleDot),
+            pressed: None,
+            disabled: None,
+            action: None,
+        };
+        assert_eq!(engagement_option_text(&option).as_deref(), case["text"].as_str(), "{case}");
+    }
+}
+
+fn value_row_shell(unfold_search: bool, caller: &mut semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1, input: &mut InputState<ActionDescriptor>) -> ShellState {
+    let fixture = pane_fixture();
+    let rule = &fixture["actionLineFocus"];
+    let mut shell = actions_shell();
+    shell.windows.window_engagements.insert("pane-top".into(), value_row_engagement(rule, &rule["cases"][0]));
+    SessionCtx::of(&mut shell).sync_dock_tabs();
+    for chip in [WindowPaneChip::Actions, WindowPaneChip::Search].into_iter().take(if unfold_search { 2 } else { 1 }) {
+        shell.dock.toggle_window_pane_chip("pane-top", chip, &shell.surfaces, &mut shell.docs, &mut shell.windows, false).expect("pane unfolds");
+    }
+    let mut faults = Vec::new();
+    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&["pane-top".into(), "pane-perspective".into()], &mut faults).expect("panes publish");
+    let _ = publish_dense_actions_chrome(caller, &mut shell, input);
+    let option = rule["optionId"].as_str().expect("option id");
+    let hit = input.hits().iter().find(|hit| hit.kind == HitKind::Toggle && hit.control_id.as_deref().is_some_and(|control| control.ends_with(option))).expect("the value row is published").clone();
+    let point = (hit.rect.x + hit.rect.w * 0.5, hit.rect.y + hit.rect.h * 0.5);
+    for down in [true, false] {
+        semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(point.0, point.1, down, 0, input, &Theme::light())).expect("value row press routes");
+    }
+    let _ = semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);
+    shell
+}
+
+fn retire_value_row_shell(mut shell: ShellState, caller: semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1) {
+    let mut faults = Vec::new();
+    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("pane owners retire");
+    shell.docs.drain_retained_document_arenas();
+    caller.finish();
+}
+
+#[test]
+fn the_focused_action_line_empties_on_enter_and_takes_space_after_a_name() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut caller = pane_turns();
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut shell = value_row_shell(true, &mut caller, &mut input);
+    let modifiers = PointerModifiers::default();
+    let type_key = |shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, key: KeyAction| semio_framework_async::block_on(PointerCtx::of(shell).handle_keyboard_async(key, &modifiers, input)).expect("typed key");
+    let shown = |shell: &mut ShellState| PointerCtx::of(shell).action_line("pane-top").expect("the published line").text;
+    for key in ["3", "0"] {
+        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
+    }
+    type_key(&mut shell, &mut input, KeyAction::Enter);
+    assert_eq!(shown(&mut shell), "", "the submitted text leaves the line");
+    for key in ["h", "i"] {
+        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
+    }
+    let _ = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_space_press(&modifiers, &mut input)).expect("space"), "the line takes the space");
+    assert_eq!(shown(&mut shell), "hi ", "a name is followed by its space");
+    retire_value_row_shell(shell, caller);
+}
+
+#[test]
+fn a_pressed_value_row_unfolds_a_folded_search_pane_and_focuses_its_line() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut caller = pane_turns();
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut shell = value_row_shell(false, &mut caller, &mut input);
+    assert!(!shell.windows.window_search_folded("pane-top"), "the press unfolds the Search pane");
+    let _ = publish_dense_actions_chrome(&mut caller, &mut shell, &mut input);
+    assert_eq!(SessionCtx::of(&mut shell).retained_keyboard_focus().map(|(surface, _)| surface), Some(window_search_surface_id("pane-top")), "the next presented frame focuses the line");
+    retire_value_row_shell(shell, caller);
+}
+
+#[test]
+fn an_emptied_focused_line_aborts_on_escape_and_a_submit_drops_the_shell_held_draft() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut caller = pane_turns();
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut shell = value_row_shell(true, &mut caller, &mut input);
+    let modifiers = PointerModifiers::default();
+    let type_key = |shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, key: KeyAction| semio_framework_async::block_on(PointerCtx::of(shell).handle_keyboard_async(key, &modifiers, input)).expect("typed key");
+    let names = |input: &mut InputState<ActionDescriptor>| semio_renderer_wgpu_frame_actions::collect_fixture_actions(input).into_iter().map(|action| action.action).collect::<Vec<_>>();
+    type_key(&mut shell, &mut input, KeyAction::Char("3".into()));
+    shell.windows.engagement_inputs.insert("pane-top".into(), "3".into());
+    type_key(&mut shell, &mut input, KeyAction::Backspace);
+    let _ = names(&mut input);
+    type_key(&mut shell, &mut input, KeyAction::Escape);
+    assert_eq!(names(&mut input), ["engagementAbort"], "the emptied field wins over the older draft");
+
+    for key in ["3", "0"] {
+        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
+    }
+    let late = ["framework", "setEngagementInput", "window", "pane-top", "value", "30"].iter().map(|text| text.len()).sum();
+    input
+        .publish_action("framework", "setEngagementInput", late, |builder, _| {
+            builder.begin_object(None)?;
+            builder.string(Some("window"), "pane-top")?;
+            builder.string(Some("value"), "30")?;
+            builder.end_container()
+        })
+        .expect("a draft change still queued when Enter arrives");
+    type_key(&mut shell, &mut input, KeyAction::Enter);
+    for action in semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input).into_iter().filter(|action| action.controller_id == "framework") {
+        semio_framework_async::block_on(PointerCtx::of(&mut shell).as_actions().dispatch_action(action)).expect("queued shell action");
+    }
+    assert_eq!(shell.windows.engagement_inputs.get("pane-top"), None, "a submitted draft is gone");
+    assert_eq!(PointerCtx::of(&mut shell).action_line("pane-top").expect("the published line").text, "", "and it does not come back");
+    retire_value_row_shell(shell, caller);
 }

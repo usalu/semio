@@ -1,0 +1,43 @@
+{
+  "$comment": "Lengths are haversine on radius 6371008.8 m, areas Chamberlain-Duquette on radius 6378137 m; the expected values come from d3-geo.",
+  "relativeTolerance": 0.005,
+  "lengths": [
+    {"points": [[8.54, 47.37], [8.55, 47.38], [8.57, 47.38]], "metres": 2848.805922883173},
+    {"points": [[179.9, 10], [-179.9, 10]], "metres": 21901.155086876763},
+    {"points": [[8.54, 47.37], [7.45, 46.95], [6.14, 46.2]], "metres": 225032.36327128505}
+  ],
+  "areas": [
+    {"ring": [[8, 47], [8.1, 47], [8.1, 47.1], [8, 47.1]], "squareMetres": 84434289.63061723},
+    {"ring": [[-0.05, -0.05], [0.05, -0.05], [0, 0.05]], "squareMetres": 61960153.0000754},
+    {"ring": [[179.95, 0], [-179.95, 0], [-179.95, 0.1], [179.95, 0.1]], "squareMetres": 123920258.81220403}
+  ],
+  "scaleBars": [
+    {"metresPerPixel": 1, "maxPixels": 100, "metres": 100, "pixels": 100, "en": "100 m", "de": "100 m"},
+    {"metresPerPixel": 23, "maxPixels": 100, "metres": 2000, "pixels": 86.95652173913044, "en": "2 km", "de": "2 km"},
+    {"metresPerPixel": 0.07, "maxPixels": 100, "metres": 5, "pixels": 71.42857142857143, "en": "5 m", "de": "5 m"},
+    {"metresPerPixel": 0.0042, "maxPixels": 100, "metres": 0.2, "pixels": 47.61904761904762, "en": "0.2 m", "de": "0,2 m"}
+  ],
+  "readouts": [
+    {"lonLat": [8.5417, 47.3769], "text": "47.37690, 8.54170"},
+    {"lonLat": [-0.5, -1], "text": "-1.00000, -0.50000"}
+  ],
+  "lengthTexts": [
+    {"metres": 850, "en": "850 m", "de": "850 m"},
+    {"metres": 999.6, "en": "1000 m", "de": "1000 m"},
+    {"metres": 1000, "en": "1.00 km", "de": "1,00 km"},
+    {"metres": 28447.7, "en": "28.45 km", "de": "28,45 km"}
+  ],
+  "areaTexts": [
+    {"squareMetres": 850, "en": "850 m²", "de": "850 m²"},
+    {"squareMetres": 2450000, "en": "2.45 km²", "de": "2,45 km²"}
+  ],
+  "legend": [
+    {"layer": "positions", "geometry": "point", "en": "Positions", "de": "Positionen"},
+    {"layer": "routes", "geometry": "line", "en": "Routes", "de": "Routen"},
+    {"layer": "regions", "geometry": "area", "en": "Areas", "de": "Gebiete"}
+  ],
+  "handleNames": [
+    {"index": 1, "midpoint": false, "label": "Track", "en": "Vertex 2 of Track", "de": "Stützpunkt 2 von Track"},
+    {"index": 1, "midpoint": true, "label": "Track", "en": "Insert vertex after 1 of Track", "de": "Stützpunkt nach 1 in Track einfügen"}
+  ]
+}

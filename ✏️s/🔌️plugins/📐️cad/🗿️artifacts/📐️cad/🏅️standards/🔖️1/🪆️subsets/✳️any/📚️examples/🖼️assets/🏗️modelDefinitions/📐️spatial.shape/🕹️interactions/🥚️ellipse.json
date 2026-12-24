@@ -1,0 +1,1780 @@
+{
+  "schema": "spatial.interaction",
+  "id": "curve.ellipse",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Ellipse",
+      "de": "Ellipse"
+    },
+    "reuse": {
+      "en": "Ellipse",
+      "de": "Ellipse"
+    }
+  },
+  "key": "el",
+  "produces": {
+    "typology": "spatial.shape.curve.ellipse"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "center",
+      "major",
+      "minor"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "componentMajor",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "major"
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "componentMajorAlong",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "major"
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "componentCenter",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "center"
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "componentCenterAlong",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "center"
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherWarnCursor",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "warn"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "cursor"
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": null
+        }
+      }
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "snap"
+              },
+              {
+                "kind": "field",
+                "name": "point"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "snap"
+            },
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        },
+        "else": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "pointMajorCenter",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {
+            "kind": "definition",
+            "name": "componentMajor"
+          },
+          "right": {
+            "kind": "definition",
+            "name": "componentCenter"
+          }
+        },
+        "y": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {
+            "kind": "definition",
+            "name": "componentMajorAlong"
+          },
+          "right": {
+            "kind": "definition",
+            "name": "componentCenterAlong"
+          }
+        },
+        "z": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "major_ok",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "call",
+          "function": "length",
+          "args": [
+            {
+              "kind": "vector",
+              "x": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "call",
+                  "function": "component",
+                  "args": [
+                    {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    },
+                    {
+                      "kind": "const",
+                      "value": 0
+                    }
+                  ]
+                },
+                "right": {
+                  "kind": "definition",
+                  "name": "componentCenter"
+                }
+              },
+              "y": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "call",
+                  "function": "component",
+                  "args": [
+                    {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    },
+                    {
+                      "kind": "const",
+                      "value": 1
+                    }
+                  ]
+                },
+                "right": {
+                  "kind": "definition",
+                  "name": "componentCenterAlong"
+                }
+              },
+              "z": {
+                "kind": "const",
+                "value": 0
+              }
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 1e-06
+        }
+      }
+    },
+    {
+      "name": "minor_valid",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "minor"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 1e-06
+        }
+      }
+    },
+    {
+      "name": "minor_radius",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "value"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "center",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "minor"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "center",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "major",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "center"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "major",
+        "release": "click",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "minor",
+                "guard": "major_ok",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "major"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "minor",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "minor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "call",
+                      "function": "length",
+                      "args": [
+                        {
+                          "kind": "vector",
+                          "x": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "cursor"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 0
+                                }
+                              ]
+                            },
+                            "right": {
+                              "kind": "definition",
+                              "name": "componentCenter"
+                            }
+                          },
+                          "y": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {
+                              "kind": "call",
+                              "function": "component",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "cursor"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 1
+                                }
+                              ]
+                            },
+                            "right": {
+                              "kind": "definition",
+                              "name": "componentCenterAlong"
+                            }
+                          },
+                          "z": {
+                            "kind": "const",
+                            "value": 0
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "minor_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "minor_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.radius",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "minor_radius",
+                "key": "m",
+                "label": {
+                  "native": {
+                    "en": "Second half axis",
+                    "de": "Zweite Halbachse"
+                  },
+                  "reuse": {
+                    "en": "Second half axis",
+                    "de": "Zweite Halbachse"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "minor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "major",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "center",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the centre",
+                "de": "Den Mittelpunkt wählen"
+              },
+              "reuse": {
+                "en": "Pick the centre",
+                "de": "Den Mittelpunkt wählen"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "major",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the end of the first half axis",
+                "de": "Das Ende der ersten Halbachse wählen"
+              },
+              "reuse": {
+                "en": "Pick the end of the first half axis",
+                "de": "Das Ende der ersten Halbachse wählen"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The half axis must not be zero",
+                "de": "Die Halbachse darf nicht null sein"
+              },
+              "reuse": {
+                "en": "The half axis must not be zero",
+                "de": "Die Halbachse darf nicht null sein"
+              }
+            },
+            "position": {
+              "kind": "definition",
+              "name": "eitherWarnCursor"
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "point",
+            "id": "centre",
+            "role": "anchor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "half-axis",
+            "role": "preview",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "dimension",
+            "id": "half-axis-size",
+            "role": "measure",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            },
+            "offset": {
+              "kind": "const",
+              "value": 0.3
+            },
+            "quantity": "length"
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "minor",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the second half axis, or type it (M)",
+                "de": "Zweite Halbachse anklicken oder eingeben (M)"
+              },
+              "reuse": {
+                "en": "Click the second half axis, or type it (M)",
+                "de": "Zweite Halbachse anklicken oder eingeben (M)"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The half axis must not be zero",
+                "de": "Die Halbachse darf nicht null sein"
+              },
+              "reuse": {
+                "en": "The half axis must not be zero",
+                "de": "Die Halbachse darf nicht null sein"
+              }
+            },
+            "position": {
+              "kind": "definition",
+              "name": "eitherWarnCursor"
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "outline",
+            "role": "preview",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 49
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "points"
+                          },
+                          {
+                            "kind": "field",
+                            "name": "center"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "call",
+                        "function": "scale",
+                        "args": [
+                          {
+                            "kind": "call",
+                            "function": "normalize",
+                            "args": [
+                              {
+                                "kind": "definition",
+                                "name": "pointMajorCenter"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {
+                              "kind": "call",
+                              "function": "length",
+                              "args": [
+                                {
+                                  "kind": "definition",
+                                  "name": "pointMajorCenter"
+                                }
+                              ]
+                            },
+                            "right": {
+                              "kind": "call",
+                              "function": "cos",
+                              "args": [
+                                {
+                                  "kind": "binop",
+                                  "operation": "*",
+                                  "left": {
+                                    "kind": "var",
+                                    "name": "i"
+                                  },
+                                  "right": {
+                                    "kind": "const",
+                                    "value": 0.1308996938995747
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "scale",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "binop",
+                          "operation": "-",
+                          "left": {
+                            "kind": "const",
+                            "value": 0
+                          },
+                          "right": {
+                            "kind": "call",
+                            "function": "component",
+                            "args": [
+                              {
+                                "kind": "call",
+                                "function": "normalize",
+                                "args": [
+                                  {
+                                    "kind": "definition",
+                                    "name": "pointMajorCenter"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "const",
+                                "value": 1
+                              }
+                            ]
+                          }
+                        },
+                        "y": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [
+                            {
+                              "kind": "call",
+                              "function": "normalize",
+                              "args": [
+                                {
+                                  "kind": "definition",
+                                  "name": "pointMajorCenter"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "const",
+                              "value": 0
+                            }
+                          ]
+                        },
+                        "z": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "path",
+                          "root": "context",
+                          "segments": [
+                            {
+                              "kind": "field",
+                              "name": "minor"
+                            }
+                          ]
+                        },
+                        "right": {
+                          "kind": "call",
+                          "function": "sin",
+                          "args": [
+                            {
+                              "kind": "binop",
+                              "operation": "*",
+                              "left": {
+                                "kind": "var",
+                                "name": "i"
+                              },
+                              "right": {
+                                "kind": "const",
+                                "value": 0.1308996938995747
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "segment",
+            "id": "axis",
+            "role": "guide",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "major"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "major",
+                "label": {
+                  "native": {
+                    "en": "First half axis",
+                    "de": "Erste Halbachse"
+                  },
+                  "reuse": {
+                    "en": "First half axis",
+                    "de": "Erste Halbachse"
+                  }
+                },
+                "value": {
+                  "kind": "call",
+                  "function": "length",
+                  "args": [
+                    {
+                      "kind": "definition",
+                      "name": "pointMajorCenter"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "minor",
+                "label": {
+                  "native": {
+                    "en": "Second half axis",
+                    "de": "Zweite Halbachse"
+                  },
+                  "reuse": {
+                    "en": "Second half axis",
+                    "de": "Zweite Halbachse"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "minor"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "curve.ellipse",
+      "params": {
+        "center": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "center"
+            }
+          ]
+        },
+        "major": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "major"
+            }
+          ]
+        },
+        "minor": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "minor"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

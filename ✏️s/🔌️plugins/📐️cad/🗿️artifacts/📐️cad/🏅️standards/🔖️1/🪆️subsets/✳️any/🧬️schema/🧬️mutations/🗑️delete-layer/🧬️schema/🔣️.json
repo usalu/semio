@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/delete-layer/schema.json",
+  "title": "DeleteLayer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteLayer"
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Layer ID",
+          "de": "Ebenen-ID"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    }
+  }
+}

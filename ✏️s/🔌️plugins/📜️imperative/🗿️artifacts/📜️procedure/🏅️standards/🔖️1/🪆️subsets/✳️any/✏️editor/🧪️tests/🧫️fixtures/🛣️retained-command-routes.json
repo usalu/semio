@@ -90,6 +90,30 @@
         "host-only"
       ],
       "reason": "one bounded step: the example asset is decoded once and handed to the host as a whole-document Effect::LoadDocument, which publishes through neither store lane"
+    },
+    {
+      "id": "exportDocument",
+      "disposition": "Migrated",
+      "lanes": [
+        "host-only"
+      ],
+      "reason": "one bounded step: the composed scene is encoded once and handed to the host as a download"
+    },
+    {
+      "id": "loadDocumentRequest",
+      "disposition": "Migrated",
+      "lanes": [
+        "host-only"
+      ],
+      "reason": "one bounded step: asks the host for a file"
+    },
+    {
+      "id": "importDocumentFile",
+      "disposition": "Migrated",
+      "lanes": [
+        "artifact"
+      ],
+      "reason": "one bounded step: a size-bounded file becomes one flow and text child edit"
     }
   ]
 }

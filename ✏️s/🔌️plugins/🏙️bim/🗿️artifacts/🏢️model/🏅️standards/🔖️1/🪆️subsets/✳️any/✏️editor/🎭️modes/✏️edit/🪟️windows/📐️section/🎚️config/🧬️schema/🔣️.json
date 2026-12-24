@@ -10,7 +10,8 @@
     "isolatedElements",
     "hiddenElements",
     "selectedOptions",
-    "worksetVisibility"
+    "worksetVisibility",
+    "cameras"
   ],
   "properties": {
     "view": {
@@ -45,9 +46,39 @@
       "items": {
         "$ref": "#/$defs/WorksetVisibility"
       }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ViewPose"
+      }
     }
   },
   "$defs": {
+    "ViewPose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "view",
+        "x",
+        "y",
+        "zoom"
+      ],
+      "properties": {
+        "view": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number"
+        }
+      }
+    },
     "OptionSelection": {
       "type": "object",
       "additionalProperties": false,

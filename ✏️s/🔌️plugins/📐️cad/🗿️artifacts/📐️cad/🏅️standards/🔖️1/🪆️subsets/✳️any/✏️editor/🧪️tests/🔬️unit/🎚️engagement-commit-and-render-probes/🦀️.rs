@@ -6,7 +6,7 @@ use super::*;
 //#region 🔖️EngagementSubmit
 /// ⏎️ The shell's Enter/Space on an empty action line during a session is the state's `confirm`:
 /// box's `first_corner_height` accepts the typed height, which reaches the `ready` commit state (the spec's
-/// `commit.fromStates` entry, so it commits at once). Without a session the empty line stays the idle no-op.
+/// `commit.fromStates` entry, so it commits at once). Without a session the empty line says that no tool is running.
 #[semio_framework_async_macros::async_test]
 async fn empty_submit_during_a_session_fires_the_state_confirm_and_commits() {
     let models = CadPaneModels(vec![(CadPaneId::Shape, "shape-model-test".into(), semio_s_artifact_cad_cad_model::geometry::semio_model_snapshot_from_objects(&[]))]);
@@ -19,16 +19,27 @@ async fn empty_submit_during_a_session_fires_the_state_confirm_and_commits() {
         assert_eq!(session.state, "first_corner_height");
     }
     runtime.engagement_input = "2".into();
-    assert!(engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape).is_empty(), "the typed height is a scalar entry, not a commit");
+    assert!(engagement_submit_entries(&models, &std::sync::Arc::<semio_s_artifact_cad_cad_interaction::CommitScene>::default, &mut runtime, CadPaneId::Shape).is_empty(), "the typed height is a scalar entry, not a commit");
     assert_eq!(runtime.engagement_session.as_ref().map(|session| session.state.as_str()), Some("first_corner_height"));
     assert!(runtime.engagement_input.is_empty(), "a consumed scalar entry clears the published line");
-    let entries = engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape);
+    let entries = engagement_submit_entries(&models, &std::sync::Arc::<semio_s_artifact_cad_cad_interaction::CommitScene>::default, &mut runtime, CadPaneId::Shape);
     assert_eq!(entries.len(), 1, "accepting the height reaches `ready` and commits exactly one box: {entries:?}");
     assert!(matches!(entries[0], CadToolEntry::Create { pane: CadPaneId::Shape, .. }));
     assert!(runtime.engagement_session.is_none(), "the committed session is closed");
     assert_eq!(runtime.engagement_step, "Committed 1 object(s)");
-    assert!(engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape).is_empty());
-    assert_eq!(runtime.engagement_step, "Idle");
+    assert!(engagement_submit_entries(&models, &std::sync::Arc::<semio_s_artifact_cad_cad_interaction::CommitScene>::default, &mut runtime, CadPaneId::Shape).is_empty());
+    assert_eq!(runtime.engagement_step, "No tool");
+}
+
+/// ✋️ LAW: a confirmation is always answered; a state with nothing to confirm says so and keeps the tool.
+#[semio_framework_async_macros::async_test]
+async fn a_confirmation_a_state_cannot_take_is_answered_and_keeps_the_tool() {
+    let models = CadPaneModels(vec![(CadPaneId::Shape, "shape-model-test".into(), semio_s_artifact_cad_cad_model::geometry::semio_model_snapshot_from_objects(&[]))]);
+    let mut runtime = CadPlayRuntime::default();
+    assert!(start_interaction_session(&mut runtime, CadPaneId::Shape, "primitive.box"));
+    assert!(engagement_submit_entries(&models, &std::sync::Arc::<semio_s_artifact_cad_cad_interaction::CommitScene>::default, &mut runtime, CadPaneId::Shape).is_empty());
+    assert_eq!(runtime.engagement_step, "Not yet");
+    assert_eq!(runtime.engagement_session.as_ref().map(|session| session.state.as_str()), Some("first_corner"));
 }
 //#endregion 🔖️EngagementSubmit
 
@@ -141,7 +152,7 @@ async fn world_scene_render_cost_probe() {
     let warm = warm.elapsed() / 10;
     let composed = view.panes.pane(CadPaneId::Building);
     let lane = std::time::Instant::now();
-    let meshes = edit::world_meshes_json_cached(CadPaneId::Building, composed.genesis.as_ref(), &composed.objects, composed.geometry(CadPaneId::Building));
+    let meshes = edit::world_meshes_json_cached(CadPaneId::Building, composed.genesis.as_ref(), &composed.objects, composed.geometry(CadPaneId::Building), composed.geometry_stamp());
     let lane = lane.elapsed();
     let carrier = std::time::Instant::now();
     let _ = semio_plugin::paged_text_carrier("meshes", &meshes);

@@ -73,6 +73,9 @@ pub mod slot_facts;
 #[path = "👀️collapse-view/🦀️.rs"]
 pub mod collapse_view;
 
+#[path = "🎮️commands/📤️media/🦀️.rs"]
+pub mod media;
+
 #[path = "✋️manual-collapse/🦀️.rs"]
 pub mod manual_collapse;
 

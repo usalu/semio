@@ -1,0 +1,234 @@
+{
+  "pictures": [
+    { "format": "svg", "file": "map.svg", "mime": "image/svg+xml", "encoding": null, "head": "<" },
+    { "format": "png", "file": "map.png", "mime": "image/png", "encoding": "base64", "head": "iVBORw0KGgo" },
+    { "format": "pdf", "file": "map.pdf", "mime": "application/pdf", "encoding": "base64", "head": "JVBERi0xLjQ" },
+    { "format": "dwg", "file": "map.dwg", "mime": "image/vnd.dwg", "encoding": "base64", "head": "QUMxMDI0" }
+  ],
+  "limits": {
+    "maximumFileBytes": 262144,
+    "maximumFeatures": 1000
+  },
+  "map": {
+    "positions": [
+      {
+        "id": "station",
+        "data": {
+          "id": "station",
+          "name": "Gare",
+          "lon": 5.5818,
+          "lat": 50.603
+        }
+      },
+      {
+        "id": "feature-0",
+        "data": {
+          "id": "feature-0",
+          "name": "Old",
+          "lon": 5.57,
+          "lat": 50.6
+        }
+      }
+    ],
+    "routes": [
+      {
+        "id": "walk",
+        "data": {
+          "id": "walk",
+          "name": "Walk",
+          "points": [
+            [
+              5.5818,
+              50.603
+            ],
+            [
+              5.5825,
+              50.6035
+            ]
+          ]
+        }
+      }
+    ],
+    "regions": [
+      {
+        "id": "yard",
+        "data": {
+          "id": "yard",
+          "ring": [
+            [
+              5.58,
+              50.601
+            ],
+            [
+              5.6,
+              50.601
+            ],
+            [
+              5.6,
+              50.62
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "import": [
+    {
+      "name": "stops.GeoJSON",
+      "source": "{\"type\": \"FeatureCollection\", \"features\": [{\"type\": \"Feature\", \"id\": \"station\", \"properties\": {\"name\": \"North\"}, \"geometry\": {\"type\": \"Point\", \"coordinates\": [5.59, 50.61]}}, {\"type\": \"Feature\", \"id\": \"line\", \"properties\": {}, \"geometry\": {\"type\": \"LineString\", \"coordinates\": [[5.59, 50.61], [5.6, 50.62]]}}, {\"type\": \"Feature\", \"properties\": {}, \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[[5.5, 50.5], [5.6, 50.5], [5.6, 50.6], [5.5, 50.5]]]}}]}",
+      "added": {
+        "positions": [
+          "station#1"
+        ],
+        "routes": [
+          "line"
+        ],
+        "regions": [
+          "feature-2"
+        ]
+      }
+    },
+    {
+      "name": "walk.gpx",
+      "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"fixture\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"50.61\" lon=\"5.59\"><name>North</name></wpt><trk><name>Loop</name><trkseg><trkpt lat=\"50.61\" lon=\"5.59\"/><trkpt lat=\"50.62\" lon=\"5.6\"/></trkseg></trk></gpx>",
+      "added": {
+        "positions": [
+          "feature-0#1"
+        ],
+        "routes": [
+          "feature-1"
+        ],
+        "regions": []
+      }
+    },
+    {
+      "name": "plan.kml",
+      "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><Placemark id=\"station\"><name>North</name><Point><coordinates>5.59,50.61</coordinates></Point></Placemark><Placemark id=\"walk\"><Polygon><outerBoundaryIs><LinearRing><coordinates>5.5,50.5 5.6,50.5 5.6,50.6 5.5,50.5</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>",
+      "added": {
+        "positions": [
+          "station#1"
+        ],
+        "routes": [],
+        "regions": [
+          "walk#1"
+        ]
+      }
+    },
+    {
+      "name": "twice.csv",
+      "source": "id,lat,lon,name\r\nstation,50.61,5.59,North\r\nstation,50.62,5.6,South\r\n",
+      "added": {
+        "positions": [
+          "station#1",
+          "station#1#1"
+        ],
+        "routes": [],
+        "regions": []
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "map.shp",
+      "source": "x",
+      "code": "gis.map.import.format",
+      "reason": "map.shp"
+    },
+    {
+      "name": "bad.csv",
+      "source": "id,name\r\n1,a\r\n",
+      "code": "gis.map.import.invalid",
+      "reason": "latitude"
+    },
+    {
+      "name": "far.geojson",
+      "source": "{\"type\":\"Feature\",\"properties\":null,\"geometry\":{\"type\":\"Point\",\"coordinates\":[0,500]}}",
+      "code": "gis.map.import.invalid",
+      "reason": "gismap←geojson"
+    },
+    {
+      "name": "none.geojson",
+      "source": "{\"type\":\"FeatureCollection\",\"features\":[]}",
+      "code": "gis.map.import.empty",
+      "reason": "none.geojson"
+    },
+    {
+      "name": "many.csv",
+      "source": "lat,lon\r\n",
+      "row": "1,2\r\n",
+      "repeat": 1001,
+      "code": "gis.map.import.features",
+      "reason": "1001"
+    }
+  ],
+  "export": [
+    {
+      "format": "geojson",
+      "file": "map.geojson",
+      "mime": "application/geo+json",
+      "ids": {
+        "positions": [
+          "station",
+          "feature-0"
+        ],
+        "routes": [
+          "walk"
+        ],
+        "regions": [
+          "yard"
+        ]
+      }
+    },
+    {
+      "format": "gpx",
+      "file": "map.gpx",
+      "mime": "application/gpx+xml",
+      "ids": {
+        "positions": [
+          "feature-0",
+          "feature-1"
+        ],
+        "routes": [
+          "feature-2",
+          "feature-3"
+        ],
+        "regions": []
+      }
+    },
+    {
+      "format": "kml",
+      "file": "map.kml",
+      "mime": "application/vnd.google-earth.kml+xml",
+      "ids": {
+        "positions": [
+          "station",
+          "feature-0"
+        ],
+        "routes": [
+          "walk"
+        ],
+        "regions": [
+          "yard"
+        ]
+      }
+    },
+    {
+      "format": "csv",
+      "file": "map.csv",
+      "mime": "text/csv",
+      "ids": {
+        "positions": [
+          "station",
+          "feature-0"
+        ],
+        "routes": [
+          "walk"
+        ],
+        "regions": [
+          "yard"
+        ]
+      },
+      "text": "id,lat,lon,alt,wkt,name\r\nstation,50.603,5.5818,,,Gare\r\nfeature-0,50.6,5.57,,,Old\r\nwalk,,,,\"LINESTRING (5.5818 50.603, 5.5825 50.6035)\",Walk\r\nyard,,,,\"POLYGON ((5.58 50.601, 5.6 50.601, 5.6 50.62, 5.58 50.601))\",\r\n"
+    }
+  ]
+}

@@ -1962,12 +1962,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Windows: click the start of the window on a wall (p single click)",
-                "de": "Fenster: Fensteranfang auf einer Wand anklicken (p Einzelklick)"
+                "en": "Windows: click the start of the window on a wall",
+                "de": "Fenster: Anfang des Fensters auf einer Wand anklicken"
               },
               "reuse": {
-                "en": "Windows: click the start of the window on a wall (p single click)",
-                "de": "Fenster: Fensteranfang auf einer Wand anklicken (p Einzelklick)"
+                "en": "Windows: click the start of the window on a wall",
+                "de": "Fenster: Anfang des Fensters auf einer Wand anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"},
@@ -1978,8 +1978,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Windows: click a wall (p span between 2 points)", "de": "Fenster: Wand anklicken (p zwischen 2 Punkten)"},
-              "reuse": {"en": "Windows: click a wall (p span between 2 points)", "de": "Fenster: Wand anklicken (p zwischen 2 Punkten)"}
+              "native": {"en": "Windows: click a wall", "de": "Fenster: Wand anklicken"},
+              "reuse": {"en": "Windows: click a wall", "de": "Fenster: Wand anklicken"}
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -2138,12 +2138,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Windows: s format, [ ] count, i and g glazing, r outside; type width, height, sill, spacing or offset; f creates",
-                "de": "Fenster: s Format, [ ] Anzahl, i und g Verglasung, r Außenseite; Breite, Höhe, Brüstung, Achsabstand oder Abstand eingeben; f erstellt"
+                "en": "Set format, count and glazing, then press Enter",
+                "de": "Format, Anzahl und Verglasung festlegen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Windows: s format, [ ] count, i and g glazing, r outside; type width, height, sill, spacing or offset; f creates",
-                "de": "Fenster: s Format, [ ] Anzahl, i und g Verglasung, r Außenseite; Breite, Höhe, Brüstung, Achsabstand oder Abstand eingeben; f erstellt"
+                "en": "Set format, count and glazing, then press Enter",
+                "de": "Format, Anzahl und Verglasung festlegen, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}

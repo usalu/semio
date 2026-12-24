@@ -3,14 +3,41 @@
   "id": "spatial.shape.curve.polyline",
   "version": "1.0.0",
   "label": {
-    "native": { "en": "Polyline", "de": "Polylinie" },
-    "reuse": { "en": "Polyline", "de": "Polylinie" }
+    "native": {
+      "en": "Polyline",
+      "de": "Polylinie"
+    },
+    "reuse": {
+      "en": "Polyline",
+      "de": "Polylinie"
+    }
   },
   "description": {
-    "native": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." },
-    "reuse": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." }
+    "native": {
+      "en": "Typology produced by curve.polyline.",
+      "de": "Typologie, die von curve.polyline erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by curve.polyline.",
+      "de": "Typologie, die von curve.polyline erzeugt wird."
+    }
   },
-  "actions": ["curve.polyline", "command.addPoint"],
-  "interactions": ["curve.polyline"],
-  "primitiveKinds": ["curve"]
+  "actions": [
+    "curve.polyline",
+    "command.addPoint",
+    "curve.ring",
+    "curve.offset"
+  ],
+  "interactions": [
+    "curve.polyline",
+    "curve.rectangle",
+    "curve.rectangleCentre",
+    "curve.rectangle3Points",
+    "curve.polygon",
+    "curve.slot",
+    "curve.offset"
+  ],
+  "primitiveKinds": [
+    "curve"
+  ]
 }

@@ -464,6 +464,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-boolean-arrangement",
  "semio-framework-3d-brep-boolean-certified",
+ "semio-framework-3d-brep-boolean-stitch",
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
@@ -474,6 +475,7 @@ dependencies = [
  "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-validation",
  "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-value",
 ]
@@ -507,9 +509,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-3d-brep-construction"
+name = "semio-framework-3d-brep-boolean-stitch"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-brep-boolean-arrangement",
+ "semio-framework-3d-brep-boolean-certified",
+ "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
  "semio-framework-3d-brep-queries",
@@ -517,8 +522,34 @@ dependencies = [
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-construction"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction-editors",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-validation",
  "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-construction-editors"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
 ]
 
 [[package]]
@@ -528,6 +559,7 @@ dependencies = [
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
  "semio-framework-value",
  "semio-framework-value-derive",
 ]
@@ -550,6 +582,7 @@ dependencies = [
  "semio-framework-3d-brep-boolean",
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-engine-session",
  "semio-framework-3d-brep-intersect",
  "semio-framework-3d-brep-kernel-contract",
  "semio-framework-3d-brep-mesh-io",
@@ -562,11 +595,9 @@ dependencies = [
  "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-sweep",
- "semio-framework-3d-brep-tessellation",
- "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-validation",
  "semio-framework-3d-brep-vector",
- "semio-framework-hash",
+ "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-mesh-engine",
  "semio-framework-pack-json",
@@ -574,7 +605,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-engine-session"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-analysis",
+ "semio-framework-3d-brep-boolean",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-kernel-contract",
+ "semio-framework-3d-brep-mesh-io",
+ "semio-framework-3d-brep-native-face-publication",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-shape-value",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-sweep",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-intersect"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect-surfaces",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-intersect-surfaces"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-curve",
@@ -647,6 +716,7 @@ dependencies = [
  "semio-framework-3d-brep-spline-construction",
  "semio-framework-3d-brep-spline-trim",
  "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-sweep",
  "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-vector",
  "semio-framework-hash",
@@ -661,13 +731,25 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
- "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-offset-blend",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-surface",
- "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-tolerance",
- "semio-framework-3d-brep-validation",
  "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-offset-blend"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
 ]
 
 [[package]]
@@ -676,6 +758,18 @@ version = "0.1.0"
 
 [[package]]
 name = "semio-framework-3d-brep-queries"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-queries-location",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-queries-location"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-curve",
@@ -837,6 +931,7 @@ dependencies = [
  "semio-framework-3d-brep-spline-trim",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-vector",
+ "semio-framework-diagnostic",
  "semio-framework-mesh-engine",
  "semio-framework-value",
 ]
@@ -895,6 +990,7 @@ dependencies = [
 name = "semio-framework-3d-mesh-contract"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-diagnostic",
  "semio-framework-value",
  "semio-framework-value-derive",
 ]
@@ -1992,6 +2088,7 @@ name = "semio-framework-manifest-plugin"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-io-schema",
  "semio-framework-kernel-identity",
  "semio-framework-manifest-actions",
  "semio-framework-manifest-app-surface",
@@ -2030,6 +2127,7 @@ name = "semio-framework-mesh-engine"
 version = "0.1.0"
 dependencies = [
  "semio-framework-dsl-record",
+ "semio-framework-geometry-solids",
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-mesh-component-references",
@@ -2645,13 +2743,17 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-mutation-diff",
  "semio-framework-pack-json",
  "semio-framework-replication-ids",
  "semio-framework-replication-wire-core",
  "semio-framework-schema-state",
  "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "serde",
 ]
 
 [[package]]
@@ -3940,6 +4042,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -3962,6 +4065,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -4199,6 +4303,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
@@ -4207,6 +4312,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel",
  "semio-os-store-codec-registry",
+ "semio-os-store-envelope",
  "semio-os-store-read",
  "semio-os-store-space-history",
  "semio-os-store-text-io",
@@ -4530,6 +4636,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -5794,6 +5901,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
@@ -5997,6 +6105,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -6325,6 +6434,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-empty-state"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-composition",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin-ownership",
+ "semio-plugin-store-lifecycle",
+ "semio-plugin-transient-publication",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
@@ -6478,6 +6607,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication",
  "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
@@ -6532,6 +6662,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-framework-value-registry",
  "semio-os-kernel",
+ "semio-plugin-decl-empty-state",
  "semio-plugin-decl-tool-contract",
  "semio-plugin-interaction",
  "semio-plugin-mounted-owner",
@@ -6581,6 +6712,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-media",
  "semio-plugin-decl-views",
+ "semio-plugin-media-artifact",
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -6626,25 +6758,15 @@ name = "semio-plugin-guest-contract"
 version = "0.1.0"
 dependencies = [
  "semio-framework-actor",
- "semio-framework-actor-job-state",
- "semio-framework-actor-receipt",
  "semio-framework-artifact-reference",
- "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
- "semio-framework-job-fault-publication",
- "semio-framework-job-payload",
- "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
- "semio-framework-kernel-json",
- "semio-framework-pack-json-source",
- "semio-framework-pack-record-encode-cursor",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-store-codec-registry",
  "semio-plugin-abi",
- "semio-ui-contract",
+ "semio-plugin-original-actor-context",
  "serde",
  "serde_json",
 ]
@@ -6679,6 +6801,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-test-fixtures",
+ "semio-framework-time-travel",
  "semio-framework-tool-run",
  "semio-framework-trace",
  "semio-framework-value",
@@ -6998,6 +7121,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -7331,6 +7455,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-pack-json",
  "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -7597,6 +7722,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-media-artifact"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-ui-contract",
+]
+
+[[package]]
 name = "semio-plugin-mounted-owner"
 version = "0.1.0"
 dependencies = [
@@ -7621,6 +7760,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-original-actor-context"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-actor-job-state",
+ "semio-framework-actor-receipt",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-fault-publication",
+ "semio-framework-job-payload",
+ "semio-framework-job-return-escrow-publication",
+ "semio-framework-pack-record-encode-cursor",
+ "semio-framework-value",
+ "semio-plugin-abi",
+ "semio-plugin-original-turn-output",
+ "semio-ui-contract",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-plugin-original-job-ownership"
 version = "0.1.0"
 dependencies = [
@@ -7632,6 +7792,21 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-ownership",
+]
+
+[[package]]
+name = "semio-plugin-original-turn-output"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-job",
+ "semio-framework-kernel",
+ "semio-framework-kernel-identity",
+ "semio-framework-kernel-json",
+ "semio-framework-pack-json-source",
+ "semio-framework-value",
+ "semio-plugin-abi",
+ "semio-ui-contract",
 ]
 
 [[package]]
@@ -8009,6 +8184,7 @@ dependencies = [
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-core",
  "semio-plugin-reactor-extension-ingress",
+ "semio-plugin-reactor-jobs",
  "semio-plugin-reactor-lifecycle",
  "semio-plugin-reactor-patches",
  "semio-plugin-reactor-receiving-completed",
@@ -8312,8 +8488,10 @@ dependencies = [
  "semio-framework",
  "semio-framework-async",
  "semio-framework-job",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-plugin-abi",
  "semio-plugin-decl-app",
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
@@ -9084,6 +9262,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-cad-cad-mut-layers"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-cad-cad-model",
+ "semio-s-artifact-cad-cad-model-diff",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-cad-cad-mut-nodes"
 version = "0.1.0"
 dependencies = [
@@ -9147,6 +9340,7 @@ dependencies = [
  "semio-s-artifact-cad-cad-model",
  "semio-s-artifact-cad-cad-model-diff",
  "semio-s-artifact-cad-cad-mut-documents",
+ "semio-s-artifact-cad-cad-mut-layers",
  "semio-s-artifact-cad-cad-mut-nodes",
  "semio-s-artifact-cad-cad-mut-references",
  "semio-s-artifact-cad-cad-mut-slots",
@@ -9157,6 +9351,7 @@ dependencies = [
 name = "semio-s-artifact-stdio-contract"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-diagnostic",
  "semio-framework-pack",
  "semio-framework-value",
@@ -10744,6 +10939,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",

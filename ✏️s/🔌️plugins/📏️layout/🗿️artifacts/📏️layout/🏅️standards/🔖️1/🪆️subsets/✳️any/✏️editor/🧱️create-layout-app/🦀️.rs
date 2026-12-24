@@ -3,7 +3,7 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::{ActionArgDef,ActionArgOption,ActionDefinition,ActionKind,ArtifactKindSpec,Editor,GranularityDefinition,HierarchyProvider,HoverSpec,InteractionDefinition,InteractionRef,MediaClass,MediaForm,MediaType,MergeMode,OsMediaCapability,SelectionMethod,SelectionMode,SelectionSpec};
 use semio_ui_locale::LocalizedLabel;
-use semio_s_artifact_layout_layout_editor_commands::{align_selection,arrange_page,cards,flag_selection,import_file,nudge_selection,order_selection,zoom_view,LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
+use semio_s_artifact_layout_layout_editor_commands::{align_selection,arrange_page,cards,flag_selection,import_document,import_file,nudge_selection,order_selection,zoom_view,LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint,preview};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
@@ -104,8 +104,8 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
                 schema: "layout.layout".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                export_stdio_kinds: ["stdio.svg", "stdio.png", "stdio.pdf", "stdio.step", "stdio.idml", "stdio.dxf", "stdio.dwg"].into_iter().map(str::to_string).collect(),
-                import_stdio_kinds: ["stdio.svg", "stdio.pdf", "stdio.step", "stdio.idml", "stdio.dxf", "stdio.dwg"].into_iter().map(str::to_string).collect(),
+                export_stdio_kinds: semio_s_artifact_layout_layout_model::LAYOUT_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+                import_stdio_kinds: semio_s_artifact_layout_layout_model::LAYOUT_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
             })
             .document(["semio", "layout"])
             .icon_id("layout")
@@ -144,6 +144,10 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .command(layout_internal_command("patchDocument", LocalizedLabel::native("Patch Document", "Dokument aktualisieren"), "document", ActionKind::Mutation))
             .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "selection", ActionKind::Mutation) }.destructive().with_keys("delete").with_keys("backspace"))
             .action_with(layout_internal_action("canvasDrop", LocalizedLabel::native("Canvas Drop", "Ablegen auf Leinwand"), ActionKind::Mutation))
+            .shell_command("importDocumentRequest", LocalizedLabel::native("Open Document", "Dokument öffnen"), "transfer")
+            .shell_command("exportJson", LocalizedLabel::native("Export JSON", "JSON exportieren"), "transfer")
+            .command(layout_internal_command("importDocument", LocalizedLabel::native("Import Document", "Dokument importieren"), "document", ActionKind::Mutation))
+            .command_args("importDocument", ActionArgDef::file_drop(&import_document::DOCUMENT_FORMATS.iter().map(|(extension, _)| format!(".{extension}")).collect::<Vec<_>>().iter().map(String::as_str).collect::<Vec<_>>(), import_file::MAX_FILE_BYTES))
             .command(layout_internal_command("importFile", LocalizedLabel::native("Import File", "Datei importieren"), "document", ActionKind::Mutation))
             .command_args("importFile", [ActionArgDef::media_clipboard(&import_file::media_types(), import_file::MAX_FILE_BYTES), ActionArgDef::file_drop(&import_file::drop_types().iter().map(String::as_str).collect::<Vec<_>>(), import_file::MAX_FILE_BYTES)].concat())
             .action_with(layout_internal_action("setActivePage", LocalizedLabel::native("Set Active Page", "Aktive Seite festlegen"), ActionKind::View))
@@ -164,6 +168,9 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_use_when("patchPage", vec!["make the page A4".into(), "change the page margins".into()])
             .action_describe("patchFrame", LocalizedLabel::native("Sets one named property of one frame — its position, size, content binding or style.", "Setzt eine benannte Eigenschaft eines Rahmens — Position, Größe, Inhaltsbindung oder Stil."))
             .action_use_when("patchFrame", vec!["move a frame".into(), "resize this frame".into()])
+            .action_describe("importDocumentRequest", LocalizedLabel::native("Opens an SVG, DXF, DWG, PDF, JSON, IDML or STEP file as this document.", "Öffnet eine SVG-, DXF-, DWG-, PDF-, JSON-, IDML- oder STEP-Datei als dieses Dokument."))
+            .action_describe("importDocument", LocalizedLabel::native("Replaces the document with the handed-over file; geometry becomes drawings and text stays text.", "Ersetzt das Dokument durch die übergebene Datei; Geometrie wird zu Zeichnungen und Text bleibt Text."))
+            .action_describe("exportJson", LocalizedLabel::native("Exports the whole document as JSON.", "Exportiert das gesamte Dokument als JSON."))
             .action_describe("importFile", LocalizedLabel::native("Places a dropped or pasted file on the active page as the card that reads it.", "Platziert eine abgelegte oder eingefügte Datei auf der aktiven Seite als die Karte, die sie liest."))
             .action_describe("patchDocument", LocalizedLabel::native("Sets one named property of the layout document — its name, print target, or data fields.", "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."))
             .action_use_when("patchDocument", vec!["rename the layout".into(), "set the print target".into()])
@@ -214,6 +221,9 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("patchDocument", InteractiveJobClassification::Migrated)
             .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("importFile", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importDocument", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importDocumentRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportJson", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasDrop", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerDown", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerMove", InteractiveJobClassification::Migrated)

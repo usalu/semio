@@ -1,7 +1,7 @@
 //! 🔎️ Pump cross and activation: the editing check, the cross settle pump, the extension invocation, the widget drag values, the focused input commit, the tree drag finish, the panel tab, the search and find activation, the app keybindings and the shortcut dispatch. See [`super`].
 
 use super::*;
-use semio_renderer_wgpu_shell_actions::{resolve_utility_chord_v1, route_app_keybinding_v1, AppKeybindingRouteV1, UtilityChordV1};
+use semio_renderer_wgpu_shell_commands::{resolve_utility_chord_v1, route_app_keybinding_v1, AppKeybindingRouteV1, UtilityChordV1};
 
 //#region ShellInput
 /// ⌨️ Whether the USER is typing into app CONTENT — the one gate the hardcoded shell chords and

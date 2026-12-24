@@ -525,6 +525,19 @@ fn pointer_down_button1_pans_on_move() {
     assert!(host.pan_last.is_none());
 }
 
+/// 🖼️ Gives the layer `p`, or its mask, a picture of its own extent when a fixture row carries none, so that a test can tell
+/// the picture from the preview laid on it.
+fn upload_target_picture(host:&mut RasterHost,document:&serde_json::Value,mask:bool){
+    fn find<'a>(layers:&'a serde_json::Value,id:&str)->Option<&'a serde_json::Value>{
+        layers.as_array()?.iter().find_map(|layer|if layer["id"]==id{Some(layer)}else{find(&layer["children"],id)})
+    }
+    let layer=find(&document["layers"],"p").expect("the row paints the layer p");
+    let target=if mask{&layer["mask"]}else{layer};
+    let picture=png_bytes(target["width"].as_u64().expect("width") as u32,target["height"].as_u64().expect("height") as u32);
+    match target["imageKey"].as_str(){Some(key)=>host.upload_raster_image_key(key,&picture).unwrap(),None=>host.upload_layer_image("p",&picture).unwrap()}
+    assert!(!host.buffers.paint.is_empty());
+}
+
 #[test]
 fn paint_stroke_intent_uses_intrinsic_layer_coordinates_without_mutating_pixels() {
     let fixtures: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/✏️editing/🔣️.json")).unwrap();
@@ -537,6 +550,7 @@ fn paint_stroke_intent_uses_intrinsic_layer_coordinates_without_mutating_pixels(
         }
         host.sync_interaction(&["p".into()], None);
         host.set_active_utility("paintBrush");
+        if case["assets"].as_object().is_some_and(serde_json::Map::is_empty){upload_target_picture(&mut host,&case["document"],false);}
         let before = host.buffers.paint.clone();
         let (x, y) = host.world_to_screen_point(case["worldPoint"][0].as_f64().unwrap(), case["worldPoint"][1].as_f64().unwrap());
         host.pointer_down_screen(x, y, 0);
@@ -546,7 +560,7 @@ fn paint_stroke_intent_uses_intrinsic_layer_coordinates_without_mutating_pixels(
         let command = host.take_paint_edit().unwrap();
         for index in 0..2 { assert_eq!(Some(command.points[0][index]), case["pixelPoint"][index].as_f64()); }
         assert_eq!((command.action(), command.tool, command.layer_id.as_str()), ("paintStroke", "brush", "p"));
-        assert_eq!(host.buffers.paint, before);
+        assert!(before.iter().all(|(key, picture)| host.picture_of(key) == Some(picture)), "the stroke is laid beside the picture");assert_ne!(host.buffers.paint,before,"the released stroke shows in the layer until the picture holds it");
     }
 }
 
@@ -557,7 +571,10 @@ fn paint_stroke_refuses_locked_layers_and_locked_ancestors(){
         let mut host=RasterHost::new();host.set_size(100,100,1.0);host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":fixture["layers"]}).to_string()).unwrap();
         host.sync_interaction(&[case["id"].as_str().unwrap().into()],None);host.set_active_utility("paintBrush");let (x,y)=host.world_to_screen_point(0.0,0.0);
         host.pointer_down_screen(x,y,0);assert_eq!(host.paint_gesture.is_some(),case["expected"]["editable"].as_bool().unwrap(),"{}",case["id"]);
-        host.pointer_up_screen(x,y);assert_eq!(host.take_paint_edit().is_some(),case["expected"]["editable"].as_bool().unwrap());
+        host.pointer_up_screen(x,y);
+        let edit=host.take_paint_edit().expect("every press is dispatched, one on a locked layer so that the editor says why nothing is painted");
+        assert_eq!(Some(edit.layer_id.as_str()),case["id"].as_str());
+        assert_eq!(!host.held_presses().is_empty(),case["expected"]["editable"].as_bool().unwrap(),"only a painted stroke is previewed: {}",case["id"]);
     }
 }
 
@@ -998,9 +1015,10 @@ fn paint_mask_stroke_captures_intrinsic_coordinates_on_the_mask_target(){
         let mut host=RasterHost::new();host.set_size(100,100,1.0);host.sync_document_json(&case["document"].to_string()).unwrap();
         for (key,asset) in case["assets"].as_object().unwrap(){host.upload_raster_image_key(key,&png_bytes(asset["width"].as_u64().unwrap() as u32,asset["height"].as_u64().unwrap() as u32)).unwrap();}
         host.sync_interaction(&["p".into()],None);host.set_active_utility(if erase {"paintEraser"}else{"paintBrush"});host.set_paint_target(PaintTarget::Mask);host.set_mask_value(96);host.set_brush_size(3.0);host.set_brush_opacity(0.25);host.set_brush_hardness(0.5);
+        if case["assets"].as_object().is_some_and(serde_json::Map::is_empty){upload_target_picture(&mut host,&case["document"],true);}
         let before=host.buffers.paint.clone();let (x,y)=host.world_to_screen_point(case["worldPoint"][0].as_f64().unwrap(),case["worldPoint"][1].as_f64().unwrap());host.pointer_down_screen(x,y,0);host.pointer_up_screen(x,y);
         let command=host.take_paint_edit().expect(case["name"].as_str().unwrap());assert_eq!(command.action(),"paintStroke");assert_eq!(command.target(),PaintTarget::Mask);assert_eq!(command.tool,if erase{"eraser"}else{"brush"});assert_eq!(command.layer_id,"p");
-        assert_eq!(command.points,vec![[case["pixelPoint"][0].as_f64().unwrap(),case["pixelPoint"][1].as_f64().unwrap()]]);assert_eq!(host.buffers.paint,before);
+        assert_eq!(command.points,vec![[case["pixelPoint"][0].as_f64().unwrap(),case["pixelPoint"][1].as_f64().unwrap()]]);assert!(before.iter().all(|(key,picture)|host.picture_of(key)==Some(picture)),"the stroke is laid beside the picture");assert_ne!(host.buffers.paint,before,"the released stroke shows in the layer until the picture holds it");
     }}
 }
 
@@ -1178,16 +1196,20 @@ fn identical_document_json_skips_the_reparse() {
     assert!(host.sync_document_json("{").is_err());host.sync_document_json(&next.to_string()).unwrap();
 }
 
-/// 🎞️ A scene build advances one slice only and keeps drawing the last finished composite until the next one is done.
+/// 🎞️ A scene build advances one slice only and keeps the last picture at its place in the world until the next one is done.
 #[test]
 fn scene_build_slices_the_composite_and_keeps_the_previous_image() {
     let layer=|size:u32|serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","imageKey":"k","width":size,"height":size,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}).to_string();
-    let mut host=RasterHost::new();host.sync_document_json(&layer(8)).unwrap();host.upload_raster_image_key("k",&png_bytes(8,8)).unwrap();complete_composite(&mut host);
+    let mut host=RasterHost::new();host.sync_document_json(&layer(8)).unwrap();let mut red=std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(8,8,image::Rgba([200,0,0,255]))).write_to(&mut red,image::ImageFormat::Png).unwrap();
+    host.upload_raster_image_key("k",&red.into_inner()).unwrap();complete_composite(&mut host);
     host.sync_document_json(&layer(512)).unwrap();host.upload_raster_image_key("k",&png_bytes(512,512)).unwrap();
     for _ in 0..2{let _=host.build_current_scene();}
     assert!(host.composite_pending(),"512x512 holds far more steps than two scene slices");
-    let old=host.composite_pixels().expect("the previous composite stays");assert_eq!([old.width,old.height],[8,8]);
-    complete_composite(&mut host);assert_eq!([host.composite_pixels().unwrap().width,host.composite_pixels().unwrap().height],[512,512]);
+    let shown=host.composite_pixels().expect("a picture stays");assert_eq!([shown.width,shown.height],[512,512]);
+    assert_eq!(&shown.pixels[(256*512+256)*4..][..4],&[200,0,0,255],"the old pixels stay where the grown canvas samples the same world points");
+    assert_eq!(&shown.pixels[(511*512+511)*4..][..4],&[0,0,0,0],"what neither picture has composited yet is empty");
+    complete_composite(&mut host);let done=host.composite_pixels().unwrap();assert_eq!([done.width,done.height],[512,512]);assert_eq!(&done.pixels[(256*512+256)*4..][..4],&[10,20,30,255],"the finished picture replaces them");
 }
 
 /// 📥️ A queued upload decodes in slices, blocks the composite until installed and equals the `image` crate decode.
@@ -1448,3 +1470,23 @@ fn a_new_key_sharing_the_old_picture_holds_the_preview(){
 
 #[path = "📌️held-previews/🦀️.rs"]
 mod held_previews;
+
+/// 🧲️ Guides, canvas, rotated, scaled, grouped, hidden and dragged layers, the switches, the zoom and the held key, as the
+/// shared rows say; the React host replays them.
+#[test]
+fn views_snap_as_the_shared_rows_say() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧲️snapping/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let pair = |value: &serde_json::Value| [value[0].as_f64().unwrap(), value[1].as_f64().unwrap()];
+    for row in fixture["views"].as_array().unwrap() {
+        let mut host = RasterHost::new();
+        host.set_size(400, 400, 1.0);
+        host.sync_document_json(&row["document"].to_string()).unwrap();
+        let aids = &row["aids"];
+        host.set_view_aids(RasterViewAids { rulers: false, grid: aids["grid"].as_bool().unwrap(), grid_spacing: aids["gridSpacing"].as_u64().unwrap() as u32, guides: aids["guides"].as_bool().unwrap(), snapping: aids["snapping"].as_bool().unwrap() });
+        host.set_camera(0.0, 0.0, row["zoom"].as_f64().unwrap());
+        host.set_pointer_modifiers(false, row["held"].as_bool().unwrap(), false);
+        let selected: Vec<String> = row["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
+        let (actual, expected) = (host.snapper(&selected).snap(pair(&row["point"])), pair(&row["expected"]));
+        assert!((actual[0] - expected[0]).abs() < 1e-9 && (actual[1] - expected[1]).abs() < 1e-9, "{}: {actual:?}", row["name"]);
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "renderMode": "image", "locale": "en", "links": [["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"]] },
+    { "renderMode": "vector", "locale": "en", "links": [["OpenFreeMap", "https://openfreemap.org"], ["© OpenMapTiles", "https://www.openmaptiles.org"], ["Data from OpenStreetMap", "https://www.openstreetmap.org/copyright"]] },
+    { "renderMode": "combined", "locale": "de", "links": [["© OpenStreetMap-Mitwirkende", "https://www.openstreetmap.org/copyright"], ["OpenFreeMap", "https://openfreemap.org"], ["© OpenMapTiles", "https://www.openmaptiles.org"], ["Daten von OpenStreetMap", "https://www.openstreetmap.org/copyright"]] }
+  ]
+}

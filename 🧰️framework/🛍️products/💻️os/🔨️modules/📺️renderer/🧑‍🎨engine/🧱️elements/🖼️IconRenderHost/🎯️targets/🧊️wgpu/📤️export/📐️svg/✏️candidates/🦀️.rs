@@ -6,7 +6,7 @@ use semio_renderer_projected_linework::{
     cleanup::{Class, Cleanup, Options, Polyline, Step},
     frustum::{clip_line_precise, clip_polygon_precise},
     regions::{Backing, BackingPaint, Region, RegionStep, Regions},
-    section::Hatching,
+    section::{pieces, Hatching},
     visibility::{LineStep, Occluders, OutlineScan, OutlineStep, ProjectedLine},
 };
 
@@ -40,6 +40,8 @@ pub(super) struct SectionSettings {
     pub blank: [u8; 3],
     pub surfaced: bool,
     pub spacing: f64,
+    /// 🩻️ Cut pieces of a smaller mean width cannot show hatch and are solid.
+    pub thin: f64,
 }
 
 /// ⚙️ What one request asks of a pass.
@@ -442,10 +444,23 @@ impl Pass {
                     }
                 }
             }
+            let (mut loops, mut thin) = (loops, Vec::new());
             if let Some(path) = hatch {
-                self.hatching.extend(angles.iter().map(|&angle| (path, Hatching::new(loops.clone(), section.spacing, angle, [-width, -height, width, height]))));
+                let mut thick = Vec::new();
+                for (rings, mean) in pieces(&loops) {
+                    cost += rings.len();
+                    let piece = rings.into_iter().map(|ring| std::mem::take(&mut loops[ring]));
+                    if mean < section.thin { thin.extend(piece) } else { thick.extend(piece) }
+                }
+                loops = thick;
+                if !loops.is_empty() {
+                    self.hatching.extend(angles.iter().map(|&angle| (path, Hatching::new(loops.clone(), section.spacing, angle, [-width, -height, width, height]))));
+                }
             }
-            if solid || section.surfaced {
+            if !thin.is_empty() {
+                self.caps.push(CutPath { target, color: ink, opacity, loops: thin });
+            }
+            if !loops.is_empty() && (solid || section.surfaced) {
                 self.caps.push(CutPath { target, color: if solid { ink } else { section.blank }, opacity, loops });
             }
         }

@@ -211,9 +211,12 @@ fn pending_placeholder(size: [f64; 2]) -> Rc<CardFinished> {
 
 /// 🖼️ The canvas nodes of `card` for a surface that cannot yield.
 pub fn layers(card: &DisplayCard) -> Rc<[String]> {
-    let view = services(|services| shared(|host| host.settle_from(&card.key(), || readable(card, card.asset_bytes()), SYNCHRONOUS_TURNS, services)));
-    if !view.status.done() {
-        request_refresh();
+    let mut view = advance(card);
+    for _ in 1..SYNCHRONOUS_TURNS {
+        if view.status.done() {
+            break;
+        }
+        view = advance(card);
     }
     view_layers(card, &view)
 }

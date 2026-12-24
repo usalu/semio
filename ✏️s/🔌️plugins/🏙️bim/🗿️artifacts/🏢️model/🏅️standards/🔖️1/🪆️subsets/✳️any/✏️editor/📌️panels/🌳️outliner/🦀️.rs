@@ -24,6 +24,8 @@ use semio_plugin::UiFixedMap;
 use semio_plugin::UiText;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
+use std::cell::OnceCell;
+use std::collections::BTreeMap;
 
 //#region 🔖️Constants
 pub const BODY_KEY: &str = "bim.edit.outliner";
@@ -96,6 +98,55 @@ pub fn movable(row: &EntityKind) -> bool {
     fields_of(row).any(|field| field.key == "storey" && field.write.is_some())
 }
 
+/// 🗃️ The rows under each storey and under each host, grouped once per render when a storey or an element row is first built, so no row scans the model for its own.
+struct Children<'a> {
+    snapshot: &'a ModelSnapshot,
+    on_storey: OnceCell<BTreeMap<String, Vec<(&'static EntityKind, Vec<String>)>>>,
+    hosted: OnceCell<BTreeMap<&'a str, Vec<(&'static EntityKind, &'a String)>>>,
+}
+
+impl<'a> Children<'a> {
+    fn new(snapshot: &'a ModelSnapshot) -> Self {
+        Self { snapshot, on_storey: OnceCell::new(), hosted: OnceCell::new() }
+    }
+
+    fn on_storey(&self, storey: &str) -> &[(&'static EntityKind, Vec<String>)] {
+        let grouped = self.on_storey.get_or_init(|| {
+            let mut found = BTreeMap::<String, Vec<(&'static EntityKind, Vec<String>)>>::new();
+            for row in ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "opening" | "wall-sweep" | "curtain-panel-override" | "view")) {
+                for id in (row.ids)(self.snapshot) {
+                    let Some(parent) = (row.parent)(self.snapshot, &id) else { continue };
+                    let groups = found.entry(parent).or_default();
+                    match groups.last_mut() {
+                        Some((kind, ids)) if kind.kind == row.kind => ids.push(id),
+                        _ => groups.push((row, vec![id])),
+                    }
+                }
+            }
+            found
+        });
+        grouped.get(storey).map_or(&[], Vec::as_slice)
+    }
+
+    fn hosted(&self, host: &str) -> &[(&'static EntityKind, &'a String)] {
+        let grouped = self.hosted.get_or_init(|| {
+            let snapshot = self.snapshot;
+            let mut found = BTreeMap::<&'a str, Vec<(&'static EntityKind, &'a String)>>::new();
+            let mut add = |kind: &str, host: &'a String, id: &'a String| {
+                if let Some(row) = kind_of(kind) {
+                    found.entry(host.as_str()).or_default().push((row, id));
+                }
+            };
+            snapshot.openings.iter().for_each(|(id, row)| add("opening", &row.host, id));
+            snapshot.wall_sweeps.iter().for_each(|(id, row)| add("wall-sweep", &row.host, id));
+            snapshot.curtain_panel_overrides.iter().for_each(|(id, row)| add("curtain-panel-override", &row.curtain, id));
+            snapshot.family_solids.iter().for_each(|(id, row)| add("family-solid", &row.family, id));
+            found
+        });
+        grouped.get(host).map_or(&[], Vec::as_slice)
+    }
+}
+
 /// 🖐️ The payload a drag of the element row `id` carries.
 fn drag_data(id: &str) -> UiAssemblyResult<UiFixedMap<UiText>> {
     let mut data = UiFixedMap::default();
@@ -124,6 +175,13 @@ fn movable_item(builder: semio_ui_contract::TreeItemBuilder, labels: &BimLabels,
         .map_err(full)
 }
 
+/// 🏢️ The row button of a building that adds a storey above its top one, with its plan view.
+fn add_storey_action(builder: semio_ui_contract::TreeItemBuilder, labels: &BimLabels, building: &str) -> UiAssemblyResult<semio_ui_contract::TreeItemBuilder> {
+    let target = row_target(BIM_EDITOR_CONTROLLER_ID, Some(ui_value_map([("kind", ui_value_text("storey")?), ("parent", ui_value_text(building)?)])?), None)?;
+    let full = |_| semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error();
+    builder.target(target).try_row_action(row_action("plus", labels.action_add_storey_above.as_str(), "createEntity", RowActionPlacement::Row)?).map_err(full)
+}
+
 /// 📄️ The rows below a sheet: its viewports, then its revision rows, each with its entity kind.
 fn sheet_children(snapshot: &ModelSnapshot, sheet: &str) -> Vec<(&'static EntityKind, String)> {
     let (Some(viewport), Some(revision)) = (kind_of("viewport"), kind_of("sheet-revision")) else { return Vec::new() };
@@ -132,14 +190,13 @@ fn sheet_children(snapshot: &ModelSnapshot, sheet: &str) -> Vec<(&'static Entity
     viewports.chain(revisions).collect()
 }
 
-fn element_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn element_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
     let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| snapshot.sheets.get(id).map(|sheet| format!("{} · {}", sheet.number, sheet.paper.name()))).or_else(|| inference.zone_totals.get(id).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
     let mut builder = entity_item(snapshot, row, id, length.as_deref())?;
     if movable(row) {
         builder = movable_item(builder, labels, id)?;
     }
-    let (opening, sweep, panel, solid) = (kind_of("opening").unwrap_or(row), kind_of("wall-sweep").unwrap_or(row), kind_of("curtain-panel-override").unwrap_or(row), kind_of("family-solid").unwrap_or(row));
-    let hosted: Vec<(&'static EntityKind, &String)> = snapshot.openings.iter().filter(|(_, opening)| opening.host == id).map(|(hosted, _)| (opening, hosted)).chain(snapshot.wall_sweeps.iter().filter(|(_, sweep)| sweep.host == id).map(|(hosted, _)| (sweep, hosted))).chain(snapshot.curtain_panel_overrides.iter().filter(|(_, hosted)| hosted.curtain == id).map(|(hosted, _)| (panel, hosted))).chain(snapshot.family_solids.iter().filter(|(_, hosted)| hosted.family == id).map(|(hosted, _)| (solid, hosted))).collect();
+    let hosted = children.hosted(id);
     if row.kind == "sheet" {
         let nested = sheet_children(snapshot, id);
         if nested.is_empty() {
@@ -153,33 +210,28 @@ fn element_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &
     semio_plugin::tree_window_indexed_item(windows, builder, id, false, hosted.len(), |index| leaf(entity_item(snapshot, hosted[index].0, hosted[index].1, None)?))
 }
 
-fn group_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, storey: &str, row: &'static EntityKind, ids: &[String]) -> UiAssemblyResult<BuiltNode> {
+fn group_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, storey: &str, row: &'static EntityKind, ids: &[String]) -> UiAssemblyResult<BuiltNode> {
     let group_id = format!("{storey}::{}", row.kind);
     let count = ids.len().to_string();
     let builder = item(&group_id, (row.group)(labels).as_str(), row.icon, None, Some(&count))?;
-    semio_plugin::tree_window_indexed_item(windows, builder, &group_id, ids.len() <= OPEN_GROUP_LIMIT, ids.len(), |index| element_row(windows, snapshot, inference, labels, row, &ids[index]))
+    semio_plugin::tree_window_indexed_item(windows, builder, &group_id, ids.len() <= OPEN_GROUP_LIMIT, ids.len(), |index| element_row(windows, children, snapshot, inference, labels, row, &ids[index]))
 }
 
-fn storey_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn storey_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
     let storey = kind_of("storey").unwrap_or(&ENTITIES[0]);
     let elevation = inference.storey_levels.get(id).map(|level| format!("{:+.2} m", level.elevation));
     let builder = drop_onto(entity_item(snapshot, storey, id, elevation.as_deref())?, id)?;
-    let groups: Vec<(&'static EntityKind, Vec<String>)> = ENTITIES
-        .iter()
-        .filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "opening" | "wall-sweep" | "curtain-panel-override" | "view"))
-        .map(|row| (row, (row.ids)(snapshot).into_iter().filter(|candidate| (row.parent)(snapshot, candidate).as_deref() == Some(id)).collect::<Vec<_>>()))
-        .filter(|(_, ids)| !ids.is_empty())
-        .collect();
+    let groups = children.on_storey(id);
     if groups.is_empty() {
         return leaf(builder);
     }
-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, groups.len(), |index| group_row(windows, snapshot, inference, labels, id, groups[index].0, &groups[index].1))
+    semio_plugin::tree_window_indexed_item(windows, builder, id, true, groups.len(), |index| group_row(windows, children, snapshot, inference, labels, id, groups[index].0, &groups[index].1))
 }
 
-fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
     let building = kind_of("building").unwrap_or(&ENTITIES[0]);
     let grid = kind_of("grid").unwrap_or(building);
-    let builder = entity_item(snapshot, building, id, None)?;
+    let builder = add_storey_action(entity_item(snapshot, building, id, None)?, labels, id)?;
     let storeys = ordered_storeys(snapshot, id);
     let grids: Vec<&String> = snapshot.grids.iter().filter(|(_, line)| line.building == id).map(|(grid_id, _)| grid_id).collect();
     let total = storeys.len() + grids.len() + usize::from(!views::groups(snapshot, id).is_empty());
@@ -187,25 +239,25 @@ fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, snaps
         return leaf(builder);
     }
     semio_plugin::tree_window_indexed_item(windows, builder, id, true, total, |index| match storeys.get(index) {
-        Some(storey) => storey_row(windows, snapshot, inference, labels, storey),
+        Some(storey) => storey_row(windows, children, snapshot, inference, labels, storey),
         None if index < storeys.len() + grids.len() => leaf(entity_item(snapshot, grid, grids[index - storeys.len()], None)?),
         None => views::views_row(windows, view, snapshot, labels, id).unwrap_or_else(|| Err(semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error())),
     })
 }
 
-fn site_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn site_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
     let site = kind_of("site").unwrap_or(&ENTITIES[0]);
     let builder = entity_item(snapshot, site, id, None)?;
     let buildings: Vec<&String> = snapshot.buildings.iter().filter(|(_, building)| building.site == id).map(|(building, _)| building).collect();
     if buildings.is_empty() {
         return leaf(builder);
     }
-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, buildings.len(), |index| building_row(windows, view, snapshot, inference, labels, buildings[index]))
+    semio_plugin::tree_window_indexed_item(windows, builder, id, true, buildings.len(), |index| building_row(windows, view, children, snapshot, inference, labels, buildings[index]))
 }
 
-fn project_group(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, kind: &str) -> UiAssemblyResult<BuiltNode> {
+fn project_group(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, kind: &str) -> UiAssemblyResult<BuiltNode> {
     let row = kind_of(kind).unwrap_or(&ENTITIES[0]);
-    group_row(windows, snapshot, inference, labels, "project", row, &(row.ids)(snapshot))
+    group_row(windows, children, snapshot, inference, labels, "project", row, &(row.ids)(snapshot))
 }
 
 fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
@@ -217,11 +269,12 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
 /// 🌳️ Renders the outliner.
 pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let model = roster(snapshot);
+    let children = Children::new(snapshot);
     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
     let build = |row: &Row<'_>| match row {
         Row::Empty => empty_row(labels),
-        Row::Site(id) => site_row(windows, view, snapshot, inference, labels, id),
-        Row::Project(kind) => project_group(windows, snapshot, inference, labels, kind),
+        Row::Site(id) => site_row(windows, view, &children, snapshot, inference, labels, id),
+        Row::Project(kind) => project_group(windows, &children, snapshot, inference, labels, kind),
     };
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if !model.is_empty() {

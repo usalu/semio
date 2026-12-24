@@ -20,6 +20,10 @@
 //! identical documented deviation; the underlying codec impls these would point at are unchanged
 //! and independently tested either way.
 
+#[path = "🧿️hubs/🦀️.rs"]
+pub mod hubs;
+pub(crate) use hubs::{invalid_payload, io_warning, pack_decode_refusal};
+
 //#region 🔖️IoDeclaration
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
@@ -51,6 +55,11 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<EquationSnapshot, export::pdf::v1_7::any::EquationIntoPdf>(EQUATION_DIALECT),
                     serializer_entry::<EquationSnapshot, export::svg::v1_1::any::EquationIntoSvg>(EQUATION_DIALECT),
                     serializer_entry::<EquationSnapshot, export::png::v1_2::any::EquationIntoPng>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::semio::v1::document::EquationIntoDocument>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::semio::v1::text::EquationIntoText>(EQUATION_DIALECT),
+                    deserializer_entry::<EquationSnapshot, import::semio::v1::text::TextIntoEquation>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::semio::v1::value::EquationIntoValue>(EQUATION_DIALECT),
+                    deserializer_entry::<EquationSnapshot, import::semio::v1::value::ValueIntoEquation>(EQUATION_DIALECT),
                 ]
             })
             .as_slice()

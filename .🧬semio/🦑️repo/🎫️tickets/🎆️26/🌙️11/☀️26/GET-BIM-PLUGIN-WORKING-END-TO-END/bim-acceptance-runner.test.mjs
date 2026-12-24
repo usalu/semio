@@ -124,11 +124,11 @@ test("recognizes only issued mirror aliases for pinned WASM compiler inputs", as
 });
 
 test("orders Viewer first and parses each fresh full-run download", () => {
-  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"], ["model-from-scratch", undefined], ["gaps-editing", undefined], ["gaps-views", undefined], ["gaps-groups", undefined], ["gaps-annotations", undefined], ["gaps-files", undefined], ["gaps-large-ifc", undefined]]);
+  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"], ["model-from-scratch", undefined], ["small-house", undefined], ["documents", undefined], ["gaps-editing", undefined], ["gaps-views", undefined], ["gaps-groups", undefined], ["gaps-annotations", undefined], ["gaps-files", undefined], ["gaps-large-ifc", undefined]]);
   assert.ok(scenariosV1[0].viewer && scenariosV1[3].edit);
   const files = scenariosV1.slice(1).flatMap(s => s.file ?? []);
   assert.equal(new Set(files).size, files.length);
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 6);
   for (const scenario of scenariosV1.filter(s => s.group)) assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), scenario).BIM_SMOKE_GROUP, scenario.name);
 });
 

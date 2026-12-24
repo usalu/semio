@@ -546,3 +546,17 @@ Law: `hiddenTabs` rows in `⌨️window-scope` (passes against the staged module
 ### `surface-hidden` for tabs sent to the back (22:16)
 
 No new message: the shell names them in `PluginUiRefreshRequest.hidden`, sent as `surface-hidden` events, which the guest already handles; the shell keeps their last content. Script for `xlsx-next`: `xlsx-work/surface-hidden.py`. Type errors of the first check fixed by narrowing on `kind` (`uiRefreshSurfaceEvents` kinds are literals now). Suites in the stage: plugin-runtime 162, host-clock shells 7, mounted-window-fetch with window-scope 19; all pass (in a full tree with the stage copied in; the earlier chord failure was an artifact of a partial overlay). Show-after-hide in the guest is checked by reading only. The repeat type check is owed.
+
+### Withdrawn 2026-12-24 01:05: hidden-tab work
+
+In the merged-6 build the Source tab stayed empty when brought to the front. Cause not proven. Unverified hypothesis: `effective-mode-layout` drops the owed body before the fetch has landed, and a newer refresh supersedes that fetch. Script for other trees: `xlsx-work/withdraw-hidden.py`.
+
+### The 69 "page turns" per entry (2026-12-24 01:07, from `marks-1000/formula-commit.json`)
+
+69 are 69 commands, not one large one: `enter-cell`, `interactionSelect`, `ReadDocumentArchive`, 2 `ReadDocumentIdentity`, and 64 `LocalInteractionQuery` (6,684 bytes in all), which run from 446 ms to 694 ms, after the grid was painted (427 ms). The shell reads the local selection after each source change, one command per page, and a page was published after a single step of the JSON encoder. Fix in `features-large` (`🕹️interaction/📃️query`): a page is gathered until it holds 4,096 bytes (the wire already admits that), so a query is two commands. Not compiled. Still open: about four queries run per entry.
+
+The entry's own path: `enter-cell` (58 + 45 + 10 ms turns) until 151 ms, `interactionSelect` (47 + 37 + 20 ms) until 256 ms, `grid.answer` at 354 ms, painted at 427 ms.
+
+### Four red worksheet-lifecycle laws in `editor_laws` (02:27, `laws-s2-5.log`; by reading, not reproduced without the change)
+
+The build holds the 4,096-byte query page. The tests send no `LocalInteractionQuery`, so no query exists while they run; the only other effect is that the stores' inline query slot is about 4 KB larger, against a 1 MiB copy grant. Failures: (a) palette under the interactive grant: command receiving stalls at `receiving:no-plan > manifest#step-slice-spent-nothing` for 256 turns, while the same commands pass without that grant; (b) navigator: `stale UI value owner`, `surface handback registry is poisoned`, `UI arena descendants remain borrowed`; (c) the turn-count law fails because its press run panics. All in command receiving and the UI arena. Not fixed, and whether they are new-base faults or were already red is not established.

@@ -8,11 +8,16 @@
 #![allow(async_fn_in_trait)]
 #![allow(clippy::too_many_arguments)]
 
+extern crate semio_os_kernel as protocol;
+extern crate semio_s_artifact_energy_model_mutations as mutations;
+extern crate semio_s_plugin_energy_engine_geometry as geometry;
+extern crate semio_s_plugin_energy_engine_kernel as kernel;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 #[cfg(test)]
 extern crate semio_s_artifact_energy_model_examples as examples;
 
+use crate::kernel::coverage;
 use crate::snapshot::EnergyModelSnapshot;
 use semio_plugin::app::InteractionView;
 use semio_plugin::GranularityDefinition;
@@ -24,6 +29,9 @@ use semio_plugin::MergeMode;
 use semio_plugin::SelectionMethod;
 use semio_plugin::SelectionMode;
 use semio_plugin::SelectionSpec;
+
+#[path = "🗂️catalogue/🦀️.rs"]
+pub mod catalogue;
 
 //#region 🔖️Constants
 pub const ENERGY_MODEL_INTERACTION_DOMAIN: &str = "energyModel";
@@ -44,27 +52,30 @@ pub const ENERGY_POINTER_CHANNEL: &str = "pointer";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
+/// 🏷️ The granularities several families pick at, named for what they share.
+fn shared_granularity_label(granularity: &str) -> Option<(&'static str, &'static str)> {
+    match granularity {
+        ENERGY_GRANULARITY_LOAD => Some(("Internal load", "Innere Last")),
+        ENERGY_GRANULARITY_HVAC => Some(("HVAC", "Anlagentechnik")),
+        ENERGY_GRANULARITY_SCHEDULE => Some(("Schedule", "Zeitplan")),
+        _ => None,
+    }
+}
+
 /// 🕹️ The one energy interaction domain: every document entity family is a granularity.
 pub fn energy_model_interaction_definition() -> InteractionDefinition {
-    let granularity = |id: &str, en: &str, de: &str, icon: &str| GranularityDefinition { id: id.into(), label: LocalizedLabel::native(en, de), icon_id: icon.into() };
+    let mut granularities: Vec<GranularityDefinition> = Vec::new();
+    for family in catalogue::families() {
+        if !granularities.iter().any(|granularity| granularity.id == family.granularity) {
+            let shared = shared_granularity_label(&family.granularity);
+            let (en, de) = shared.unwrap_or((family.label.en.as_str(), family.label.de.as_str()));
+            granularities.push(GranularityDefinition { id: family.granularity.as_str().into(), label: LocalizedLabel::native(en, de), icon_id: family.icon.as_str().into() });
+        }
+    }
     InteractionDefinition {
         id: ENERGY_MODEL_INTERACTION_DOMAIN.into(),
         label: LocalizedLabel::native("Energy model", "Energiemodell"),
-        granularities: vec![
-            granularity(ENERGY_GRANULARITY_ZONE, "Zone", "Zone", "box"),
-            granularity(ENERGY_GRANULARITY_SPACE, "Space", "Raum", "layout-grid"),
-            granularity(ENERGY_GRANULARITY_SURFACE, "Surface", "Fläche", "square"),
-            granularity(ENERGY_GRANULARITY_FENESTRATION, "Window", "Fenster", "app-window"),
-            granularity(ENERGY_GRANULARITY_SHADING, "Shading", "Verschattung", "umbrella"),
-            granularity(ENERGY_GRANULARITY_MATERIAL, "Material", "Material", "layers"),
-            granularity(ENERGY_GRANULARITY_GLAZING_MATERIAL, "Glazing", "Verglasung", "panel-top"),
-            granularity(ENERGY_GRANULARITY_GAS_MATERIAL, "Gas gap", "Gasfüllung", "wind"),
-            granularity(ENERGY_GRANULARITY_CONSTRUCTION, "Construction", "Konstruktion", "bricks"),
-            granularity(ENERGY_GRANULARITY_THERMOSTAT, "Thermostat", "Thermostat", "thermometer"),
-            granularity(ENERGY_GRANULARITY_LOAD, "Internal load", "Innere Last", "zap"),
-            granularity(ENERGY_GRANULARITY_HVAC, "HVAC", "Anlagentechnik", "fan"),
-            granularity(ENERGY_GRANULARITY_SCHEDULE, "Schedule", "Zeitplan", "calendar"),
-        ],
+        granularities,
         hierarchy: HierarchyProvider::Flat,
         hover: HoverSpec { enabled: true, transitive: false, channels: vec![ENERGY_POINTER_CHANNEL.to_string()], broadcast: true },
         selection: SelectionSpec {
@@ -99,50 +110,10 @@ pub fn energy_target_id(id: crate::model::EntityId) -> String {
     id.0.to_string()
 }
 
-/// 🪪️ The granularity one raw target id belongs to, in a fixed precedence (geometry first, then
-/// the catalogue families). `EntityId` is ONE shared space across every `Model` collection, so the
-/// first family that owns the id wins.
+/// 🪪️ The granularity a target id belongs to, resolved over every catalogue family.
 pub fn energy_entity_kind(snapshot: &EnergyModelSnapshot, id: &str) -> Option<&'static str> {
-    let Ok(raw) = id.parse::<u32>() else { return None };
-    let id = crate::model::EntityId(raw);
-    let model = snapshot.model.read();
-    if model.surfaces.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_SURFACE);
-    }
-    if model.fenestrations.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_FENESTRATION);
-    }
-    if model.shading_surfaces.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_SHADING);
-    }
-    if model.zones.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_ZONE);
-    }
-    if model.spaces.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_SPACE);
-    }
-    if model.materials.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_MATERIAL);
-    }
-    if model.glazing_materials.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_GLAZING_MATERIAL);
-    }
-    if model.gas_materials.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_GAS_MATERIAL);
-    }
-    if model.constructions.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_CONSTRUCTION);
-    }
-    if model.thermostats.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_THERMOSTAT);
-    }
-    if model.people.iter().any(|item| item.id == id) || model.lighting.iter().any(|item| item.id == id) || model.equipment.iter().any(|item| item.id == id) || model.infiltrations.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_LOAD);
-    }
-    if model.ideal_loads.iter().any(|item| item.id == id) {
-        return Some(ENERGY_GRANULARITY_HVAC);
-    }
-    None
+    let view = snapshot.model.read();
+    catalogue::resolve(&view, id).map(|(family, _)| family.granularity.as_str())
 }
 //#endregion 🔖️Identity
 

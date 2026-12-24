@@ -489,8 +489,18 @@ pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_
 
 use semio_s_plugin_norm_app_surface as app_surface;
 
+/// 📥️ The file formats the en1997 inputs are imported from, each through a leaf of the norm exchange contract.
+pub const EN1997_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
+
+/// 📤️ The file formats the en1997 inputs and verification report are exported to.
+pub const EN1997_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.json", "stdio.pdf", "stdio.tsv", "stdio.xlsx"];
+
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
-    app_surface::artifact_kind_spec("en1997", "EN 1997", EN1997_DOCUMENT_SCHEMA)
+    semio_plugin::ArtifactKindSpec {
+        export_stdio_kinds: EN1997_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: EN1997_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        ..app_surface::artifact_kind_spec("en1997", "EN 1997", EN1997_DOCUMENT_SCHEMA)
+    }
 }
 
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket

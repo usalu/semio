@@ -400,6 +400,10 @@ pub enum EnergyModelMutation {
     ChangePvSystemFaimanHeatLossConstant(crate::pv_system_performance_mutations::ChangePvSystemFaimanHeatLossConstant),
     ChangePvSystemFaimanHeatLossWind(crate::pv_system_performance_mutations::ChangePvSystemFaimanHeatLossWind),
     ChangePvSystemMounting(crate::pv_system_mutations::ChangePvSystemMounting),
+    CreateGlazingMaterial(crate::window_layer_mutations::CreateGlazingMaterial),
+    DeleteGlazingMaterial(crate::window_layer_mutations::DeleteGlazingMaterial),
+    CreateGasMaterial(crate::window_layer_mutations::CreateGasMaterial),
+    DeleteGasMaterial(crate::window_layer_mutations::DeleteGasMaterial),
 }
 
 

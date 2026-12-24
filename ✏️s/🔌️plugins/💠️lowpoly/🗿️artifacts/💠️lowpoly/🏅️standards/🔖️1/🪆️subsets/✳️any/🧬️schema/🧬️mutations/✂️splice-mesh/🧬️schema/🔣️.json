@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/splice-mesh/schema.json",
+  "title": "SpliceMesh",
+  "description": "Writes one sparse mesh delta onto an object's managed mesh.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objectId",
+    "delta"
+  ],
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Object",
+          "de": "Objekt"
+        },
+        "description": {
+          "en": "The object whose mesh changes.",
+          "de": "Das Objekt, dessen Netz sich ändert."
+        },
+        "ref": {
+          "kind": "object",
+          "domain": "mesh",
+          "granularity": "object"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "delta": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json#/$defs/LowpolyMeshDelta",
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Mesh change",
+          "de": "Netzänderung"
+        },
+        "description": {
+          "en": "The changed runs of vertices, half-edges, faces and channels.",
+          "de": "Die geänderten Abschnitte von Eckpunkten, Halbkanten, Flächen und Kanälen."
+        },
+        "group": "motion",
+        "order": 20
+      }
+    },
+    "base": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Base mesh",
+          "de": "Ausgangsnetz"
+        },
+        "description": {
+          "en": "The mesh this change was made on; a mesh changed since leaves the edit without effect.",
+          "de": "Das Netz, auf dem diese Änderung entstand; ein seither geändertes Netz lässt die Bearbeitung ohne Wirkung."
+        }
+      }
+    }
+  }
+}

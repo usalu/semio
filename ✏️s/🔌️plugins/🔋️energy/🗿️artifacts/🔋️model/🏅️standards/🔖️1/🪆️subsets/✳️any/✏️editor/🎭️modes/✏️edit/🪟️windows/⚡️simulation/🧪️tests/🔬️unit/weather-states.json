@@ -1,0 +1,10 @@
+{
+  "required": { "en": "A weather source is required before a run", "de": "Vor einem Lauf ist eine Wetterquelle nötig" },
+  "outdated": { "en": "Results are outdated", "de": "Ergebnisse sind veraltet" },
+  "rerun": { "en": "Run again", "de": "Erneut simulieren" },
+  "import": { "en": "Import EPW file…", "de": "EPW-Datei importieren…" },
+  "preview": { "en": "Weather preview", "de": "Wettervorschau" },
+  "choices": ["energy-weather-denver-tmy3", "energy-weather-synthetic-test-climate", "energy-weather-heating-design-day", "energy-weather-cooling-design-day"],
+  "controls": ["energy-results-rerun", "energy-weather-denver-tmy3", "energy-weather-synthetic-test-climate", "energy-weather-heating-design-day", "energy-weather-cooling-design-day", "energy-weather-address", "energy-weather-address-input", "energy-weather-import", "energy-weather-clear"],
+  "previewLeaves": ["energy-weather-location", "energy-weather-coordinates", "energy-weather-coverage", "energy-weather-temperature", "energy-weather-monthly", "energy-weather-solar"]
+}

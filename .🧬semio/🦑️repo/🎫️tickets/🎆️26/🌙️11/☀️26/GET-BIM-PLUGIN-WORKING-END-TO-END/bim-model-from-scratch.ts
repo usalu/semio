@@ -6,13 +6,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createDriver, launchEditorPage } from "./bim-editor-driver.ts";
+import { keepEvidence } from "./bim-evidence.ts";
 import { ADDS, HOUSE, countDifferences, expectedCounts, ifcExpectations, ledger, parseScenarioOptions, type Counts, type Options, type StepResult } from "./bim-model-from-scratch-plan.ts";
 
 export const IFC_FILE = "Model-From-Scratch.ifc";
 
 async function main(options: Options): Promise<number> {
   await mkdir(options.out, { recursive: true });
-  const { browser, page, errors } = await launchEditorPage();
+  const { browser, page, errors, heard } = await launchEditorPage();
   const driver = createDriver(page, options.url, options.out);
   const { note, settle, click, press, type, visible, surface, node, show, idle, properties, counts, inferred, action, arm, enter, at, download } = driver;
   const results: StepResult[] = [];
@@ -41,6 +42,7 @@ async function main(options: Options): Promise<number> {
     const screenshot = `${String(results.length + 1).padStart(2, "0")}-${name}.png`;
     const saved = await page.screenshot({ path: join(options.out, screenshot) }).then(() => screenshot, () => null);
     const { effort, notes } = driver;
+    if (!passed) await keepEvidence(page, heard, options.out, screenshot.replace(/\.png$/u, ""), notes);
     results.push({ step: name, ...effort, ms: Date.now() - started, passed, screenshot: saved, findings: notes });
     console.log(`${passed ? "ok    " : "FAILED"} ${name.padEnd(18)} clicks=${effort.clicks} keys=${effort.keys} ms=${Date.now() - started}${notes.length ? ` | ${notes.join(" | ")}` : ""}`);
   };
@@ -52,16 +54,29 @@ async function main(options: Options): Promise<number> {
       const elements = countDifferences({}, model, ["building", "storey", "wall", "slab", "roof"]);
       if (elements.length) note(`the empty model is not empty: ${elements.join(", ")}`);
     });
+    await step("first-tool", async () => {
+      await arm("w");
+      await enter("0, 0");
+      await enter("5<0");
+      await idle();
+      await settle(1500);
+    });
+    await step("first-tool-undo", async () => {
+      await idle();
+      await driver.undo();
+      const undone = await counts();
+      const left = countDifferences({}, undone, Object.keys(ADDS["first-tool"]!));
+      if (left.length) throw new Error(`one undo does not remove the first wall with all it brought: ${left.join(", ")}`);
+      model = undone;
+    });
     await step("storeys", driver.drawStoreys);
-    await step("wall-type", driver.chooseWallType);
     await step("grid", async () => {
       await arm("g");
       for (const line of HOUSE.grid) { await enter(line[0]); await enter(line[1]); }
     });
     await step("outer-walls", async () => {
       await driver.drawOuterWalls();
-      await click(at(HOUSE.width / 2, 0));
-      await properties();
+      await driver.pickWith("length", at(HOUSE.width / 2, 0));
       const length = await inferred("length");
       if (length === null || Math.abs(length - HOUSE.width) > 0.05) note(`the first outer wall is ${length} m long, typed ${HOUSE.width}`);
     });
@@ -74,9 +89,8 @@ async function main(options: Options): Promise<number> {
       await settle(1500);
       await click(at(2, 2));
       await settle(1500);
-      await idle();
-      await click(at(7, 1.5));
-      await properties();
+      const picked = await driver.pickWith("area", at(7, 1.5)).then(() => true, () => false);
+      if (!picked) { note("no press on the area of the slab picks it in the plan"); return; }
       const area = await inferred("area");
       if (area === null || Math.abs(area - HOUSE.width * HOUSE.depth) > 8) note(`the slab area is ${area} m2, the walls enclose about ${HOUSE.width * HOUSE.depth} m2`);
     });
@@ -93,28 +107,30 @@ async function main(options: Options): Promise<number> {
       for (const corner of ["0, 0", "10, 0", "10, 6", "0, 6", "0, 0"]) await enter(corner);
     });
     await step("copy-storey", async () => {
-      await idle();
-      await click(at(HOUSE.width / 2, 0));
+      await driver.pickWith("length", at(HOUSE.width / 2, 0));
       await press("Shift+A");
       await action("plan", "copyToStoreys", { range: "All storeys above" });
     });
     await step("second-wall-type", async () => {
-      await action("plan", "createEntity", { kind: "Wall type", name: "Partition" });
-      await idle();
-      await click(at(4, 4.5));
-      await properties();
+      await driver.panel("Library", "Catalogue");
+      await click(page.getByText("Add Wall type", { exact: true }).first());
+      await settle(1500);
+      await click(driver.byId("framework.panel.catalogue"));
+      await settle(800);
+      await driver.pickWith("length", at(4, 4.5));
       const field = node("bim-properties.wall_type.input");
       await click(field);
-      await click(page.getByRole("option", { name: /^Partition/u }).first());
+      await click(page.getByRole("option", { name: /^Wall type 2/u }).first());
       await settle(1500);
-      if (!(await field.innerText().catch(() => field.inputValue())).includes("Partition")) note("the wall type field does not show the new type");
+      if (!(await field.innerText().catch(() => field.inputValue())).includes("Wall type 2")) note("the wall type field does not show the new type");
     });
     await step("schedule", async () => {
-      await action("plan", "createEntity", { kind: "Schedule" });
       await show("schedule");
-      const open = surface("schedule").getByRole("button", { name: "Show", exact: true }).first();
+      await click(page.getByRole("button", { name: "New Door schedule", exact: true }).first());
+      await settle(2000);
+      const open = page.locator('[id*="bim-edit-schedule"]').getByRole("button", { name: "Show", exact: true }).first();
       if (await visible(open)) await click(open);
-      const cell = surface("schedule").locator('[role="gridcell"] input').first();
+      const cell = page.locator('[id*="bim-edit-schedule"] textarea:visible, [id*="bim-edit-schedule"] [role="gridcell"] input:visible').first();
       await cell.waitFor({ timeout: 30000 });
       await click(cell);
       await press("ControlOrMeta+a");
@@ -134,6 +150,8 @@ async function main(options: Options): Promise<number> {
       await arm("Shift+E");
       await click(at(-1, 3.5));
       await click(at(HOUSE.width + 1, 3.5));
+      await settle(600);
+      await click(at(HOUSE.width / 2, 5));
       await settle(2000);
       await show("section");
       if ((await surface("section").locator("canvas").count()) === 0) note("the section window draws nothing");

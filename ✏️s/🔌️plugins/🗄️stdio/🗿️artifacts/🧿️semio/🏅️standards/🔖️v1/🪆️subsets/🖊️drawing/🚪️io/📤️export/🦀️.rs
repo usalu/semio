@@ -107,7 +107,7 @@ pub fn encode_world_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::sche
     match format {
         SemioDrawingFormat::Dxf => Ok(semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&crate::serializers::artifacts::dxf::v_r12::any::dxf_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?).into_bytes()),
         SemioDrawingFormat::Dwg => semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&crate::serializers::artifacts::dwg::v_ac1024::any::dwg_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?),
-        SemioDrawingFormat::Svg | SemioDrawingFormat::Png => Err("semio/drawing world export: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
+        SemioDrawingFormat::Svg | SemioDrawingFormat::Png | SemioDrawingFormat::Pdf => Err("semio/drawing world export: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
     }
 }
 
@@ -135,6 +135,7 @@ pub fn encode_drawing_reporting(drawing: &semio_s_artifact_stdio_semio_drawing::
             let dwg = crate::serializers::artifacts::dwg::v_ac1024::any::dwg_from_drawing_reporting(drawing, DrawingAxis::Page).map_err(|e| e.to_string())?;
             Ok(Noticed { value: semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&dwg.value)?, notices: dwg.notices })
         }
+        SemioDrawingFormat::Pdf => semio_s_artifact_stdio_semio_drawing_pdf_export::encode_drawing_pdf_reporting(drawing, "1.7"),
         SemioDrawingFormat::Png => {
             let mut rasterizer = DrawingRasterizer::new(drawing).map_err(|e| e.to_string())?;
             while rasterizer.step().map_err(|e| e.to_string())? {}

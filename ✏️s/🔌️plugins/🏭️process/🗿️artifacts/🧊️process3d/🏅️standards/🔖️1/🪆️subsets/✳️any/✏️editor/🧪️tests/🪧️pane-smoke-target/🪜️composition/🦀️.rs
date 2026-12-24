@@ -176,7 +176,7 @@ fn imported_cube_reopens_and_exports_using_the_same_geometry() {
 
     let model = include_bytes!("../../🧫️fixtures/📦️import-stock.obj");
     let url = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(model));
-    let imported = import_process3d_model("cube.obj", &url).expect("closed cube within the picker and geometry limits");
+    let imported = import_process3d_model("cube.obj", &url).expect("closed cube within the picker and geometry limits").snapshot;
     let reopened = Process3dSnapshot::decode_pack(&imported.encode_pack()).expect("reopen binary process");
     let reopened_text = Process3dSnapshot::parse_dsl(&reopened.print_dsl()).expect("reopen text process");
     assert_eq!(reopened_text, imported);
@@ -188,7 +188,7 @@ fn imported_cube_reopens_and_exports_using_the_same_geometry() {
     let scene = process_working_scene_from_snapshot(&reopened);
     assert!((processed_volume(&scene, None).expect("restored cube volume") - 8.0).abs() < 1e-8);
     assert!(processed_mesh(&scene, None).expect("replayed cube mesh").is_some());
-    let export = export_process3d_model(&scene, None, "obj").expect("restored geometry exports").expect("OBJ output");
+    let export = export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Default::default()), None, "obj").expect("restored geometry exports").expect("OBJ output");
     assert!(export.filename.ends_with(".obj"));
 }
 
@@ -260,7 +260,7 @@ async fn ordinary_step_and_stl_stock_fit_the_picked_model_contract() {
         processed_volume(&process_working_scene_from_snapshot(&reopened), None).expect("exact solid replays")
     };
     for format in ["step", "stl"] {
-        let export = export_process3d_model(&source, None, format).expect("cube export").expect("solid file");
+        let export = export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&source, Default::default()), None, format).expect("cube export").expect("solid file");
         let data = export.data.as_str().expect("file payload");
         let source_bytes = if export.encoding.as_deref() == Some("base64") {
             base64_codec::base64_standard_decode(data).expect("exported binary file")
@@ -324,7 +324,7 @@ fn open_glb_remains_displayable_after_reopen_without_admitting_solid_operations(
     mesh.compute_normals();
     let bytes = GlbExporter.export(&mesh).expect("triangle GLB");
     let url = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&bytes));
-    let imported = import_process3d_model("triangle.GLB", &url).expect("display-only GLB");
+    let imported = import_process3d_model("triangle.GLB", &url).expect("display-only GLB").snapshot;
     let reopened = Process3dSnapshot::decode_pack(&imported.encode_pack()).expect("binary reopen");
     let WorkingSolid::ImportedMesh { mesh_url } = &reopened.stock_payload.solid else {
         panic!("open geometry must remain a display-only mesh");
@@ -360,7 +360,7 @@ fn document_with_a_cut() -> Process3dSnapshot {
 /// JSON and TXT are in both.
 #[test]
 fn the_picker_accept_list_and_the_declared_import_kinds_share_one_table() {
-    use semio_s_artifact_process_process3d_io::{process3d_model_import_accept, process3d_model_import_stdio_kinds, PROCESS3D_MODEL_IMPORT_FORMATS};
+    use semio_s_artifact_process_process3d_io::{process3d_model_import_accept, PROCESS3D_MODEL_IMPORT_FORMATS};
 
     let accept = process3d_model_import_accept();
     for (_, extensions) in PROCESS3D_MODEL_IMPORT_FORMATS {
@@ -369,7 +369,7 @@ fn the_picker_accept_list_and_the_declared_import_kinds_share_one_table() {
         }
     }
     assert!(accept.contains(".json") && accept.contains(".txt"), "{accept}");
-    let kinds = process3d_model_import_stdio_kinds();
+    let kinds: Vec<String> = semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect();
     assert!(kinds.contains(&"stdio.json".to_string()) && kinds.contains(&"stdio.txt".to_string()), "{kinds:?}");
     assert_eq!(kinds.len(), PROCESS3D_MODEL_IMPORT_FORMATS.len());
 }
@@ -385,7 +385,7 @@ fn exported_json_and_txt_documents_import_as_the_same_document() {
         ("document.json", json_out::serialize_bytes(&document).expect("json export")),
         ("document.txt", txt_out::serialize_bytes(&document).expect("txt export")),
     ] {
-        let imported = import_process3d_model(name, &document_data_url(bytes)).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let imported = import_process3d_model(name, &document_data_url(bytes)).unwrap_or_else(|error| panic!("{name}: {error}")).snapshot;
         assert_eq!(imported.step_payloads, document.step_payloads, "{name}");
         assert_eq!(imported.stock_payload, document.stock_payload, "{name}");
         let reopened = Process3dSnapshot::decode_pack(&imported.encode_pack()).expect("binary reopen");

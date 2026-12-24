@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+base64_codec = { workspace = true }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-store-mutation-report = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
 semio-framework-job.workspace = true
@@ -55,6 +56,7 @@ semio-s-artifact-dag-dag-document-behavior-tests = { path = "../../../🧬️sch
 semio-s-artifact-dag-dag-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-dag-dag-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-exchange-graph = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
@@ -68,6 +70,7 @@ semio-s-artifact-stdio-xml = { workspace = true }
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+quick-xml = "0.42"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 serde.workspace = true
 serde_json.workspace = true

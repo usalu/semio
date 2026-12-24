@@ -26,6 +26,8 @@ const tick=()=>{
 tick();
 const heartbeat=setInterval(tick,2000);
 const publish=(file:string,text:string):void=>{mkdirSync(dirname(file),{recursive:true});const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,text,{mode:0o644});renameSync(temporary,file);};
+const meshFailed=(error:unknown):void=>console.error("agent mesh",error instanceof Error?error.message:String(error));
+const mesh=import("../../../../../📮️agent-mesh/🛰️service/🟦️.ts").then(service=>service.runAgentMeshServiceV1(service.agentMeshPortsV1(worktree,store,self),abort.signal,meshFailed)).catch(meshFailed);
 const ports=systemHostProbePortsV1(self,worktree),state:HostProbeStateV1={cpu:null,rapl:null,atMs:null,swappedOutMegabytes:null};
 try{
  while(!abort.signal.aborted){
@@ -42,4 +44,4 @@ try{
   }
   await delay(Math.max(1000,HOSTS_POLICY_V1.record.intervalMilliseconds-(Date.now()-began)),undefined,{signal:abort.signal}).catch(()=>{});
  }
-}finally{clearInterval(heartbeat);}
+}finally{clearInterval(heartbeat);await mesh;}

@@ -158,6 +158,7 @@ pub mod utilities {
         pub label: String,
         pub icon_id: IconName,
         pub group: Option<String>,
+        pub group_label: Option<String>,
         pub category: Option<UtilityCategory>,
     }
 
@@ -191,12 +192,13 @@ pub mod utilities {
                         }
                     } else {
                         group_positions.insert(group.clone(), nodes.len());
+                        let label = utilities.iter().filter(|other| other.group.as_ref() == Some(group)).find_map(|other| other.group_label.clone()).unwrap_or_else(|| group.clone());
                         nodes.push(UtilityNode::Collection {
                             id: format!("group:{group}"),
                             icon_id: utility.icon_id,
-                            label: Some(group.clone()),
+                            label: Some(label.clone()),
                             text: None,
-                            title: Some(group.clone()),
+                            title: Some(label),
                             order: None,
                             disabled: None,
                             category: utility.category,

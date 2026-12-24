@@ -1,0 +1,42 @@
+{
+  "placed": [
+    { "point": [1, 0, 0], "origin": [1, 2, 3], "orientation": [0, 0, 0.7071067811865476, 0.7071067811865476], "scale": [2, 1, 1], "expected": [1, 4, 3] },
+    { "point": [0, 1, 1], "origin": [0, 0, 0], "orientation": [1, 0, 0, 0], "scale": [1, 2, 3], "expected": [0, -2, -3] },
+    { "point": [2, 3, 4], "origin": [-1, 0, 1], "orientation": [0, 0, 0, 1], "scale": [1, 1, 1], "expected": [1, 3, 5] }
+  ],
+  "standardViews": {
+    "camera": { "position": [11, -8, 8], "target": [1, 2, 8] },
+    "target": [1, 2, 3],
+    "views": [
+      { "view": "top", "position": [1, 2, 17.142135623730951] },
+      { "view": "bottom", "position": [1, 2, -11.142135623730951] },
+      { "view": "front", "position": [1, -12.142135623730951, 3] },
+      { "view": "back", "position": [1, 16.142135623730951, 3] },
+      { "view": "left", "position": [-13.142135623730951, 2, 3] },
+      { "view": "right", "position": [15.142135623730951, 2, 3] }
+    ]
+  },
+  "sections": [
+    { "axis": "x", "offset": 2, "flipped": false, "plane": [-1, 0, 0, 2], "kept": [[1, 0, 0]], "removed": [[3, 0, 0]] },
+    { "axis": "y", "offset": -1, "flipped": true, "plane": [0, 1, 0, 1], "kept": [[0, 0, 0]], "removed": [[0, -2, 0]] },
+    { "axis": "z", "offset": 4, "flipped": false, "plane": [0, 0, -1, 4], "kept": [[0, 0, 3]], "removed": [[0, 0, 5]] }
+  ],
+  "sectionOperations": {
+    "bounds": [[0, 0, 0], [10, 4, 2]],
+    "steps": [
+      { "operation": "x", "value": null, "axis": "x", "offset": 5, "flipped": false },
+      { "operation": "forward", "value": null, "axis": "x", "offset": 5.55, "flipped": false },
+      { "operation": "flip", "value": null, "axis": "x", "offset": 5.55, "flipped": true },
+      { "operation": "backward", "value": null, "axis": "x", "offset": 5, "flipped": true },
+      { "operation": null, "value": 100, "axis": "x", "offset": 10.5, "flipped": true },
+      { "operation": "toggle", "value": null, "axis": "off", "offset": 10.5, "flipped": true },
+      { "operation": "toggle", "value": null, "axis": "z", "offset": 1, "flipped": true }
+    ]
+  },
+  "displayModes": [
+    { "mode": "shaded", "showEdges": false, "shading": null },
+    { "mode": "shadedEdges", "showEdges": true, "shading": null },
+    { "mode": "wireframe", "showEdges": true, "shading": "wireframe" },
+    { "mode": "xray", "showEdges": true, "shading": "xray" }
+  ]
+}

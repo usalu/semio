@@ -93,7 +93,6 @@ pub struct EnergyNumericalCensus {
     pub water: usize,
     pub weather_records: usize,
     pub timesteps: usize,
-    pub meters: usize,
     pub series: usize,
     pub samples: usize,
     pub history_values: usize,
@@ -133,7 +132,6 @@ pub enum EnergyNumericalDimension {
     Water,
     WeatherRecords,
     Timesteps,
-    Meters,
     Series,
     Samples,
     HistoryValues,
@@ -178,7 +176,6 @@ impl Default for EnergyNumericalBounds {
             water: 1_048_576,
             weather_records: 1_048_576,
             timesteps: 1_048_576,
-            meters: 1_048_576,
             series: 65_536,
             samples: 67_108_864,
             history_values: 67_108_864,
@@ -204,11 +201,10 @@ impl EnergyNumericalCensus {
         let weather_records = observed_weather_records(config);
         let airflow_nodes = model.airflow_network.as_ref().map_or(0, |network| network.zone_node_ids.capacity().saturating_add(1));
         let airflow_links = model.airflow_network.as_ref().map_or(0, |network| network.link_ids.capacity());
-        let meters = model.zones.capacity().checked_mul(3)?.checked_add(2)?;
         let series = model.zones.capacity().checked_mul(3)?;
         let samples = timesteps.checked_mul(series)?;
         let history_values = timesteps.checked_mul(model.zones.capacity())?;
-        let summary_rows = 7usize;
+        let summary_rows = 8usize;
         let dimensions = [
             model.zones.capacity(),
             model.surfaces.capacity(),
@@ -234,7 +230,6 @@ impl EnergyNumericalCensus {
             model.water_systems.capacity(),
             weather_records,
             timesteps,
-            meters,
             series,
             samples,
             history_values,
@@ -269,7 +264,6 @@ impl EnergyNumericalCensus {
             water: model.water_systems.capacity(),
             weather_records,
             timesteps,
-            meters,
             series,
             samples,
             history_values,
@@ -315,7 +309,6 @@ impl EnergyNumericalCensus {
         dimension!(water, Water);
         dimension!(weather_records, WeatherRecords);
         dimension!(timesteps, Timesteps);
-        dimension!(meters, Meters);
         dimension!(series, Series);
         dimension!(samples, Samples);
         dimension!(history_values, HistoryValues);

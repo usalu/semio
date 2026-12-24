@@ -18,15 +18,6 @@ pub fn definition() -> ToolDefinition {
 }
 //#endregion 🔖️Definition
 
-//#region 🔓️RunMap
-/// 🔓️ The live energy simulation run's per-surface map, if there is one. Filters on
-/// `tool_id == energySimulation` so another plugin's run in the same document never colours this one.
-pub fn surface_energy_from_run(run: Option<&semio_plugin::ToolRunView>) -> Option<crate::editor_results::SurfaceEnergyMap> {
-    let run = run.filter(|run| run.tool_id == TOOL_ID)?;
-    crate::editor_results::decode_run_payload(run.payload.as_deref()?)
-}
-//#endregion 🔓️RunMap
-
 //#region 🧪️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

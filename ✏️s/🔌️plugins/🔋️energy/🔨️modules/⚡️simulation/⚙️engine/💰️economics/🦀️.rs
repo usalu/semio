@@ -30,6 +30,72 @@ pub struct UtilityTariff {
 
 // #endregion 🔖️Tariff
 
+// #region 🔖️Bill
+/// 🧾️ One fuel's annual bill under a tariff.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TariffBill {
+    pub energy: f64,
+    pub demand: f64,
+    pub fixed: f64,
+}
+
+impl TariffBill {
+    pub fn total(&self) -> f64 {
+        self.energy + self.demand + self.fixed
+    }
+}
+
+impl TouPeriod {
+    /// 🕰️ Whether an hour falls in this period: `months` empty means every month, a start after the end wraps midnight and equal bounds cover the day.
+    pub fn covers(&self, month: u8, hour: u8) -> bool {
+        let in_day = if self.start_hour == self.end_hour {
+            true
+        } else if self.start_hour < self.end_hour {
+            hour >= self.start_hour && hour < self.end_hour
+        } else {
+            hour >= self.start_hour || hour < self.end_hour
+        };
+        in_day && (self.months.is_empty() || self.months.contains(&month))
+    }
+}
+
+impl UtilityTariff {
+    /// 💰️ The bill of hourly `(calendar month, hour of day, kWh)` consumption in run order. Each hour is priced
+    /// by the first period covering it; each month is billed its fixed charge and, per period, the demand rate
+    /// on its highest hourly mean power, raised to the ratchet share of the highest earlier month.
+    pub fn bill(&self, hours: impl IntoIterator<Item = (u8, u8, f64)>) -> TariffBill {
+        let mut bill = TariffBill::default();
+        let mut month = 0;
+        let mut peaks = vec![0.0_f64; self.periods.len()];
+        let mut ratchets = vec![0.0_f64; self.periods.len()];
+        let close = |bill: &mut TariffBill, peaks: &mut [f64], ratchets: &mut [f64]| {
+            bill.fixed += self.fixed_monthly_charge;
+            for ((period, peak), ratchet) in self.periods.iter().zip(peaks).zip(ratchets) {
+                bill.demand += period.demand_rate_per_kw * peak.max(*ratchet * self.ratchet_percent / 100.0);
+                *ratchet = ratchet.max(*peak);
+                *peak = 0.0;
+            }
+        };
+        for (next, hour, kwh) in hours {
+            if next != month {
+                if month != 0 {
+                    close(&mut bill, &mut peaks, &mut ratchets);
+                }
+                month = next;
+            }
+            if let Some(index) = self.periods.iter().position(|period| period.covers(next, hour)) {
+                bill.energy += kwh * self.periods[index].energy_rate_per_kwh;
+                peaks[index] = peaks[index].max(kwh);
+            }
+        }
+        if month != 0 {
+            close(&mut bill, &mut peaks, &mut ratchets);
+        }
+        bill
+    }
+}
+// #endregion 🔖️Bill
+
 // #region 🔖️Lcca
 /// 💰️ Life-cycle cost parameters.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]

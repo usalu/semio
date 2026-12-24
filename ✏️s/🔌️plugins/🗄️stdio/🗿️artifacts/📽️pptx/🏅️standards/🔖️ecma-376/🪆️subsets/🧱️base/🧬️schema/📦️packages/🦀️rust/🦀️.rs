@@ -42,6 +42,8 @@ pub mod standards {
                     pub mod construction {
                         #[path = "../../🏗️construction/🌱️minimal/🦀️.rs"]
                         pub mod minimal;
+                        #[path = "../../🏗️construction/🎞️deck/🦀️.rs"]
+                        pub mod deck;
                     }
                 }
                 #[path = "."]

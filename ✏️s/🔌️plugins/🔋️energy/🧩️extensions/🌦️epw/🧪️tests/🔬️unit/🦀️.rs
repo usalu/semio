@@ -211,3 +211,40 @@ fn shading_never_increases_cooling() {
     assert!(overhang <= unshaded + 1e-6, "case 610 cooled {overhang} kWh against case 600's {unshaded} kWh");
 }
 //#endregion 🌦️SyntheticWeather
+
+const DENVER_EPW: &str = include_str!("../../../../🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
+const SUMMARY_LAW: &str = include_str!("../🧫️fixtures/📈️summary/🔣️.json");
+
+/// 🔮️ The preview summary against the language-neutral law and an independent read of the raw file by the `csv` crate.
+#[test]
+fn the_weather_summary_matches_the_neutral_law_and_an_independent_csv_read() {
+    let law: serde_json::Value = serde_json::from_str(SUMMARY_LAW).unwrap();
+    let summary = summarize(&parse(DENVER_EPW).expect("Denver parses")).expect("Denver has records");
+    let number = |key: &str| law[key].as_f64().unwrap();
+    let close = |left: f64, right: f64| assert!((left - right).abs() < 1e-9, "{left} differs from {right}");
+    assert_eq!(summary.location, law["location"].as_str().unwrap());
+    assert_eq!(summary.hours as u64, law["hours"].as_u64().unwrap());
+    for (month_day, key) in [(summary.first_month_day, "firstMonthDay"), (summary.last_month_day, "lastMonthDay")] {
+        assert_eq!((u64::from(month_day.0), u64::from(month_day.1)), (law[key][0].as_u64().unwrap(), law[key][1].as_u64().unwrap()));
+    }
+    close(summary.latitude_deg, number("latitudeDeg"));
+    close(summary.longitude_deg, number("longitudeDeg"));
+    close(summary.elevation_m, number("elevationM"));
+    close(summary.time_zone_hours, number("timeZoneHours"));
+    close(summary.mean_dry_bulb_c, number("meanDryBulbC"));
+    close(summary.minimum_dry_bulb_c, number("minimumDryBulbC"));
+    close(summary.maximum_dry_bulb_c, number("maximumDryBulbC"));
+    close(summary.direct_normal_kwh_m2, number("directNormalKwhM2"));
+    close(summary.diffuse_horizontal_kwh_m2, number("diffuseHorizontalKwhM2"));
+    for (mean, expected) in summary.monthly_mean_dry_bulb_c.iter().zip(law["monthlyMeanDryBulbC"].as_array().unwrap()) {
+        close(mean.expect("every month has records"), expected.as_f64().unwrap());
+    }
+
+    let rows: Vec<csv::StringRecord> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(DENVER_EPW.as_bytes()).records().skip(8).map(Result::unwrap).collect();
+    let column = |index: usize| rows.iter().map(|row| row[index].trim().parse::<f64>().unwrap()).collect::<Vec<_>>();
+    let dry_bulb = column(6);
+    assert_eq!(summary.hours, rows.len());
+    close(summary.mean_dry_bulb_c, dry_bulb.iter().sum::<f64>() / dry_bulb.len() as f64);
+    close(summary.direct_normal_kwh_m2, column(14).iter().sum::<f64>() / 1000.0);
+    close(summary.diffuse_horizontal_kwh_m2, column(15).iter().sum::<f64>() / 1000.0);
+}

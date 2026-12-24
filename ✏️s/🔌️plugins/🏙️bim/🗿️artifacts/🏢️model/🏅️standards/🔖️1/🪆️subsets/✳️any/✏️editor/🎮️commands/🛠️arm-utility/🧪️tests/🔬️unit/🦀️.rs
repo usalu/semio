@@ -13,13 +13,16 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, run};
 use semio_ui_locale::Locale;
 
 #[semio_framework_async_macros::async_test]
-async fn arming_a_utility_asks_the_host_to_arm_it_in_the_addressed_window_and_writes_nothing() {
+async fn arming_a_utility_asks_the_host_to_arm_it_and_drops_the_ghost_of_the_tool_put_down() {
     let snapshot = demo();
     let view = view(Locale::En, &[("bim-plan", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID)], Some("bim-plan"));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     let emit = run(&snapshot, |doc, cfg| handle(&ArmWall {}, doc, cfg, &mut ctx)).expect("arms");
     assert!(emit.artifact_mutations.is_empty());
     assert!(matches!(emit.effects.as_slice(), [Effect::SetActiveUtility { window_id, utility_id }] if window_id == "bim-plan" && utility_id == "wall"));
+    let transient = ctx.transient_out.expect("the window is published even where it looks empty");
+    assert!(ctx.stepped && ctx.entry_ended);
+    assert!(transient.preview.marks.is_empty() && transient.engagement_input.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]

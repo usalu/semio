@@ -1,0 +1,544 @@
+{
+  "document": {
+    "positions": [
+      {
+        "id": "p",
+        "label": "Depot",
+        "lon": 8.5,
+        "lat": 47.4
+      }
+    ],
+    "routes": [
+      {
+        "id": "r",
+        "label": "Tour",
+        "points": [
+          [
+            8.5,
+            47.4,
+            400.0
+          ],
+          [
+            8.6,
+            47.5
+          ],
+          [
+            8.8,
+            47.5
+          ]
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "id": "g",
+        "label": "Park",
+        "ring": [
+          [
+            8.0,
+            47.0
+          ],
+          [
+            8.1,
+            47.0
+          ],
+          [
+            8.1,
+            47.1
+          ],
+          [
+            8.0,
+            47.1
+          ]
+        ],
+        "holes": [
+          [
+            [
+              8.02,
+              47.02
+            ],
+            [
+              8.04,
+              47.02
+            ],
+            [
+              8.04,
+              47.04
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "draw": [
+    {
+      "id": "position",
+      "collection": "positions",
+      "coordinates": [
+        [
+          9.0,
+          46.5
+        ]
+      ],
+      "expected": {
+        "id": "position-1",
+        "type": "Point",
+        "key": null,
+        "vertices": [
+          [
+            9.0,
+            46.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "route",
+      "collection": "routes",
+      "coordinates": [
+        [
+          9.0,
+          46.5
+        ],
+        [
+          9.25,
+          46.75
+        ]
+      ],
+      "expected": {
+        "id": "route-1",
+        "type": "LineString",
+        "key": "points",
+        "vertices": [
+          [
+            9.0,
+            46.5
+          ],
+          [
+            9.25,
+            46.75
+          ]
+        ]
+      }
+    },
+    {
+      "id": "region-closed",
+      "collection": "regions",
+      "coordinates": [
+        [
+          9.0,
+          46.0
+        ],
+        [
+          9.5,
+          46.0
+        ],
+        [
+          9.5,
+          46.5
+        ],
+        [
+          9.0,
+          46.0
+        ]
+      ],
+      "expected": {
+        "id": "region-1",
+        "type": "Polygon",
+        "key": "ring",
+        "vertices": [
+          [
+            9.0,
+            46.0
+          ],
+          [
+            9.5,
+            46.0
+          ],
+          [
+            9.5,
+            46.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "position-two",
+      "collection": "positions",
+      "coordinates": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "fault": "gis.map.geometry-invalid"
+    },
+    {
+      "id": "route-one",
+      "collection": "routes",
+      "coordinates": [
+        [
+          1,
+          2
+        ]
+      ],
+      "fault": "gis.map.geometry-invalid"
+    },
+    {
+      "id": "region-two-distinct",
+      "collection": "regions",
+      "coordinates": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "fault": "gis.map.geometry-invalid"
+    },
+    {
+      "id": "off-globe",
+      "collection": "positions",
+      "coordinates": [
+        [
+          181,
+          0
+        ]
+      ],
+      "fault": "gis.map.geometry-invalid"
+    },
+    {
+      "id": "unknown-collection",
+      "collection": "layers",
+      "coordinates": [
+        [
+          1,
+          2
+        ]
+      ],
+      "fault": "gis.map.collection-unknown"
+    }
+  ],
+  "vertex": [
+    {
+      "id": "move-keeps-altitude",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "move",
+      "index": 0,
+      "lon": 8.55,
+      "lat": 47.45,
+      "vertices": [
+        [
+          8.55,
+          47.45,
+          400.0
+        ],
+        [
+          8.6,
+          47.5
+        ],
+        [
+          8.8,
+          47.5
+        ]
+      ]
+    },
+    {
+      "id": "insert",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "insert",
+      "index": 1,
+      "lon": 8.55,
+      "lat": 47.45,
+      "vertices": [
+        [
+          8.5,
+          47.4,
+          400.0
+        ],
+        [
+          8.55,
+          47.45
+        ],
+        [
+          8.6,
+          47.5
+        ],
+        [
+          8.8,
+          47.5
+        ]
+      ]
+    },
+    {
+      "id": "delete",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "delete",
+      "index": 2,
+      "vertices": [
+        [
+          8.5,
+          47.4,
+          400.0
+        ],
+        [
+          8.6,
+          47.5
+        ]
+      ]
+    },
+    {
+      "id": "region-append",
+      "collection": "regions",
+      "featureId": "g",
+      "operation": "insert",
+      "index": 4,
+      "lon": 7.9,
+      "lat": 47.05,
+      "vertices": [
+        [
+          8.0,
+          47.0
+        ],
+        [
+          8.1,
+          47.0
+        ],
+        [
+          8.1,
+          47.1
+        ],
+        [
+          8.0,
+          47.1
+        ],
+        [
+          7.9,
+          47.05
+        ]
+      ]
+    },
+    {
+      "id": "out-of-range",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "move",
+      "index": 3,
+      "lon": 1,
+      "lat": 1,
+      "fault": "gis.map.vertex-invalid"
+    },
+    {
+      "id": "unknown-operation",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "swap",
+      "index": 0,
+      "fault": "gis.map.vertex-invalid"
+    },
+    {
+      "id": "positions",
+      "collection": "positions",
+      "featureId": "p",
+      "operation": "delete",
+      "index": 0,
+      "fault": "app.command.invalid-args"
+    },
+    {
+      "id": "absent",
+      "collection": "routes",
+      "featureId": "x",
+      "operation": "delete",
+      "index": 0,
+      "fault": "mutation.target-missing"
+    }
+  ],
+  "style": [
+    {
+      "id": "colour",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "color",
+      "value": "#AA00ff",
+      "property": "color",
+      "stored": "#aa00ff"
+    },
+    {
+      "id": "width",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "width",
+      "value": "3.5",
+      "property": "stroke_width",
+      "stored": 3.5
+    },
+    {
+      "id": "opacity",
+      "collection": "regions",
+      "featureId": "g",
+      "key": "opacity",
+      "value": "0.25",
+      "property": "opacity",
+      "stored": 0.25
+    },
+    {
+      "id": "remove-absent",
+      "collection": "positions",
+      "featureId": "p",
+      "key": "color",
+      "value": "",
+      "mutations": 0
+    },
+    {
+      "id": "named-colour",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "color",
+      "value": "red",
+      "fault": "gis.map.style-invalid"
+    },
+    {
+      "id": "negative-width",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "width",
+      "value": "-1",
+      "fault": "gis.map.style-invalid"
+    },
+    {
+      "id": "opacity-above-one",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "opacity",
+      "value": "2",
+      "fault": "gis.map.style-invalid"
+    },
+    {
+      "id": "unknown-key",
+      "collection": "routes",
+      "featureId": "r",
+      "key": "dash",
+      "value": "1",
+      "fault": "gis.map.style-invalid"
+    }
+  ],
+  "duplicate": {
+    "ids": [
+      "p",
+      "g",
+      "r",
+      "absent"
+    ],
+    "created": [
+      {
+        "collection": "positions",
+        "id": "position-1",
+        "first": [
+          8.501,
+          47.401
+        ]
+      },
+      {
+        "collection": "routes",
+        "id": "route-1",
+        "first": [
+          8.501,
+          47.401
+        ]
+      },
+      {
+        "collection": "regions",
+        "id": "region-1",
+        "first": [
+          8.001,
+          47.001
+        ]
+      }
+    ]
+  },
+  "goTo": [
+    {"query": "DÉP", "vertices": [[8.5, 47.4]]},
+    {"query": "our", "vertices": [[8.5, 47.4], [8.6, 47.5], [8.8, 47.5]]},
+    {"query": "t", "vertices": [[8.5, 47.4], [8.6, 47.5], [8.8, 47.5]]},
+    {
+      "query": "depot",
+      "vertices": [
+        [
+          8.5,
+          47.4
+        ]
+      ]
+    },
+    {
+      "query": "g",
+      "vertices": [
+        [
+          8.0,
+          47.0
+        ],
+        [
+          8.1,
+          47.0
+        ],
+        [
+          8.1,
+          47.1
+        ],
+        [
+          8.0,
+          47.1
+        ],
+        [
+          8.02,
+          47.02
+        ],
+        [
+          8.04,
+          47.02
+        ],
+        [
+          8.04,
+          47.04
+        ]
+      ]
+    },
+    {
+      "query": " 47.1, 8.2 ",
+      "vertices": [
+        [
+          8.2,
+          47.1
+        ]
+      ]
+    },
+    {
+      "query": "91, 0",
+      "vertices": null
+    },
+    {
+      "query": "nowhere",
+      "vertices": null
+    }
+  ],
+  "clipboard": {
+    "ids": [
+      "p",
+      "r"
+    ],
+    "created": 2
+  }
+}

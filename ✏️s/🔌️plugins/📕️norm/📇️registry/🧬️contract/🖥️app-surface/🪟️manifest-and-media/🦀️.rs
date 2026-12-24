@@ -296,12 +296,12 @@ where
     Ok(Media { media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, payload: MediaPayload::Structured { schema: artifact_schema.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } })
 }
 
-/// 🎞️ `"model:in"` is an honest generic pass-through: no family `Document` has a generic "raw model" field to receive one, so the
-/// payload is accepted but inert. A whole document never arrives as a mutation: `"artifact:in"` is refused because importing a
-/// whole document is the shell's document load path (genesis/load, not a history row).
+/// 🎞️ Nothing arrives through a media port as mutations, so every input is refused and no payload is silently discarded: no
+/// norm document has a field that receives a model, inputs are imported from a file (`requestImport`), and a whole document is
+/// the shell's document load path (genesis/load, not a history row).
 pub fn import_media<M>(port: &str, _media: &Media) -> Result<Emit<M, NoConfigMutation>, MediaError> {
     match port {
-        "model:in" => Ok(Emit::default()),
+        "model:in" => Err(MediaError::Payload(port.to_string(), "a norm document takes no model; import an inputs file with requestImport".into())),
         "artifact:in" => Err(MediaError::Payload(port.to_string(), "a whole document is loaded by the shell's document load path, never imported as mutations".into())),
         _ => Err(MediaError::NotImplemented),
     }

@@ -1,0 +1,22 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ protocol-laws = []
+ 
+ [dependencies]
++semio-framework-tool-run = { path = "../../../../../../../🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -25703,6 +25703,7 @@
+  "semio-framework-async-macros",
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-tool-run",
+  "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",

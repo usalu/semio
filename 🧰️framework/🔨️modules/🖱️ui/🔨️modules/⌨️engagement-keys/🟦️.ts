@@ -68,6 +68,12 @@ export function engagementShortcutOption(event: EngagementKeyEvent, options: rea
   return options.find((option) => option.shortcut !== undefined && parseKeybindingChords(overrides[engagementShortcutControlId(option.id)] ?? option.shortcut).some((chord) => matchesChord(event, chord)));
 }
 
+/** 🖱️ The option a right-click in the viewport of a running tool takes: the one the tool binds to the right button,
+ * else the one that steps back (bound to Backspace). Without either a right-click ends the tool. */
+export function engagementContextOption<T extends EngagementKeyOption>(options: readonly T[]): T | undefined {
+  return options.find((option) => option.detail?.toLowerCase() === "rightclick") ?? options.find((option) => option.shortcut?.split(",").some((chord) => chord.trim().toLowerCase() === "backspace"));
+}
+
 /**
  * 🧭️ Typed text wins over keys: a digit, minus, point or comma starts a value, and while text exists
  * Enter submits it, Backspace erases from it and Escape drops it. Otherwise a bound chord acts at once.

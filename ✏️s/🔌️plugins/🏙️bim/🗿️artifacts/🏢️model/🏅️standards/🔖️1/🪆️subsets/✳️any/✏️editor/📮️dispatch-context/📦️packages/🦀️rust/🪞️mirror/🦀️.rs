@@ -22,6 +22,12 @@ pub mod editor {
             pub use component::*;
         }
         #[path = "."]
+        pub mod starter {
+            #[path = "../../../🌱️starter/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
         pub mod chrome {
             #[path = "../../../../🎛️chrome/🦀️.rs"]
             mod component;

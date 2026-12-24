@@ -551,6 +551,25 @@
             }
           }
         },
+        "air_change_rate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "lighting_power_density": {
           "type": "object",
           "additionalProperties": false,
@@ -1115,6 +1134,25 @@
             }
           }
         },
+        "table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/TableFrame"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "label": {
           "type": "object",
           "additionalProperties": false,
@@ -1370,6 +1408,25 @@
           }
         },
         "g_value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "visible_transmittance": {
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -1696,6 +1753,25 @@
           }
         },
         "g_value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "visible_transmittance": {
           "type": "object",
           "additionalProperties": false,
           "required": [

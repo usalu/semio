@@ -1,26 +1,27 @@
-//! 🪄️ generation2d → dxf — the page drawing (`generation2d_drawing`) written as DXF R12 entities by `s.stdio.semio/v1/drawing`'s own
-//! export leaf, the one dxf writer every owner shares.
+//! 🪄️ generation2d → dxf — the page drawing written as DXF R12 entities by `s.stdio.semio/v1/drawing`'s export leaf.
 //!
-//! 🔖 `IoFidelity::Lossy`: a page drawing, not the document — there is no dxf import.
-use crate::{drawing_of_page, export::page::Page};
-use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
-use {semio_s_artifact_stdio_semio_drawing_export::encode_drawing_reporting, semio_s_artifact_stdio_semio_drawing::io::{refusal::Noticed, SemioDrawingFormat}};
+//! 🔖 `IoFidelity::Lossy`: a page drawing, not the document.
 
-pub fn register() {}
+use crate::export::writer::{ExportFormat, ExportSource, ExportedFile, Noticed, PageWriter};
+use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+use semio_s_artifact_stdio_semio_drawing_export::encode_drawing_reporting;
+
+/// 🧾️ The offered DXF row and its writer.
+pub const DXF_EXPORT: ExportFormat = ExportFormat { id: "dxf", kind: "s.stdio.dxf@r12", mime: "image/vnd.dxf", filename: "drawing.dxf", label: ["DXF Drawing", "DXF-Zeichnung"], source: ExportSource::Drawing(|| Box::new(PageWriter::new(encode))) };
+
+fn encode(drawing: &SemioDrawingSnapshot) -> Result<Noticed<ExportedFile>, String> {
+    let file = encode_drawing_reporting(drawing, SemioDrawingFormat::Dxf)?;
+    Ok(Noticed { value: ExportedFile::text(String::from_utf8(file.value).map_err(|error| error.to_string())?), notices: file.notices })
+}
 
 /// 🩹️ The file and what had to be adjusted to write it.
 pub fn serialize_noticed(snapshot: &Generation2dSnapshot) -> Result<Noticed<Vec<u8>>, semio_framework_diagnostic::TextError> {
-    let refused = |error: String| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("generation2d→dxf: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1));
-    let mut page = Page::default();
-    for scene in crate::generation2d_scenes(snapshot).map_err(refused)? {
-        page.push_scene(&scene).map_err(refused)?;
-    }
-    let drawing = drawing_of_page(page).map_err(refused)?;
-    let mut file = encode_drawing_reporting(&drawing.value, SemioDrawingFormat::Dxf).map_err(refused)?;
-    file.notices.splice(0..0, drawing.notices);
-    Ok(file)
+    DXF_EXPORT.serialize_noticed(snapshot)
 }
 
+/// 🔢️ The file bytes.
 pub fn serialize_bytes(snapshot: &Generation2dSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
     Ok(serialize_noticed(snapshot)?.value)
 }

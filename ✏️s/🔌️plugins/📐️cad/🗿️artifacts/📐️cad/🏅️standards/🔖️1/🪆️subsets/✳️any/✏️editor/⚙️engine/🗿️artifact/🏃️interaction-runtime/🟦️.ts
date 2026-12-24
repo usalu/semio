@@ -9,11 +9,15 @@ import { ensureTypologyObjectFromCreateDiff, typologyIdForInteractionCommit } fr
 import { commitDiffLinked } from "@semio-tech/s-spatial-kernel-ts/geometry/linked-edit";
 import { KernelRefusal, EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { resolveDisplay } from "../../🎬️actions/🟦️.ts";
+import { COMPUTING_RESULT, type LiveResult } from "../../🎬️actions/🖼️display-model/🟦️.ts";
 import { ActionContextPatch, ActionRegistry, type ActionResult } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
 import { ConstructQueryResult, modelDefinitionActionRegistry, runRegisteredAction } from "../../🎬️actions/🏃️action-execution/🟦️.ts";
 import { interactionRecordsDocumentHistory, withResolvedInteractionPointsContext } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import { InteractionChildCallSpec, StateEngine, StateEngineSendResult, interactionLengthEntryForState, interactionScalarEntryForState, mergeInteractionSpatial, pureTsStateEngineProvider, readInteractionContextVec3, scalarEntryAxisBase, writeInteractionContextVec3 } from "../../🎬️actions/🎰️interaction-state/🟦️.ts";
+import { POINTER_PRESS, type Pointer, isDrag, pointerPayload } from "../../🎬️actions/🎰️interaction-state/🤏️pointer/🟦️.ts";
 import { type Diagnostic, type InteractionMessage, type InteractionResponse, type InteractionRuntimeOptions, type InteractionSnapshot, type ObjectChange, type SpatialComputeMode, applyObjectChanges } from "../📨️interaction-model/🟦️.ts";
+import { blend, isBlendAction } from "./🎨️blend/🟦️.ts";
+import { editDiff, isEditAction } from "./🔀️edits/🟦️.ts";
 import { construct, isConstructAction } from "./🏗️construct/🟦️.ts";
 import { CommitRefusal, admitCommitParams, hasCommitParams } from "./🎚️commit-params/🟦️.ts";
 import { measuredTargets } from "./📏️selection-records/🟦️.ts";
@@ -110,6 +114,7 @@ export class InteractionRuntime {
   private child: InteractionRuntime | null = null;
   private pausedHost: InteractionChildCallSpec | null = null;
   private repeats = true;
+  private liveResult: LiveResult = COMPUTING_RESULT;
 
   private readonly spec: InteractionSpec;
   private readonly opts: InteractionRuntimeOptions;
@@ -121,6 +126,13 @@ export class InteractionRuntime {
     this.opts = opts;
     this.sm = (opts.stateEngine ?? pureTsStateEngineProvider).create(spec);
     this.actions = opts.actions ?? modelDefinitionActionRegistry();
+  }
+
+  /** 🔮️ Tells the session what its commit would build; `null` while nothing is known yet. */
+  setResult(result: LiveResult | null): void {
+    if (this.child) this.child.setResult(result);
+    this.liveResult = result ?? COMPUTING_RESULT;
+    this.emit();
   }
 
   /** 🔌️ Precise BREP kernel wired into this runtime (tessellation, commit, derived views). */
@@ -440,7 +452,7 @@ export class InteractionRuntime {
     if (this.snapshotCache) return this.snapshotCache;
     const ctx = this.sm.getContext();
     const st = this.sm.getState();
-    const display = resolveDisplay(this.spec, st, ctx, this.previewKernel(), this.opts.document.model);
+    const display = resolveDisplay(this.spec, st, ctx, this.previewKernel(), this.opts.document.model, this.liveResult);
     const spatialInteraction = mergeInteractionSpatial(this.spec);
     const flushed = this.pendingSnapshotInfos.splice(0, this.pendingSnapshotInfos.length);
     const infoDiags: Diagnostic[] = flushed.map((m) => ({ severity: "info" as const, code: m.code, message: m.message }));
@@ -565,6 +577,50 @@ export class InteractionRuntime {
     await this.handleEngineSendResult(r, beforeState, beforeCtx);
   }
 
+  /** 🤏️ Whether the tool can be drawn with by press, drag and release, so that the viewport reports the release too. */
+  takesRelease(): boolean {
+    if (this.child) return this.child.takesRelease();
+    return this.spec.machine.states.some((state) => state.release !== undefined);
+  }
+
+  /** 👆️ A click: the pointer first moves there, so a tap without a preceding move still finds its snap and host. */
+  private async click(pointer: Pointer): Promise<void> {
+    await this.send({ kind: "pointer.move", ...pointerPayload(pointer) });
+    await this.send({ kind: "pointer.down", ...pointerPayload(pointer) });
+  }
+
+  /** 👇️ The pointer goes down: a click as always, remembering the place for a drag that may follow. */
+  async press(pointer: Pointer): Promise<void> {
+    if (this.child) {
+      await this.child.press(pointer);
+      await this.maybeCompleteChild();
+      this.emit();
+      return;
+    }
+    delete this.sm.getContext()[POINTER_PRESS];
+    const committed = this.lastResponse;
+    await this.click(pointer);
+    if (pointer.point && this.takesRelease() && this.lastResponse === committed) this.sm.getContext()[POINTER_PRESS] = [...pointer.point];
+    this.emit();
+  }
+
+  /** 👆️ The pointer goes up: after a drag it is the next click where the state says so, otherwise nothing happens. */
+  async release(pointer: Pointer): Promise<boolean> {
+    if (this.child) {
+      const clicked = await this.child.release(pointer);
+      await this.maybeCompleteChild();
+      this.emit();
+      return clicked;
+    }
+    const context = this.sm.getContext();
+    const pressed = context[POINTER_PRESS] as Vec3 | undefined;
+    delete context[POINTER_PRESS];
+    const clicks = pressed !== undefined && pointer.point !== undefined && findState(this.spec, this.sm.getState())?.release === "click" && isDrag(pressed, pointer.point, pointer.unitsPerPixel);
+    if (clicks) await this.click(pointer);
+    else this.emit();
+    return clicks;
+  }
+
   undo(): void {
     if (this.child) {
       this.child.undo();
@@ -640,6 +696,7 @@ export class InteractionRuntime {
     this.snapUndoStack.length = 0;
     this.snapRedoStack.length = 0;
     this.sm.reset();
+    this.liveResult = COMPUTING_RESULT;
     this.emit();
   }
 
@@ -688,6 +745,10 @@ export class InteractionRuntime {
         const built = construct(actionId, paramBag, model, this.previewKernel(), typologyIdForInteractionCommit(this.spec.id) ?? this.spec.produces?.typology);
         objects = built.objects;
         ar = { diff: built.diff };
+      } else if (isBlendAction(actionId)) {
+        ar = { diff: await blend(actionId, paramBag, model, k) };
+      } else if (isEditAction(actionId)) {
+        ar = { diff: await editDiff(actionId, paramBag, model, k) };
       } else {
         ar = await runRegisteredAction(this.actions, actionId, paramBag, {
           kernel: k,
@@ -699,7 +760,7 @@ export class InteractionRuntime {
       if (ar.patch) applyActionPatchToContext(this.sm.getContext(), ar.patch);
       diff = ar.diff ?? EMPTY_MODEL_DIFF;
       data = ar.data ?? null;
-      if (isEmptyModelDiff(diff) && (operation.action === "command.finish" || operation.action.startsWith("curve."))) {
+      if (isEmptyModelDiff(diff) && (operation.action === "command.finish" || isEditAction(operation.action) || operation.action.startsWith("curve."))) {
         return fail("interaction.emptyCommit", localizedLabel("Command produced no geometry; add more points and finish again.", "Der Befehl hat keine Geometrie erzeugt; füge weitere Punkte hinzu und schließe erneut ab."));
       }
     } catch (e) {
@@ -742,6 +803,7 @@ export class InteractionRuntime {
   private async restart(): Promise<void> {
     const previous = this.cloneCtx(this.sm.getContext());
     this.sm.reset();
+    this.liveResult = COMPUTING_RESULT;
     if (this.stateHasEvent(this.sm.getState(), "start")) await this.sm.send({ kind: "start" }, this.opts.kernel, this.opts.document.model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
     const context = this.sm.getContext();
     for (const field of this.spec.commit.carry ?? []) if (previous[field] !== undefined && previous[field] !== null) context[field] = previous[field];

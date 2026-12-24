@@ -1,0 +1,750 @@
+{
+  "creators": [
+    "create-object",
+    "create-group"
+  ],
+  "topology": "topology-2e113f032b9473e2",
+  "cases": [
+    {
+      "name": "object-gone",
+      "kind": "delete-object",
+      "code": "mutation.no-op",
+      "mutation": {
+        "DeleteObject": {
+          "id": "obj-ghost"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "reorder-objects",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ReorderObjects": {
+          "id": "obj-ghost",
+          "toIndex": 0
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "rename-object",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RenameObject": {
+          "id": "obj-ghost",
+          "newName": "Gone"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "change-object-smooth-shading",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangeObjectSmoothShading": {
+          "id": "obj-ghost",
+          "newSmoothShading": true
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "move-object",
+      "code": "mutation.no-op",
+      "mutation": {
+        "MoveObject": {
+          "id": "obj-ghost",
+          "newPosition": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "rotate-object",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RotateObject": {
+          "id": "obj-ghost",
+          "newRotation": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "scale-object",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ScaleObject": {
+          "id": "obj-ghost",
+          "newScale": [
+            2.0,
+            2.0,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "create-mesh",
+      "code": "mutation.no-op",
+      "mutation": {
+        "CreateMesh": {
+          "id": "obj-ghost",
+          "childId": "mesh-new",
+          "target": {
+            "artifactId": "obj-plane-mesh",
+            "dialect": {
+              "artifactKind": "s.stdio.semio",
+              "standard": "v1",
+              "subset": "mesh"
+            }
+          },
+          "meshWorkspace": "",
+          "meshState": null
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "delete-mesh",
+      "code": "mutation.no-op",
+      "mutation": {
+        "DeleteMesh": {
+          "id": "obj-ghost"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "insert-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "InsertPaintLayer": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "layer": {
+            "name": "Detail",
+            "visible": true,
+            "opacity": 1.0,
+            "blendMode": "normal",
+            "pixels": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "remove-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RemovePaintLayer": {
+          "objectId": "obj-ghost",
+          "index": 0
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "rename-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RenamePaintLayer": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newName": "Gone"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "change-paint-layer-visible",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerVisible": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newVisible": false
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "change-paint-layer-opacity",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerOpacity": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newOpacity": 0.5
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "change-paint-layer-blend-mode",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerBlendMode": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newBlendMode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "edit-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "EditPaintLayer": {
+          "objectId": "obj-ghost",
+          "layerIndex": 0,
+          "runs": []
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "reorder-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ReorderPaintLayer": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newIndex": 1
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "duplicate-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "DuplicatePaintLayer": {
+          "objectId": "obj-ghost",
+          "index": 0,
+          "newName": "Copy"
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "apply-paint-stroke",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ApplyPaintStroke": {
+          "objectId": "obj-ghost",
+          "layerIndex": 0,
+          "eraser": false,
+          "color": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "radius": 2.0,
+          "hardness": 1.0,
+          "opacity": 1.0,
+          "spacing": 0.25,
+          "square": false,
+          "points": [
+            [
+              0.5,
+              0.5
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "move-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "MoveSelection": {
+          "objectId": "obj-ghost",
+          "vertexIds": [
+            0
+          ],
+          "offset": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "rotate-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RotateSelection": {
+          "objectId": "obj-ghost",
+          "vertexIds": [
+            0
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "angle": 0.5
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "scale-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ScaleSelection": {
+          "objectId": "obj-ghost",
+          "vertexIds": [
+            0
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factor": [
+            2.0,
+            2.0,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "set-vertex-positions",
+      "code": "mutation.no-op",
+      "mutation": {
+        "SetVertexPositions": {
+          "objectId": "obj-ghost",
+          "positions": [
+            {
+              "vertex": 0,
+              "position": [
+                5.0,
+                0.0,
+                0.0
+              ]
+            }
+          ],
+          "channels": []
+        }
+      }
+    },
+    {
+      "name": "object-gone",
+      "kind": "splice-mesh",
+      "code": "mutation.no-op",
+      "mutation": {
+        "SpliceMesh": {
+          "objectId": "obj-ghost",
+          "delta": {
+            "vertices": [],
+            "vertexCount": null,
+            "halfedges": [],
+            "halfedgeCount": null,
+            "faces": [],
+            "faceCount": null,
+            "uvSeams": [
+              0
+            ],
+            "attributes": [],
+            "removedAttributes": [],
+            "materials": null,
+            "textures": null
+          }
+        }
+      }
+    },
+    {
+      "name": "group-gone",
+      "kind": "delete-group",
+      "code": "mutation.no-op",
+      "mutation": {
+        "DeleteGroup": {
+          "id": "group-ghost"
+        }
+      }
+    },
+    {
+      "name": "group-gone",
+      "kind": "rename-group",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RenameGroup": {
+          "id": "group-ghost",
+          "newName": "Gone"
+        }
+      }
+    },
+    {
+      "name": "group-gone",
+      "kind": "change-group-members",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangeGroupMembers": {
+          "id": "group-ghost",
+          "members": []
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "remove-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RemovePaintLayer": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "rename-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RenamePaintLayer": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newName": "Gone",
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "change-paint-layer-visible",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerVisible": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newVisible": false,
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "change-paint-layer-opacity",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerOpacity": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newOpacity": 0.5,
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "change-paint-layer-blend-mode",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ChangePaintLayerBlendMode": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newBlendMode": "multiply",
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "edit-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "EditPaintLayer": {
+          "objectId": "obj-plane",
+          "layerIndex": 0,
+          "runs": [],
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "reorder-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ReorderPaintLayer": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newIndex": 1,
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "duplicate-paint-layer",
+      "code": "mutation.no-op",
+      "mutation": {
+        "DuplicatePaintLayer": {
+          "objectId": "obj-plane",
+          "index": 0,
+          "newName": "Copy",
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "layer-gone",
+      "kind": "apply-paint-stroke",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ApplyPaintStroke": {
+          "objectId": "obj-plane",
+          "layerIndex": 0,
+          "eraser": false,
+          "color": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "radius": 2.0,
+          "hardness": 1.0,
+          "opacity": 1.0,
+          "spacing": 0.25,
+          "square": false,
+          "points": [
+            [
+              0.5,
+              0.5
+            ]
+          ],
+          "layerId": "layer-gone"
+        }
+      }
+    },
+    {
+      "name": "vertices-gone",
+      "kind": "move-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "MoveSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            4,
+            5
+          ],
+          "offset": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "renumbered",
+      "kind": "move-selection",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "MoveSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            0
+          ],
+          "offset": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "topology": "topology-0000000000000000"
+        }
+      }
+    },
+    {
+      "name": "vertices-gone",
+      "kind": "rotate-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "RotateSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            4,
+            5
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "angle": 0.5
+        }
+      }
+    },
+    {
+      "name": "renumbered",
+      "kind": "rotate-selection",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "RotateSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            0
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "angle": 0.5,
+          "topology": "topology-0000000000000000"
+        }
+      }
+    },
+    {
+      "name": "vertices-gone",
+      "kind": "scale-selection",
+      "code": "mutation.no-op",
+      "mutation": {
+        "ScaleSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            4,
+            5
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factor": [
+            2.0,
+            2.0,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "renumbered",
+      "kind": "scale-selection",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "ScaleSelection": {
+          "objectId": "obj-plane",
+          "vertexIds": [
+            0
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factor": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "topology": "topology-0000000000000000"
+        }
+      }
+    },
+    {
+      "name": "renumbered",
+      "kind": "set-vertex-positions",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "SetVertexPositions": {
+          "objectId": "obj-plane",
+          "positions": [
+            {
+              "vertex": 0,
+              "position": [
+                5.0,
+                0.0,
+                0.0
+              ]
+            }
+          ],
+          "channels": [],
+          "topology": "topology-0000000000000000"
+        }
+      }
+    },
+    {
+      "name": "mesh-changed",
+      "kind": "create-mesh",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "CreateMesh": {
+          "id": "obj-plane",
+          "childId": "mesh-new",
+          "target": {
+            "artifactId": "obj-plane-mesh",
+            "dialect": {
+              "artifactKind": "s.stdio.semio",
+              "standard": "v1",
+              "subset": "mesh"
+            }
+          },
+          "meshWorkspace": "",
+          "meshState": null,
+          "base": "mesh-0000000000000000"
+        }
+      }
+    },
+    {
+      "name": "mesh-changed",
+      "kind": "splice-mesh",
+      "code": "mutation.precondition-drifted",
+      "mutation": {
+        "SpliceMesh": {
+          "objectId": "obj-plane",
+          "delta": {
+            "vertices": [],
+            "vertexCount": null,
+            "halfedges": [],
+            "halfedgeCount": null,
+            "faces": [],
+            "faceCount": null,
+            "uvSeams": [
+              0
+            ],
+            "attributes": [],
+            "removedAttributes": [],
+            "materials": null,
+            "textures": null
+          },
+          "base": "mesh-0000000000000000"
+        }
+      }
+    }
+  ]
+}

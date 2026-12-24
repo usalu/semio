@@ -5,8 +5,8 @@
 #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
 
 use semio_os_infinite_world_model::{world_point_cloud_draws, quarantine_world_owner, World3dBuildContext, world_close_string, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_DYNAMIC_MESH_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_bounds, world_pick_targets_from_json, world_reference_width, world_scene_raster_pool, WorldDrawRebuildCursor, WorldDrawRebuildDescriptor, WorldDynamicFault, WorldDynamicRegistry, WorldDynamicRejected, WorldInteractionId, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionPlan, WorldInteractionRegistryBuildPhase, WorldInteractionState, WorldInteractionStep, WorldMeshRegistry, WorldMeshSource, WorldNativeMeshAdmission, WorldNativeMeshFailure, WorldNativeMeshSource, WorldOpaqueOwner, WorldReferenceRecord, WorldSelectionTargets, WorldSessionState, WorldSubElementPaint};
-use semio_os_infinite_world_components::{gumball_turned, GumballHandle, mesh_vertex, pick_targets_instance, World3dCameraFitOwner, World3dCameraFitRequest, World3dSceneGumballConfigRecord, World3dSnapshotApplyCursor, world_component_preview_target, world_mesh_component_id, world_mesh_triangle, WorldCameraState, WorldGumballState, WorldMeshBuffers, WorldNavigationSnapshot, WorldOverlayState, WorldSceneState, WorldSelectionState};
-use semio_os_infinite_world_cursors::{CLICK_DRAG_THRESHOLD_PX, live_world3d_mesh_version, pointer_in_pick_rect, world3d_gumball_config, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldGumballCommitJob, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldRayPickCursor};
+use semio_os_infinite_world_components::{gumball_turned, GumballHandle, WorldComponentAddress, WorldToolPickElement, mesh_vertex, pick_targets_instance, World3dCameraFitOwner, World3dCameraFitRequest, World3dSceneGumballConfigRecord, World3dSnapshotApplyCursor, world_component_preview_target, world_mesh_component_id, world_mesh_triangle, WorldCameraState, WorldGumballState, WorldMeshBuffers, WorldNavigationSnapshot, WorldOverlayState, WorldSceneState, WorldSelectionState};
+use semio_os_infinite_world_cursors::{CLICK_DRAG_THRESHOLD_PX, instance_interaction_id, live_world3d_mesh_version, pointer_in_pick_rect, world3d_gumball_config, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldGumballCommitJob, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldRayPickCursor, WorldToolPickCursor};
 use semio_os_infinite_world_scene::{environment_outline_color, GUMBALL_PLANE_MESH, mesh_id_from_url, mesh_style_paint, parse_color, publish_world3d_mesh_lease, resolve_mesh_style, retire_world_pixels, scene_lod, settle_world3d_mesh_source, world3d_scene_digest, world_instance_style, WorldAssetsState};
 use semio_ui_declaration::layout::ActionDescriptor;
 use ui_scene::math::{Camera3d, CameraProjection3d, ComponentSource3d, gumball_extent, gumball_eye, Instance3d, LineVertex3d, lod_grid_step_world, Mat4, Mesh3dField, Mesh3dLease, quat_from_basis, ray_plane_point, ray_segment_distance, rotate_vector, SceneColorSource3d, SceneDraw3d, Vec3};
@@ -89,6 +89,14 @@ pub use scene_bridge::*;
 #[path = "🖌️overlays-and-gumball/🦀️.rs"]
 mod overlays_and_gumball;
 pub use overlays_and_gumball::*;
+
+#[path = "🚚️relocate-and-drop/🦀️.rs"]
+mod relocate_and_drop;
+pub use relocate_and_drop::*;
+
+#[path = "🗺️terrain-overlay/🦀️.rs"]
+mod terrain_overlay;
+pub use terrain_overlay::*;
 
 #[path = "🎥️camera-and-retirement/🦀️.rs"]
 mod camera_and_retirement;

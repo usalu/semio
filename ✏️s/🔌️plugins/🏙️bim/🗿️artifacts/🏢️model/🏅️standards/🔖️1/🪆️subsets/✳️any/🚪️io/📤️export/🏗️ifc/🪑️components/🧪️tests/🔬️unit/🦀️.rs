@@ -193,7 +193,7 @@ fn a_component_of_a_missing_family_is_noted_and_not_written() {
     model.family_parameters.cold_retain(|_, row| row.family != "fam-pillar");
     model.family_solids.cold_retain(|_, row| row.family != "fam-pillar");
     let (document, notes) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_part21(Schema::Ifc2x3, &model).expect("the export");
-    assert!(notes.iter().any(|note| note.contains("cmp-pillar")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.subject == "cmp-pillar" || note.args.iter().any(|arg| arg == "cmp-pillar")), "{notes:?}");
     assert!(!tags(&document, "IFCBUILDINGELEMENTPROXY").contains(&"cmp-pillar".to_string()));
 }
 

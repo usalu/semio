@@ -15,6 +15,7 @@ pub struct TransientStore<P, Mutation> {
     pub(super) close_started: bool,
     active_returned_read: Option<Box<dyn ErasedSnapshotRetirement>>,
     pub(super) generation: u64,
+    pub(super) published_keys: [Option<(u64, u64)>; 16],
     pub(super) _mutation: PhantomData<fn() -> Mutation>,
 }
 
@@ -23,7 +24,7 @@ impl<P,Mutation> TransientStore<P,Mutation>{
     pub fn original_birth_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:2*size_of::<Self>()+size_of::<P>(),capacity_bytes:semio_framework_value::shared_retirement_allocation_bytes::<P>(),depth:2,..Default::default()}}
 
     /// 🌱️ Moves the actual source and admitted registry into the native transient lane without a default or clone.
-    pub fn admit_original(current:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if current.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native transient birth requires its original typed source and read registry"))}let value=Self{current:Some(Arc::new(current.take().unwrap())),reads:reads.take(),close_started:false,active_returned_read:None,generation:0,_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
+    pub fn admit_original(current:&mut Option<P>,reads:&mut Option<SnapshotReadRegistryHandle>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let d=Self::original_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(None)}if current.is_none()||reads.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native transient birth requires its original typed source and read registry"))}let value=Self{current:Some(Arc::new(current.take().unwrap())),reads:reads.take(),close_started:false,active_returned_read:None,generation:0,published_keys:[None;16],_mutation:PhantomData};Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})))}
 }
 
 // 🚫️async: E1 impl of external `Default` — signature fixed outside this repo.
@@ -36,7 +37,7 @@ impl<P: Default, Mutation: super::Mutation<P>> Default for TransientStore<P, Mut
 impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
     /// 🚫️async: E1 pure constructor, consumed by `Default::default()` — see R9.
     pub fn new(current: P) -> Self {
-        Self { current: Some(Arc::new(current)), reads: Some(SnapshotReadRegistryHandle::new()), close_started: false, active_returned_read: None, generation: 0, _mutation: PhantomData }
+        Self { current: Some(Arc::new(current)), reads: Some(SnapshotReadRegistryHandle::new()), close_started: false, active_returned_read: None, generation: 0, published_keys: [None; 16], _mutation: PhantomData }
     }
 
     pub async fn current(&self) -> &P {
@@ -233,6 +234,28 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
             fault: std::mem::ManuallyDrop::new(None),
             phase: ArtifactStoreOneItemPublicationPhase::Preparing,
         })
+    }
+
+    /// 🕊️ Withdraws a publication that another write overtook before its commit, or that a closing store no longer admits: it retires without a fault, and its owner publishes the value again on the current generation.
+    pub fn withdraw_overtaken(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>) -> bool {
+        let committed = matches!(publication.phase, ArtifactStoreOneItemPublicationPhase::AwaitingAck | ArtifactStoreOneItemPublicationPhase::Closing | ArtifactStoreOneItemPublicationPhase::Complete | ArtifactStoreOneItemPublicationPhase::Fault);
+        if committed || (!self.close_started && self.generation == publication.expected_generation) { return false; }
+        publication.begin_close();
+        true
+    }
+
+    /// ⏭️ Whether this operation's mutation is obsolete: a later operation already published one of the same overtaking key, or the store is closing. Another key writes something else and stays owed.
+    pub fn supersedes(&self, operation: semio_framework_job::OperationId, mutation: &Mutation) -> bool {
+        let key = mutation.overtaking_key();
+        self.close_started || self.published_keys.iter().flatten().any(|(published, latest)| *published == key && *latest > operation.0)
+    }
+
+    /// 🧾️ Records the key `operation` just published, so an older mutation of that key cannot overwrite it; a full table forgets the oldest publication.
+    pub fn record_published(&mut self, operation: semio_framework_job::OperationId, mutation: &Mutation) {
+        let key = mutation.overtaking_key();
+        let index = self.published_keys.iter().position(|row| row.is_some_and(|(published, _)| published == key)).unwrap_or_else(|| (0..self.published_keys.len()).min_by_key(|&index| self.published_keys[index].map(|(_, latest)| latest)).unwrap_or(0));
+        let latest = self.published_keys[index].filter(|(published, _)| *published == key).map_or(operation.0, |(_, latest)| latest.max(operation.0));
+        self.published_keys[index] = Some((key, latest));
     }
 
     pub fn advance_publish_one(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemAdvance, ValueError>

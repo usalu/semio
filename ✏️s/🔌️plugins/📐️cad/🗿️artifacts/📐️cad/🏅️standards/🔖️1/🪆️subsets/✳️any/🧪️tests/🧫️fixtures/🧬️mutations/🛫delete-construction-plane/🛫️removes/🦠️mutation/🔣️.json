@@ -1,0 +1,4 @@
+{
+  "mutation": "deleteConstructionPlane",
+  "planeId": "plane-1"
+}

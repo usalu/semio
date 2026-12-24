@@ -33,6 +33,10 @@ pub use encoder::*;
 mod header_and_decode_entry;
 pub use header_and_decode_entry::*;
 
+#[path = "📈️progressive/🦀️.rs"]
+mod progressive;
+pub(crate) use progressive::*;
+
 #[path = "🪜️step-decoder/🦀️.rs"]
 mod step_decoder;
 pub use step_decoder::*;

@@ -1,0 +1,10 @@
+{
+  "comment": "A 2 m cube with a 0.5 m x 0.5 m notch along one top edge, and an open single triangle.",
+  "stock": [2.0, 2.0, 2.0],
+  "notch": { "tool": [1.0, 4.0, 1.0], "position": [1.0, 0.0, 1.0] },
+  "volume": 7.5,
+  "stepFaces": 8,
+  "pictureEdge": 16,
+  "solidImport": { "extent": 2.0, "volume": 8.0 },
+  "openTriangle": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+}

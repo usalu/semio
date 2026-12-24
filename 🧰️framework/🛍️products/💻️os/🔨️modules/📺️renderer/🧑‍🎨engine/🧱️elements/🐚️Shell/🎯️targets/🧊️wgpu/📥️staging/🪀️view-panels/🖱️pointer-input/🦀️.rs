@@ -39,6 +39,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         self.input.presented_input_candidate = None;
         semio_renderer_wgpu_ui_engine_dump::chrome_ledger::publish_accessibility_visible_documents();
         self.input.resolve_time_travel_focus(input, &mut self.chrome, &mut self.history);
+        self.input.resolve_action_line_focus(input, &mut self.chrome);
         let chrome_accessibility = self.chrome_accessibility_nodes(input.hits());
         let focus_changed = self.chrome.presented_chrome_accessibility.iter_mut().zip(&chrome_accessibility).fold(false, |changed, (previous, current)| {
             let focus_changed = previous.focused != current.focused;

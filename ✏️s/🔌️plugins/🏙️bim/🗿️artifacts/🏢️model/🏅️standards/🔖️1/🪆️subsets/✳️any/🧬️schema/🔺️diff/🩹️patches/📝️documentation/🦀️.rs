@@ -422,14 +422,16 @@ pub struct ViewportPatch {
     pub crop: Option<Assigned<Option<ViewCrop>>>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub label: Option<Assigned<Option<String>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub table: Option<Assigned<Option<TableFrame>>>,
 }
 
 impl Patch<Viewport> for ViewportPatch {
     fn write(&self, base: &Viewport) -> Viewport {
-        Viewport { sheet: take(&self.sheet, &base.sheet), view: take(&self.view, &base.view), position: take(&self.position, &base.position), scale: take(&self.scale, &base.scale), crop: take_assigned(&self.crop, &base.crop), label: take_assigned(&self.label, &base.label) }
+        Viewport { sheet: take(&self.sheet, &base.sheet), view: take(&self.view, &base.view), position: take(&self.position, &base.position), scale: take(&self.scale, &base.scale), crop: take_assigned(&self.crop, &base.crop), label: take_assigned(&self.label, &base.label), table: take_assigned(&self.table, &base.table) }
     }
     fn restoring(&self, base: &Viewport) -> Self {
-        Self { sheet: restore(&self.sheet, &base.sheet), view: restore(&self.view, &base.view), position: restore(&self.position, &base.position), scale: restore(&self.scale, &base.scale), crop: restore_assigned(&self.crop, &base.crop), label: restore_assigned(&self.label, &base.label) }
+        Self { sheet: restore(&self.sheet, &base.sheet), view: restore(&self.view, &base.view), position: restore(&self.position, &base.position), scale: restore(&self.scale, &base.scale), crop: restore_assigned(&self.crop, &base.crop), label: restore_assigned(&self.label, &base.label), table: restore_assigned(&self.table, &base.table) }
     }
     fn merge(&mut self, later: Self) {
         merge_slot(&mut self.sheet, later.sheet);
@@ -438,9 +440,10 @@ impl Patch<Viewport> for ViewportPatch {
         merge_slot(&mut self.scale, later.scale);
         merge_slot(&mut self.crop, later.crop);
         merge_slot(&mut self.label, later.label);
+        merge_slot(&mut self.table, later.table);
     }
     fn minimal(&self, base: &Viewport) -> Self {
-        Self { sheet: changed(&self.sheet, &base.sheet), view: changed(&self.view, &base.view), position: changed(&self.position, &base.position), scale: changed(&self.scale, &base.scale), crop: changed_assigned(&self.crop, &base.crop), label: changed_assigned(&self.label, &base.label) }
+        Self { sheet: changed(&self.sheet, &base.sheet), view: changed(&self.view, &base.view), position: changed(&self.position, &base.position), scale: changed(&self.scale, &base.scale), crop: changed_assigned(&self.crop, &base.crop), label: changed_assigned(&self.label, &base.label), table: changed_assigned(&self.table, &base.table) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -461,6 +464,9 @@ impl Patch<Viewport> for ViewportPatch {
         }
         if self.label.is_some() {
             out.push("label".to_string());
+        }
+        if self.table.is_some() {
+            out.push("table".to_string());
         }
         out
     }

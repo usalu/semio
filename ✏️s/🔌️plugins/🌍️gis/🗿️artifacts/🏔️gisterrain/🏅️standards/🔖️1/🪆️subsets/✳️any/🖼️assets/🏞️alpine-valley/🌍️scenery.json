@@ -1,0 +1,80 @@
+{
+  "projectOrigin": {
+    "lon": 7.91,
+    "lat": 46.58
+  },
+  "positions": [
+    {
+      "id": "p_lauterbrunnen",
+      "lon": 7.9091,
+      "lat": 46.5935,
+      "label": "Lauterbrunnen"
+    },
+    {
+      "id": "p_stechelberg",
+      "lon": 7.9022,
+      "lat": 46.548,
+      "label": "Stechelberg"
+    }
+  ],
+  "routes": [
+    {
+      "id": "r_weisse_luetschine",
+      "label": "Weisse Lütschine",
+      "points": [
+        [
+          7.9,
+          46.54
+        ],
+        [
+          7.903,
+          46.553
+        ],
+        [
+          7.9085,
+          46.566
+        ],
+        [
+          7.9072,
+          46.579
+        ],
+        [
+          7.9092,
+          46.592
+        ],
+        [
+          7.912,
+          46.606
+        ],
+        [
+          7.9105,
+          46.62
+        ]
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "g_lauterbrunnen",
+      "label": "Lauterbrunnen",
+      "points": [
+        [
+          7.9055,
+          46.588
+        ],
+        [
+          7.9135,
+          46.588
+        ],
+        [
+          7.914,
+          46.6
+        ],
+        [
+          7.9065,
+          46.6
+        ]
+      ]
+    }
+  ]
+}

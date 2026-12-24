@@ -1,4 +1,4 @@
-//! 📂️ Generation2d editor command — `import-drawing-request`: opens the file picker for one drawing file.
+//! 📂️ Generation2d editor command — `import-drawing-request`: opens the file picker for one drawing or document file.
 //!
 //! @see ../📥️import-drawing/🦀️.rs — the verb the shell dispatches with the picked file.
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
@@ -12,7 +12,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🪪️ This editor's own file-open request id.
 pub const GENERATION2D_IMPORT_REQUEST_ID: u64 = 132;
 /// 📂️ The file types the picker offers.
-pub const GENERATION2D_IMPORT_ACCEPT: &str = ".svg,.dxf,.dwg,.pdf";
+pub const GENERATION2D_IMPORT_ACCEPT: &str = ".svg,.dxf,.dwg,.pdf,.json,.txt";
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "import-drawing-request")]

@@ -1,0 +1,20 @@
+{
+  "title": "Complete Artifact Import Export Mesh",
+  "emoji": "🔀",
+  "status": "open",
+  "description": "All artifacts must be perfectly importable and exportable between each other (puzzle, mesh, brep, drawing, layout, image, remodel, etc). Complete the mesh of importers/exporters, with a child session per importer or exporter group, end to end.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 20:17:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
+      "prompt": "All artifacts must be perfectly importable and exportable between each other (puzzle, mesh, brep, drawing, layout, image, remodel, etc). Complete the mesh of importers/exporters, with a child session per importer or exporter group, end to end.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -54,7 +54,7 @@ fn ids(measures: &[WindowMeasure]) -> Vec<String> {
 
 #[semio_framework_async_macros::async_test]
 async fn each_window_kind_gets_its_own_measures_with_stable_ids() {
-    assert_eq!(ids(&measures_of(plan::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.plan.view", "bim.measure.snap"]);
+    assert_eq!(ids(&measures_of(plan::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.plan.view", "bim.measure.plan.storey", "bim.measure.snap"]);
     assert_eq!(ids(&measures_of(world::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.world.projection", "bim.measure.world.isolate", "bim.measure.world.phase", "bim.measure.world.storeys", "bim.measure.world.section", "bim.measure.world.section-axis", "bim.measure.world.section-offset", "bim.measure.world.energy", "bim.measure.world.energy-mode", "bim.measure.world.show-all", "bim.measure.world.analyse", "bim.measure.world.export", "bim.measure.snap"]);
     assert_eq!(ids(&measures_of(section::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.section.view"]);
     assert_eq!(ids(&measures_of("bim-edit-schedule", Locale::En)), vec!["bim.measure.schedule.shown"]);
@@ -169,7 +169,7 @@ async fn a_tool_without_any_type_says_so_and_offers_to_create_one() {
     view.active_utility_id = Some("wall".to_string());
     let empty = ModelSnapshot::default();
     let lines = engagements(&empty, &view, &Facts::default(), &SeverityCounts::default()).remove("window").expect("engages").status.expect("status lines");
-    assert_eq!(lines[1].text, "Wall type: none yet, create one in the options");
+    assert_eq!(lines[1].text, "Wall type: none yet, a default one is made with the first element");
     let cfg = ConfigView { snapshot: &semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig::default(), window: None };
     let found = measures(&empty, &cfg, &view).remove("window").expect("measures");
     let WindowMeasure::Group { children, .. } = found.last().expect("the options group") else { panic!("a group") };

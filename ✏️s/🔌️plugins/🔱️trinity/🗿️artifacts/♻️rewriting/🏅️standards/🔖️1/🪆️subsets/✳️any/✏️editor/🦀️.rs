@@ -141,6 +141,12 @@ pub enum TrinityRewritingCommand {
     RestartPreview,
     #[dsl(key = "apply-rewrite")]
     ApplyRewrite { confirmed: bool },
+    #[dsl(key = "export-graph")]
+    ExportGraph { format: String },
+    #[dsl(key = "import-graph-request")]
+    ImportGraphRequest,
+    #[dsl(key = "import-graph")]
+    ImportGraph { name: String, payload: String },
 }
 
 impl TrinityRewritingCommand {
@@ -179,6 +185,9 @@ impl TrinityRewritingCommand {
             Self::CancelPreview => "cancelPreview",
             Self::RestartPreview => "restartPreview",
             Self::ApplyRewrite { .. } => "applyRewrite",
+            Self::ExportGraph { .. } => "exportGraph",
+            Self::ImportGraphRequest => "importGraphRequest",
+            Self::ImportGraph { .. } => "importGraph",
         }
     }
 }
@@ -206,7 +215,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setAssignment", "removeAssignment", "setCondition", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setAssignment", "removeAssignment", "setCondition", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;

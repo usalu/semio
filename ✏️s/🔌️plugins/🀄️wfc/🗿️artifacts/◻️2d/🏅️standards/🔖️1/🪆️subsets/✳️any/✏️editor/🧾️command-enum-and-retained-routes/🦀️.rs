@@ -80,6 +80,12 @@ pub enum Wfc2dEditorCommand {
     /// `move-slot`/`connect-slots` directly. One release is ONE drag-tool transaction of relative `drag-slots` leaves.
     #[dsl(key = "node-graph-edit")]
     NodeGraphEdit { operations_json: String },
+    #[dsl(key = "exportMedia")]
+    ExportMedia { format: String },
+    #[dsl(key = "loadMediaRequest")]
+    LoadMediaRequest {},
+    #[dsl(key = "importMediaFile")]
+    ImportMediaFile { name: String, payload: String },
 }
 
 impl protocol::OpBinary for Wfc2dEditorCommand {
@@ -135,6 +141,9 @@ pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
         Wfc2dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
         Wfc2dEditorCommand::SetActiveExample { .. } => WFC_2D_SET_ACTIVE_EXAMPLE,
         Wfc2dEditorCommand::NodeGraphEdit { .. } => WFC_2D_NODE_GRAPH_EDIT,
+        Wfc2dEditorCommand::ExportMedia { .. } => "exportMedia",
+        Wfc2dEditorCommand::LoadMediaRequest {} => "loadMediaRequest",
+        Wfc2dEditorCommand::ImportMediaFile { .. } => "importMediaFile",
     }
 }
 //#endregion 🔖️Command
@@ -189,6 +198,9 @@ pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     fill::COMMIT_FILL_ACTION_ID,
     WFC_2D_SET_ACTIVE_EXAMPLE,
     WFC_2D_NODE_GRAPH_EDIT,
+    "exportMedia",
+    "loadMediaRequest",
+    "importMediaFile",
 ];
 
 const WFC_2D_RETAINED_PAYLOAD_SCHEMA: &str = "wfc.wfc2d.tool-command.v1";
@@ -250,6 +262,9 @@ const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: fill::COMMIT_FILL_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Transient] },
     artifact_route(WFC_2D_SET_ACTIVE_EXAMPLE),
     artifact_route(WFC_2D_NODE_GRAPH_EDIT),
+    ArtifactToolPublicationContract { tool_id: "exportMedia", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "loadMediaRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    artifact_route("importMediaFile"),
 ];
 
 fn wfc2d_retained_contract() -> ToolExecutionContract {
@@ -301,7 +316,7 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
         }
         let instance = input.operation.app_instance_id;
         let shown = match input.command {
-            Wfc2dEditorCommand::KeepPreview { .. } => fill::Wfc2dSolveSession::shown(instance, &input.operation.canonical_base_revision),
+            Wfc2dEditorCommand::KeepPreview { .. } | Wfc2dEditorCommand::ExportMedia { .. } => fill::Wfc2dSolveSession::shown(instance, &input.operation.canonical_base_revision),
             _ => Default::default(),
         };
         if matches!(input.command, Wfc2dEditorCommand::KeepPreview { .. }) && shown.is_empty() && fill::Wfc2dSolveSession::is_stale(instance, &input.operation.canonical_base_revision) {

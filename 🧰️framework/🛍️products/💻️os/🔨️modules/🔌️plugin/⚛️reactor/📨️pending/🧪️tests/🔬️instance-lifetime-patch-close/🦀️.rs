@@ -78,7 +78,7 @@ fn guest_instance_lifecycle_pending_patch_unwind_keeps_the_exact_typed_cursor_mo
 
 #[test]
 fn instance_lifetime_pending_patch_keeps_scope_after_payload_surface_retires() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🚪️lifetime/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let mut pending = PendingPatchAuthority::new();
     pending.push_external(UiPatch { surface: ui_contract::SurfaceId::try_from("7:retained").unwrap(), base_revision: ui_contract::UiRevision(0), revision: ui_contract::UiRevision(1), ops: Default::default() }).unwrap();
     let key = crate::instance_lifetime::NativeCloseKey::fixture(7, 1);

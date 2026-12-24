@@ -11,7 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// for a no-op adjustment (e.g. dropping an already-zero item), which must NOT be recorded in
 /// history at all (mirrors `apply_sourcing_mutation`'s former no-op-if-unknown-id silence, now
 /// expressed as "emit nothing" instead of "emit a snapshot no-op").
-fn mutation_for(decision: CurationDecision) -> Option<SourcingMutation> {
+pub fn mutation_for(decision: CurationDecision) -> Option<SourcingMutation> {
     match decision {
         CurationDecision::NoOp => None,
         CurationDecision::Create(item) => Some(crate::mutations::create_curated_item(item)),

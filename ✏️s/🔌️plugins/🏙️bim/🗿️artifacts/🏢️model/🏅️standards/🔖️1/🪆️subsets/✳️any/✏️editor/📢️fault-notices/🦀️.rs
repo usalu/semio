@@ -2,7 +2,6 @@
 
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_ui_locale::LocalizedLabel;
-use crate::editor::bim::*;
 
 //#region 🔖️Faults
 /// 📣️ Declares the en/de notices of every `bim.*` refusal code a command can raise: each code names the `BimLabels` field that holds its two texts.
@@ -20,9 +19,9 @@ macro_rules! fault_notices {
 fault_notices! {
     "bim.selection.hidden-elsewhere" => fault_selection_hidden_elsewhere;
     "bim.bcf.imported" => fault_bcf_imported;
+    "bim.bcf.imported-unlinked" => fault_bcf_imported_unlinked;
     "bim.bcf.unreadable" => fault_bcf_unreadable;
     "bim.bcf.no-issues" => fault_bcf_no_issues;
-    "bim.bcf.no-elements" => fault_bcf_no_elements;
     "bim.bcf.nothing-new" => fault_bcf_nothing_new;
     "bim.bcf.too-large" => fault_bcf_too_large;
     "bim.bcf.edit-too-large" => fault_bcf_edit_too_large;
@@ -90,6 +89,7 @@ fault_notices! {
     "bim.tool.text-derived" => fault_tool_text_derived;
     "bim.tool.option-invalid" => fault_tool_option_invalid;
     "bim.tool.input-invalid" => fault_tool_input_invalid;
+    "bim.tool.none-active" => fault_tool_none_active;
     "bim.gesture.retained-route" => fault_gesture_retained_route;
     "bim.split.target-missing" => fault_split_target_missing;
     "bim.split.fraction-invalid" => fault_split_fraction_invalid;
@@ -123,6 +123,7 @@ fault_notices! {
     "bim.export.inference" => fault_export_inference;
     "bim.export.failed" => fault_export_failed;
     "bim.export.cancelled" => fault_export_cancelled;
+    "bim.export.outdated" => fault_export_outdated;
     "bim.export.sheet-missing" => fault_export_sheet_missing;
     "bim.export.sheets-none" => fault_export_sheets_none;
     "bim.create.sheet-missing" => fault_create_sheet_missing;

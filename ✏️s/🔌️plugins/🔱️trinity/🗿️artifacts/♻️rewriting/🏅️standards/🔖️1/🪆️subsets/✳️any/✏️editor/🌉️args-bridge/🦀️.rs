@@ -91,6 +91,9 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
         "cancelPreview" => Command::CancelPreview,
         "restartPreview" => Command::RestartPreview,
         "applyRewrite" => Command::ApplyRewrite { confirmed: field(args, &["confirmed"]).is_some_and(|value| matches!(value, DslValue::Bool(true)) || value.as_str() == Some("true")) },
+        "exportGraph" => Command::ExportGraph { format: text(args, &["format", "value"]).unwrap_or_else(|| "json".into()) },
+        "importGraphRequest" => Command::ImportGraphRequest,
+        "importGraph" => Command::ImportGraph { name: text(args, &["name", "filename"]).unwrap_or_default(), payload: required(action, args, &["payload", "contents"])? },
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the trinity rewriting editor has no command for action '{action}'"))),
     })
 }

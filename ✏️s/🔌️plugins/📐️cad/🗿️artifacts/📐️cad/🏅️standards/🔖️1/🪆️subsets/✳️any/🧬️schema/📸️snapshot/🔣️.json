@@ -70,6 +70,27 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadNode"
       },
       "x-semio-state": "artifact"
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadAnnotation"
+      },
+      "x-semio-state": "artifact"
+    },
+    "constructionPlanes": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadConstructionPlane"
+      },
+      "x-semio-state": "artifact"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadLayer"
+      },
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {

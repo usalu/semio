@@ -17,7 +17,7 @@ use semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner;
 use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::live::live;
-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, Demand, ModelNode};
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, Demand, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, world};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::{preset, PRESETS};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -59,8 +59,9 @@ async fn no_render_or_pointer_path_after_a_commit_reads_the_whole_model() {
     };
     let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
     let selected = [id.to_string()];
+    let held = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.computed_total());
     BimModelApp::window_engagements(&doc, &cfg, &plan_window);
-    lean("the status line");
+    assert_eq!(instance::lend_handle(&owner, instance::DOCUMENT, |session| session.computed_total()), held, "the status line computes nothing");
     for body in [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, schedule::BODY_KEY, outliner::BODY_KEY, options::BODY_KEY, properties::BODY_KEY, library::BODY_KEY, families::BODY_KEY, classification::BODY_KEY, diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, coordination::ISSUES_KEY] {
         BimModelApp::render_with_instance_operation_owner(&owner, body, &doc, &cfg, &plan_window).expect("the body renders");
         lean(body);
@@ -127,4 +128,85 @@ async fn a_table_built_from_the_snapshot_and_complete_quantities_is_the_inferred
         let inferred = &full.schedules[id];
         assert_eq!(&live(&snapshot, schedule, &full.quantities.elements, Some(inferred)), inferred, "{id}");
     }
+}
+
+/// 🪟️ The view the host hands the status line: the live revision, not marked as the committed source.
+async fn lined<'a>(snapshot: &'a ModelSnapshot, history: &'a HistoryView, owner: &ArtifactInstanceOperationOwnerHandle, revision: u8) -> ArtifactView<'a, ModelSnapshot> {
+    committed(snapshot, history, owner, revision).await.with_committed_render_snapshot(false)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn opening_computes_every_node_exactly_once_across_renders_status_line_and_background_job() {
+    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let doc = committed(&snapshot, &history, &owner, 7).await;
+    let line = lined(&snapshot, &history, &owner, 7).await;
+    let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    let total = |name| instance::lend_handle(&owner, name, |session| session.computed_total());
+    let status = || format!("{:?}", BimModelApp::window_engagements(&line, &cfg, &plan_window));
+    let checking = BimLabels::counted(BimLabels::NATIVE_EN.status_checking_progress, 0);
+
+    assert!(status().contains(&checking), "the status line says it is checking");
+    assert_eq!(total(instance::DOCUMENT) + total(instance::PREVIEW), 0, "the status line computes nothing");
+    for body in [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY] {
+        BimModelApp::render_with_instance_operation_owner(&owner, body, &doc, &cfg, &plan_window).expect("the body renders");
+        status();
+    }
+    let mut wanted = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.ready().clone());
+    wanted.add(&Demand::checks());
+
+    assert!(instance::claim_background(Some(&owner), [7; 32]), "a job is due");
+    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&plan_window), None, None);
+    ctx.gestures = Some(owner.clone());
+    let wall = snapshot.walls.keys().next().expect("the reference model has a wall").clone();
+    let rename = set_field::SetField { ids: vec![wall], field: "name".into(), value: "Opened".into() };
+    let emit = set_field::handle(&rename, &doc, &cfg, &mut ctx).expect("a command");
+    let mut slices = 0;
+    while instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([7; 32], &snapshot, slices == 0)).expect("a background slice runs").is_some() {
+        instance::record_mutations(Some(&owner), &snapshot, &emit.artifact_mutations[..0]);
+        slices += 1;
+        assert!(slices < 1000, "the background run ends");
+    }
+    assert!(instance::checking(Some(&owner)).is_none(), "a command without mutations does not end the background run");
+    assert!(!status().contains(&checking), "the count follows");
+
+    let mut once = ModelInferenceSession::new();
+    once.try_toward(None, &snapshot, &wanted, usize::MAX).expect("infers what was demanded");
+    assert_eq!(total(instance::DOCUMENT), once.report().computed, "every node was computed exactly once");
+    assert_eq!(total(instance::PREVIEW), 0, "nothing was read on a second session");
+    let nodes = once.report().nodes;
+    assert!(slices <= 16 + nodes / FUNDED_STEP_NODES, "{slices} slices for {nodes} nodes");
+
+    assert!(!instance::claim_background(Some(&owner), [7; 32]), "the finished job is not due again");
+    instance::lend_handle(&owner, instance::DOCUMENT, |session| session.prefer(&Demand::all()));
+    assert!(instance::claim_background(Some(&owner), [7; 32]), "a window opened after the job gets what it skipped");
+    assert!(!instance::claim_background(Some(&owner), [7; 32]), "a claimed job is not due twice");
+    instance::record_mutations(Some(&owner), &snapshot, &emit.artifact_mutations);
+    let superseded = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([7; 32], &snapshot, false)).expect("a background slice runs");
+    assert!(superseded.is_none(), "an edit supersedes the job");
+    assert!(instance::claim_background(Some(&owner), [7; 32]), "a superseded job can be claimed again when its revision returns");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_first_render_of_the_plan_demands_only_what_it_draws() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json")).unwrap();
+    let listed: Vec<&str> = fixture["first"]["plan"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect();
+    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let doc = committed(&snapshot, &history, &owner, 7).await;
+    let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    BimModelApp::window_engagements(&lined(&snapshot, &history, &owner, 7).await, &cfg, &plan_window);
+    BimModelApp::render_with_instance_operation_owner(&owner, plan::BODY_KEY, &doc, &cfg, &plan_window).expect("the plan renders");
+
+    let demanded = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.ready().clone());
+    let window = plan::config::current(&cfg);
+    let (drawn, storey) = (plan::active_view(&snapshot, &window).unwrap_or_default(), plan::active_storey(&snapshot, &window).unwrap_or_default());
+    assert_eq!(NodeKind::ALL.iter().filter(|kind| demanded.kinds & kind.bit() != 0).map(|kind| kind.name()).collect::<Vec<_>>(), listed);
+    assert_eq!(demanded.nodes.into_iter().collect::<Vec<_>>(), Demand::default().with(ModelNode::View(drawn)).with(ModelNode::Plan(storey)).nodes.into_iter().collect::<Vec<_>>());
 }

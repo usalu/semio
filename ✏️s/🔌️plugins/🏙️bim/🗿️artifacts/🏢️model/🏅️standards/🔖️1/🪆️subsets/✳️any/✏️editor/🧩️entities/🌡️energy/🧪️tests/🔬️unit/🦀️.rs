@@ -58,7 +58,7 @@ fn read(kind: &str, key: &str, snapshot: &ModelSnapshot, inference: &ModelInfere
 #[semio_framework_async_macros::async_test]
 async fn a_space_without_conditions_reads_empty_rows_and_the_first_edit_creates_the_record() {
     let snapshot = office();
-    for key in ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "lighting_power_density", "equipment_power_density", "schedule"] {
+    for key in ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "air_change_rate", "lighting_power_density", "equipment_power_density", "schedule"] {
         assert_eq!((field("space", key).read)(&snapshot, "sp-office").as_deref(), Some(""), "{key}");
         assert_eq!((field("space", key).read)(&snapshot, "nobody"), None, "{key}");
     }
@@ -70,7 +70,7 @@ async fn a_space_without_conditions_reads_empty_rows_and_the_first_edit_creates_
 #[semio_framework_async_macros::async_test]
 async fn every_condition_row_writes_exactly_its_own_field_and_a_blank_clears_it() {
     let mut snapshot = office();
-    let rows = [("occupancy", "Office"), ("occupancy_density", "0.1"), ("heating_setpoint", "20"), ("cooling_setpoint", "26"), ("ventilation_rate", "1.5"), ("lighting_power_density", "9"), ("equipment_power_density", "12"), ("schedule", " Office 08-18 ")];
+    let rows = [("occupancy", "Office"), ("occupancy_density", "0.1"), ("heating_setpoint", "20"), ("cooling_setpoint", "26"), ("ventilation_rate", "1.5"), ("air_change_rate", "0.4"), ("lighting_power_density", "9"), ("equipment_power_density", "12"), ("schedule", " Office 08-18 ")];
     for (key, value) in rows {
         snapshot = written(&snapshot, "space", key, "sp-office", value).unwrap_or_else(|| panic!("{key} applies"));
     }
@@ -80,6 +80,7 @@ async fn every_condition_row_writes_exactly_its_own_field_and_a_blank_clears_it(
         heating_setpoint: Some(20.0),
         cooling_setpoint: Some(26.0),
         ventilation_rate: Some(1.5),
+        air_change_rate: Some(0.4),
         lighting_power_density: Some(9.0),
         equipment_power_density: Some(12.0),
         schedule: Some("Office 08-18".into()),
@@ -104,18 +105,19 @@ async fn a_value_the_rules_refuse_or_a_text_that_is_no_number_writes_nothing() {
 async fn window_and_door_types_carry_thermal_rows_and_the_door_has_no_g_value() {
     let snapshot = office();
     let mut edited = snapshot.clone();
-    for (key, value) in [("u_value", "0.9"), ("g_value", "0.5"), ("frame_fraction", "0.2")] {
+    for (key, value) in [("u_value", "0.9"), ("g_value", "0.5"), ("visible_transmittance", "0.7"), ("frame_fraction", "0.2")] {
         edited = written(&edited, "window-type", key, "wt-triple", value).unwrap_or_else(|| panic!("{key} applies"));
     }
     let window = &edited.window_types["wt-triple"];
     assert_eq!((window.u_value, window.g_value, window.frame_fraction), (Some(0.9), Some(0.5), Some(0.2)));
+    assert_eq!(window.visible_transmittance, Some(0.7));
     assert_eq!((field("window-type", "g_value").read)(&edited, "wt-triple").as_deref(), Some("0.5"));
     assert_eq!((field("window-type", "u_value").read)(&snapshot, "wt-triple").as_deref(), Some(""));
     let cleared = written(&edited, "window-type", "g_value", "wt-triple", "").expect("clears");
     assert_eq!(cleared.window_types["wt-triple"].g_value, None);
     let door = written(&snapshot, "door-type", "u_value", "dt-steel", "1.8").expect("applies");
     assert_eq!(door.door_types["dt-steel"].u_value, Some(1.8));
-    assert!(kind_of("door-type").expect("the kind").fields.iter().all(|row| row.key != "g_value" && row.key != "frame_fraction"));
+    assert!(kind_of("door-type").expect("the kind").fields.iter().all(|row| row.key != "g_value" && row.key != "visible_transmittance" && row.key != "frame_fraction"));
     assert!(written(&snapshot, "window-type", "u_value", "wt-triple", "0").is_none(), "a U-value is above zero");
     assert!(written(&snapshot, "window-type", "frame_fraction", "wt-triple", "1.5").is_none(), "a share is at most one");
 }
@@ -196,12 +198,13 @@ async fn the_summary_names_the_set_points_the_occupancy_and_the_schedule_in_one_
 #[semio_framework_async_macros::async_test]
 async fn a_curtain_wall_type_carries_the_three_thermal_rows_of_a_window() {
     let mut snapshot = with(demo(), "curtain-wall-type", "cwt-glass", "");
-    for (key, value) in [("u_value", "1.3"), ("g_value", "0.45"), ("frame_fraction", "0.15")] {
+    for (key, value) in [("u_value", "1.3"), ("g_value", "0.45"), ("visible_transmittance", "0.65"), ("frame_fraction", "0.15")] {
         assert_eq!((field("curtain-wall-type", key).read)(&snapshot, "cwt-glass").as_deref(), Some(""), "{key} unstated");
         snapshot = written(&snapshot, "curtain-wall-type", key, "cwt-glass", value).unwrap_or_else(|| panic!("{key} applies"));
     }
     let row = &snapshot.curtain_wall_types["cwt-glass"];
     assert_eq!((row.u_value, row.g_value, row.frame_fraction), (Some(1.3), Some(0.45), Some(0.15)));
+    assert_eq!(row.visible_transmittance, Some(0.65));
     assert!(written(&snapshot, "curtain-wall-type", "g_value", "cwt-glass", "2").is_none(), "a g-value is at most one");
     assert!(written(&snapshot, "curtain-wall-type", "u_value", "cwt-glass", "").is_some_and(|cleared| cleared.curtain_wall_types["cwt-glass"].u_value.is_none()));
 }

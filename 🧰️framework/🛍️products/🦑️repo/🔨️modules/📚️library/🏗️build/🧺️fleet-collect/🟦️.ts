@@ -38,7 +38,7 @@ export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"
 export class FleetCollectCasBusyV1 extends Error {
  readonly casLock:FleetCollectCasLockV1;
  constructor(holder?:Readonly<{pid:number;beatMs:number;role?:string}>){
-  super("Cache host CAS collector is busy");
+  super("CAS collector is busy / CAS-Sammler ist belegt");
   this.casLock=holder&&Number.isSafeInteger(holder.pid)&&holder.pid>0&&holder.pid<=4294967295&&Number.isSafeInteger(holder.beatMs)&&holder.beatMs>=0?Object.freeze({state:"observed",pid:holder.pid,beatMs:holder.beatMs,...typeof holder.role==="string"&&collectorRole.test(holder.role)?{role:holder.role}:{}}):Object.freeze({state:"unknown"});
  }
 }

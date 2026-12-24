@@ -20,6 +20,8 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_block_3d_mutations::Block3dMutation;
 use semio_s_artifact_block_3d_model::{artifact_kind, Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
 use semio_s_artifact_block_3d_editor_commands::patch_object_kind;
+use semio_s_artifact_block_3d_editor_commands::{export_snapshot, import_snapshot, open_import_snapshot};
+use semio_s_plugin_block_exchange::Publication;
 use semio_s_artifact_block_3d_editor_commands::set_camera;
 use semio_s_artifact_block_3d_editor_commands::{add_representation, patch_representation, remove_representation};
 use semio_s_artifact_block_3d_editor_commands::{add_vortex, remove_vortex};
@@ -207,6 +209,9 @@ semio_plugin::app_commands! {
         "worldSurfacePlace" as "placeVortex" => place_vortex::PlaceVortex,
         "setCamera" as "setCamera" => set_camera::SetCamera,
         "patchRepresentation" as "patchRepresentation" => patch_representation::PatchRepresentation,
+        "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
+        "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
+        "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
     }
 }
 //#endregion 🔖️Commands

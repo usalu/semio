@@ -601,3 +601,35 @@ async fn thermostat_zone_control_changes_only_its_native_reference() {
     let missing = EnergyModelEditorCommand::SetThermostatSetpoints { thermostat, zone: law["missing"].as_u64().unwrap() as u32, heating_schedule, cooling_schedule, heating_throttle_range_k, cooling_throttle_range_k };
     assert_eq!(refusal(&snapshot, &missing), "mutation.target-missing");
 }
+
+//#region 🆔️EntityIds
+/// 🆔️ The collision this ticket fixed: with zones 1 and 2 and surface 3, a new zone takes 4, not 3.
+#[semio_framework_async_macros::async_test]
+async fn a_created_zone_never_takes_the_id_of_another_collection() {
+    let mut model = populated_model();
+    let mut second = model.zones[0].clone();
+    second.id = EntityId(2);
+    second.name = "Second".into();
+    model.zones.push(second);
+    model.surfaces[0].id = EntityId(3);
+    model.thermostats.clear();
+    let snapshot = snapshot_of(&model);
+    let command = EnergyModelEditorCommand::CreateZone { name: "Third".into(), volume_m3: 30.0, multiplier: 1, conditioned: true };
+    let created = applied(&snapshot, &command);
+    let independent = serde_json::to_value(&model).unwrap();
+    let highest = ["zones", "spaces", "surfaces", "materials", "constructions"].iter().flat_map(|key| independent[*key].as_array().unwrap().iter().filter_map(|row| row["id"].as_u64()).collect::<Vec<_>>()).max().unwrap();
+    assert_eq!(u64::from(created.zones.last().unwrap().id.0), highest + 1);
+    assert_eq!(created.zones.last().unwrap().id, EntityId(4));
+}
+
+/// 🗑️ The schema-driven delete refuses with what still refers, as a two-language fault.
+#[semio_framework_async_macros::async_test]
+async fn deleting_a_referenced_entity_names_what_refers_to_it() {
+    let snapshot = snapshot_of(&inspector_model());
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let fault = reduce(&EnergyModelEditorCommand::DeleteEntity { target: "30".into() }, &doc).err().expect("construction 30 is in use");
+    assert_eq!(fault.code.0.as_str(), "app.command.target-in-use");
+    assert!(fault.message.contains("still used by") && fault.message.contains("wird noch verwendet"), "{}", fault.message);
+}
+//#endregion 🆔️EntityIds

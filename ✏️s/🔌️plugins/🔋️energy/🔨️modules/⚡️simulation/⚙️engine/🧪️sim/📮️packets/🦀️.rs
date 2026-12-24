@@ -121,17 +121,25 @@ impl EnergyJobAuthority {
         self.result.as_ref().map_or(&self.time_series, |results| &results.time_series)
     }
 
-    /// 🔢️ Borrows the original meter table before and after final result assembly.
-    pub fn live_meters(&self) -> &MeterTable {
-        self.result.as_ref().map_or(&self.meters, |results| &results.meters)
-    }
-
     /// 🧱️ The live per-surface energy table WHILE the run is running — the only path to per-surface
     /// physics before the job settles, since the framework tool-run driver discards the settled
     /// `Complete` candidate's payload unread. A run job reads this on a tier boundary and encodes it
     /// into its tick payload (`ToolRunView::payload`). `None` before the state is initialized.
     pub fn per_surface_energy(&self) -> Option<&results::SurfaceEnergyTable> {
         self.state.as_ref().map(|state| &state.per_surface)
+    }
+
+    /// 📒️ The byte image of the run's published figures, from the start of the run period on.
+    pub fn ledger_bytes(&self) -> Option<&[u8]> {
+        match self.result.as_ref() {
+            Some(results) => Some(results.ledger.as_slice()).filter(|ledger| !ledger.is_empty()),
+            None => self.ledger.as_ref().filter(|ledger| ledger.hours_filled() > 0).map(crate::results::ledger::Ledger::bytes),
+        }
+    }
+
+    /// 🕐️ The run hours the ledger has closed.
+    pub fn ledger_hours(&self) -> usize {
+        self.ledger_bytes().and_then(|image| image.get(12..16)).map_or(0, |word| u32::from_le_bytes(word.try_into().unwrap_or_default()) as usize)
     }
 
     pub(super) fn set_stage(&mut self, context: &mut StepContext<'_>, stage: EnergyJobStage) {
@@ -217,12 +225,12 @@ impl EnergyJobAuthority {
             }
             3 if kind == EnergyWireKind::Checkpoint => {
                 bytes[..8].copy_from_slice(&(self.aggregate_zone_cursor as u64).to_le_bytes());
-                bytes[8] = self.aggregate_facility_cursor;
+                bytes[12..16].copy_from_slice(&(self.ledger_cursor as u32).to_le_bytes());
                 bytes[9] = self.initialize_backing_stage;
                 bytes[10] = self.run_backing_stage;
                 bytes[11] = u8::from(self.checkpoint_due);
                 bytes[16..24].copy_from_slice(&(self.time_series.series.len() as u64).to_le_bytes());
-                bytes[24..32].copy_from_slice(&(self.meters.meters.len() as u64).to_le_bytes());
+                bytes[24..32].copy_from_slice(&(self.ledger_hours() as u64).to_le_bytes());
                 bytes[32..40].copy_from_slice(&(self.zone_temperature_history.len() as u64).to_le_bytes());
                 bytes[40..48].copy_from_slice(&self.numerical_digest().to_le_bytes());
                 48
@@ -382,7 +390,7 @@ impl EnergyJobAuthority {
             self.warmup_hour as u64,
             self.hour_index as u64,
             self.aggregate_zone_cursor as u64,
-            self.aggregate_facility_cursor as u64,
+            self.ledger_cursor as u64,
             self.encode_section as u64,
             self.encode_record_cursor as u64,
             self.encode_sample_cursor as u64,
@@ -405,10 +413,10 @@ impl EnergyJobAuthority {
             self.run_backing_stage as u64,
             self.hour_index as u64,
             self.aggregate_zone_cursor as u64,
-            self.aggregate_facility_cursor as u64,
+            self.ledger_cursor as u64,
             self.facility_electricity_j.to_bits(),
             self.time_series.series.len() as u64,
-            self.meters.meters.len() as u64,
+            self.ledger_hours() as u64,
             self.zone_temperature_history.len() as u64,
             self.previous_temperatures.len() as u64,
             self.previous_loads.len() as u64,
@@ -420,7 +428,6 @@ impl EnergyJobAuthority {
             self.timestep_builder.is_some() as u64,
             self.timestep_work.is_some() as u64,
             self.aggregate_zone_work.is_some() as u64,
-            self.aggregate_facility_work.is_some() as u64,
             self.checkpoint_due as u64,
         ] {
             digest ^= value;
@@ -444,7 +451,7 @@ impl EnergyJobAuthority {
                 digest = digest.wrapping_mul(0x100_0000_01b3);
             }
         }
-        for work in [self.aggregate_zone_work.as_ref(), self.aggregate_facility_work.as_ref()].into_iter().flatten() {
+        if let Some(work) = self.aggregate_zone_work.as_ref() {
             for value in [work.stage as u64, work.phase as u64, work.copy_index as u64, work.cursor as u64, work.timestamps.len() as u64, work.values.len() as u64] {
                 digest ^= value;
                 digest = digest.wrapping_mul(0x100_0000_01b3);

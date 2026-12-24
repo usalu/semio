@@ -66,7 +66,7 @@ async fn every_engagement_step_is_window_transient_state_never_config() {
     assert!(started.engagement_session_json.is_some());
     let (emit, moved) = drive_engagement(&app, &scene, "worldPointerMove", Some(json!({ "position": [1.0, 2.0, 0.0] })), &config, &started).expect("move");
     window_only(&emit, "a pointer move");
-    assert_ne!(moved.engagement_session_json, started.engagement_session_json, "the move updates the live session");
+    assert_ne!(moved.engagement_pointer_json, started.engagement_pointer_json, "the move updates the live session");
     let (emit, aborted) = drive_engagement(&app, &scene, "engagementAbort", None, &config, &moved).expect("abort");
     window_only(&emit, "an abort");
     assert!(aborted.engagement_session_json.is_none() && aborted.engagement_step == "Idle");
@@ -107,6 +107,25 @@ async fn engagement_repeat_last_restarts_the_last_finalized_interaction() {
     let runtime = cad_runtime_from(&config, &repeated);
     let session = runtime.engagement_session.as_ref().expect("repeat-last should start a session");
     assert_eq!(session.interaction_id, "primitive.box");
+}
+
+/// 🤏️ LAW: pressing, dragging and letting go draws in one gesture: the press takes the first point, the release the last one
+/// and commits. Letting go where the pointer was pressed leaves the tool waiting for its second click.
+#[semio_framework_async_macros::async_test]
+async fn a_drag_commits_on_release_and_a_click_does_not() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    let step = |action: &str, position: [f64; 3], transient: &CadWorldWindowTransient| drive_engagement(&app, &scene, action, Some(json!({ "pane": "shape", "position": position, "unitsPerPixel": 0.01, "shiftKey": false })), &config, transient).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+    let (_, started) = drive_engagement(&app, &scene, "engagementPossibleSelect", Some(json!({ "pane": "shape", "possibleId": "curve.line" })), &config, &CadWorldWindowTransient::default()).expect("start");
+    let (_, pressed) = step("worldPointerDown", [0.0, 0.0, 0.0], &started);
+    let (_, waiting) = step("worldPointerUp", [0.0, 0.0, 0.0], &pressed);
+    assert!(cad_runtime_from(&config, &waiting).engagement_session.is_some(), "a click keeps the tool");
+    let (_, stray) = step("worldPointerUp", [4.0, 3.0, 0.0], &waiting);
+    assert!(cad_runtime_from(&config, &stray).engagement_session.is_some(), "a release without its press does nothing");
+    let (_, moved) = step("worldPointerMove", [4.0, 3.0, 0.0], &pressed);
+    let (_, released) = step("worldPointerUp", [4.0, 3.0, 0.0], &moved);
+    assert_eq!(cad_runtime_from(&config, &released).last_finalized_interaction_id.as_deref(), Some("curve.line"), "the release finished the line");
 }
 //#endregion 🔖️Engagement
 

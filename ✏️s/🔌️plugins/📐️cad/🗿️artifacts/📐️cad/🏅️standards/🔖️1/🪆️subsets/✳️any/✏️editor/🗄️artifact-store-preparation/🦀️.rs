@@ -1,6 +1,8 @@
 //! 🗄️ Artifact store preparation of the CAD play app: the bounded admission of snapshot mutations. See [`super`].
 
-use super::*;
+use super::config_store_preparation::cad_refusal;
+use super::CadSnapshot;
+use semio_s_artifact_cad_cad_mutations::CadMutation;
 
 //#region 🔖️PlayApp
 //#region 📬️ArtifactStorePreparation
@@ -8,8 +10,9 @@ const CAD_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 65_536;
 
 const CAD_ARTIFACT_STORE_MAXIMUM_ITEMS: usize = 512;
 
+/// 🏭️ Prepares one document mutation at a time for the artifact store.
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct CadArtifactStorePreparationFactory;
+pub struct CadArtifactStorePreparationFactory;
 
 struct CadArtifactStorePreparation {
     pub(super) owners: store::OneItemOwners<CadSnapshot, CadMutation>,
@@ -37,7 +40,13 @@ fn cad_snapshot_retained_bytes(snapshot: &CadSnapshot) -> usize {
         references.iter().fold(bytes.saturating_add(model_definition_id.len()), |bytes, reference| bytes.saturating_add(reference.id.len()).saturating_add(reference.source_url.len()).saturating_add(reference.media_kind.len()))
     });
     let node_bytes = snapshot.nodes.iter().fold(0usize, |bytes, node| bytes.saturating_add(node.id.len()).saturating_add(node.label.len()).saturating_add(node.kind.len()));
-    snapshot.schema.len().saturating_add(snapshot.id.len()).saturating_add(fixed_children).saturating_add(drawing_bytes).saturating_add(reference_bytes).saturating_add(node_bytes)
+    let layer_bytes = snapshot.layers.iter().fold(0usize, |bytes, layer| [&layer.id, &layer.name].into_iter().chain(&layer.color).chain(&layer.material).fold(bytes, |bytes, text| bytes.saturating_add(text.len())));
+    let annotation_bytes = snapshot.annotations.iter().fold(0usize, |bytes, row| {
+        row.anchors.iter().fold(bytes.saturating_add(row.id.len()).saturating_add(row.model_definition_id.len()).saturating_add(row.kind.len()).saturating_add(row.text.len()).saturating_add(std::mem::size_of_val(row)), |bytes, anchor| bytes.saturating_add(anchor.object_id.len()).saturating_add(std::mem::size_of_val(anchor)))
+    });
+    let plane_bytes = snapshot.construction_planes.iter().fold(0usize, |bytes, plane| bytes.saturating_add(plane.id.len()).saturating_add(plane.label.len()).saturating_add(std::mem::size_of_val(plane)));
+    let node_bytes = node_bytes.saturating_add(annotation_bytes).saturating_add(plane_bytes);
+    snapshot.schema.len().saturating_add(layer_bytes).saturating_add(snapshot.id.len()).saturating_add(fixed_children).saturating_add(drawing_bytes).saturating_add(reference_bytes).saturating_add(node_bytes)
 }
 
 fn cad_snapshot_items(snapshot: &CadSnapshot) -> usize {
@@ -45,6 +54,9 @@ fn cad_snapshot_items(snapshot: &CadSnapshot) -> usize {
         .drawings
         .len()
         .saturating_add(snapshot.nodes.len())
+        .saturating_add(snapshot.annotations.len())
+        .saturating_add(snapshot.construction_planes.len())
+        .saturating_add(snapshot.layers.len())
         .saturating_add(snapshot.references_by_model_definition_id.values().map(Vec::len).sum::<usize>())
         .saturating_add(snapshot.shape_model.is_some() as usize)
         .saturating_add(snapshot.building_model.is_some() as usize)
@@ -53,7 +65,7 @@ fn cad_snapshot_items(snapshot: &CadSnapshot) -> usize {
 }
 
 /// 🧺️ Admits a CAD Artifact against its fixed retained item and byte envelope, answering its retained bytes.
-pub(super) fn admit_cad_snapshot(snapshot: &CadSnapshot) -> Result<usize, String> {
+pub fn admit_cad_snapshot(snapshot: &CadSnapshot) -> Result<usize, String> {
     let work_items = cad_snapshot_items(snapshot);
     let retained_bytes = cad_snapshot_retained_bytes(snapshot);
     if work_items > CAD_ARTIFACT_STORE_MAXIMUM_ITEMS || retained_bytes > CAD_ARTIFACT_STORE_MAXIMUM_BYTES {

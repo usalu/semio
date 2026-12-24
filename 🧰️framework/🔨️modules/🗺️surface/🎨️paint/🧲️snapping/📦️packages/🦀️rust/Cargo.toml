@@ -20,3 +20,6 @@ workspace = true
 
 [lib]
 path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

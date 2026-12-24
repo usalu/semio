@@ -139,7 +139,7 @@ async fn a_cut_wall_keeps_its_opening_through_a_reload_and_a_step_round_trip() {
     let mut kernel = Brep::new();
     let solids = scene.solids(&mut kernel, &wall_id);
     let export = export_solids_as(&mut kernel, &solids, "step", "wall").expect("step export");
-    let imported = semio_s_artifact_cad_cad_io::import_step_object(export.data.as_str().expect("step text")).expect("step import");
+    let imported = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::step::v_ap214::any::deserialize_objects(export.data.as_str().expect("step text")).expect("step import").remove(0);
     close_to(topology_volume(&imported.geometry), uncut_volume - DOOR_OPENING);
     close(&mut app);
 }
@@ -233,7 +233,7 @@ async fn reshaping_an_element_keeps_its_containment_relations_and_foreign_proper
 }
 
 #[semio_framework_async_macros::async_test]
-async fn an_opening_that_would_split_the_wall_leaves_the_document_unchanged() {
+async fn a_refused_opening_leaves_the_document_unchanged_and_the_tool_keeps_its_picks() {
     let mut app = new_app().await;
     let wall_id = wall(&mut app, [100.0, 0.0], [104.0, 0.0]).await;
     let (uncut, parent) = (model(&app).await, app.snapshot().expect("snapshot"));
@@ -245,5 +245,32 @@ async fn an_opening_that_would_split_the_wall_leaves_the_document_unchanged() {
     assert_eq!(model(&app).await, uncut);
     assert_eq!(app.snapshot().expect("snapshot"), parent);
     close_to(solid_volume(&app, &wall_id), 4.0 * 0.2 * 2.7);
+    choose(&mut app, "undo.pick").await;
+    act(&mut app, "engagementInput", json!({ "value": "SetHeight2.135" })).await;
+    act(&mut app, "engagementSubmit", json!({})).await;
+    click_at(&mut app, 102.0, 0.0).await;
+    click_at(&mut app, 102.0, 0.0).await;
+    close_to(solid_volume(&app, &wall_id), 4.0 * 0.2 * 2.7 - DOOR_OPENING);
     close(&mut app);
+}
+
+/// 🖼️ LAW: a view draws what a tool reads from the scene. Window state carries a session without its scene, so the view gives it
+/// back: the new edges of a fillet on a picked wall edge appear, and are gone without the scene.
+#[semio_framework_async_macros::async_test]
+async fn a_view_draws_the_new_edges_of_a_picked_wall_edge() {
+    use semio_s_artifact_cad_cad_interaction::{apply_event, attach_scene, pick_for_tool, preview_viewport, start_session, CadEngagementScratch, SceneIndex};
+    let mut app = new_app().await;
+    let wall = wall(&mut app, [0.0, 0.0], [5.0, 0.0]).await;
+    let (snapshot, children) = (app.snapshot().expect("snapshot"), app.test_child_content_view());
+    let scene = cad_commit_scene(&snapshot, &children, CadPaneId::Building);
+    let mut session = start_session("edit.fillet", CadPaneId::Building).expect("session");
+    attach_scene(&mut session, std::sync::Arc::new(SceneIndex::build(&scene)));
+    assert!(apply_event(&mut session, "start", None));
+    pick_for_tool(&mut session, &scene, &format!("{wall}.edge.0"), None);
+    session.scene = Default::default();
+    let drawn = |session: &CadEngagementScratch| preview_viewport(session, semio_ui_locale::Terminology::Native).items.iter().filter(|item| item.get("kind").and_then(semio_framework_value::DslValue::as_str) == Some("segment")).count();
+    assert_eq!(drawn(&session), 0, "without the scene nothing can be drawn");
+    let runtime = CadPlayRuntime { engagement_session: Some(session), ..Default::default() };
+    let view = CadPlayView::of(&snapshot, &children, runtime, CadInteractionSnapshot::default());
+    assert!(drawn(view.runtime.engagement_session.as_ref().expect("session")) >= 4, "both borders and both ends of the fillet are drawn");
 }

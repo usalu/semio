@@ -5,8 +5,8 @@
 
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc4;
 use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus, ViewKind};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot, View};
 use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileStream, NATURAL_FILE_PORT};
 use std::collections::BTreeMap;
 
@@ -69,6 +69,17 @@ fn report(model: &mut ModelSnapshot, notes: &[String]) {
     );
 }
 
+/// 🗺️ Gives every storey without a floor plan one named after it, so an opened file shows its plan.
+fn plan_views(model: &mut ModelSnapshot) {
+    let bare: Vec<(String, String, String)> = model.storeys.iter().filter(|(id, _)| !model.views.values().any(|view| view.kind == ViewKind::Plan && view.storey.as_ref() == Some(*id))).map(|(id, storey)| (id.clone(), storey.building.clone(), storey.name.clone())).collect();
+    for (storey, building, name) in bare {
+        let free = |base: String, joined: fn(&str, usize) -> String, taken: &dyn Fn(&str) -> bool| std::iter::once(base.clone()).chain((2..).map(|count| joined(&base, count))).find(|candidate| !taken(candidate)).unwrap_or(base);
+        let id = free(format!("v-plan-{storey}"), |base, count| format!("{base}-{count}"), &|id| model.views.contains_key(id));
+        let title = free(name, |base, count| format!("{base} ({count})"), &|title| model.views.values().any(|view| view.building == building && view.name == title));
+        model.views.cold_insert(id, View::of_storey(&building, &title, ViewKind::Plan, &storey));
+    }
+}
+
 /// 📥️ The model of the bytes of an IFC 2x3, IFC4 or IFC 4.3 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
 pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
     let mut stream = IfcStream::default();
@@ -97,6 +108,7 @@ impl NaturalFileStream<ModelSnapshot> for IfcStream {
     fn finish(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {
         Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {
             report(&mut model, &notes);
+            plan_views(&mut model);
             model
         }))
     }

@@ -37,16 +37,12 @@ fn registry_matches_exact_and_wildcard() {
 }
 
 #[test]
-fn store_record_get_and_csv() {
+fn store_record_and_get() {
     let mut store = TimeSeriesTable::default();
     store.record("Zone1 Temp", 0.0, 21.0, crate::units::Unit::Celsius);
     store.record("Zone1 Temp", 1.0, 22.0, crate::units::Unit::Celsius);
     let series = store.get("Zone1 Temp").unwrap();
     assert_eq!(series.values.len(), 2);
-    let csv = store.to_csv("Zone1 Temp").unwrap();
-    assert!(csv.starts_with("hours,value\n"));
-    assert!(csv.contains("21"));
-    assert!(store.to_csv("Missing").is_none());
     assert!(store.get("Missing").is_none());
 }
 
@@ -75,4 +71,14 @@ fn admitted_append_never_grows_and_rejects_maximum_plus_one() {
     assert_eq!(series, before);
     assert_eq!(series.timestamps_hours.capacity(), timestamp_capacity);
     assert_eq!(series.values.capacity(), value_capacity);
+}
+
+#[test]
+fn csv_records_match_the_python_csv_writer() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("csv fixture");
+    let mut out = String::new();
+    for row in law["rows"].as_array().expect("rows") {
+        push_csv_record(&mut out, row.as_array().expect("row").iter().map(|field| field.as_str().expect("field")));
+    }
+    assert_eq!(out, law["csv"].as_str().expect("csv"));
 }

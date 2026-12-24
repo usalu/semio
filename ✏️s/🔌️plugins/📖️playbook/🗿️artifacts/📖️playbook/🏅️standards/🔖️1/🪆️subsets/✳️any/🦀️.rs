@@ -8,26 +8,9 @@
 //! `standards::v1::subsets::any::examples` path does not resolve for this plugin (this crate's own
 //! `🦀️.rs` only mounts `examples` directly under `artifacts::playbook`, same shape trinity's
 //! jack/rewrite hit, not note's).
-//!
-//! ⚠️ DEVIATION from the `🗒️note`/`🖍️draw` template (documented, not an oversight — same shape
-//! trinity's own subset-root files carry): those two call `io: io::io()`, delegating to a same-named
-//! `io() -> IoDeclaration` function their migration added to `🚪️io/🦀️.rs`. Playbook's own
-//! `🚪️io/🦀️.rs` is still on the OLD `ComposerEntry`/`io_registry` channel (six composer
-//! rows: `playbook`, `txt`, `pdf`, `docx`, `md`, `json` — see the artifact root's `definition()`),
-//! and hand-authoring typed `Deserializer<PlaybookSnapshot>`/`Serializer<PlaybookSnapshot>` impls for
-//! all six foreign formats is real, non-trivial migration work outside this packet's descriptor-
-//! emission scope. `io_declaration()` below is the same `IoDeclaration` shape, built here instead:
-//! `native` is real (reuses `crate::pilot_languages()`'s already-real grammar/
-//! protocol pairs, and a real `store::bare_artifact_codec::<PlaybookSnapshot, PlaybookMutation>(...)`),
-//! but `entries: &[]` — the foreign-format hops stay UNREGISTERED on the new `io_mechanism` channel
-//! (an honest gap, not an oversight; `try_build()` still succeeds since an empty batch trivially
-//! passes `preflight_io_entries`). Lease-request (mirrors trinity's own): once this artifact's
-//! `🚪️io/🦀️.rs` is migrated to the typed `serializer_entry`/`deserializer_entry` shape,
-//! relocate `io_declaration()` there as `io()` (verbatim rename), add the six typed leaves, and swap
-//! this file's `io: io_declaration()` back to `io: io::io()` to match the template exactly.
 
 use crate::editor::playbook as editor;
-use crate::standards::v1::subsets::any::schema;
+use crate::standards::v1::subsets::any::{io, schema};
 use crate::viewer::playbook as viewer;
 use crate::{PlaybookMutation, PlaybookSnapshot, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA};
 use semio_plugin::app::declarations::{editor_surface, viewer_surface, IoDeclaration, LanguagePair, NativeCodecs, SchemaDeclaration, SubsetDeclaration};
@@ -44,20 +27,18 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
     DESCRIPTORS.get_or_init(|| vec![schema::inferences::playbook_artifact_inference_descriptor()]).as_slice()
 }
 
-/// 🚪️ See this file's own module doc for why this is not `io::io()`. `pilot_languages()` indices
-/// are fixed by that function's own literal `vec![document, op, diff, pack, spr]` order — the same
-/// role→slot mapping `🗒️note`'s `io()` uses for its own five-language array.
+/// 🚪️ The native codecs and the foreign hops of a playbook. `pilot_languages()` is ordered document, op, diff, pack, spr.
 pub fn io_declaration() -> IoDeclaration {
-    let langs = crate::pilot_languages();
+    let languages = crate::pilot_languages();
     IoDeclaration {
         native: NativeCodecs {
-            snapshot: LanguagePair { text: Some(&langs[0]), binary: Some(&langs[3]) },
-            diff: LanguagePair { text: Some(&langs[2]), binary: None },
-            mutations: LanguagePair { text: Some(&langs[1]), binary: Some(&langs[4]) },
+            snapshot: LanguagePair { text: Some(&languages[0]), binary: Some(&languages[3]) },
+            diff: LanguagePair { text: Some(&languages[2]), binary: None },
+            mutations: LanguagePair { text: Some(&languages[1]), binary: Some(&languages[4]) },
             inferences: None,
             codec: store::bare_artifact_codec::<PlaybookSnapshot, PlaybookMutation>(PLAYBOOK_DOCUMENT_SCHEMA.to_string()),
         },
-        entries: &[],
+        entries: io::entries(),
     }
 }
 

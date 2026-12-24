@@ -20,13 +20,6 @@ mod world_cancel_gate_tests {
 }
 
 //#region ShellInput
-fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> ActionDescriptor {
-    let mut args = descriptor.args.as_ref().map(dsl_value_as_json).and_then(|value| value.as_object().cloned()).unwrap_or_default();
-    args.insert("value".to_string(), serde_json::Value::String(text));
-    descriptor.args = Some(DslValue::from(serde_json::Value::Object(args)));
-    descriptor
-}
-
 fn cancel_canvas_capture(input: &mut InputState<ActionDescriptor>) -> bool {
     if !semio_renderer_wgpu_scene_render::cancel_canvas_interactions(input) {
         return false;
@@ -495,27 +488,40 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             _ => return Ok(false),
         };
         let chrome_focused = self.input.keyboard_focused_chrome_target(input, &self.chrome).is_some();
-        let Some(window_id) = self.windows.active_window_id.as_deref() else {
+        let retained = self.as_session().retained_keyboard_focus().map(|(surface, _)| surface).filter(|_| !chrome_focused && input.focused_id.is_none());
+        let Some(window_id) = self.windows.active_window_id.clone() else {
             return Ok(false);
         };
-        let Some(engagement) = self.windows.window_engagements.get(window_id) else {
+        let search_surface = window_search_surface_id(&window_id);
+        let field = self.action_line(&window_id).filter(|line| line.focused && retained.as_deref() == Some(search_surface.as_str()));
+        let option_focused = retained.as_deref() == Some(window_actions_surface_id(&window_id).as_str());
+        let Some(engagement) = self.windows.window_engagements.get(&window_id) else {
             return Ok(false);
         };
         let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else {
             return Ok(false);
         };
-        let draft = self.windows.engagement_inputs.get(window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
-        let surface = match input.focused_id.as_deref() {
-            None if chrome_focused => EngagementKeySurface::Control,
-            None => EngagementKeySurface::Viewport,
-            Some(focused) if line.id.as_deref() == Some(focused) && (draft.is_empty() || (key.starts_with("Arrow") && engagement_number(&draft).is_some())) => EngagementKeySurface::Window,
+        let draft = field.as_ref().map(|field| field.text.clone()).or_else(|| self.windows.engagement_inputs.get(&window_id).cloned()).or_else(|| line.value.clone()).unwrap_or_default();
+        let line_focused = field.is_some() || input.focused_id.as_deref().is_some_and(|focused| line.id.as_deref() == Some(focused));
+        let surface = match input.focused_id {
+            _ if line_focused && (draft.is_empty() || (key.starts_with("Arrow") && engagement_number(&draft).is_some())) => EngagementKeySurface::Window,
+            _ if line_focused => EngagementKeySurface::Typing,
             Some(_) => EngagementKeySurface::Typing,
+            None if chrome_focused || option_focused => EngagementKeySurface::Control,
+            None => EngagementKeySurface::Viewport,
         };
         let options = engagement.possible_engagements.as_deref().unwrap_or(&[]);
         let event = EngagementKeyEvent { key, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt, shift: modifiers.shift };
-        let Some(command) = engagement_key_command(engagement.session_active.unwrap_or(false), &draft, options, surface, &self.chrome.chrome_build.preferences.keybinding_overrides, event) else {
+        let command = engagement_key_command(engagement.session_active.unwrap_or(false), &draft, options, surface, &self.chrome.chrome_build.preferences.keybinding_overrides, event);
+        if let Some(field) = field.filter(|_| !(modifiers.ctrl || modifiers.meta || modifiers.alt)) {
+            if key == "Escape" || matches!(command, None | Some(EngagementKeyCommand::Draft(_))) {
+                return self.handle_action_line_key(&window_id, &field, &draft, action, modifiers, input).await;
+            }
+        }
+        let Some(command) = command else {
             return Ok(false);
         };
+        let submits = matches!(command, EngagementKeyCommand::Submit(_));
         let descriptor = match command {
             EngagementKeyCommand::Ignore => None,
             EngagementKeyCommand::Select(id) => options.iter().find(|option| option.id == id).and_then(|option| option.action.clone()),
@@ -524,6 +530,9 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         };
         if let Some(descriptor) = descriptor {
             self.as_actions().dispatch_action(descriptor).await?;
+        }
+        if submits {
+            self.release_engagement_draft(&window_id, input)?;
         }
         self.settle.owe_settle();
         Ok(true)
@@ -833,6 +842,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select) {
                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
                     self.chrome.chrome_build.note_content_focus_commands(&commands);
+                    self.follow_engagement_commands(&commands, input).await?;
                     return Ok(());
                 }
             }

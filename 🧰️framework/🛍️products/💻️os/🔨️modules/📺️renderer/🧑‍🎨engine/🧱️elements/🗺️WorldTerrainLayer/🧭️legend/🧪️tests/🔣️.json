@@ -1,0 +1,10 @@
+{
+  "scene": { "colorRamp": "grayscale", "elevationRange": [100, 300] },
+  "cases": [
+    { "mode": "elevation", "locale": "de", "title": "Höhe · Graustufen", "first": "100 m tiefster Punkt", "last": "300 m höchster Punkt", "entries": 5 },
+    { "mode": "slope", "locale": "en", "title": "Slope · Grayscale", "first": "0° flat", "last": "90° vertical", "entries": 6 },
+    { "mode": "aspect", "locale": "en-GB", "title": "Aspect · Grayscale", "first": "0° faces north", "last": "flat, no direction", "entries": 5 },
+    { "mode": "hillshade", "locale": "de", "title": "Schummerung", "first": "0 % im Schatten", "last": "100 % voll beleuchtet", "entries": 3 },
+    { "mode": "slope", "locale": "fr", "title": "Slope · Grayscale / Hangneigung · Graustufen", "first": "0° flat / 0° eben", "last": "90° vertical / 90° senkrecht", "entries": 6 }
+  ]
+}

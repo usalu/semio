@@ -1,0 +1,33 @@
+{
+  "folds": [
+    { "text": "Zürich", "folded": "zurich", "collator": true },
+    { "text": "  GENÈVE ", "folded": "geneve", "collator": true },
+    { "text": "Zu\u0308rich", "folded": "zurich", "collator": true },
+    { "text": "Äußere Straße", "folded": "aussere strasse", "collator": false },
+    { "text": "São Tomé", "folded": "sao tome", "collator": true },
+    { "text": "Łódź", "folded": "lodz", "collator": false },
+    { "text": "Tromsø", "folded": "tromso", "collator": false },
+    { "text": "İzmir", "folded": "izmir", "collator": false },
+    { "text": "Ærø", "folded": "aero", "collator": false },
+    { "text": "Český Krumlov", "folded": "cesky krumlov", "collator": true }
+  ],
+  "places": [
+    { "id": "zh", "captions": ["Zürich"] },
+    { "id": "zh-west", "captions": ["Zürich West"] },
+    { "id": "airport", "captions": ["Flughafen Zürich"] },
+    { "id": "zug", "captions": ["Zug"] },
+    { "id": "gva", "captions": ["Genève", "Genf"] },
+    { "id": "station-zh", "captions": [] }
+  ],
+  "cases": [
+    { "query": "zurich", "ids": ["zh", "zh-west", "airport"] },
+    { "query": "ZÜRICH", "ids": ["zh", "zh-west", "airport"] },
+    { "query": "zh", "ids": ["zh", "zh-west", "station-zh"] },
+    { "query": "zu", "ids": ["zug", "zh", "zh-west", "airport"] },
+    { "query": " genf ", "ids": ["gva"] },
+    { "query": "geneve", "ids": ["gva"] },
+    { "query": "west", "ids": ["zh-west"] },
+    { "query": "bern", "ids": [] },
+    { "query": "   ", "ids": [] }
+  ]
+}

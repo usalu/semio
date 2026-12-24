@@ -10,6 +10,10 @@ mod api;
 mod operation_jobs;
 
 #[cfg(test)]
+#[path = "🎨️solid-edges/🦀️.rs"]
+mod solid_edges;
+
+#[cfg(test)]
 #[path = "🪅️shape-values/🦀️.rs"]
 mod shape_values;
 

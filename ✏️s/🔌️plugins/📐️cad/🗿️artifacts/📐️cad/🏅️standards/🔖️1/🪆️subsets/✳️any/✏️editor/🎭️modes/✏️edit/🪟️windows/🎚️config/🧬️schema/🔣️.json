@@ -58,14 +58,37 @@
         "rotateEnabled": { "type": "boolean" }
       }
     },
+    "CadWorldView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayMode", "pickFilter", "sectionAxis", "sectionOffset", "sectionMinimum", "sectionMaximum", "sectionFlipped", "isolationHiddenIds", "snapsOff", "gridStep", "frameCount", "frameBasis", "frameMinimum", "frameMaximum"],
+      "properties": {
+        "displayMode": {"type": "string", "enum": ["shaded", "shadedEdges", "wireframe", "xray"]},
+        "pickFilter": {"type": "string", "enum": ["all", "object", "face", "edge", "vertex"]},
+        "sectionAxis": {"type": "string", "enum": ["off", "x", "y", "z"]},
+        "sectionOffset": {"type": "number"},
+        "sectionMinimum": {"type": "number"},
+        "sectionMaximum": {"type": "number"},
+        "sectionFlipped": {"type": "boolean"},
+        "isolationHiddenIds": {"type": "array", "items": {"type": "string"}},
+        "snapsOff": {"type": "array", "items": {"type": "string"}},
+        "gridStep": {"type": "number", "enum": [0.1, 0.25, 0.5, 1, 5]},
+        "frameCount": {"type": "integer", "minimum": 0},
+        "frameBasis": {"type": "integer", "minimum": 0},
+        "frameMinimum": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "frameMaximum": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+      }
+    },
     "CadWorldWindowConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["camera", "sun", "dislocateOptions"],
+      "required": ["camera", "sun", "dislocateOptions", "view"],
       "properties": {
         "camera": { "$ref": "#/$defs/CadWorldCamera" },
         "sun": { "$ref": "#/$defs/CadWorldSun" },
-        "dislocateOptions": { "$ref": "#/$defs/CadWorldDislocateOptions" }
+        "activePlaneId": { "type": "string" },
+        "dislocateOptions": { "$ref": "#/$defs/CadWorldDislocateOptions" },
+        "view": { "$ref": "#/$defs/CadWorldView" }
       }
     }
   }

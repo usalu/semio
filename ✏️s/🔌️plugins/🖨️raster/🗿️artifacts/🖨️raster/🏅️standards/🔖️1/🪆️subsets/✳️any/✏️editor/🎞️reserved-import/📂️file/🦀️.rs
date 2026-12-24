@@ -1,7 +1,7 @@
 //! 📂️ Uses the same retained PNG decoder and layer candidate as the image input port.
 use super::*;
 use crate::RASTER_RETAINED_PAYLOAD_SCHEMA;
-use crate::commands::import_png::{MAX_PAYLOAD_BYTES, base64_offset};
+use crate::commands::import_png::{JSON_PREFIX, MAX_PAYLOAD_BYTES, base64_offset};
 use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::{ArtifactOwnedToolJobFactory, ArtifactOwnedToolJobRequest, ArtifactToolPublicationContract, ArtifactToolPublicationLane};
@@ -13,6 +13,9 @@ const TOOL: &str = "importPngFile";
 pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
 const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
 const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2).work_items();
+/// 🧾️ Most rows one JSON import folds into its single edit.
+const JSON_ITEMS: usize = 512;
+const JSON_WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(JSON_ITEMS).work_items();
 const CLOSE_PAGE: usize = semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
 
 pub(crate) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -72,7 +75,7 @@ pub(crate) fn build(request: &mut Option<ArtifactOwnedToolJobRequest<App>>, outp
     if !request.as_ref().is_some_and(|request| request.tool_id == TOOL && matches!(&*request.command, RasterCommand::ImportPngFile(_))) {
         return Err(import_invalid().into());
     }
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RAW_BYTES, WORK_ITEMS, false, |_| RasterPngFileWork::default())
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RAW_BYTES, JSON_WORK_ITEMS, false, |_| RasterPngFileWork::default())
 }
 
 /// 🎯️ The layer an import creates, which its emission selects.
@@ -86,6 +89,52 @@ fn imported_layer_id(mutations: Option<&[RasterMutation]>) -> Option<&str> {
 #[derive(Default)]
 struct RasterPngFileWork {
     import: RasterImportJob,
+    json: bool,
+}
+
+impl RasterPngFileWork {
+    /// 🧾️ Decodes the base64 in bounded turns, then opens the document as rows on the current one and publishes them as one edit.
+    fn step_json(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+        use semio_s_artifact_raster_raster_io_formats as formats;
+        let refused = || ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "raster.import.json");
+        if !self.import.decoded {
+            if self.import.ingress.failure.is_some() {
+                return Err(refused().into());
+            }
+            let Some(bytes) = self.import.ingress.bytes.take() else {
+                self.import.ingress.step(cx)?;
+                return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+            };
+            let imported = formats::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|_| refused())?;
+            if base64_ingress::image_storage::admit_document(&imported).is_err() {
+                semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(imported);
+                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.image-too-large").into());
+            }
+            let rows = formats::raster_document_append_mutations(input.snapshot, imported).map_err(|_| refused())?;
+            if rows.len() > JSON_ITEMS {
+                rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
+                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.json-too-many-layers").into());
+            }
+            self.import.mutations = Some(rows);
+            self.import.decoded = true;
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+        }
+        let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
+        let layer = imported_layer_id(self.import.mutations.as_deref());
+        let selection_bytes = layer.map_or(0, |layer| size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len());
+        let mut emit = None;
+        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: selection_bytes, release_bytes: 0, depth: 1 }, 1, |_, actual| {
+            let taken = self.import.mutations.take();
+            let result = taken.ok_or_else(import_invalid).map(|artifact_mutations| {
+                let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
+                *actual = Some(selection_bytes);
+                let emit = Emit { artifact_mutations, interaction_writes, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
+                (emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: selection_bytes, ..Default::default() })
+            });
+            RetainedWorkOutcome { result, work: 1 }
+        })?;
+        Ok(emit.map_or(ArtifactCommandWorkStep::Pending { stage: "raster-import-publish", preview: b"" }, ArtifactCommandWorkStep::Complete))
+    }
 }
 
 impl ArtifactCommandWork<App> for RasterPngFileWork {
@@ -99,16 +148,20 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
 
     fn extent(&self, command: &RasterCommand, _: &RasterSnapshot, _: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
         let RasterCommand::ImportPngFile(file) = command else { return None };
-        base64_offset(&file.payload).map(|_| WORK_ITEMS)
+        base64_offset(&file.payload).map(|_| if file.payload.starts_with(JSON_PREFIX) { JSON_WORK_ITEMS } else { WORK_ITEMS })
     }
 
     fn receive_original_command(&mut self, command: &mut RasterCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let RasterCommand::ImportPngFile(file) = command else { return Err(import_invalid().into()) };
         let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded image data URL"))?;
+        self.json |= file.payload.starts_with(JSON_PREFIX);
         self.import.ingress.begin_at(&mut file.payload, offset, cx)
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+        if self.json {
+            return self.step_json(input, cx);
+        }
         if !self.import.advance_candidate(None, input.snapshot.layers.len(), cx)? {
             return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
         }

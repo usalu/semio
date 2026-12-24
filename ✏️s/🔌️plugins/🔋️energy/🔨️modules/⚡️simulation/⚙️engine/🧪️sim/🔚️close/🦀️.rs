@@ -160,14 +160,11 @@ impl EnergyJobAuthority {
         if let Some((released_items, released_bytes)) = close_string_vector_step(&mut self.time_series_order, maximum_bytes) {
             return Ok(energy_rung((released_items, released_bytes)));
         }
-        if let Some((released_items, released_bytes)) = close_string_vector_step(&mut self.meter_order, maximum_bytes) {
-            return Ok(energy_rung((released_items, released_bytes)));
-        }
         if let Some((released_items, released_bytes)) = close_time_series_step(&mut self.time_series, &mut self.close_string_owner, maximum_bytes) {
             return Ok(energy_rung((released_items, released_bytes)));
         }
-        if let Some((released_items, released_bytes)) = close_meter_table_step(&mut self.meters, &mut self.close_string_owner, maximum_bytes) {
-            return Ok(energy_rung((released_items, released_bytes)));
+        if self.ledger.take().is_some() {
+            return Ok(energy_one());
         }
         pop_owner!(self.zone_temperature_history);
         pop_owner!(self.previous_temperatures);
@@ -177,13 +174,6 @@ impl EnergyJobAuthority {
                 return Ok(energy_rung((released_items, released_bytes)));
             }
             self.aggregate_zone_work = None;
-            return Ok(energy_one());
-        }
-        if let Some(work) = self.aggregate_facility_work.as_mut() {
-            if let Some((released_items, released_bytes)) = close_aggregate_work_step(work, maximum_bytes) {
-                return Ok(energy_rung((released_items, released_bytes)));
-            }
-            self.aggregate_facility_work = None;
             return Ok(energy_one());
         }
         macro_rules! remove_validation_entry {
@@ -266,7 +256,6 @@ impl EnergyJobAuthority {
             self.sizing_builder = None;
             return Ok(energy_one());
         }
-        if self.run_hours.take().is_some() || self.final_environmental.take().is_some() || self.final_resilience.take().is_some() || self.output_fault.take().is_some() || self.weather_fault.take().is_some() {
             return Ok(energy_one());
         }
         Ok(energy_done())
@@ -462,19 +451,6 @@ pub(super) fn copy_aggregate_names_step(work: &mut AggregateZoneWork, parts: [&s
     work.copy_index >= work.names.len()
 }
 
-pub(super) fn insert_admitted_meter(table: &mut MeterTable, order: &mut Vec<String>, work: &mut AggregateZoneWork, maximum_slots: usize, fuel: FuelType, end_use: EndUse) {
-    if table.meters.len() >= maximum_slots {
-        work.backing_rejected = true;
-        return;
-    }
-    let [map_key, meter_name, order_key] = std::mem::replace(&mut work.names, std::array::from_fn(|_| String::new()));
-    if table.meters.insert_stable(map_key, Meter { name: meter_name, fuel, end_use, energy_j: 0.0, peak_demand_w: 0.0, peak_demand_hour: 0.0 }).is_err() {
-        work.backing_rejected = true;
-        return;
-    }
-    order.push(order_key);
-}
-
 fn close_aggregate_work_step(work: &mut AggregateZoneWork, maximum_bytes: usize) -> Option<(usize, usize)> {
     if work.timestamps.pop().is_some() || work.values.pop().is_some() {
         return Some((1, 0));
@@ -513,14 +489,12 @@ fn authority_inputs_are_retired(authority: &EnergyJobAuthority) -> bool {
         && !authority.publication.faults.reserved_push
         && authority.close_string_owner.is_empty()
         && authority.time_series_order.is_empty()
-        && authority.meter_order.is_empty()
         && authority.time_series.series.is_empty()
-        && authority.meters.meters.is_empty()
+        && authority.ledger.is_none()
         && authority.zone_temperature_history.is_empty()
         && authority.previous_temperatures.is_empty()
         && authority.previous_loads.is_empty()
         && authority.aggregate_zone_work.is_none()
-        && authority.aggregate_facility_work.is_none()
         && authority.validation.zone_ids.is_empty()
         && authority.validation.material_ids.is_empty()
         && authority.validation.construction_ids.is_empty()
@@ -541,7 +515,6 @@ fn authority_inputs_are_retired(authority: &EnergyJobAuthority) -> bool {
         && authority.sizing_builder.is_none()
         && authority.final_sizing.is_none()
         && summaries_are_terminal_empty(&authority.final_summaries)
-        && authority.final_environmental.is_none()
         && authority.final_resilience.is_none()
         && authority.output_fault.is_none()
         && authority.weather_fault.is_none()

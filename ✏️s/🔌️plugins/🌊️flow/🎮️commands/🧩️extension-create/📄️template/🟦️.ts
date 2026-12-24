@@ -395,6 +395,13 @@ use semio_framework_pack_json::{self as json, Value as Json};
 use semio_framework_value::{FromValue, ToValue};
 use std::collections::BTreeSet;
 
+/// 🧬️ The operators this extension writes itself; the engine adds one named like each value type.
+fn own_operators(manifest: &Json) -> Vec<Json> {
+    let list = |member: &str| manifest.get("contributes").unwrap().get(member).unwrap().as_array().unwrap().clone();
+    let schemas = list("schemas");
+    list("operators").into_iter().filter(|operator| !schemas.iter().any(|schema| string(schema, "id") == string(operator, "id"))).collect()
+}
+
 /// 🔎️ The parts of a manifest that say what it contributes, comparable between two writers.
 fn declared(manifest: &Json) -> Vec<String> {
     let contributes = manifest.get("contributes").unwrap();
@@ -402,7 +409,7 @@ fn declared(manifest: &Json) -> Vec<String> {
     let said = |value: &Json, keys: &[&str]| keys.iter().map(|key| value.get(key).map_or_else(String::new, |held| held.as_f64().map_or_else(|| json::to_string(held), |number| number.to_string()))).collect::<Vec<_>>().join(" ");
     let mut rows = vec![said(manifest, &["schema", "id", "name", "version", "activationEvents"])];
     rows.extend(list("schemas").iter().map(|schema| format!("schema {}", said(schema, &["id"]))));
-    for operator in list("operators") {
+    for operator in own_operators(manifest) {
         let ports = |side: &str| operator.get(side).unwrap().as_array().unwrap().iter().map(|channel| said(channel, &["name", "valueTypes"])).collect::<Vec<_>>().join(", ");
         rows.push(format!("operator {} {} -> {}", said(&operator, &["id", "group"]), ports("inputs"), ports("outputs")));
     }
@@ -463,14 +470,14 @@ fn every_shared_case_matches_through_the_registry() {
 #[test]
 fn every_operator_has_cases_translations_an_icon_and_value_types() {
     let manifest = parse(&extension_manifest_json());
-    let operators = manifest.get("contributes").unwrap().get("operators").unwrap().as_array().unwrap().clone();
+    let operators = own_operators(&manifest);
     let translations = parse(include_str!("../../🌐️translations/🔣️.json"));
     let registered: BTreeSet<&str> = operators.iter().map(|operator| string(operator, "id")).collect();
     let rows = fixture();
     assert_eq!(registered, rows.iter().map(|row| string(row, "operator")).collect());
     let contributed = |member: &str| manifest.get("contributes").unwrap().get(member).unwrap().as_array().unwrap().iter().map(|entry| string(entry, "id").to_owned()).collect::<Vec<_>>();
     let named: BTreeSet<String> = ["operators", "schemas", "templates"].into_iter().flat_map(contributed).collect();
-    assert_eq!(named, translations.as_object().unwrap().iter().map(|(id, _)| id.clone()).collect());
+    assert_eq!(named, translations.as_object().unwrap().iter().map(|(id, _)| id.to_string()).collect());
     let typed = |source: &str| json::from_json_str::<flow_extension_sdk::FlowTranslations>(source, json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(typed(&json::to_string(manifest.get("contributes").unwrap().get("translations").unwrap())), typed(include_str!("../../🌐️translations/🔣️.json")));
     for operator in &operators {
@@ -487,7 +494,7 @@ fn every_operator_has_cases_translations_an_icon_and_value_types() {
             }
         }
         let translated = entry.get("channels").unwrap().as_object().unwrap();
-        assert_eq!(translated.iter().map(|(name, _)| name.as_str()).collect::<BTreeSet<_>>(), channels, "{id}");
+        assert_eq!(translated.iter().map(|(name, _)| name).collect::<BTreeSet<_>>(), channels, "{id}");
         texts.extend(translated.iter().map(|(_, text)| text));
         for text in texts {
             for language in ["en", "de"] {

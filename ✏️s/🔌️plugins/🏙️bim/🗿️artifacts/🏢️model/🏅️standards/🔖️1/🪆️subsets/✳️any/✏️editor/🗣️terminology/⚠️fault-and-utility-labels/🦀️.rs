@@ -119,7 +119,11 @@ macro_rules! bim_label_rows_faults {
     option_location_exterior: "Exterior face", "Außenseite";
     option_location_core: "Core centre", "Kernmitte";
     option_create_type: "Create {name}", "{name} anlegen";
-    option_no_type: "{name}: none yet, create one in the options", "{name}: noch keiner vorhanden, in den Optionen anlegen";
+    action_start_ground_floor: "Start with a ground floor", "Mit einem Erdgeschoss beginnen";
+    action_load_example: "Load an example", "Beispiel laden";
+    action_open_file: "Open a file", "Datei öffnen";
+    action_add_storey_above: "Add storey above", "Geschoss darüber anlegen";
+    option_no_type: "{name}: none yet, a default one is made with the first element", "{name}: noch keiner vorhanden, beim ersten Bauteil entsteht ein Standard";
     measure_snapping: "Snapping", "Fang";
     status_checking: "Checking model…", "Modell wird geprüft…";
     status_updating: "updating", "wird aktualisiert";
@@ -142,6 +146,7 @@ macro_rules! bim_label_rows_faults {
     fault_tool_dimension_measures: "This dimension only measures; it drives nothing. Change the elements it measures.", "Diese Bemaßung misst nur, sie steuert nichts. Ändern Sie die bemaßten Bauteile.";
     fault_tool_text_derived: "This text is derived from the model. Change the element or its type.", "Dieser Text wird aus dem Modell abgeleitet. Ändern Sie das Bauteil oder seinen Typ.";
     fault_tool_input_invalid: "The typed entry is not a point, an offset, a length or an angle.", "Die Eingabe ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
+    fault_tool_none_active: "No tool is active. Press W for the wall tool, for example.", "Kein Werkzeug ist aktiv. Drücken Sie zum Beispiel W für das Wandwerkzeug.";
     fault_gesture_retained_route: "Drawing gestures run only inside an open editor window.", "Zeichengesten laufen nur in einem geöffneten Editorfenster.";
     fault_split_target_missing: "Select the wall to split.", "Wählen Sie die zu teilende Wand aus.";
     fault_split_fraction_invalid: "Split strictly between the two ends of the wall, for example at 0.5.", "Teilen Sie echt zwischen den beiden Enden der Wand, zum Beispiel bei 0,5.";
@@ -169,9 +174,9 @@ macro_rules! bim_label_rows_faults {
 
     fault_selection_hidden_elsewhere: "A group in the selection has elements hidden in view {window}. Run Show All Elements, then try again.", "Eine Gruppe der Auswahl hat in der Ansicht {window} ausgeblendete Elemente. Führen Sie „Alle Bauteile anzeigen“ aus und versuchen Sie es erneut.";
     fault_bcf_imported: "{imported} issues imported, {skipped} skipped.", "{imported} Anliegen importiert, {skipped} übersprungen.";
+    fault_bcf_imported_unlinked: "{imported} issues imported, {skipped} skipped. Elements named by the issues but missing from this model: {missing}. The issues are not linked to them.", "{imported} Anliegen importiert, {skipped} übersprungen. Von den Anliegen genannte Bauteile, die in diesem Modell fehlen: {missing}. Die Anliegen sind nicht mit ihnen verknüpft.";
     fault_bcf_unreadable: "The file is not a readable BCF file. Pick a .bcf or .bcfzip file exported by a BCF tool.", "Die Datei ist keine lesbare BCF-Datei. Wählen Sie eine .bcf- oder .bcfzip-Datei, die ein BCF-Werkzeug exportiert hat.";
     fault_bcf_no_issues: "The BCF file holds no issues. Export the issues again and pick that file.", "Die BCF-Datei enthält keine Anliegen. Exportieren Sie die Anliegen erneut und wählen Sie diese Datei.";
-    fault_bcf_no_elements: "The BCF file names no element of this model. Is it from another model?", "Die BCF-Datei nennt kein Element dieses Modells. Stammt sie aus einem anderen Modell?";
     fault_bcf_nothing_new: "Nothing to import: every issue and comment of this BCF file is already in the model.", "Nichts zu importieren: alle Anliegen und Kommentare dieser BCF-Datei sind bereits im Modell.";
     fault_bcf_too_large: "The BCF file is larger than 64 MB. Export fewer issues or smaller snapshots, then import again.", "Die BCF-Datei ist größer als 64 MB. Exportieren Sie weniger Anliegen oder kleinere Bildschirmfotos und importieren Sie erneut.";
     fault_bcf_edit_too_large: "The issues of this file are too many to synchronise in one step. Export fewer issues and import them in parts.", "Die Anliegen dieser Datei sind zu viele, um in einem Schritt synchronisiert zu werden. Exportieren Sie weniger Anliegen und importieren Sie sie in Teilen.";
@@ -181,6 +186,7 @@ macro_rules! bim_label_rows_faults {
     fault_export_format_unknown: "That is not a file format the model can be exported to.", "In dieses Dateiformat kann das Modell nicht exportiert werden.";
     fault_export_inference: "The model could not be analysed, so no file was written.", "Das Modell konnte nicht analysiert werden, deshalb wurde keine Datei geschrieben.";
     fault_export_failed: "The file could not be written.", "Die Datei konnte nicht geschrieben werden.";
+    fault_export_outdated: "The model changed while the file was written, or its analysis is not finished yet. No file was written; export again in a moment.", "Das Modell wurde während des Schreibens geändert oder seine Analyse ist noch nicht fertig. Es wurde keine Datei geschrieben; bitte gleich noch einmal exportieren.";
     fault_export_cancelled: "The export was cancelled; the analysis done so far is kept.", "Der Export wurde abgebrochen; die bisherige Analyse bleibt erhalten.";
     fault_property_target_missing: "The element to describe does not exist.", "Das zu beschreibende Bauteil gibt es nicht.";
     fault_property_name_invalid: "A property needs a property set and a name, written 'Set.Property = value'.", "Eine Eigenschaft braucht einen Satz und einen Namen, geschrieben 'Satz.Eigenschaft = Wert'.";
@@ -238,6 +244,16 @@ macro_rules! bim_label_rows_faults {
     utility_text_note: "Text", "Text";
     utility_leader: "Leader", "Hinweislinie";
     utility_sweep: "Wall sweep", "Wandprofil";
+    utility_group_analysis: "Analysis", "Analyse";
+    utility_group_select: "Select", "Auswahl";
+    utility_group_structure: "Structure", "Tragwerk";
+    utility_group_openings: "Openings", "Öffnungen";
+    utility_group_circulation: "Circulation", "Erschließung";
+    utility_group_components: "Components", "Bauteile";
+    utility_group_spaces: "Rooms", "Räume";
+    utility_group_modify: "Modify", "Ändern";
+    utility_group_annotate: "Annotate", "Beschriften";
+    utility_group_sheet: "Sheet", "Blatt";
 
     kind_wall_sweep: "Wall sweep", "Wandprofil";
     kind_support: "Support", "Auflager";

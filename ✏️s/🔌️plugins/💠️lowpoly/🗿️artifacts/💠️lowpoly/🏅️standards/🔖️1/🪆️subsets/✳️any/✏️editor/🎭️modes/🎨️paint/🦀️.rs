@@ -26,7 +26,7 @@ pub fn layout() -> NamedLayout {
     create_named_layout(
         LOWPOLY_PLAY_LAYOUT_PAINT,
         "Paint / Malen",
-        crate::lowpoly_layout(&[model::LOWPOLY_PLAY_WINDOW_MAIN, uv::LOWPOLY_PLAY_WINDOW_UV], &[60.0, 40.0]),
+        crate::lowpoly_layout(&[model::LOWPOLY_PLAY_WINDOW_MAIN, uv::LOWPOLY_PLAY_WINDOW_UV], &[0.6, 0.4]),
         "builtin",
         Some("paintbrush".into()),
         None,

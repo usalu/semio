@@ -54,18 +54,13 @@ pub fn observed_identifier_bytes(model: &Model, config: &SimulationConfig) -> Op
         let temperature = "Zone Air Temperature [".len().checked_add(zone.name.len())?.checked_add(1)?;
         let heating_power = "Zone Heating Power [".len().checked_add(zone.name.len())?.checked_add(1)?;
         let cooling_power = "Zone Cooling Power [".len().checked_add(zone.name.len())?.checked_add(1)?;
-        let heating = zone.name.len().checked_add(" Heating".len())?;
-        let cooling = zone.name.len().checked_add(" Cooling".len())?;
-        let fans = zone.name.len().checked_add(" Fans".len())?;
         bytes = bytes.checked_add(temperature.checked_add(heating_power)?.checked_add(cooling_power)?.checked_mul(3)?)?;
-        bytes = bytes.checked_add(heating.checked_add(cooling)?.checked_add(fans)?.checked_mul(3)?)?;
     }
-    bytes = bytes.checked_add(("Facility Heating".len() + "Facility PV".len()).checked_mul(3)?)?;
     bytes = bytes.checked_add(model.name.len())?.checked_add(model.version.len())?;
     if let Some(weather) = &config.weather {
         bytes = bytes.checked_add(weather.location.len())?;
     }
-    for (key, unit) in [("Electricity", "kWh"), ("Natural Gas", "kWh"), ("Energy Use Intensity", "kWh/m²"), ("Annual Energy Cost", "USD"), ("LCCA Present Value", "USD")] {
+    for (key, unit) in [("Electricity", "kWh"), ("Natural Gas", "kWh"), ("District Heating", "kWh"), ("District Cooling", "kWh"), ("Other Fuel", "kWh"), ("Ideal Loads Heating", "kWh"), ("Ideal Loads Cooling", "kWh"), ("Site Energy Use Intensity", "kWh/m²")] {
         bytes = bytes.checked_add(key.len())?.checked_add(unit.len())?;
     }
     Some(bytes)
@@ -263,40 +258,6 @@ pub fn decode_preview_packet(packet: &EnergyWirePacket) -> Option<EnergyJobPrevi
         total_timesteps: u32::from_le_bytes(page[88..92].try_into().ok()?),
         facility_electricity_kwh: f64::from_le_bytes(page[92..100].try_into().ok()?),
     })
-}
-
-pub fn fuel_code(fuel: FuelType) -> u8 {
-    match fuel {
-        FuelType::Electricity => 0,
-        FuelType::NaturalGas => 1,
-        FuelType::Propane => 2,
-        FuelType::FuelOil => 3,
-        FuelType::DistrictHeating => 4,
-        FuelType::DistrictCooling => 5,
-        FuelType::Steam => 6,
-        FuelType::Water => 7,
-        FuelType::OnSiteGeneration => 8,
-    }
-}
-
-pub fn end_use_code(end_use: EndUse) -> u32 {
-    match end_use {
-        EndUse::Heating => 0,
-        EndUse::Cooling => 1,
-        EndUse::InteriorLighting => 2,
-        EndUse::ExteriorLighting => 3,
-        EndUse::InteriorEquipment => 4,
-        EndUse::ExteriorEquipment => 5,
-        EndUse::Fans => 6,
-        EndUse::Pumps => 7,
-        EndUse::HeatRejection => 8,
-        EndUse::Humidification => 9,
-        EndUse::Dehumidification => 10,
-        EndUse::WaterSystems => 11,
-        EndUse::Refrigeration => 12,
-        EndUse::Generators => 13,
-        EndUse::Custom(value) => 0x8000_0000 | value,
-    }
 }
 
 pub fn unit_code(unit: Unit) -> u8 {

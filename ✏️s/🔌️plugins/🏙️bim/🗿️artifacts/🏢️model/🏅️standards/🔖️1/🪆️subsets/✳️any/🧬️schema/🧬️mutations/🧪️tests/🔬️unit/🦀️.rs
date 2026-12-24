@@ -156,3 +156,29 @@ async fn the_inverse_of_every_committed_applied_modify_and_delete_case_fits_the_
     }
     assert!(checked >= 30, "the applied cases of the modify and delete leaves were found: {checked}");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn deleting_a_schedule_takes_the_viewports_that_place_it_and_its_inverse_brings_them_back() {
+    use semio_s_artifact_bim_model_mut_any_102::standards::v1::subsets::any::schema::mutations::delete_schedule::DeleteSchedule;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, TableFrame};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Sheet, Viewport};
+
+    let mut base = house();
+    let schedule = base.schedules.keys().next().expect("the house has a schedule").clone();
+    base.sheets.cold_insert("sh-list".into(), Sheet::standard("A-900", "Lists"));
+    for (id, continues) in [("vp-list", None), ("vp-list-2", Some("vp-list".to_string()))] {
+        base.viewports.cold_insert(id.into(), Viewport { table: Some(TableFrame { continues, ..TableFrame::standard() }), ..Viewport::standard("sh-list", &schedule, Point2 { x: 30.0, y: 30.0 }) });
+    }
+    let delete = ModelMutation::DeleteSchedule(DeleteSchedule { id: schedule.clone() });
+    let (diff, _) = delete.diff(&base).into_parts();
+    let after = protocol::apply_diff_cold(&diff, &base).expect("the deletion applies");
+    assert!(!after.schedules.contains_key(&schedule) && !after.viewports.contains_key("vp-list") && !after.viewports.contains_key("vp-list-2"));
+    assert_eq!(after.sheets, base.sheets, "the sheets stay");
+    let mut state = after;
+    for undo in delete.inverse(&base).expect("an inverse").iter().rev() {
+        let (step, messages) = undo.diff(&state).into_parts();
+        assert!(messages.is_empty(), "an inverse step was rejected: {messages:?}");
+        state = protocol::apply_diff_cold(&step, &state).expect("an inverse step applies");
+    }
+    assert_eq!(state, base);
+}

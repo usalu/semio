@@ -204,3 +204,24 @@ fn lookup_helpers_find_entities() {
     assert_eq!(m.surfaces_for_zone(EntityId(1)).len(), 1);
     assert!(m.zone_by_id(EntityId(999)).is_none());
 }
+
+#[test]
+fn every_refusal_case_is_refused_by_validation_and_the_untouched_base_is_not() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/refusals.json")).unwrap();
+    let base: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️bestest-600/🔋️model.json")).unwrap();
+    let decode = |document: &serde_json::Value| semio_framework_pack_json::from_json_str::<Model>(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert!(decode(&base).validate().is_ok());
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut document = base.clone();
+        for patch in case["patches"].as_array().unwrap() {
+            let pointer = patch["pointer"].as_str().unwrap();
+            match pointer.strip_suffix("/-") {
+                Some(list) => document.pointer_mut(list).unwrap().as_array_mut().unwrap().push(patch["value"].clone()),
+                None => *document.pointer_mut(pointer).unwrap() = patch["value"].clone(),
+            }
+        }
+        let rule = case["rule"].as_str().unwrap();
+        assert!(ModelRule::ALL.iter().any(|known| known.id() == rule), "{rule} is not a rule");
+        assert!(decode(&document).validate().is_err(), "validation admitted {case}");
+    }
+}

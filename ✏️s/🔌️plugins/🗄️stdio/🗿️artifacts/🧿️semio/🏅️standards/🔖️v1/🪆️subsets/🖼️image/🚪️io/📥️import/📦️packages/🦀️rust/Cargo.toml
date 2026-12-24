@@ -39,7 +39,6 @@ semio-s-artifact-stdio-jpg = { workspace = true, optional = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-tiff = { workspace = true, optional = true }
 # /🧩️ Capability Dependencies
-semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-stdio-semio-video-model = { workspace = true }
 
 [dev-dependencies]

@@ -1,7 +1,7 @@
 //! 🎞️ CAD reserved import borrows original media, snapshot and completion until funded close.
 use super::*;
 use semio_plugin::EphemeralEmit;
-use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import,decode_cad_import_object};
+use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import,decode_cad_import_objects};
 /// 🎞️ The typed `geometry:in` import: the media form names the file format, a payload the format admits and reads becomes one `insert-element` on the Shape pane, and every other payload is a typed refusal with a bilingual notice.
 pub(super) fn cad_import_geometry_media(media:&Media,doc:&ArtifactView<'_,CadSnapshot>)->Result<Emit<CadMutation,CadConfigMutation,NoDraftMutation>,Fault>{
  let name=match media.media_type.form{MediaForm::Brep=>"import.step",MediaForm::Mesh=>"import.obj",_=>"import.unknown"};
@@ -13,8 +13,8 @@ pub(super) fn cad_import_geometry_media(media:&Media,doc:&ArtifactView<'_,CadSna
  };
  let bytes=payload.as_bytes().map(<[u8]>::len).or_else(||payload.as_str().map(str::len)).unwrap_or(0);
  let format=admit_cad_import(name,bytes).map_err(|refusal|refusal.fault())?;
- let imported=decode_cad_import_object(format,payload).map_err(|refusal|refusal.fault())?;
- cad_import_object_emit(doc,CadPaneId::Shape,"import-media",imported)
+ let imported=decode_cad_import_objects(format,payload).map_err(|refusal|refusal.fault())?;
+ cad_import_objects_emit(doc,CadPaneId::Shape,"import-media",imported)
 }
 pub struct CadMediaWork{
  edit:CadChildEditWork,staged:bool,supplied:bool,

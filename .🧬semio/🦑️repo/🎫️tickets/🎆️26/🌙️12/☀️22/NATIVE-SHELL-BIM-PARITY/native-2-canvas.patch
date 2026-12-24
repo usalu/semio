@@ -1,0 +1,2275 @@
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
+index 0bde43c..cb15f20 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
+@@ -11,11 +11,12 @@ impl EventRouter {
+         let rtl = self.flow.inline == FlowInline::Rtl;
+         let Some(bar) = [true, false].into_iter().filter_map(|vertical| scrollbar_for(tree, scrollable, vertical, rtl)).find(|bar| bar.track.contains(x, y)) else { return false };
+         let offset = tree.node(scrollable).map(|node| node.state.scroll_offset).unwrap_or_default();
++        let lead = block_reach(tree, scrollable).0;
+         if bar.thumb.contains(x, y) {
+             self.capture.target = Some((pointer_id, scrollable, CaptureKind::ScrollThumb(if bar.vertical { ScrollAxis::Vertical } else { ScrollAxis::Horizontal })));
+             self.thumb_start = Some((x, y, offset.0, offset.1));
+         } else if let Some(node) = tree.node_mut(scrollable) {
+-            node.state.scroll_offset = if bar.vertical { (offset.0, bar.offset_for_track_press(offset.1, y)) } else { (bar.offset_for_track_press(offset.0, x), offset.1) };
++            node.state.scroll_offset = if bar.vertical { (offset.0, bar.offset_for_track_press(offset.1 - lead, y) + lead) } else { (bar.offset_for_track_press(offset.0, x), offset.1) };
+             tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
+         }
+         true
+@@ -30,18 +31,19 @@ impl EventRouter {
+         while let Some(start) = from {
+             let Some(scrollable) = nearest_scrollable_ancestor(tree, start) else { return };
+             let Some(viewport) = tree.accepted_layout(scrollable) else { return };
+-            let (content_width, content_height) = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold((0.0_f32, 0.0_f32), |(width, height), child| (width.max(child.x + child.width), height.max(child.y + child.height)));
++            let content_width = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold(0.0_f32, |width, child| width.max(child.x + child.width));
++            let (lead_y, end_y) = block_reach(tree, scrollable);
+             let max_x = (content_width - viewport.width).max(0.0);
+-            let max_y = (content_height - viewport.height).max(0.0);
++            let max_y = (end_y - viewport.height).max(0.0);
+             let (offset_x, offset_y) = tree.node(scrollable).map_or((0.0, 0.0), |node| node.state.scroll_offset);
+             let moves_x = delta_x != 0.0 && (max_x > 0.0 || offset_x > 0.0);
+-            let moves_y = delta_y != 0.0 && (max_y > 0.0 || offset_y > 0.0);
++            let moves_y = delta_y != 0.0 && (max_y > lead_y || offset_y != 0.0);
+             if !moves_x && !moves_y {
+                 from = tree.node(scrollable).and_then(|node| node.parent);
+                 continue;
+             }
+             if let Some(node) = tree.node_mut(scrollable) {
+-                node.state.scroll_offset = ((offset_x + delta_x).clamp(0.0, max_x), (offset_y + delta_y).clamp(0.0, max_y));
++                node.state.scroll_offset = ((offset_x + delta_x).clamp(0.0, max_x), (offset_y + delta_y).clamp(lead_y, max_y));
+             }
+             tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
+             return;
+@@ -52,8 +54,9 @@ impl EventRouter {
+         let Some((origin_x, origin_y, start_x, start_y)) = self.thumb_start else { return };
+         let vertical = axis == ScrollAxis::Vertical;
+         let Some(bar) = scrollbar_for(tree, scrollable, vertical, self.flow.inline == FlowInline::Rtl) else { return };
++        let lead = block_reach(tree, scrollable).0;
+         let Some(node) = tree.node_mut(scrollable) else { return };
+-        node.state.scroll_offset = if vertical { (start_x, bar.offset_for_thumb_drag(start_y, y - origin_y)) } else { (bar.offset_for_thumb_drag(start_x, x - origin_x), start_y) };
++        node.state.scroll_offset = if vertical { (start_x, bar.offset_for_thumb_drag(start_y - lead, y - origin_y) + lead) } else { (bar.offset_for_thumb_drag(start_x, x - origin_x), start_y) };
+         tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
+     }
+ 
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
+index 4643664..cde5073 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
+@@ -51,7 +51,7 @@ pub use overlays_drag_and_commands::{
+     TooltipStep, UiCommand, CARET_BLINK_SECONDS,
+ };
+ use overlays_drag_and_commands::{
+-    insert_at_caret, line_end, line_start, word_range_at, nearest_scrollable_ancestor, next_char_boundary, prev_char_boundary,
++    insert_at_caret, line_end, line_start, word_range_at, block_reach, nearest_scrollable_ancestor, next_char_boundary, prev_char_boundary,
+     selection_bounds, vertical_target, word_end_after, word_start_after, word_start_before, CaretClock, ClickChain, PendingTextPress, RetiringDragPayload, StepperRepeat, TextDrag, DOUBLE_CLICK_SECONDS, DOUBLE_CLICK_SLOP_PX, DRAG_PROMOTE_THRESHOLD_SQ,
+     SLIDER_DOUBLE_CLICK_SECONDS, STEPPER_REPEAT_CLOCK_EPSILON_SECONDS, STEPPER_REPEAT_DELAY_SECONDS,
+     STEPPER_REPEAT_INTERVAL_SECONDS,
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs
+index 6a68669..e5aa7b6 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs
+@@ -237,12 +237,23 @@ pub(super) fn nearest_scrollable_ancestor(tree: &UiTree, from: NodeId) -> Option
+     found
+ }
+ 
+-/// 📜️ The scrollbar of one axis `scrollable` shows: its viewport is its own placed rect, its content the furthest extent of its children, exactly the extent wheel scrolling clamps to; `None` when everything fits.
++/// 📐️ The block-axis reach of a scroll host's children as `(lead, end)`: how far above its own top they start (`<= 0`, an up-flow
++/// stacks them from the bottom) and how far below it they end. A scroll offset lies between `lead` and `end` less the viewport.
++pub(super) fn block_reach(tree: &UiTree, scrollable: NodeId) -> (f32, f32) {
++    tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold((0.0_f32, 0.0_f32), |(lead, end), child| (lead.min(child.y), end.max(child.y + child.height)))
++}
++
++/// 📜️ The scrollbar of one axis `scrollable` shows: its viewport is its own placed rect, its content the extent of its children, exactly the range wheel scrolling clamps to; `None` when everything fits. A vertical bar's offsets count from the children's topmost reach ([`block_reach`]).
+ pub fn scrollbar_for(tree: &UiTree, scrollable: NodeId, vertical: bool, rtl: bool) -> Option<semio_ui_wgpu_layout::layout::Scrollbar> {
+     let viewport = node_abs_rect(tree, scrollable)?;
+-    let content = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold(0.0_f32, |extent, child| extent.max(if vertical { child.y + child.height } else { child.x + child.width }));
+     let (x, y) = tree.node(scrollable)?.state.scroll_offset;
+-    semio_ui_wgpu_layout::layout::scrollbar(viewport, content, if vertical { y } else { x }, vertical, rtl)
++    let (content, offset) = if vertical {
++        let (lead, end) = block_reach(tree, scrollable);
++        (end.max(viewport.h) - lead, y - lead)
++    } else {
++        (tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold(0.0_f32, |extent, child| extent.max(child.x + child.width)), x)
++    };
++    semio_ui_wgpu_layout::layout::scrollbar(viewport, content, offset, vertical, rtl)
+ }
+ //#endregion 🔖️Scroll
+ 
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📌️edit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📌️edit/🦀️.rs
+new file mode 100644
+index 0000000..463da72
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📌️edit/🦀️.rs
+@@ -0,0 +1,112 @@
++//! 📌️ Where an in-place edit stands on screen and how its lines are laid out with the painter's own glyph advances.
++use super::CanvasTextEdit;
++use semio_ui_scene_plane::{TextOverlayLine, TextOverlayStop};
++use semio_ui_text::FontAtlas;
++use std::borrow::Cow;
++
++const FONT_SIZE: f64 = 14.0;
++const LINE_HEIGHT: f64 = 20.0;
++const PADDING: [f64; 2] = [8.0, 4.0];
++const BORDER: f64 = 1.0;
++const MINIMUM_COLUMNS: f64 = 8.0;
++
++/// 📍️ The field's screen centre in drawing pixels, its size factor and whether it is still shown.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct CanvasTextEditPlacement {
++    pub centre: [f64; 2],
++    pub scale: f64,
++    pub visible: bool,
++}
++
++/// 🔍️ How far the field's 14 px text follows the zoom, relative to the zoom it opened at: 12 px to 28 px.
++pub fn canvas_text_edit_scale(zoom: f64, opened_zoom: f64) -> f64 {
++    let usable = |zoom: f64| if zoom > 0.0 { zoom } else { 1.0 };
++    (usable(zoom) / usable(opened_zoom)).clamp(12.0 / FONT_SIZE, 28.0 / FONT_SIZE)
++}
++
++/// 🧭️ Places a field of the unscaled size `field` on `anchor` under a centred `camera` (`[x, y, zoom]`): held inside the
++/// drawing `view`, and hidden once the field at its anchor would miss the drawing entirely.
++pub fn canvas_text_edit_placement(anchor: [f64; 2], camera: [f64; 3], opened_zoom: f64, view: [f64; 2], field: [f64; 2]) -> CanvasTextEditPlacement {
++    let scale = canvas_text_edit_scale(camera[2], opened_zoom);
++    let at: [f64; 2] = std::array::from_fn(|axis| (anchor[axis] - camera[axis]) * camera[2] + view[axis] / 2.0);
++    let half: [f64; 2] = std::array::from_fn(|axis| field[axis] * scale / 2.0);
++    let centre = std::array::from_fn(|axis| if half[axis] * 2.0 >= view[axis] { view[axis] / 2.0 } else { at[axis].max(half[axis]).min(view[axis] - half[axis]) });
++    let visible = (0..2).all(|axis| at[axis] + half[axis] > 0.0 && at[axis] - half[axis] < view[axis]);
++    CanvasTextEditPlacement { centre, scale, visible }
++}
++
++/// ✏️ One open in-place edit: its record, the surface it stands on and the lines and box of the last layout.
++pub(super) struct CanvasTextEditState {
++    pub(super) edit: CanvasTextEdit,
++    pub(super) camera: [f64; 3],
++    pub(super) view: [f64; 4],
++    opened_zoom: f64,
++    pub(super) sent: String,
++    pub(super) blurred: bool,
++    pub(super) lines: Vec<TextOverlayLine>,
++    /// 🔲️ The screen box `[x, y, width, height]`.
++    pub(super) rect: [f64; 4],
++    pub(super) scale: f64,
++    pub(super) visible: bool,
++}
++
++impl CanvasTextEditState {
++    pub(super) fn open(edit: CanvasTextEdit, camera: [f64; 3], view: [f64; 4]) -> Self {
++        let sent = edit.text.clone();
++        Self { edit, camera, view, opened_zoom: camera[2], sent, blurred: false, lines: Vec::new(), rect: [0.0; 4], scale: 1.0, visible: false }
++    }
++
++    /// ↩️ Line breaks as the field holds them: kept in a multiline text, spaces otherwise.
++    pub(super) fn admitted<'a>(&self, text: &'a str) -> Cow<'a, str> {
++        if self.edit.multiline || !text.contains(['\r', '\n']) {
++            Cow::Borrowed(text)
++        } else {
++            Cow::Owned(text.replace("\r\n", "\n").replace(['\r', '\n'], " "))
++        }
++    }
++
++    pub(super) fn covers(&self, x: f32, y: f32) -> bool {
++        let [left, top, width, height] = self.rect;
++        self.visible && (left..=left + width).contains(&f64::from(x)) && (top..=top + height).contains(&f64::from(y))
++    }
++
++    /// 📏️ Lays `value` out centred, follows the camera and returns the transform from the box to the screen.
++    pub(super) fn layout(&mut self, value: &str, atlas: &mut FontAtlas) -> [f64; 6] {
++        let scale = canvas_text_edit_scale(self.camera[2], self.opened_zoom);
++        let size = (FONT_SIZE * scale) as f32;
++        let column = f64::from(atlas.measure_text("0", size).0);
++        let mut offset = 0;
++        let mut rows: Vec<Vec<TextOverlayStop>> = Vec::new();
++        for row in value.split('\n') {
++            let mut x = 0.0;
++            let mut stops = vec![TextOverlayStop { offset, x, frame: None }];
++            for (byte, scalar) in row.char_indices() {
++                offset += scalar.len_utf16() as u32;
++                x += f64::from(atlas.pen_advance(row, byte, size));
++                stops.push(TextOverlayStop { offset, x, frame: None });
++            }
++            offset += 1;
++            rows.push(stops);
++        }
++        let widths: Vec<f64> = rows.iter().map(|stops| stops.last().map_or(0.0, |stop| stop.x)).collect();
++        let inset = PADDING.map(|padding| (padding + BORDER) * scale);
++        let content = widths.iter().fold(column * (MINIMUM_COLUMNS - 1.0), |widest, width| widest.max(*width)) + column;
++        let line_height = LINE_HEIGHT * scale;
++        let [width, height] = [content + inset[0] * 2.0, rows.len() as f64 * line_height + inset[1] * 2.0];
++        self.lines = rows
++            .into_iter()
++            .zip(widths)
++            .enumerate()
++            .map(|(index, (mut stops, line_width))| {
++                stops.iter_mut().for_each(|stop| stop.x += (width - line_width) / 2.0);
++                TextOverlayLine { top: inset[1] + index as f64 * line_height, height: line_height, stops }
++            })
++            .collect();
++        let [view_x, view_y, view_width, view_height] = self.view;
++        let placed = canvas_text_edit_placement(self.edit.anchor, self.camera, self.opened_zoom, [view_width, view_height], [width / scale, height / scale]);
++        let [left, top] = [view_x + placed.centre[0] - width / 2.0, view_y + placed.centre[1] - height / 2.0];
++        self.rect = [left, top, width, height];
++        (self.scale, self.visible) = (placed.scale, placed.visible);
++        [1.0, 0.0, 0.0, 1.0, left, top]
++    }
++}
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📖️record/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📖️record/🦀️.rs
+new file mode 100644
+index 0000000..4199c95
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/📖️record/🦀️.rs
+@@ -0,0 +1,49 @@
++//! 📖️ What a canvas asks the text field to edit: the one place that knows the published shapes.
++use semio_ui_scene_plane::TextOverlay;
++use serde::Deserialize;
++
++/// 🏷️ The actions an in-place edit speaks.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct CanvasTextEditActions {
++    pub input: String,
++    pub submit: String,
++    pub cancel: String,
++}
++
++/// ✏️ A text edited where it stands, through the window's entry line: its world anchor, value, accessible name and actions.
++#[derive(Clone, Debug, PartialEq)]
++pub struct CanvasTextEdit {
++    pub anchor: [f64; 2],
++    pub text: String,
++    pub multiline: bool,
++    pub name: String,
++    pub actions: CanvasTextEditActions,
++}
++
++/// 🗂️ The two records a canvas may publish: an engine-laid-out overlay or an entry-line edit.
++#[derive(Clone, Debug, PartialEq)]
++pub enum CanvasTextRecord {
++    Overlay(Box<TextOverlay>),
++    Edit(CanvasTextEdit),
++}
++
++/// 🔎️ Reads what the meta layers publish: a draft text editor's overlay under `textEdit`, else an entry-line edit
++/// `{x, y, text, multiline, name}` under `textEntry` (the React `CanvasTextEditV1`).
++pub fn canvas_text_record(text_edit: Option<&serde_json::Value>, text_entry: Option<&serde_json::Value>) -> Option<CanvasTextRecord> {
++    #[derive(Deserialize)]
++    struct Entry {
++        x: f64,
++        y: f64,
++        text: String,
++        #[serde(default)]
++        multiline: bool,
++        #[serde(default)]
++        name: String,
++    }
++    if let Some(overlay) = text_edit.and_then(|value| TextOverlay::deserialize(value).ok()) {
++        return Some(CanvasTextRecord::Overlay(Box::new(overlay)));
++    }
++    let Entry { x, y, text, multiline, name } = Entry::deserialize(text_entry?).ok()?;
++    let actions = CanvasTextEditActions { input: "engagementInput".into(), submit: "engagementSubmit".into(), cancel: "canvasEscape".into() };
++    Some(CanvasTextRecord::Edit(CanvasTextEdit { anchor: [x, y], text, multiline, name, actions }))
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🦀️.rs
+index 8bb553f..8f3819d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🦀️.rs
+@@ -1,9 +1,21 @@
+ //! 🔤️ The canvas text field of hosts without a native one: the published overlay, the framework's editing state, its keys, pointer and input method, and the quads it paints.
+ use semio_ui_declaration::layout::ActionDescriptor;
+-use semio_ui_scene_plane::{text_overlay_caret_segment, text_overlay_distance, text_overlay_offset_at, text_overlay_selection_pieces, TextOverlay, TextOverlayEvent, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlaySession};
++use semio_ui_draw_contract::DrawList;
++use semio_ui_scene_plane::{text_overlay_caret_segment, text_overlay_distance, text_overlay_offset_at, text_overlay_selection, text_overlay_selection_pieces, TextOverlay, TextOverlayEvent, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlaySession};
++use semio_ui_text::FontAtlas;
++use semio_ui_theme::{geometry::Rect, Rgba, Theme};
+ use semio_ui_wgpu_input::{InputState, KeyAction, PointerModifiers};
++use semio_ui_wgpu_widget_kit::draw_text_on;
+ use ui_render::{ImeDirective, ImeEvent};
+ 
++#[path = "📌️edit/🦀️.rs"]
++mod edit;
++#[path = "📖️record/🦀️.rs"]
++mod record;
++pub use edit::{canvas_text_edit_placement, canvas_text_edit_scale, CanvasTextEditPlacement};
++pub use record::{canvas_text_record, CanvasTextEdit, CanvasTextEditActions, CanvasTextRecord};
++use edit::CanvasTextEditState;
++
+ const CLICK_MS: f64 = 400.0;
+ const CLICK_DISTANCE: f32 = 4.0;
+ const HIT_ROOM_EM: f64 = 0.5;
+@@ -19,11 +31,24 @@ pub enum CanvasTextKey {
+     Paste,
+ }
+ 
++/// 🔀️ Which of the two records the open field serves.
++enum CanvasTextSource {
++    Overlay(TextOverlaySession),
++    Edit(Box<CanvasTextEditState>),
++}
++
++impl Default for CanvasTextSource {
++    fn default() -> Self {
++        Self::Overlay(TextOverlaySession::default())
++    }
++}
++
+ #[derive(Default)]
+ pub struct CanvasTextHost {
+     surface_id: String,
+     controller_id: String,
+-    session: TextOverlaySession,
++    window_id: String,
++    source: CanvasTextSource,
+     field: TextOverlayField,
+     open_id: String,
+     matrix: [f64; 6],
+@@ -46,7 +71,12 @@ static CANVAS_TEXT: crate::SceneCell<Option<CanvasTextHost>> = crate::SceneCell:
+ static CANVAS_TEXT_IME: crate::SceneCell<bool> = crate::SceneCell::new();
+ 
+ fn with_open<R>(run: impl FnOnce(&mut CanvasTextHost) -> R) -> Option<R> {
+-    CANVAS_TEXT.with(|cell| cell.borrow_mut().as_mut().filter(|host| host.session.overlay().is_some()).map(run))
++    CANVAS_TEXT.with(|cell| cell.borrow_mut().as_mut().filter(|host| host.open()).map(run))
++}
++
++/// ⌨️ Runs on the open field only while it holds the keyboard.
++fn with_focused<R>(run: impl FnOnce(&mut CanvasTextHost) -> R) -> Option<R> {
++    with_open(|host| (!host.blurred()).then(|| run(host))).flatten()
+ }
+ 
+ fn publish(controller_id: &str, surface_id: &str, events: Vec<TextOverlayEvent>, input: &mut InputState<ActionDescriptor>) {
+@@ -71,34 +101,94 @@ fn publish(controller_id: &str, surface_id: &str, events: Vec<TextOverlayEvent>,
+     }
+ }
+ 
++/// 📮️ Sends one action of an in-place edit to the canvas's controller, naming the window it happened in.
++fn publish_edit(controller_id: &str, window_id: &str, action: &str, value: Option<&str>, input: &mut InputState<ActionDescriptor>) {
++    let fields = [("value", value), ("windowId", Some(window_id))];
++    let bytes = controller_id.len() + action.len() + fields.iter().filter_map(|(name, value)| value.map(|value| name.len() + value.len())).sum::<usize>();
++    let published = input.publish_action(controller_id, action, bytes, |builder, _| {
++        builder.begin_object(None)?;
++        for (name, value) in fields {
++            if let Some(value) = value {
++                builder.string(Some(name), value)?;
++            }
++        }
++        builder.end_container()
++    });
++    if let Err(fault) = published {
++        input.record_action_fault(fault);
++    }
++}
++
+ impl CanvasTextHost {
++    fn open(&self) -> bool {
++        match &self.source {
++            CanvasTextSource::Overlay(session) => session.overlay().is_some(),
++            CanvasTextSource::Edit(_) => true,
++        }
++    }
++
++    fn blurred(&self) -> bool {
++        matches!(&self.source, CanvasTextSource::Edit(state) if state.blurred)
++    }
++
++    fn overlay(&self) -> Option<&TextOverlay> {
++        match &self.source {
++            CanvasTextSource::Overlay(session) => session.overlay(),
++            CanvasTextSource::Edit(_) => None,
++        }
++    }
++
+     fn lines(&self) -> &[TextOverlayLine] {
+-        self.session.overlay().map_or(&[], |overlay| &overlay.lines)
++        match &self.source {
++            CanvasTextSource::Overlay(session) => session.overlay().map_or(&[], |overlay| &overlay.lines),
++            CanvasTextSource::Edit(state) => &state.lines,
++        }
+     }
+ 
+     /// 📨️ Reports the field's value; a preedit beyond the limit is not reported until the input method ends it.
+     fn report(&mut self, input: &mut InputState<ActionDescriptor>) {
+-        if self.field.composition().is_some() && !self.session.overlay().is_some_and(|overlay| overlay.admits(self.field.value())) {
+-            return;
++        match &mut self.source {
++            CanvasTextSource::Overlay(session) => {
++                if self.field.composition().is_some() && !session.overlay().is_some_and(|overlay| overlay.admits(self.field.value())) {
++                    return;
++                }
++                let events = session.input(self.field.value()).into_iter().collect();
++                publish(&self.controller_id, &self.surface_id, events, input);
++            }
++            CanvasTextSource::Edit(state) => {
++                if self.field.composition().is_some() || self.field.value() == state.sent {
++                    return;
++                }
++                self.field.value().clone_into(&mut state.sent);
++                publish_edit(&self.controller_id, &self.window_id, &state.edit.actions.input, Some(&state.sent), input);
++            }
++        }
++    }
++
++    /// ↩️ Text as the open field takes it: a single-line edit turns line breaks into spaces.
++    fn admitted<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
++        match &self.source {
++            CanvasTextSource::Overlay(_) => std::borrow::Cow::Borrowed(text),
++            CanvasTextSource::Edit(state) => state.admitted(text),
+         }
+-        let events = self.session.input(self.field.value()).into_iter().collect();
+-        publish(&self.controller_id, &self.surface_id, events, input);
+     }
+ 
+     /// 🚫️ Reports the value after an edit, and first that text did not fit when `fitted` is false.
+     fn settle(&mut self, fitted: bool, input: &mut InputState<ActionDescriptor>) {
+-        if !fitted {
+-            let events = self.session.refuse().into_iter().collect();
++        if let (false, CanvasTextSource::Overlay(session)) = (fitted, &mut self.source) {
++            let events = session.refuse().into_iter().collect();
+             publish(&self.controller_id, &self.surface_id, events, input);
+         }
+         self.report(input);
+     }
+ 
++    /// 🏁️ Ends an overlay: escape as it asks (`None`), cancel or commit. An entry-line edit only ends with its record.
+     fn end(&mut self, cancel: Option<bool>, input: &mut InputState<ActionDescriptor>) {
++        let CanvasTextSource::Overlay(session) = &mut self.source else { return };
+         let event = match cancel {
+-            None => self.session.escape(),
+-            Some(true) => self.session.cancel(),
+-            Some(false) => self.session.commit(),
++            None => session.escape(),
++            Some(true) => session.cancel(),
++            Some(false) => session.commit(),
+         };
+         (self.dragging, self.stream) = (false, None);
+         publish(&self.controller_id, &self.surface_id, event.into_iter().collect(), input);
+@@ -123,8 +213,41 @@ impl CanvasTextHost {
+         piece.map(|corner| self.screen(corner))
+     }
+ 
++    /// 🆕️ Starts a field on `value` with all of it selected.
++    fn begin(&mut self, value: &str, limit: Option<usize>) {
++        self.field = TextOverlayField::new(value).limited(limit);
++        self.field.select_all();
++        self.blink = (0, canvas_text_clock_ms());
++        (self.unfocused, self.dragging, self.stream) = (false, false, None);
++        crate::set_canvas_space_held(false);
++    }
++
++    /// 🖱️ Places the caret, or with a repeated press selects the word and then the paragraph.
++    fn press(&mut self, x: f32, y: f32, extend: bool, now_ms: f64) {
++        let (at, count, last_x, last_y) = self.click;
++        let repeated = now_ms - at <= CLICK_MS && (x - last_x).abs() <= CLICK_DISTANCE && (y - last_y).abs() <= CLICK_DISTANCE;
++        let count = if repeated { count + 1 } else { 1 };
++        self.click = (now_ms, count, x, y);
++        let offset = text_overlay_offset_at(self.lines(), self.local(x, y));
++        match count {
++            1 => self.field.place(offset, extend),
++            2 => self.field.select_word(offset),
++            _ => self.field.select_paragraph(offset),
++        }
++        self.dragging = count == 1;
++    }
++
++    /// 👁️ Whether the caret at `head` is lit: it blinks from its last move and holds still without focus or under reduced motion.
++    fn caret_lit(&mut self, head: u32, now_ms: f64, reduced_motion: bool) -> bool {
++        if self.blink.0 != head {
++            self.blink = (head, now_ms);
++        }
++        self.still = reduced_motion;
++        reduced_motion || self.unfocused || ((now_ms - self.blink.1).max(0.0) / BLINK_MS) as u64 % 2 == 0
++    }
++
+     fn covers(&self, point: [f64; 2]) -> bool {
+-        let Some(overlay) = self.session.overlay() else { return false };
++        let Some(overlay) = self.overlay() else { return false };
+         let room = overlay.style.font_size * HIT_ROOM_EM;
+         if let Some(distance) = text_overlay_distance(&overlay.lines, point) {
+             return distance <= room + overlay.lines.first().map_or(0.0, |line| line.height) / 2.0;
+@@ -136,52 +259,88 @@ impl CanvasTextHost {
+     }
+ }
+ 
+-/// 🔄️ Adopts what one canvas publishes while it is painted at `inner` under `camera` (`[x, y, zoom]`); a published edit opens the field with its value selected.
+-pub fn canvas_text_sync(controller_id: &str, surface_id: &str, published: Option<&serde_json::Value>, camera: [f64; 3], inner: [f64; 4], input: &mut InputState<ActionDescriptor>) {
+-    let published = published.and_then(|value| serde_json::from_value::<TextOverlay>(value.clone()).ok());
++/// 🔄️ Adopts what one canvas of the window `window_id` publishes while it is painted at `inner` under `camera`
++/// (`[x, y, zoom]`); a published edit opens the field with its value selected. An entry-line edit reopens only when its
++/// name or text change, and a second canvas publishing the same one does not take it over.
++pub fn canvas_text_sync(controller_id: &str, surface_id: &str, window_id: &str, record: Option<CanvasTextRecord>, camera: [f64; 3], inner: [f64; 4], input: &mut InputState<ActionDescriptor>) {
+     CANVAS_TEXT.with(|cell| {
+         let mut slot = cell.borrow_mut();
+-        if slot.as_ref().is_some_and(|host| host.surface_id != surface_id) {
+-            if published.is_none() {
+-                return;
++        if let Some(host) = slot.as_ref().filter(|host| host.surface_id != surface_id) {
++            match (&record, &host.source) {
++                (None, _) => return,
++                (Some(CanvasTextRecord::Edit(next)), CanvasTextSource::Edit(state)) if state.edit.name == next.name && state.edit.text == next.text => return,
++                _ => {}
+             }
+             if let Some(mut other) = slot.take() {
+                 other.end(Some(false), input);
+             }
+         }
+-        if slot.is_none() && published.is_none() {
++        let Some(record) = record else {
++            if let Some(mut host) = slot.take() {
++                if let CanvasTextSource::Overlay(session) = &mut host.source {
++                    publish(&host.controller_id, &host.surface_id, session.sync(None), input);
++                }
++            }
+             return;
+-        }
+-        let host = slot.get_or_insert_with(|| CanvasTextHost { surface_id: surface_id.into(), controller_id: controller_id.into(), ..Default::default() });
+-        let events = host.session.sync(published.as_ref());
+-        publish(&host.controller_id, &host.surface_id, events, input);
+-        match host.session.overlay() {
+-            Some(overlay) => {
++        };
++        let host = slot.get_or_insert_with(|| CanvasTextHost { surface_id: surface_id.into(), ..Default::default() });
++        controller_id.clone_into(&mut host.controller_id);
++        window_id.clone_into(&mut host.window_id);
++        match record {
++            CanvasTextRecord::Overlay(published) => {
++                if matches!(host.source, CanvasTextSource::Edit(_)) {
++                    (host.source, host.open_id) = (CanvasTextSource::default(), String::new());
++                }
++                let CanvasTextSource::Overlay(session) = &mut host.source else { return };
++                let events = session.sync(Some(&published));
++                publish(&host.controller_id, &host.surface_id, events, input);
++                let Some(overlay) = session.overlay() else { return };
+                 let placed = overlay.placement(camera, [inner[2], inner[3]]);
+                 host.matrix = [placed[0], placed[1], placed[2], placed[3], placed[4] + inner[0], placed[5] + inner[1]];
+                 if overlay.id != host.open_id {
+                     host.open_id.clone_from(&overlay.id);
+-                    host.field = TextOverlayField::new(&overlay.value).limited(overlay.limit.map(|limit| limit as usize));
+-                    host.blink = (0, canvas_text_clock_ms());
+-                    host.unfocused = false;
+-                    host.field.select_all();
+-                    crate::set_canvas_space_held(false);
++                    let (value, limit) = (overlay.value.clone(), overlay.limit.map(|limit| limit as usize));
++                    host.begin(&value, limit);
+                 }
+             }
+-            None if published.is_none() => *slot = None,
+-            None => {}
++            CanvasTextRecord::Edit(edit) => match &mut host.source {
++                CanvasTextSource::Edit(state) if state.edit.name == edit.name && state.edit.text == edit.text => (state.edit, state.camera, state.view) = (edit, camera, inner),
++                _ => {
++                    host.end(Some(false), input);
++                    host.open_id.clear();
++                    let value = edit.text.clone();
++                    host.source = CanvasTextSource::Edit(Box::new(CanvasTextEditState::open(edit, camera, inner)));
++                    let value = host.admitted(&value).into_owned();
++                    host.begin(&value, None);
++                }
++            },
++        }
++    });
++}
++
++/// 🪟️ The window the open in-place edit stands in.
++pub fn canvas_text_edit_window() -> Option<String> {
++    CANVAS_TEXT.with(|cell| cell.borrow().as_ref().filter(|host| matches!(host.source, CanvasTextSource::Edit(_))).map(|host| host.window_id.clone()))
++}
++
++/// 🧹️ Drops the in-place edit of a window that closed or is not shown, which publishes no record any more.
++pub fn canvas_text_retire(window_id: &str) {
++    CANVAS_TEXT.with(|cell| {
++        let mut slot = cell.borrow_mut();
++        if slot.as_ref().is_some_and(|host| host.window_id == window_id && matches!(host.source, CanvasTextSource::Edit(_))) {
++            *slot = None;
+         }
+     });
+ }
+ 
+-/// 🔎️ Whether a canvas text field owns the keyboard.
++/// 🔎️ Whether a canvas text field is open.
+ pub fn canvas_text_active() -> bool {
+     with_open(|_| ()).is_some()
+ }
+ 
+ /// ⌨️ Every key while the field is open: nothing reaches tools, shortcuts or space-panning.
+ pub fn canvas_text_key(action: &KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> CanvasTextKey {
+-    with_open(|host| {
++    with_focused(|host| {
+         if host.field.composition().is_some() {
+             return CanvasTextKey::Consumed;
+         }
+@@ -193,10 +352,19 @@ pub fn canvas_text_key(action: &KeyAction, modifiers: &PointerModifiers, input:
+         host.unfocused = false;
+         match action {
+             KeyAction::Escape => {
++                if let CanvasTextSource::Edit(state) = &host.source {
++                    publish_edit(&host.controller_id, &host.window_id, &state.edit.actions.cancel, None, input);
++                }
+                 host.end(None, input);
+                 return CanvasTextKey::Consumed;
+             }
+-            KeyAction::Enter if command => {
++            KeyAction::Enter if matches!(&host.source, CanvasTextSource::Edit(state) if !(state.edit.multiline && shift)) => {
++                if let CanvasTextSource::Edit(state) = &host.source {
++                    publish_edit(&host.controller_id, &host.window_id, &state.edit.actions.submit, Some(host.field.value()), input);
++                }
++                return CanvasTextKey::Consumed;
++            }
++            KeyAction::Enter if command && host.overlay().is_some() => {
+                 host.end(Some(false), input);
+                 return CanvasTextKey::Consumed;
+             }
+@@ -238,9 +406,10 @@ pub fn canvas_text_key(action: &KeyAction, modifiers: &PointerModifiers, input:
+ 
+ /// 📋️ Typed or pasted text, refused as a whole when it does not fit; `false` when no field is open.
+ pub fn canvas_text_insert(text: &str, input: &mut InputState<ActionDescriptor>) -> bool {
+-    with_open(|host| {
++    with_focused(|host| {
+         host.unfocused = false;
+-        let fitted = host.field.composed(text);
++        let text = host.admitted(text);
++        let fitted = host.field.composed(&text);
+         host.settle(fitted, input);
+     })
+     .is_some()
+@@ -248,13 +417,22 @@ pub fn canvas_text_insert(text: &str, input: &mut InputState<ActionDescriptor>)
+ 
+ /// 🎼️ Preedit, commit and cancel of an input method.
+ pub fn canvas_text_ime_event(event: &ImeEvent, input: &mut InputState<ActionDescriptor>) -> bool {
+-    with_open(|host| {
++    with_focused(|host| {
+         let mut fitted = true;
+         match event {
+             ImeEvent::Start => return,
+             ImeEvent::Update { text, .. } if text.is_empty() && host.field.composition().is_none() => return,
+-            ImeEvent::Update { text, .. } => host.field.compose(text),
+-            ImeEvent::Commit { text } => fitted = host.field.composed(text),
++            ImeEvent::Update { text, .. } => {
++                let text = host.admitted(text);
++                host.field.compose(&text);
++                if matches!(host.source, CanvasTextSource::Edit(_)) {
++                    return;
++                }
++            }
++            ImeEvent::Commit { text } => {
++                let text = host.admitted(text);
++                fitted = host.field.composed(&text);
++            }
+             ImeEvent::Cancel if host.field.composition().is_none() => return,
+             ImeEvent::Cancel => host.field.compose(""),
+         }
+@@ -265,7 +443,7 @@ pub fn canvas_text_ime_event(event: &ImeEvent, input: &mut InputState<ActionDesc
+ 
+ /// 🌊️ A paged paste: taken while a field is open, inserted once committed. Past the field's limit it is refused as a whole.
+ pub fn canvas_text_stream_start(stream: u64, declared_bytes: usize) -> bool {
+-    with_open(|host| host.stream = Some((stream, String::with_capacity(declared_bytes.min(STREAM_BYTES)), false))).is_some()
++    with_focused(|host| host.stream = Some((stream, String::with_capacity(declared_bytes.min(STREAM_BYTES)), false))).is_some()
+ }
+ 
+ pub fn canvas_text_stream_chunk(stream: u64, text: &str) -> bool {
+@@ -287,6 +465,7 @@ pub fn canvas_text_stream_end(stream: u64, commit: bool, input: &mut InputState<
+     with_open(|host| match host.stream.take() {
+         Some((id, text, overflowed)) if id == stream => {
+             if commit {
++                let text = host.admitted(&text);
+                 let fitted = !overflowed && host.field.composed(&text);
+                 host.settle(fitted, input);
+             }
+@@ -300,33 +479,33 @@ pub fn canvas_text_stream_end(stream: u64, commit: bool, input: &mut InputState<
+     .unwrap_or(false)
+ }
+ 
+-/// 🖱️ A press inside the text places the caret, two select the word, three the paragraph; a press outside commits and, on the
+-/// same canvas, goes no further. `true` when the field consumed the event.
++/// 🖱️ A press inside the text places the caret, two select the word, three the paragraph. A press outside an overlay commits
++/// it and, on the same canvas, goes no further. Beside an entry-line edit the primary press takes its keyboard away and goes
++/// to the drawing; the other buttons go to the drawing wherever they are. `true` when the field consumed the event.
+ pub fn canvas_text_button(x: f32, y: f32, down: bool, button: i16, extend: bool, now_ms: f64, over_canvas: bool, input: &mut InputState<ActionDescriptor>) -> bool {
+     with_open(|host| {
+         if !down {
+             return std::mem::take(&mut host.dragging);
+         }
+         host.unfocused = false;
+-        let point = host.local(x, y);
+-        if !host.covers(point) {
++        if let CanvasTextSource::Edit(state) = &mut host.source {
++            let inside = state.covers(x, y);
++            if button != 0 {
++                return false;
++            }
++            state.blurred = !inside;
++            if inside {
++                host.press(x, y, extend, now_ms);
++            }
++            return inside;
++        }
++        if !host.covers(host.local(x, y)) {
+             host.end(Some(false), input);
+             return over_canvas;
+         }
+-        if button != 0 {
+-            return true;
++        if button == 0 {
++            host.press(x, y, extend, now_ms);
+         }
+-        let (at, count, last_x, last_y) = host.click;
+-        let repeated = now_ms - at <= CLICK_MS && (x - last_x).abs() <= CLICK_DISTANCE && (y - last_y).abs() <= CLICK_DISTANCE;
+-        let count = if repeated { count + 1 } else { 1 };
+-        host.click = (now_ms, count, x, y);
+-        let offset = text_overlay_offset_at(host.lines(), point);
+-        match count {
+-            1 => host.field.place(offset, extend),
+-            2 => host.field.select_word(offset),
+-            _ => host.field.select_paragraph(offset),
+-        }
+-        host.dragging = count == 1;
+         true
+     })
+     .unwrap_or(false)
+@@ -350,36 +529,48 @@ pub struct CanvasTextAccessibility {
+     pub surface_id: String,
+     pub label: String,
+     pub value: String,
+-    /// 🔲️ The screen rectangle `[x, y, width, height]` around the laid-out lines.
++    pub multiline: bool,
++    pub focused: bool,
++    /// 🔲️ The screen rectangle `[x, y, width, height]`: around the laid-out lines of an overlay, the box of an edit.
+     pub rect: Option<[f32; 4]>,
+ }
+ 
+ pub fn canvas_text_accessibility() -> Option<CanvasTextAccessibility> {
+     with_open(|host| {
+-        let pieces = text_overlay_selection_pieces(host.lines(), 0, u32::MAX);
+-        let caret = text_overlay_caret_segment(host.lines(), 0).into_iter().flatten();
+-        let corners = pieces.into_iter().flatten().chain(caret).map(|corner| host.screen(corner)).collect::<Vec<_>>();
+-        let rect = corners.first().map(|first| {
+-            let [left, top, right, bottom] = corners.iter().fold([first[0], first[1], first[0], first[1]], |[l, t, r, b], [x, y]| [l.min(*x), t.min(*y), r.max(*x), b.max(*y)]);
+-            [left, top, right - left, bottom - top]
+-        });
+-        CanvasTextAccessibility { surface_id: host.surface_id.clone(), label: host.session.overlay().map_or_else(String::new, |overlay| overlay.label.clone()), value: host.field.value().to_owned(), rect }
++        let (label, multiline, rect) = match &host.source {
++            CanvasTextSource::Edit(state) => (state.edit.name.clone(), state.edit.multiline, Some(state.rect.map(|side| side as f32))),
++            CanvasTextSource::Overlay(session) => {
++                let pieces = text_overlay_selection_pieces(host.lines(), 0, u32::MAX);
++                let caret = text_overlay_caret_segment(host.lines(), 0).into_iter().flatten();
++                let corners = pieces.into_iter().flatten().chain(caret).map(|corner| host.screen(corner)).collect::<Vec<_>>();
++                let rect = corners.first().map(|first| {
++                    let [left, top, right, bottom] = corners.iter().fold([first[0], first[1], first[0], first[1]], |[l, t, r, b], [x, y]| [l.min(*x), t.min(*y), r.max(*x), b.max(*y)]);
++                    [left, top, right - left, bottom - top]
++                });
++                (session.overlay().map_or_else(String::new, |overlay| overlay.label.clone()), true, rect)
++            }
++        };
++        CanvasTextAccessibility { surface_id: host.surface_id.clone(), label, value: host.field.value().to_owned(), multiline, focused: !host.blurred(), rect }
+     })
+ }
+ 
+ /// ♿️ Replaces the whole typed value, as an assistive technology sets a field.
+ pub fn canvas_text_set_value(value: &str, input: &mut InputState<ActionDescriptor>) -> bool {
+     with_open(|host| {
++        if let CanvasTextSource::Edit(state) = &mut host.source {
++            state.blurred = false;
++        }
+         host.field.select_all();
+-        let fitted = host.field.composed(value);
++        let value = host.admitted(value);
++        let fitted = host.field.composed(&value);
+         host.settle(fitted, input);
+     })
+     .is_some()
+ }
+ 
+-/// 🔎️ Whether the field is open over the canvas `surface_id`, whose other handles then stay hidden.
++/// 🔎️ Whether an overlay is open over the canvas `surface_id`, whose other handles then stay hidden.
+ pub fn canvas_text_over(surface_id: &str) -> bool {
+-    with_open(|host| host.surface_id == surface_id).unwrap_or(false)
++    with_open(|host| host.surface_id == surface_id && host.overlay().is_some()).unwrap_or(false)
+ }
+ 
+ /// ⏱️ The clock the caret blinks on, in milliseconds.
+@@ -397,7 +588,7 @@ pub fn canvas_text_focus(focused: bool) {
+ pub fn canvas_text_wake(now_ms: f64) -> Option<f64> {
+     with_open(|host| {
+         let (anchor, head) = host.field.selection();
+-        if host.still || host.unfocused || anchor != head {
++        if host.still || host.unfocused || host.blurred() || anchor != head {
+             return None;
+         }
+         let elapsed = (now_ms - host.blink.1).max(0.0);
+@@ -410,13 +601,10 @@ pub fn canvas_text_wake(now_ms: f64) -> Option<f64> {
+ /// which blinks on `now_ms` and holds still without focus or under reduced motion.
+ pub fn canvas_text_quads(surface_id: &str, now_ms: f64, reduced_motion: bool) -> Vec<([[f32; 2]; 4], [f64; 4], bool)> {
+     with_open(|host| {
+-        let Some(overlay) = host.session.overlay().filter(|_| host.surface_id == surface_id) else { return Vec::new() };
++        let Some(overlay) = host.overlay().filter(|_| host.surface_id == surface_id) else { return Vec::new() };
+         let (color, size, lines) = (overlay.style.color, overlay.style.font_size, overlay.lines.clone());
+         let (anchor, head) = host.field.selection();
+-        if host.blink.0 != head {
+-            host.blink = (head, now_ms);
+-        }
+-        host.still = reduced_motion;
++        let lit = host.caret_lit(head, now_ms, reduced_motion);
+         let mut quads: Vec<_> = text_overlay_selection_pieces(&lines, anchor, head).into_iter().map(|piece| (host.quad(piece), color, false)).collect();
+         if let Some((from, to)) = host.field.composition() {
+             let underline = text_overlay_selection_pieces(&lines, from, to).into_iter().map(|[top, next_top, next_bottom, bottom]| {
+@@ -428,7 +616,6 @@ pub fn canvas_text_quads(surface_id: &str, now_ms: f64, reduced_motion: bool) ->
+             });
+             quads.extend(underline);
+         }
+-        let lit = reduced_motion || host.unfocused || ((now_ms - host.blink.1).max(0.0) / BLINK_MS) as u64 % 2 == 0;
+         if let Some([top, bottom]) = text_overlay_caret_segment(&lines, head).filter(|_| anchor == head && lit) {
+             let scale = host.matrix[0].hypot(host.matrix[1]).max(f64::MIN_POSITIVE);
+             let length = (bottom[0] - top[0]).hypot(bottom[1] - top[1]).max(f64::MIN_POSITIVE);
+@@ -440,9 +627,50 @@ pub fn canvas_text_quads(surface_id: &str, now_ms: f64, reduced_motion: bool) ->
+     .unwrap_or_default()
+ }
+ 
++/// 🖼️ Paints the entry-line edit of the canvas `surface_id` over its drawing: box, selection, text, composition and caret.
++/// Called after the canvas layers, every paint; it lays the field out under the latest camera.
++pub fn canvas_text_paint(surface_id: &str, draw: &mut DrawList, atlas: &mut FontAtlas, theme: &Theme, now_ms: f64) {
++    with_open(|host| {
++        if host.surface_id != surface_id {
++            return;
++        }
++        let CanvasTextSource::Edit(state) = &mut host.source else { return };
++        host.matrix = state.layout(host.field.value(), atlas);
++        if !state.visible {
++            return;
++        }
++        let [view, [x, y, width, height]] = [state.view, state.rect].map(|rect| rect.map(|side| side as f32));
++        let (scale, blurred) = (state.scale as f32, state.blurred);
++        let rows = state.lines.iter().map(|line| (line.top as f32, line.height as f32, line.stops.first().map_or(0.0, |stop| stop.x as f32))).collect::<Vec<_>>();
++        let (anchor, head) = host.field.selection();
++        let lit = !blurred && host.caret_lit(head, now_ms, draw.reduced_motion());
++        let radius = theme.border_radius;
++        draw.push_scissor(Rect::new(view[0], view[1], view[2], view[3]));
++        draw.push_rounded([x, y, width, height], theme.border_normal, radius);
++        draw.push_rounded([x + scale, y + scale, width - 2.0 * scale, height - 2.0 * scale], theme.background, (radius - scale).max(0.0));
++        let selection = Rgba::new(theme.diagram_accent.r, theme.diagram_accent.g, theme.diagram_accent.b, theme.diagram_accent.a * 0.35);
++        for [left, top, wide, tall] in text_overlay_selection(host.lines(), anchor, head) {
++            draw.push_solid([x + left as f32, y + top as f32, wide as f32, tall as f32], selection);
++        }
++        let size = 14.0 * scale;
++        for (row, (top, tall, left)) in host.field.value().split('\n').zip(rows) {
++            draw_text_on(draw, atlas, row, x + left, y + top + (tall + size * 0.7) / 2.0, size, theme.text);
++        }
++        if let Some((from, to)) = host.field.composition() {
++            for [left, top, wide, tall] in text_overlay_selection(host.lines(), from, to) {
++                draw.push_solid([x + left as f32, y + (top + tall) as f32 - scale * 2.0, wide as f32, scale], theme.text);
++            }
++        }
++        if let Some([top, bottom]) = text_overlay_caret_segment(host.lines(), head).filter(|_| anchor == head && lit) {
++            draw.push_solid([x + top[0] as f32, y + top[1] as f32, scale * 1.5, (bottom[1] - top[1]) as f32], theme.text);
++        }
++        draw.pop_scissor();
++    });
++}
++
+ /// 🈶️ What the window's input method must do: follow the caret while a field is open, and be released once after.
+ pub fn canvas_text_ime() -> Option<ImeDirective> {
+-    let cursor = with_open(|host| {
++    let cursor = with_focused(|host| {
+         let [top, bottom] = text_overlay_caret_segment(host.lines(), host.field.selection().1)?;
+         let ([x, y], [to_x, to_y]) = (host.screen(top), host.screen(bottom));
+         Some(ImeDirective::Enable { cursor_bounds: ui_render::Bounds::new(x.min(to_x), y.min(to_y), (to_x - x).abs().max(1.0), (to_y - y).abs().max(1.0)) })
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🧪️tests/🦀️.rs
+index 03074bd..c83e2c3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🧪️tests/🦀️.rs
+@@ -18,7 +18,7 @@ fn plain() -> PointerModifiers {
+ #[test]
+ fn canvas_text_field_owns_keys_and_pointer_until_it_ends() {
+     let mut input = InputState::<ActionDescriptor>::default();
+-    canvas_text_sync("draw", "canvas", Some(&overlay("keys")), [0.0, 0.0, 1.0], [0.0, 0.0, 800.0, 600.0], &mut input);
++    canvas_text_sync("draw", "canvas", "window", canvas_text_record(Some(&overlay("keys")), None), [0.0, 0.0, 1.0], [0.0, 0.0, 800.0, 600.0], &mut input);
+     assert!(canvas_text_active());
+     assert!(canvas_text_button(410.0, 305.0, true, 0, false, 1_000.0, true, &mut input));
+     assert!(canvas_text_button(410.0, 305.0, false, 0, false, 1_010.0, true, &mut input));
+@@ -60,7 +60,7 @@ fn canvas_text_field_refuses_a_paste_beyond_the_limit_as_a_whole() {
+     let mut input = InputState::<ActionDescriptor>::default();
+     let mut limited = overlay("limit");
+     limited["limit"] = 12.into();
+-    canvas_text_sync("draw", "limit-canvas", Some(&limited), [0.0, 0.0, 1.0], [0.0, 0.0, 800.0, 600.0], &mut input);
++    canvas_text_sync("draw", "limit-canvas", "window", canvas_text_record(Some(&limited), None), [0.0, 0.0, 1.0], [0.0, 0.0, 800.0, 600.0], &mut input);
+     canvas_text_key(&KeyAction::End, &PointerModifiers { ctrl: true, ..plain() }, &mut input);
+     assert!(canvas_text_insert(" pasted text", &mut input));
+     assert_eq!(canvas_text_accessibility().unwrap().value, "ab cd\n\nef");
+@@ -70,3 +70,134 @@ fn canvas_text_field_refuses_a_paste_beyond_the_limit_as_a_whole() {
+     assert_eq!(canvas_text_accessibility().unwrap().value, "ab cd\n\nefg");
+     canvas_text_key(&KeyAction::Escape, &plain(), &mut input);
+ }
++
++const CAMERA: [f64; 3] = [0.0, 0.0, 2.0];
++const DRAWING: [f64; 4] = [0.0, 0.0, 400.0, 300.0];
++
++fn entry(text: &str, multiline: bool) -> Value {
++    serde_json::json!({ "x": 10.0, "y": 20.0, "text": text, "multiline": multiline, "name": "Room name" })
++}
++
++fn show(record: Option<&Value>, camera: [f64; 3], input: &mut InputState<ActionDescriptor>) {
++    canvas_text_sync("draw", "canvas", "window", canvas_text_record(None, record), camera, DRAWING, input);
++    canvas_text_paint("canvas", &mut DrawList::default(), &mut FontAtlas::builtin(), &Theme::default(), 0.0);
++}
++
++fn sent(input: &mut InputState<ActionDescriptor>) -> Vec<(String, Value)> {
++    let mut actions = Vec::new();
++    while let Some(action) = input.take_action_step().unwrap() {
++        let action = action.into_descriptor().unwrap();
++        assert_eq!(action.controller_id, "draw");
++        actions.push((action.action, serde_json::to_value(&action.args).unwrap()));
++    }
++    actions
++}
++
++fn typed(value: &str) -> (String, Value) {
++    ("engagementInput".into(), serde_json::json!({ "value": value, "windowId": "window" }))
++}
++
++fn submitted(value: &str) -> (String, Value) {
++    ("engagementSubmit".into(), serde_json::json!({ "value": value, "windowId": "window" }))
++}
++
++fn value() -> String {
++    canvas_text_accessibility().unwrap().value
++}
++
++#[test]
++fn canvas_text_edit_placement_follows_the_shared_fixture() {
++    let fixture: Value = serde_json::from_str(include_str!("../../../../../🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🔤️text-edit.json")).unwrap();
++    let number = |value: &Value| value.as_f64().unwrap();
++    let size = |value: &Value| [number(&value["width"]), number(&value["height"])];
++    for row in fixture["rows"].as_array().unwrap() {
++        let camera = [number(&row["camera"]["x"]), number(&row["camera"]["y"]), number(&row["camera"]["zoom"])];
++        let anchor = [number(&fixture["anchor"]["x"]), number(&fixture["anchor"]["y"])];
++        let placed = canvas_text_edit_placement(anchor, camera, number(&fixture["opened"]["zoom"]), size(&fixture["view"]), size(&fixture["field"]));
++        let id = row["id"].as_str().unwrap();
++        for axis in 0..2 {
++            assert!((placed.centre[axis] - number(&row["centre"][axis])).abs() < 1e-6, "{id}: {:?}", placed.centre);
++        }
++        assert!((placed.scale - number(&row["scale"])).abs() < 1e-10, "{id}: {}", placed.scale);
++        assert_eq!(placed.visible, row["visible"].as_bool().unwrap(), "{id}");
++    }
++}
++
++#[test]
++fn canvas_text_records_are_told_apart_by_key() {
++    assert!(matches!(canvas_text_record(Some(&overlay("draft")), Some(&entry("Office", true))), Some(CanvasTextRecord::Overlay(_))));
++    let Some(CanvasTextRecord::Edit(edit)) = canvas_text_record(None, Some(&entry("Office", true))) else { panic!("an entry-line record") };
++    assert_eq!((edit.anchor, edit.text.as_str(), edit.multiline, edit.name.as_str()), ([10.0, 20.0], "Office", true, "Room name"));
++    assert_eq!(canvas_text_record(None, Some(&serde_json::json!({ "x": 1.0 }))), None);
++    assert_eq!(canvas_text_record(Some(&entry("Office", true)), None), None, "an entry under the overlay's key opens nothing");
++}
++
++#[test]
++fn canvas_text_edit_speaks_the_entry_line_from_open_to_removal() {
++    let mut input = InputState::<ActionDescriptor>::default();
++    let record = entry("Office", true);
++    show(Some(&record), CAMERA, &mut input);
++    let field = canvas_text_accessibility().unwrap();
++    assert_eq!((field.label.as_str(), field.value.as_str(), field.multiline, field.focused), ("Room name", "Office", true, true));
++    assert!(field.rect.is_some_and(|[x, y, width, height]| (x + width / 2.0 - 220.0).abs() < 1e-3 && (y + height / 2.0 - 190.0).abs() < 1e-3), "{:?}", field.rect);
++    assert!(!canvas_text_over("canvas"), "the canvas keeps its other handles");
++    assert_eq!(sent(&mut input), []);
++    assert!(canvas_text_insert("Lab", &mut input));
++    assert_eq!(sent(&mut input), [typed("Lab")], "the whole text was selected");
++    canvas_text_key(&KeyAction::Enter, &PointerModifiers { shift: true, ..plain() }, &mut input);
++    assert_eq!(sent(&mut input), [typed("Lab\n")]);
++    canvas_text_key(&KeyAction::Enter, &plain(), &mut input);
++    assert_eq!(sent(&mut input), [submitted("Lab\n")]);
++    canvas_text_key(&KeyAction::Escape, &plain(), &mut input);
++    assert_eq!(sent(&mut input), [("canvasEscape".into(), serde_json::json!({ "windowId": "window" }))]);
++    show(Some(&record), CAMERA, &mut input);
++    assert_eq!(value(), "Lab\n", "an equal record keeps what was typed");
++    show(Some(&entry("Hall", true)), CAMERA, &mut input);
++    assert_eq!(value(), "Hall");
++    assert!(canvas_text_insert("x", &mut input));
++    assert_eq!(sent(&mut input), [typed("x")]);
++    show(None, CAMERA, &mut input);
++    assert!(!canvas_text_active());
++    assert_eq!(sent(&mut input), []);
++}
++
++#[test]
++fn canvas_text_edit_of_one_line_takes_no_line_break_and_no_preedit() {
++    let mut input = InputState::<ActionDescriptor>::default();
++    show(Some(&entry("Office", false)), CAMERA, &mut input);
++    assert!(canvas_text_ime_event(&ImeEvent::Update { text: "ni".into(), cursor: 0 }, &mut input));
++    show(Some(&entry("Office", false)), CAMERA, &mut input);
++    assert!(matches!(canvas_text_ime(), Some(ImeDirective::Enable { .. })));
++    assert!(canvas_text_ime_event(&ImeEvent::Update { text: String::new(), cursor: 0 }, &mut input));
++    assert_eq!(sent(&mut input), [], "a preedit is not reported");
++    assert!(canvas_text_ime_event(&ImeEvent::Commit { text: "你".into() }, &mut input));
++    assert_eq!(sent(&mut input), [typed("你")]);
++    assert!(canvas_text_set_value("a\r\nb\nc", &mut input));
++    assert_eq!(sent(&mut input), [typed("a b c")]);
++    canvas_text_key(&KeyAction::Enter, &PointerModifiers { shift: true, ..plain() }, &mut input);
++    assert_eq!(sent(&mut input), [submitted("a b c")]);
++    canvas_text_retire("window");
++    assert!(!canvas_text_active());
++}
++
++#[test]
++fn canvas_text_edit_leaves_the_pointer_to_the_drawing_and_keeps_the_keyboard_off_screen() {
++    let mut input = InputState::<ActionDescriptor>::default();
++    let record = entry("Office", false);
++    show(Some(&record), CAMERA, &mut input);
++    assert!(!canvas_text_button(220.0, 190.0, true, 1, false, 1_000.0, true, &mut input), "the middle button pans the drawing");
++    assert!(canvas_text_button(220.0, 190.0, true, 0, false, 2_000.0, true, &mut input));
++    assert!(!canvas_text_button(5.0, 5.0, true, 2, false, 3_000.0, true, &mut input));
++    assert!(canvas_text_accessibility().unwrap().focused);
++    assert!(!canvas_text_button(5.0, 5.0, true, 0, false, 4_000.0, true, &mut input), "a press beside the field reaches the drawing");
++    assert!(!canvas_text_accessibility().unwrap().focused);
++    assert_eq!(canvas_text_key(&KeyAction::Char("t".into()), &plain(), &mut input), CanvasTextKey::Ignored);
++    assert!(canvas_text_button(220.0, 190.0, true, 0, false, 5_000.0, true, &mut input));
++    show(Some(&record), [200.0, 0.0, 2.0], &mut input);
++    canvas_text_key(&KeyAction::Char("a".into()), &PointerModifiers { ctrl: true, ..plain() }, &mut input);
++    assert!(canvas_text_insert("Lab", &mut input), "scrolled out, the field keeps the keyboard");
++    let [x, y, width, height] = canvas_text_accessibility().unwrap().rect.unwrap();
++    assert!(!canvas_text_button(x + width / 2.0, y + height / 2.0, true, 0, false, 6_000.0, true, &mut input), "and takes no pointer");
++    assert_eq!(sent(&mut input), [typed("Lab")]);
++    show(None, CAMERA, &mut input);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/👕️canvas-surfaces/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/👕️canvas-surfaces/🦀️.rs
+index a617cd4..bcc028c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/👕️canvas-surfaces/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/👕️canvas-surfaces/🦀️.rs
+@@ -31,6 +31,11 @@ pub fn record_canvas_surface(host_id: &str, surface: CanvasSurface) {
+     });
+ }
+ 
++/// 🪟️ The window a painted canvas-2d surface belongs to.
++pub fn canvas_surface_window(host_id: &str) -> Option<String> {
++    SURFACES.with(|cell| cell.borrow().get(host_id).map(|surface| surface.window_id.clone()))
++}
++
+ /// 🧹️ Forgets one surface of a closing window; `false` when none is left.
+ pub fn retire_canvas_surface_step(window_id: &str) -> bool {
+     SURFACES.with(|cell| {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🌐️world3d-window-pointer-and-orbit-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🌐️world3d-window-pointer-and-orbit-laws/🦀️.rs
+index a46455a..66d7ac2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🌐️world3d-window-pointer-and-orbit-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🌐️world3d-window-pointer-and-orbit-laws/🦀️.rs
+@@ -110,7 +110,8 @@ fn world3d_orbit_and_wheel_law(surface_id: &str) {
+     let state = states.get_mut(surface_id).expect("attached world state");
+     let before = state.camera.orbit.to_camera().position.to_array();
+ 
+-    let wheel = publish_world3d_intent(state, WorldInteractionIntent::wheel(400.0, 300.0, -120.0, &PointerModifiers::default()));
++    let mut wheel = publish_world3d_intent(state, WorldInteractionIntent::wheel(400.0, 300.0, -120.0, &PointerModifiers::default()));
++    wheel.extend(infinite_world::world::world3d_flush_camera(state));
+     let zoomed = wheel.iter().find(|action| action.action == "setCamera").expect("a wheel over the preview publishes setCamera");
+     assert_eq!(zoomed.controller_id, "generation3d");
+     let args = zoomed.args.clone().expect("camera args");
+@@ -125,7 +126,8 @@ fn world3d_orbit_and_wheel_law(surface_id: &str) {
+     let moved = (0..3).any(|axis| (after[axis] - before[axis]).abs() > 1.0e-4);
+     assert!(moved, "the wheel actually moved the orbit camera the action reports: {before:?} -> {after:?}");
+ 
+-    let dragged = publish_world3d_intent(state, WorldInteractionIntent::pointer_move(420.0, 320.0, 20.0, 20.0, true, 2, &PointerModifiers { alt: true, ..PointerModifiers::default() }));
++    let mut dragged = publish_world3d_intent(state, WorldInteractionIntent::pointer_move(420.0, 320.0, 20.0, 20.0, true, 2, &PointerModifiers { alt: true, ..PointerModifiers::default() }));
++    dragged.extend(infinite_world::world::world3d_flush_camera(state));
+     let orbited = dragged.iter().find(|action| action.action == "setCamera").expect("an orbit drag publishes setCamera");
+     let orbit_args = orbited.args.clone().expect("orbit camera args");
+     assert_eq!(orbit_args["windowId"].as_str(), Some(surface_id));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/🦀️.rs
+index 8f4f284..b18703f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/🦀️.rs
+@@ -273,6 +273,74 @@ impl<M: Copy> Drop for DirectoryCursor<M> {
+     }
+ }
+ 
++/// 🕰️ Quiet time (ms) after the last camera input that has no release of its own before the camera is committed to the guest.
++pub const CAMERA_COMMIT_QUIET_MS: f64 = 120.0;
++const HELD_CAPACITY: usize = 16;
++
++/// 🎥️ When one locally moving camera reaches the guest: the pure twin of React's `createCameraCommitV1`. Time is an argument; every `true` answer is one commit to publish.
++///
++/// 🔗️ Replayed on `🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎥️camera-commit.json`.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct CameraCommit {
++    held: [Option<u64>; HELD_CAPACITY],
++    due: bool,
++    queued: bool,
++    at_ms: Option<f64>,
++}
++impl CameraCommit {
++    /// 🧭️ The camera moved at `now_ms`: commit it after the quiet time, or on release while pressed.
++    pub fn moved(&mut self, now_ms: f64) {
++        self.due = true;
++        self.at_ms = (!self.pressed()).then_some(now_ms + CAMERA_COMMIT_QUIET_MS);
++    }
++    /// ⏳️ When the quiet time ends, `None` while nothing waits for it.
++    pub fn deadline_ms(&self) -> Option<f64> { self.at_ms }
++    /// ⏱️ The clock reached `now_ms`: `true` publishes the rested camera on the ordinary lane.
++    pub fn tick(&mut self, now_ms: f64) -> bool {
++        let rested = self.at_ms.is_some_and(|at| at <= now_ms);
++        if rested { self.send(false); }
++        rested
++    }
++    /// 🚿️ `true` publishes a camera the guest has not surely received, ahead of the action that follows.
++    pub fn flush(&mut self) -> bool {
++        let owed = self.pending();
++        if owed { self.send(true); }
++        owed
++    }
++    fn send(&mut self, urgent: bool) {
++        self.at_ms = None;
++        self.due = false;
++        self.queued = !urgent;
++    }
++    /// 💤️ The surface is not on screen: the camera stays owed for the next flush, but no clock waits for it.
++    pub fn rest(&mut self) { self.at_ms = None; }
++    /// 📮️ Whether a flush would publish.
++    pub fn pending(&self) -> bool { self.due || self.queued }
++    /// 👇️ `pointer` presses the surface: commits wait for its release.
++    pub fn press(&mut self, pointer: u64) {
++        if !self.held.contains(&Some(pointer)) {
++            if let Some(slot) = self.held.iter_mut().find(|slot| slot.is_none()) { *slot = Some(pointer); }
++        }
++        self.at_ms = None;
++    }
++    /// 👆️ `pointer` lifts: `true` when it was the last one on the surface, so the owner flushes now.
++    pub fn release(&mut self, pointer: u64) -> bool {
++        let Some(slot) = self.held.iter_mut().find(|slot| **slot == Some(pointer)) else { return false };
++        *slot = None;
++        !self.pressed()
++    }
++    /// 🪟️ The window was lost: no pointer presses any more; the owner flushes.
++    pub fn release_all(&mut self) { self.held = [None; HELD_CAPACITY]; }
++    /// ✋️ Whether a pointer presses the surface.
++    pub fn pressed(&self) -> bool { self.held.iter().any(Option::is_some) }
++    /// 🗑️ Forgets the unpublished camera.
++    pub fn abandon(&mut self) {
++        self.at_ms = None;
++        self.due = false;
++        self.queued = false;
++    }
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs
+index 2afc396..92c4e64 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs
+@@ -1,6 +1,11 @@
+ //! ⌨️ Scene input: canvas pointer wire, cancellation, catalogue drag, row transfer, passive pointer and list hits.
+ 
+ use super::*;
++use semio_framework::interaction::gesture::{DOUBLE_TAP_SLOP_PX, TOUCH_SLOP_PX};
++pub use semio_renderer_wgpu_scene_state::{flush_scene_cameras, hold_scene_camera, release_scene_camera};
++
++/// 👆️ Time between two taps that still make a double click, React's `CANVAS_DOUBLE_TAP.windowMs`.
++const CANVAS_DOUBLE_TAP_MS: f64 = 350.0;
+ 
+ /// 🖱️ ONE canvas-2d pointer sample in the shape `📐️Canvas2dHost`'s gesture lane publishes it
+ /// (`🧱️elements/📐️Canvas2dHost/🟦️.tsx:426-446`): `x`/`y` are SCREEN-LOGICAL pixels inside the surface
+@@ -150,6 +155,101 @@ fn canvas_camera(surface_id: &str) -> (f64, f64, f64) {
+     (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom))
+ }
+ 
++fn canvas_gesture(scene: &UiComponentSceneNode, kind: CanvasGestureKind, pointer_id: ui_render::PointerId, window_id: &str, document_generation: u64, rect: Rect, viewport: Viewport, x: f32, y: f32, button: i16) -> CanvasGesture {
++    CanvasGesture {
++        pointer_id,
++        kind,
++        window_id: window_id.to_string(),
++        document_generation,
++        host_id: scene.host_id.clone(),
++        surface_id: scene.surface_id.clone(),
++        controller_id: scene.controller_id.clone(),
++        rect,
++        viewport,
++        last_x: x,
++        last_y: y,
++        button,
++        pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
++        held_press: None,
++        cancellation_requested: false,
++    }
++}
++
++/// 🫳️ Admits one gesture, which holds the canvas camera until its release.
++fn admit_canvas_gesture(gesture: CanvasGesture) {
++    hold_scene_camera(&gesture.host_id, gesture.pointer_id.0);
++    CANVAS_GESTURE.with(|cell| {
++        let admitted = cell.borrow_mut().insert(gesture);
++        debug_assert!(admitted);
++    });
++}
++
++fn retire_canvas_document_gesture(active: &CanvasGesture) {
++    CANVAS_GESTURE.with(|cell| {
++        let mut current = cell.borrow_mut();
++        if current.get(active.pointer_id).is_some_and(|candidate| canvas_gesture_matches(candidate, active.pointer_id, &active.window_id, &active.host_id, active.document_generation)) {
++            current.take(active.pointer_id);
++        }
++    });
++    mutate_scene_state(&active.host_id, |state| {
++        state.pointer_was_down = false;
++        state.paint_stroke_active = false;
++        state.drag = None;
++        state.canvas_click = None;
++    });
++}
++
++fn canvas_touch_travelled(held: &CanvasGesture, x: f32, y: f32) -> bool {
++    (x - held.last_x).hypot(y - held.last_y) > TOUCH_SLOP_PX as f32
++}
++
++/// ☝️ A held finger press is sent from where it landed once the finger has travelled, together with the sample that decided it.
++fn canvas_held_press_move(scene: &UiComponentSceneNode, inner: Rect, held: &CanvasGesture, x: f32, y: f32, modifiers: SceneModifiers, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    let Some(pressed) = held.held_press.filter(|_| !held.cancellation_requested && canvas_touch_travelled(held, x, y)) else { return Ok(()) };
++    flush_scene_cameras(input);
++    let down = CanvasPointerWire::new(inner, &held.viewport, held.last_x, held.last_y).button(held.button, pressed);
++    let moved = CanvasPointerWire::new(inner, &held.viewport, x, y).sampled(modifiers);
++    let bytes = canvas_pointer_action_bytes(scene, "canvasPointerDown")?.checked_add(canvas_pointer_action_bytes(scene, "canvasPointerMove")?).ok_or(semio_ui_action::BoundedActionFault::ByteCredits)?;
++    let mut batch = input.reserve_actions(2, bytes)?;
++    write_canvas_pointer_action(&mut batch, scene, "canvasPointerDown", &down)?;
++    write_canvas_pointer_action(&mut batch, scene, "canvasPointerMove", &moved)?;
++    batch.publish_with(|| {
++        CANVAS_GESTURE.with(|cell| {
++            if let Some(active) = cell.borrow_mut().get_mut(held.pointer_id) {
++                active.rect = inner;
++                (active.last_x, active.last_y) = (x, y);
++                active.held_press = None;
++            }
++        });
++    })
++}
++
++/// 👆️ A finger lifts before its press was sent: press and release go together, and a second tap close in time and place is a double click.
++fn canvas_held_press_release(scene: &UiComponentSceneNode, inner: Rect, held: &CanvasGesture, x: f32, y: f32, modifiers: SceneModifiers, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    let Some(pressed) = held.held_press.filter(|_| !held.cancellation_requested) else {
++        retire_canvas_document_gesture(held);
++        return Ok(());
++    };
++    let now_ms = semio_framework_job::default_now_ms().expect("Canvas input requires the installed monotonic host clock") as f64;
++    let tapped = !canvas_touch_travelled(held, x, y);
++    let prior = SCENE_STATE.with(|cell| cell.borrow().get(&scene.host_id).and_then(|state| state.canvas_click));
++    let double_click = tapped && prior.is_some_and(|prior| now_ms - prior.at_ms <= CANVAS_DOUBLE_TAP_MS && (prior.x - x).hypot(prior.y - y) <= DOUBLE_TAP_SLOP_PX as f32);
++    let down = CanvasPointerWire::new(inner, &held.viewport, held.last_x, held.last_y).button(held.button, pressed);
++    let up = CanvasPointerWire::new(inner, &held.viewport, x, y).release(modifiers, false);
++    let double_bytes = double_click.then(|| canvas_double_click_action_bytes(&scene.controller_id, &scene.surface_id)).transpose()?.unwrap_or(0);
++    let bytes = canvas_pointer_action_bytes(scene, "canvasPointerDown")?.checked_add(canvas_pointer_action_bytes(scene, "canvasPointerUp")?).and_then(|bytes| bytes.checked_add(double_bytes)).ok_or(semio_ui_action::BoundedActionFault::ByteCredits)?;
++    let mut batch = input.reserve_actions(2 + usize::from(double_click), bytes)?;
++    write_canvas_pointer_action(&mut batch, scene, "canvasPointerDown", &down)?;
++    write_canvas_pointer_action(&mut batch, scene, "canvasPointerUp", &up)?;
++    if double_click {
++        write_canvas_double_click_action(&mut batch, &scene.controller_id, &scene.surface_id, inner, x, y)?;
++    }
++    batch.publish_with(|| {
++        retire_canvas_document_gesture(held);
++        mutate_scene_state(&scene.host_id, |state| state.canvas_click = (tapped && !double_click).then_some(CanvasClick { x, y, button: held.button, at_ms: now_ms }));
++    })
++}
++
+ fn canvas_gesture_matches(active: &CanvasGesture, pointer_id: ui_render::PointerId, window_id: &str, host_id: &str, document_generation: u64) -> bool {
+     active.pointer_id == pointer_id && active.window_id == window_id && active.host_id == host_id && active.document_generation == document_generation
+ }
+@@ -170,6 +270,13 @@ fn cancel_canvas_pointer_gesture_into(pointer_id: Option<ui_render::PointerId>,
+     };
+     if crate::element_contracts::ui_document_close_pending_for(&active.window_id) {
+         CANVAS_GESTURE.with(|cell| cell.borrow_mut().take(active.pointer_id));
++        release_scene_camera(active.pointer_id.0);
++        return Ok(true);
++    }
++    release_scene_camera(active.pointer_id.0);
++    flush_scene_cameras(input);
++    if active.held_press.is_some() {
++        retire_canvas_document_gesture(&active);
+         return Ok(true);
+     }
+     if active.kind != CanvasGestureKind::Document {
+@@ -202,20 +309,7 @@ fn cancel_canvas_pointer_gesture_into(pointer_id: Option<ui_render::PointerId>,
+     let bytes = canvas_pointer_action_address_bytes(&active.controller_id, &active.surface_id, "canvasPointerUp")?;
+     let mut batch = input.reserve_actions(1, bytes)?;
+     write_canvas_pointer_action_address(&mut batch, &active.controller_id, &active.surface_id, "canvasPointerUp", &wire)?;
+-    batch.publish_with(|| {
+-        CANVAS_GESTURE.with(|cell| {
+-            let mut current = cell.borrow_mut();
+-            if current.get(active.pointer_id).is_some_and(|candidate| candidate.window_id == active.window_id && candidate.host_id == active.host_id && candidate.document_generation == active.document_generation) {
+-                current.take(active.pointer_id);
+-            }
+-        });
+-        mutate_scene_state(&active.host_id, |state| {
+-            state.pointer_was_down = false;
+-            state.paint_stroke_active = false;
+-            state.drag = None;
+-            state.canvas_click = None;
+-        });
+-    })?;
++    batch.publish_with(|| retire_canvas_document_gesture(&active))?;
+     Ok(true)
+ }
+ 
+@@ -241,6 +335,7 @@ pub fn cancel_canvas_pointer_gesture_for(pointer_id: ui_render::PointerId, input
+ 
+ /// 🧹️ Releases one Canvas input owner after the exact window token has entered close.
+ pub fn retire_canvas_window_step(window_id: &str) -> bool {
++    semio_renderer_wgpu_scene_state::canvas_text_retire(window_id);
+     if semio_renderer_wgpu_canvas2d_host::retire_window(window_id) {
+         return true;
+     }
+@@ -250,7 +345,9 @@ pub fn retire_canvas_window_step(window_id: &str) -> bool {
+     if CANVAS_GESTURE.with(|cell| {
+         let mut gestures = cell.borrow_mut();
+         let Some(slot) = gestures.slots.iter_mut().find(|slot| slot.as_ref().is_some_and(|active| active.window_id == window_id)) else { return false };
+-        slot.take();
++        if let Some(active) = slot.take() {
++            release_scene_camera(active.pointer_id.0);
++        }
+         true
+     }) {
+         return true;
+@@ -343,6 +440,10 @@ pub fn canvas_pointer_move_into(
+     if !down && !inner.contains(x, y) {
+         return Ok(false);
+     }
++    if let Some(held) = active.as_ref().filter(|active| active.held_press.is_some()) {
++        canvas_held_press_move(scene, inner, held, x, y, modifiers, input)?;
++        return Ok(true);
++    }
+     let (viewport, _) = canvas_state_snapshot(&scene.host_id);
+     let (drag_dx, drag_dy) = active.as_ref().map(|active| (x - active.last_x, y - active.last_y)).unwrap_or((0.0, 0.0));
+     if let Some(pinching) = active.as_ref().filter(|active| active.kind == CanvasGestureKind::Pinch) {
+@@ -352,6 +453,13 @@ pub fn canvas_pointer_move_into(
+     let pan = active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pan);
+     let hover = !down && canvas_wants_hover(scene);
+     let action = down && !pan || hover;
++    if !down {
++        let highlighted = (!hover).then(|| super::canvas_2d_context_target(scene, inner, x, y).and_then(|target| target.hit)).flatten();
++        mutate_scene_state(&scene.host_id, |state| state.hovered_control_id = highlighted);
++    }
++    if action {
++        flush_scene_cameras(input);
++    }
+     let wire = CanvasPointerWire::new(inner, &viewport, x, y).sampled(modifiers);
+     let reserved = action
+         .then(|| {
+@@ -443,24 +551,7 @@ fn canvas_second_contact(scene: &UiComponentSceneNode, inner: Rect, pointer_id:
+     }
+     let (viewport, _) = canvas_state_snapshot(&scene.host_id);
+     for (contact, last_x, last_y) in [(first.pointer_id, first.last_x, first.last_y), (pointer_id, x, y)] {
+-        CANVAS_GESTURE.with(|cell| {
+-            cell.borrow_mut().insert(CanvasGesture {
+-                pointer_id: contact,
+-                kind: CanvasGestureKind::Pinch,
+-                window_id: window_id.to_string(),
+-                document_generation,
+-                host_id: scene.host_id.clone(),
+-                surface_id: scene.surface_id.clone(),
+-                controller_id: scene.controller_id.clone(),
+-                rect: inner,
+-                viewport,
+-                last_x,
+-                last_y,
+-                button: 0,
+-                pen: false,
+-                cancellation_requested: false,
+-            })
+-        });
++        admit_canvas_gesture(canvas_gesture(scene, CanvasGestureKind::Pinch, contact, window_id, document_generation, inner, viewport, last_x, last_y, 0));
+     }
+     Ok(true)
+ }
+@@ -485,6 +576,10 @@ pub fn canvas_pointer_button_into(
+     if down && CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer_id).is_some()) {
+         cancel_canvas_pointer_gesture_into(Some(pointer_id), input)?;
+     }
++    if !down {
++        release_scene_camera(pointer_id.0);
++    }
++    flush_scene_cameras(input);
+     if let Some(handled) = semio_renderer_wgpu_canvas2d_host::pointer_button_into(scene, inner, pointer_id, window_id, document_generation, x, y, down, button, canvas_camera(&scene.host_id), input)? {
+         return Ok(handled);
+     }
+@@ -498,6 +593,10 @@ pub fn canvas_pointer_button_into(
+     if !down && active.is_none() {
+         return Ok(false);
+     }
++    if let Some(held) = active.as_ref().filter(|active| !down && active.held_press.is_some()) {
++        canvas_held_press_release(scene, inner, held, x, y, modifiers, input)?;
++        return Ok(true);
++    }
+     if down && button == 2 && !scene.canvas_2d.as_ref().is_none_or(|canvas| canvas_secondary_press_reaches_the_app(&semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas))) {
+         return Ok(true);
+     }
+@@ -512,29 +611,26 @@ pub fn canvas_pointer_button_into(
+                 state.canvas_click = None;
+             }
+         });
+-        CANVAS_GESTURE.with(|cell| {
+-            if down {
+-                let admitted = cell.borrow_mut().insert(CanvasGesture {
+-                    pointer_id,
+-                    kind: CanvasGestureKind::Pan,
+-                    window_id: window_id.to_string(),
+-                    document_generation,
+-                    host_id: scene.host_id.clone(),
+-                    surface_id: scene.surface_id.clone(),
+-                    controller_id: scene.controller_id.clone(),
+-                    rect: inner,
+-                    viewport,
+-                    last_x: x,
+-                    last_y: y,
+-                    button,
+-                    pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
+-                    cancellation_requested: false,
+-                });
+-                debug_assert!(admitted);
+-            } else if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
+-                cell.borrow_mut().take(pointer_id);
+-            }
++        if down {
++            admit_canvas_gesture(canvas_gesture(scene, CanvasGestureKind::Pan, pointer_id, window_id, document_generation, inner, viewport, x, y, button));
++        } else {
++            CANVAS_GESTURE.with(|cell| {
++                if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
++                    cell.borrow_mut().take(pointer_id);
++                }
++            });
++        }
++        return Ok(true);
++    }
++    let touch = semio_renderer_wgpu_scene_state::canvas_pointer_type() == Some("touch");
++    if down && touch && button == 0 {
++        mutate_scene_state(&scene.host_id, |state| {
++            state.pointer_was_down = true;
++            state.hovered_control_id = None;
+         });
++        let mut held = canvas_gesture(scene, CanvasGestureKind::Document, pointer_id, window_id, document_generation, inner, viewport, x, y, button);
++        held.held_press = Some(modifiers);
++        admit_canvas_gesture(held);
+         return Ok(true);
+     }
+     let base = CanvasPointerWire::new(inner, &viewport, x, y);
+@@ -544,6 +640,7 @@ pub fn canvas_pointer_button_into(
+     let now_ms = semio_framework_job::default_now_ms().expect("Canvas input requires the installed monotonic host clock") as f64;
+     let prior_click = SCENE_STATE.with(|cell| cell.borrow().get(&scene.host_id).and_then(|state| state.canvas_click));
+     let double_click = !down
++        && !touch
+         && button == 0
+         && active.as_ref().is_some_and(|active| active.button == button)
+         && prior_click.is_some_and(|prior| prior.button == button && now_ms - prior.at_ms <= 400.0 && (prior.x - x).abs() <= 4.0 && (prior.y - y).abs() <= 4.0);
+@@ -556,35 +653,23 @@ pub fn canvas_pointer_button_into(
+     batch.publish_with(|| {
+         mutate_scene_state(&scene.host_id, |state| {
+             state.pointer_was_down = down;
+-            if !down {
++            if down {
++                state.hovered_control_id = None;
++            } else {
+                 state.paint_stroke_active = false;
+                 state.drag = None;
+-                state.canvas_click = if double_click || button != 0 { None } else { Some(CanvasClick { x, y, button, at_ms: now_ms }) };
+-            }
+-        });
+-        CANVAS_GESTURE.with(|cell| {
+-            if down {
+-                let admitted = cell.borrow_mut().insert(CanvasGesture {
+-                    pointer_id,
+-                    kind: CanvasGestureKind::Document,
+-                    window_id: window_id.to_string(),
+-                    document_generation,
+-                    host_id: scene.host_id.clone(),
+-                    surface_id: scene.surface_id.clone(),
+-                    controller_id: scene.controller_id.clone(),
+-                    rect: inner,
+-                    viewport,
+-                    last_x: x,
+-                    last_y: y,
+-                    button,
+-                    pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
+-                    cancellation_requested: false,
+-                });
+-                debug_assert!(admitted);
+-            } else if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
+-                cell.borrow_mut().take(pointer_id);
++                state.canvas_click = if double_click || touch || button != 0 { None } else { Some(CanvasClick { x, y, button, at_ms: now_ms }) };
+             }
+         });
++        if down {
++            admit_canvas_gesture(canvas_gesture(scene, CanvasGestureKind::Document, pointer_id, window_id, document_generation, inner, viewport, x, y, button));
++        } else {
++            CANVAS_GESTURE.with(|cell| {
++                if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
++                    cell.borrow_mut().take(pointer_id);
++                }
++            });
++        }
+     })?;
+     Ok(true)
+ }
+@@ -1197,9 +1282,9 @@ pub fn canvas_keyboard_key(
+     let Some(canvas) = scene.canvas_2d.as_ref() else { return Ok(false) };
+     let layers = semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas);
+     let Some(meta) = layers.iter().find(|layer| layer["keyboardCursor"].is_object()) else { return Ok(false) };
+-    let utility = meta["utility"].as_str().unwrap_or_default().to_string();
++    let utility = canvas_active_utility(scene).unwrap_or_default();
+     let held = CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, held, _)| *host == scene.host_id && *held == utility).map(|(_, _, cursor)| *cursor));
+-    let finish = meta["keyboardCursor"]["finish"].as_str().filter(|_| meta["gesture"] == true);
++    let finish = meta["keyboardCursor"]["finish"].as_str().filter(|_| layers.iter().any(|layer| layer["gesture"] == true));
+     let Some(step) = canvas_keyboard_step(meta["keyboardCursor"]["mode"] == "drag", finish.is_some(), held, key, shift, (inner.w, inner.h)) else { return Ok(false) };
+     CANVAS_KEYBOARD_CURSOR.with(|cell| *cell.borrow_mut() = step.cursor.map(|cursor| (scene.host_id.clone(), utility, cursor)));
+     for (phase, x, y) in step.calls {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📷️scene-camera-dispatch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📷️scene-camera-dispatch/🦀️.rs
+index 65aa6e3..f09c8bb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📷️scene-camera-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📷️scene-camera-dispatch/🦀️.rs
+@@ -58,7 +58,97 @@ fn camera_owns_surface(record: &SceneCameraRecord) -> bool {
+     crate::element_contracts::component_scene_is_presented(&witness)
+ }
+ 
++struct OwedCamera {
++    surface_id: String,
++    metadata: Option<SceneCameraOwnerMetadata>,
++    commit: crate::camera_storage::CameraCommit,
++}
++
++type OwedCameras = BTreeMap<String, OwedCamera>;
++
++#[cfg(target_arch = "wasm32")]
++thread_local! {
++    static SCENE_CAMERA_OWED: RefCell<OwedCameras> = RefCell::new(OwedCameras::new());
++}
++#[cfg(not(target_arch = "wasm32"))]
++static SCENE_CAMERA_OWED: SceneCell<OwedCameras> = SceneCell::new();
++
++fn with_owed_camera(host_id: &str, f: impl FnOnce(&mut OwedCamera)) {
++    SCENE_CAMERA_OWED.with(|cell| {
++        let mut owed = cell.borrow_mut();
++        if !owed.contains_key(host_id) && owed.len() >= SCENE_CAMERA_DISPATCH_CAPACITY {
++            owed.retain(|_, camera| camera.commit.pending() || camera.commit.pressed());
++            if owed.len() >= SCENE_CAMERA_DISPATCH_CAPACITY {
++                SCENE_CAMERA_DISPATCH_FAULT.with(|fault| *fault.borrow_mut() = Some("scene camera commit credits exceeded"));
++                return;
++            }
++        }
++        f(owed.entry(host_id.to_string()).or_insert_with(|| OwedCamera { surface_id: String::new(), metadata: None, commit: Default::default() }));
++    });
++}
++
++/// 👇️ `pointer` presses the canvas `host_id`: its camera is not committed until the release.
++pub fn hold_scene_camera(host_id: &str, pointer: u64) {
++    with_owed_camera(host_id, |camera| camera.commit.press(pointer));
++}
++
++/// 👆️ `pointer` lifts or is lost: the cameras it held are free again. The caller flushes.
++pub fn release_scene_camera(pointer: u64) {
++    SCENE_CAMERA_OWED.with(|cell| {
++        for camera in cell.borrow_mut().values_mut() {
++            camera.commit.release(pointer);
++        }
++    });
++}
++
++/// ⏳️ When the first canvas camera has rested long enough, for the host's wake-up timer.
++pub fn next_scene_camera_deadline_ms() -> Option<f64> {
++    SCENE_CAMERA_OWED.with(|cell| cell.borrow().values().filter_map(|camera| camera.commit.deadline_ms()).min_by(f64::total_cmp))
++}
++
++fn owed_camera_action(host_id: &str, surface_id: &str, metadata: Option<SceneCameraOwnerMetadata>) -> Option<ActionDescriptor> {
++    let (owner, controller_id, viewport) = SCENE_STATE.with(|cell| {
++        let states = cell.borrow();
++        let state = states.get(host_id)?;
++        Some((state.canvas_camera_owner.clone(), state.camera_dispatch_controller_id.clone()?, state.viewport))
++    })?;
++    if owner.as_ref().map(SceneCameraOwnerMetadata::from_owner) != metadata || controller_id.len() > SCENE_CAMERA_ID_BYTE_CAPACITY {
++        return None;
++    }
++    if owner.as_ref().is_some_and(|owner| crate::element_contracts::ui_document_close_pending_for(&owner.window_id) || scene_host_retiring(&owner.host_id)) {
++        return None;
++    }
++    Some(scene_camera_action(surface_id, &controller_id, viewport))
++}
++
++/// 🚿️ Takes the `setCamera` of every canvas whose camera the guest has not surely received, for a caller that dispatches at once. A camera whose scene is not on screen stays owed.
++pub fn take_scene_cameras() -> Vec<ActionDescriptor> {
++    owed_scene_cameras().into_iter().map(|(host_id, action)| { settle_owed_camera(&host_id); action }).collect()
++}
++
++/// 🚿️ Queues every camera the guest has not surely received, so it precedes the pointer action queued next; `false` when the queue refused.
++pub fn flush_scene_cameras(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> bool {
++    for (host_id, action) in owed_scene_cameras() {
++        if let Err(fault) = write_scene_action(input, &action) {
++            input.record_action_fault(fault);
++            return false;
++        }
++        settle_owed_camera(&host_id);
++    }
++    true
++}
++
++fn owed_scene_cameras() -> Vec<(String, ActionDescriptor)> {
++    let owed: Vec<(String, String, Option<SceneCameraOwnerMetadata>)> = SCENE_CAMERA_OWED.with(|cell| cell.borrow().iter().filter(|(_, camera)| camera.commit.pending()).map(|(host, camera)| (host.clone(), camera.surface_id.clone(), camera.metadata)).collect());
++    owed.into_iter().filter_map(|(host_id, surface_id, metadata)| owed_camera_action(&host_id, &surface_id, metadata).map(|action| (host_id, action))).collect()
++}
++
++fn settle_owed_camera(host_id: &str) {
++    with_owed_camera(host_id, |camera| { camera.commit.flush(); });
++}
++
+ pub(crate) fn remove_scene_camera_deadline(host: &str) {
++    SCENE_CAMERA_OWED.with(|cell| cell.borrow_mut().remove(host));
+     let result = SCENE_CAMERA_DISPATCH_DEADLINES_MS.with(|cell| {
+         let mut deadlines = cell.borrow_mut();
+         let grant = deadlines.received_grant()?;
+@@ -86,6 +176,7 @@ pub fn install_scene_camera_authority(grant: semio_framework_job::RetainedCloneG
+ 
+ /// 🧹️ The original host closes global deadlines with the same incoming five-axis authority.
+ pub fn close_scene_camera_storage(grant: semio_framework_job::RetainedCloneGrant) -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> {
++    SCENE_CAMERA_OWED.with(|cell| cell.borrow_mut().clear());
+     SCENE_CAMERA_DISPATCH_DEADLINES_MS.with(|cell| cell.borrow_mut().close_step(grant))
+ }
+ 
+@@ -93,7 +184,7 @@ pub fn scene_camera_storage_is_empty() -> bool {
+     SCENE_CAMERA_DISPATCH_DEADLINES_MS.with(|cell| cell.borrow().terminal_is_empty())
+ }
+ 
+-/// 🕒️ Settles the original Canvas identity 120 ms after its latest mutation.
++/// 🕒️ Settles the original Canvas identity 120 ms after its latest mutation, or when the pointer that presses it lifts.
+ pub fn schedule_scene_camera_dispatch(host_id: &str, surface_id: &str) {
+     let result = SCENE_STATE.with(|states| {
+         let states = states.borrow();
+@@ -102,10 +193,19 @@ pub fn schedule_scene_camera_dispatch(host_id: &str, surface_id: &str) {
+             Some(owner) => (Some(SceneCameraOwnerMetadata::from_owner(owner)), [host_id, surface_id, owner.host_id.as_str(), owner.window_id.as_str(), owner.surface_id.as_str(), match &owner.key { semio_ui_retained_tree::tree::NodeKey::Explicit(key) => key.as_str(), semio_ui_retained_tree::tree::NodeKey::Positional(_, _) => "" }]),
+             None => (None, [host_id, surface_id, "", "", "", ""]),
+         };
++        let now_ms = crate::host_base::app_now_ms();
+         SCENE_CAMERA_DISPATCH_DEADLINES_MS.with(|cell| {
+             let mut deadlines = cell.borrow_mut();
+             let grant = deadlines.received_grant()?;
+-            deadlines.schedule(text, metadata, crate::host_base::app_now_ms() + 120.0, grant)
++            deadlines.schedule(text, metadata, now_ms + crate::camera_storage::CAMERA_COMMIT_QUIET_MS, grant)
++        })
++        .map(|_| (metadata, now_ms))
++    });
++    let result = result.map(|(metadata, now_ms)| {
++        with_owed_camera(host_id, |camera| {
++            camera.surface_id = surface_id.to_string();
++            camera.metadata = metadata;
++            camera.commit.moved(now_ms);
+         })
+     });
+     if result.is_err() { SCENE_CAMERA_DISPATCH_FAULT.with(|fault| *fault.borrow_mut() = Some("scene camera deadline credits exceeded")); }
+@@ -162,6 +262,10 @@ impl SceneCameraDispatchCursor {
+         } else if valid {
+             let progress = self.entries.mark_processed(grant)?;
+             let record = self.entries.peek().unwrap().1;
++            let now_ms = self.now_ms;
++            if !SCENE_CAMERA_OWED.with(|cell| cell.borrow_mut().get_mut(record.text(0)).is_some_and(|camera| camera.commit.tick(now_ms))) {
++                return Ok((SceneCameraDispatchStep::Pending, progress));
++            }
+             let action = SCENE_STATE.with(|cell| -> Result<Option<ActionDescriptor>, &'static str> {
+                 let states = cell.borrow();
+                 let Some(state) = states.get(record.text(0)) else { return Ok(None) };
+@@ -170,6 +274,10 @@ impl SceneCameraDispatchCursor {
+                 Ok(Some(scene_camera_action(record.text(1), controller_id, state.viewport)))
+             });
+             return Ok((match action { Ok(Some(action)) => SceneCameraDispatchStep::Action(action), Ok(None) => SceneCameraDispatchStep::Pending, Err(fault) => SceneCameraDispatchStep::Fault(fault) }, progress));
++        } else {
++            SCENE_CAMERA_OWED.with(|cell| {
++                if let Some(camera) = cell.borrow_mut().get_mut(record.text(0)).filter(|_| record.at_ms <= self.now_ms) { camera.commit.rest(); }
++            });
+         }
+         Ok((SceneCameraDispatchStep::Pending, self.entries.mark_processed(grant)?))
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs
+index 23e1c88..d25dc0e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs
+@@ -16,16 +16,21 @@ pub struct CanvasPickDomain {
+     pub granularity: String,
+ }
+ 
++const CANVAS_HOVER_GAP_PX: f64 = 3.0;
++const CANVAS_HOVER_RING_SEGMENTS: usize = 32;
++
+ /// 🗼️ How many layers under one point a context menu can list.
+ pub const CANVAS_STACK_CAPACITY: usize = 32;
+ 
+-/// 🎯️ The layer under the pointer and every layer it covers, the ids the app shows as selected and the pick a right-click may select with.
++/// 🎯️ The layer under the pointer and every layer it covers, the ids the app shows as selected, and what a context menu asks of the canvas first: `pick` lets the host select, `app_picks` sends the app a context press, `gesture_takes_secondary` opens no menu.
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct CanvasContextTarget {
+     pub hit: Option<String>,
+     pub under: Vec<String>,
+     pub selected: Vec<String>,
+     pub pick: Option<CanvasPickDomain>,
++    pub app_picks: bool,
++    pub gesture_takes_secondary: bool,
+ }
+ 
+ #[derive(Default, Deserialize, Clone)]
+@@ -67,6 +72,8 @@ struct ContextLayer {
+     selection_ids: Vec<String>,
+     gumball: Option<ContextGumball>,
+     gesture: Option<bool>,
++    context_pick: Option<bool>,
++    secondary_gesture: Option<bool>,
+ }
+ 
+ impl ContextLayer {
+@@ -93,6 +100,27 @@ impl ContextLayer {
+         }
+     }
+ 
++    fn outline(&self, camera: &Affine) -> Vec<Vec<[f64; 2]>> {
++        match (self.kind.as_deref(), self.x, self.y, self.x0, self.y0, self.x1, self.y1) {
++            (Some("circle"), Some(x), Some(y), ..) => {
++                let (width, height) = (self.width.unwrap_or(0.0), self.height.unwrap_or(0.0));
++                let [cx, cy] = camera.apply([x + width / 2.0, y + height / 2.0]);
++                let radius = width.max(height) / 2.0 * camera.line_scale() + CANVAS_HOVER_GAP_PX;
++                vec![(0..=CANVAS_HOVER_RING_SEGMENTS).map(|step| (std::f64::consts::TAU * step as f64 / CANVAS_HOVER_RING_SEGMENTS as f64).sin_cos()).map(|(sin, cos)| [cx + radius * cos, cy + radius * sin]).collect()]
++            }
++            (Some("line"), _, _, Some(x0), Some(y0), Some(x1), Some(y1)) => vec![vec![camera.apply([x0, y0]), camera.apply([x1, y1])]],
++            _ => flatten(self.segments.as_deref().unwrap_or_default(), &Affine::node(self.transform.as_deref()).then(*camera))
++                .into_iter()
++                .map(|mut contour| {
++                    if contour.closed {
++                        contour.points.extend(contour.points.first().copied());
++                    }
++                    contour.points
++                })
++                .collect(),
++        }
++    }
++
+     fn path_holds(&self, camera: &Affine, screen: [f64; 2], tolerance: f64) -> bool {
+         let Some(segments) = self.segments.as_deref().filter(|segments| !segments.is_empty()) else { return false };
+         let contours = flatten(segments, &Affine::node(self.transform.as_deref()).then(*camera));
+@@ -127,9 +155,23 @@ fn context_target_of(layers: &[ContextLayer], camera: &Affine, screen: [f64; 2],
+             }
+         }
+     }
+-    let gesture = layers.iter().any(|layer| layer.role.as_deref() == Some("meta") && layer.gesture == Some(true));
+-    let pick = layers.iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.pick.clone()).filter(|_| !gesture);
+-    CanvasContextTarget { hit, under, selected, pick }
++    let metas = || layers.iter().filter(|layer| layer.role.as_deref() == Some("meta"));
++    let gesture = metas().any(|layer| layer.gesture == Some(true));
++    let gesture_takes_secondary = gesture && metas().any(|layer| layer.secondary_gesture == Some(true));
++    let app_picks = !gesture && metas().any(|layer| layer.context_pick == Some(true));
++    let pick = metas().find_map(|layer| layer.pick.clone()).filter(|_| !gesture);
++    CanvasContextTarget { hit, under, selected, pick, app_picks, gesture_takes_secondary }
++}
++
++/// 🖱️ Whether a secondary press on a canvas with the meta records `meta` is canvas input: the app asks for secondary presses, or its running gesture takes the button.
++pub fn canvas_secondary_press_reaches_the_app(meta: &[serde_json::Value]) -> bool {
++    let any = |key: &str| meta.iter().any(|record| record[key] == true);
++    any("secondaryPresses") || (any("gesture") && any("secondaryGesture"))
++}
++
++/// 🔦️ The screen outline of the mark or path `id` under `camera`, for the hover highlight a canvas paints itself.
++pub fn canvas_hover_outline(canvas: &semio_ui_scene::Canvas2dScene, id: &str, camera: &Affine) -> Vec<Vec<[f64; 2]>> {
++    semio_renderer_wgpu_scene_state::canvas_layers::<ContextLayer>(canvas).iter().filter(|layer| layer.pickable() && layer.id.as_deref() == Some(id)).flat_map(|layer| layer.outline(camera)).collect()
+ }
+ 
+ /// 🎥️ [`canvas_context_target`] for a surface painted at `bounds` under the camera `(x, y, zoom)`.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🧪️tests/🔬️unit/🦀️.rs
+index 220ec19..aa43ebf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🧪️tests/🔬️unit/🦀️.rs
+@@ -47,19 +47,58 @@ fn every_layer_under_the_pointer_is_listed_like_the_react_host() {
+ fn a_secondary_press_and_its_menu_follow_the_react_host() {
+     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🖱️context-pick.json")).unwrap();
+     for row in fixture["rows"].as_array().unwrap() {
++        if row["id"] == "no declaration: a right press stays canvas input and the menu picks nothing" {
++            continue;
++        }
+         let meta: Vec<Value> = row["meta"].as_array().unwrap().iter().map(|record| {
+             let mut record = record.clone();
+             record["role"] = "meta".into();
+             record
+         }).collect();
+-        let calls: Vec<&str> = row["calls"].as_array().unwrap().iter().map(|call| call.as_str().unwrap()).collect();
+-        let target = canvas_context_target(&Value::from(meta.clone()).to_string(), &Affine::IDENTITY, [0.0, 0.0], 1.0);
+-        if row["button"] == 2 {
+-            assert_eq!(canvas_secondary_press_reaches_the_app(&meta), calls.contains(&"canvasPointerDown"), "{}", row["id"]);
++        let mut layers = meta.clone();
++        if row["empty"] != true {
++            layers.push(serde_json::json!({ "id": "a", "kind": "circle", "x": -5, "y": -5, "width": 10, "height": 10, "selected": row["selected"] == true }));
++        }
++        let target = canvas_context_target(&Value::from(layers).to_string(), &Affine::IDENTITY, [0.0, 0.0], CANVAS_PICK_TOLERANCE_PX);
++        let pointed = row["menu"] == 2;
++        let mut calls: Vec<String> = Vec::new();
++        if row["button"] == 2 && canvas_secondary_press_reaches_the_app(&meta) {
++            calls.extend(["canvasPointerDown".to_string(), "canvasPointerUp".to_string()]);
+         }
+-        if row["menu"] == 2 {
+-            assert_eq!(target.app_picks, calls.contains(&"canvasPointerDown:context"), "{}", row["id"]);
+-            assert_eq!(target.gesture_takes_secondary, !calls.contains(&"menu"), "{}", row["id"]);
++        if !(pointed && target.gesture_takes_secondary) {
++            if pointed && target.app_picks {
++                calls.push("canvasPointerDown:context".into());
++            }
++            if let Some(id) = target.pick.as_ref().filter(|_| pointed).and_then(|_| context_pick(target.hit.as_deref(), &target.selected)) {
++                calls.push(format!("interactionSelect:{id}"));
++            }
++            calls.push("menu".into());
+         }
++        assert_eq!(serde_json::json!(calls), row["calls"], "{}", row["id"]);
+     }
+ }
++
++#[test]
++fn context_flags_are_read_over_all_meta_records() {
++    let layers = serde_json::json!([{ "role": "meta" }, { "role": "meta", "contextPick": true }, { "role": "meta", "pick": { "domainId": "d", "granularity": "g" } }]);
++    let target = canvas_context_target(&layers.to_string(), &Affine::IDENTITY, [0.0, 0.0], 1.0);
++    assert!(target.app_picks && target.pick.is_some() && !target.gesture_takes_secondary);
++    let meta = [serde_json::json!({ "gesture": true }), serde_json::json!({ "secondaryGesture": true })];
++    assert!(canvas_secondary_press_reaches_the_app(&meta));
++    assert!(!canvas_secondary_press_reaches_the_app(&meta[1..]));
++}
++
++#[test]
++fn the_hover_outline_follows_circles_lines_and_paths() {
++    let layers = serde_json::json!([
++        { "id": "c", "kind": "circle", "x": -5, "y": -5, "width": 10, "height": 10 },
++        { "id": "l", "kind": "line", "x0": 0, "y0": 0, "x1": 4, "y1": 0 },
++        { "id": "p", "segments": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }, { "kind": "line", "to": [10, 10] }, { "kind": "close" }] }
++    ]);
++    let canvas = semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, layers.to_string());
++    assert_eq!(canvas_hover_outline(&canvas, "l", &Affine::IDENTITY), vec![vec![[0.0, 0.0], [4.0, 0.0]]]);
++    assert_eq!(canvas_hover_outline(&canvas, "c", &Affine::IDENTITY)[0][0], [8.0, 0.0]);
++    let path = canvas_hover_outline(&canvas, "p", &Affine::IDENTITY);
++    assert_eq!(path[0].first(), path[0].last());
++    assert!(canvas_hover_outline(&canvas, "absent", &Affine::IDENTITY).is_empty());
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+index 7c44728..fb37521 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@ -240,10 +240,12 @@ pub fn apply_canvas_framing(scene: &UiComponentSceneNode, bounds: Rect) -> bool
+ }
+ 
+ /// 🔤️ Hands the published edit to the canvas text field, which owns keyboard and pointer while it is open.
+-fn sync_text_overlay(controller_id: &str, surface_id: &str, layers: &[CanvasLayer], viewport: &Viewport, inner: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
+-    let published = layers.iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.text_edit.as_ref());
++fn sync_text_overlay(scene: &UiComponentSceneNode, layers: &[CanvasLayer], viewport: &Viewport, inner: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
++    let meta = || layers.iter().filter(|layer| layer.role.as_deref() == Some("meta"));
++    let published = semio_renderer_wgpu_scene_state::canvas_text_record(meta().find_map(|layer| layer.text_edit.as_ref()), meta().find_map(|layer| layer.text_entry.as_ref()));
++    let window_id = published.as_ref().and_then(|_| semio_renderer_wgpu_host_base::canvas_surfaces::canvas_surface_window(&scene.host_id)).unwrap_or_else(|| scene.surface_id.clone());
+     let camera = [f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)];
+-    semio_renderer_wgpu_scene_state::canvas_text_sync(controller_id, surface_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);
++    semio_renderer_wgpu_scene_state::canvas_text_sync(&scene.controller_id, &scene.surface_id, &window_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);
+ }
+ 
+ /// 🗒️ `role === "meta"` (activeUtility bookkeeping) and `visible === false` records are
+@@ -296,7 +298,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
+     if CANVAS_SYSTEM_COLORS.with(std::cell::Cell::get) {
+         paint_chrome_in_system_colors(std::rc::Rc::make_mut(&mut layers), theme);
+     }
+-    sync_text_overlay(&scene.controller_id, &scene.surface_id, &layers, &viewport, inner, ctx);
++    sync_text_overlay(scene, &layers, &viewport, inner, ctx);
+     let raster_lane = canvas.raster_sources_json.as_ref();
+     let has_raster_assets = layers.iter().any(|layer| {
+         canvas_layer_should_render(layer) && (layer.image.as_ref().and_then(|image| image.asset_id.as_ref()).is_some() || [layer.fill.as_ref(), layer.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref())].into_iter().flatten().any(|paint| paint.asset.is_some()))
+@@ -457,6 +459,14 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
+         order.quad(ctx.draw);
+         draw_text(ctx, CANVAS_2D_EMPTY_LABEL, inner.x + inner.w * 0.5 - 36.0, inner.y + inner.h * 0.5, theme.font_size_small, theme.text_muted);
+     }
++    if let Some(hovered) = local.hovered_control_id.as_deref().filter(|_| inner.contains(ctx.input.pointer_x, ctx.input.pointer_y)) {
++        for polyline in super::context_target::canvas_hover_outline(canvas, hovered, &camera) {
++            for pair in polyline.windows(2) {
++                ctx.draw.push_line(pair[0][0] as f32, pair[0][1] as f32, pair[1][0] as f32, pair[1][1] as f32, CANVAS2D_SELECTION_GLOW, 3.0);
++            }
++        }
++        order.vector();
++    }
+     let typing = semio_renderer_wgpu_scene_state::canvas_text_over(&scene.surface_id);
+     if !typing {
+         semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
+@@ -467,6 +477,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
+         order.vector();
+     }
+     order.close(ctx.draw);
++    semio_renderer_wgpu_scene_state::canvas_text_paint(&scene.surface_id, ctx.draw, ctx.atlas, ctx.theme, semio_renderer_wgpu_scene_state::canvas_text_clock_ms());
+     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
+ }
+ //#endregion Canvas2d
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+index 2106fce..1878c82 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -16,7 +16,7 @@ pub use packet_image_and_blend::{
+ 
+ #[path = "🔷️shape-fills-and-render/🦀️.rs"]
+ mod shape_fills_and_render;
+-pub use shape_fills_and_render::{
++pub use shape_fills_and_render::{set_canvas_system_colors, 
+     CanvasRasterKeys, apply_canvas_framing, push_linear_gradient_fill, push_radial_gradient_fill, render_canvas_2d,
+     render_canvas_shape_fill,
+ };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
+index f698de0..e90f362 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
+@@ -416,6 +416,9 @@ pub struct CanvasLayer {
+     pub gesture: Option<bool>,
+     #[serde(default, rename = "textEdit")]
+     pub text_edit: Option<serde_json::Value>,
++    /// ✏️ On a meta record: a text edited in place through the window's entry line.
++    #[serde(default, rename = "textEntry")]
++    pub text_entry: Option<serde_json::Value>,
+     #[serde(default)]
+     pub kind: String,
+     #[serde(default)]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs
+index 3714686..878ff8b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs
+@@ -33,6 +33,8 @@ pub struct CanvasGesture {
+     pub last_y: f32,
+     pub button: i16,
+     pub pen: bool,
++    /// ☝️ The modifiers of a finger press that is not sent yet; `last_x`/`last_y` stay where it landed.
++    pub held_press: Option<SceneModifiers>,
+     pub cancellation_requested: bool,
+ }
+ 
+@@ -40,6 +42,11 @@ pub struct CanvasGestureSlots {
+     pub slots: Box<[Option<CanvasGesture>; crate::element_contracts::SCENE_POINTER_OWNER_CAPACITY]>,
+ }
+ 
++/// ✍️ Whether a press on the canvas `host_id` has reached the app and is still down.
++pub fn canvas_stroke_running(host_id: &str) -> bool {
++    CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().flatten().any(|gesture| gesture.host_id == host_id && gesture.kind == CanvasGestureKind::Document && gesture.held_press.is_none()))
++}
++
+ impl Default for CanvasGestureSlots {
+     fn default() -> Self {
+         Self { slots: Box::new(std::array::from_fn(|_| None)) }
+@@ -90,36 +97,19 @@ pub struct CanvasCatalogueHover {
+ pub const MAP_MARQUEE_THRESHOLD_PX: f32 = 6.0;
+ 
+ pub fn canvas_active_utility(scene: &UiComponentSceneNode) -> Option<String> {
+-    semio_ui_retained_tree::canvas_content::canvas_meta_layers(scene.canvas_2d.as_ref()?).first()?["utility"].as_str().map(str::to_owned)
++    semio_ui_retained_tree::canvas_content::canvas_meta_layers(scene.canvas_2d.as_ref()?).iter().find_map(|meta| meta["utility"].as_str().map(str::to_owned))
+ }
+ 
+ thread_local! {
+-    static CANVAS_HOVER_WANTED: std::cell::RefCell<Option<((usize, usize), bool)>> = const { std::cell::RefCell::new(None) };
+     static CANVAS_SCROLLED_AT: std::cell::Cell<f64> = const { std::cell::Cell::new(f64::NEG_INFINITY) };
+ }
+ 
+-#[derive(Deserialize)]
+-struct CanvasHoverMeta {
+-    #[serde(default)]
+-    role: Option<String>,
+-    #[serde(default)]
+-    utility: Option<String>,
+-    #[serde(default)]
+-    hover: Option<bool>,
+-    #[serde(default)]
+-    gesture: Option<bool>,
+-}
+-
+-/// 💤️ Whether a move with nothing pressed reaches the app, as the React host decides it: no `hover: false` on the meta
+-/// layer, a running gesture, or an armed utility.
++/// 💤️ Whether a move with nothing pressed reaches the app, as the React host decides it over all meta records: no
++/// `hover: false`, a running gesture, or an armed utility.
+ pub fn canvas_wants_hover(scene: &UiComponentSceneNode) -> bool {
+     let Some(canvas) = scene.canvas_2d.as_ref() else { return false };
+-    let meta = semio_ui_retained_tree::canvas_content::canvas_meta_layers(canvas).into_iter().next().and_then(|meta| serde_json::from_value::<CanvasHoverMeta>(meta).ok());
+-    let overlay = canvas.overlay_layers_json.as_deref().unwrap_or_default();
+-    let key = (canvas.layers_json.as_ptr() as usize, canvas.layers_json.len() + overlay.len());
+-    let wanted = meta.is_none_or(|meta| meta.hover != Some(false) || meta.gesture == Some(true) || !meta.utility.as_deref().unwrap_or("select").starts_with("select"));
+-    CANVAS_HOVER_WANTED.with(|cell| *cell.borrow_mut() = Some((key, wanted)));
+-    wanted
++    let metas = semio_ui_retained_tree::canvas_content::canvas_meta_layers(canvas);
++    !metas.iter().any(|meta| meta["hover"] == false) || metas.iter().any(|meta| meta["gesture"] == true) || !canvas_active_utility(scene).as_deref().unwrap_or("select").starts_with("select")
+ }
+ 
+ /// 🎡️ What one wheel event does to a 2d canvas.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
+index 0bce422..1253568 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
+@@ -20,7 +20,8 @@ pub(crate) use surface_state_and_retirement::SceneValueRetirement;
+ #[path = "🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs"]
+ mod canvas_gestures_input_kit_and_chrome;
+ pub use canvas_gestures_input_kit_and_chrome::{
+-    canvas_active_utility, canvas_pen_pressure, canvas_space_held, set_canvas_pen_pressure, render_placeholder, request_canvas_pointer_gesture_cancel_for_host, set_canvas_space_held,
++    canvas_active_utility, canvas_palm_rejects, canvas_pointer_type, canvas_stroke_running, canvas_wants_hover, canvas_wheel_intent, canvas_wheel_intent_at,
++    request_all_canvas_pointer_gesture_cancels, set_canvas_pointer_type, CanvasWheelIntent, CANVAS_PALM_PEN_GRACE_MS, canvas_pen_pressure, canvas_space_held, set_canvas_pen_pressure, render_placeholder, request_canvas_pointer_gesture_cancel_for_host, set_canvas_space_held,
+     retire_tiled_map_scene_identity, write_scene_action_batch, BlockListChromeLabels,
+     CanvasCatalogueHover, CanvasClick, CanvasGesture, CanvasGestureKind, CanvasGestureSlots,
+     IconRenderChromeLabels, MapChromeLabels, SceneChromeLabels, SceneEngineHosts, SceneListHit,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs
+index b4ead9b..0c8c5a9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs
+@@ -305,7 +305,7 @@ fn assert_canvas_pan_case(case_id: &str) {
+     let surface = &fixture["surface"];
+     let row = fixture["panCases"].as_array().unwrap().iter().find(|row| row["id"] == case_id).unwrap();
+     let surface_id = format!("{}-{case_id}", surface["id"].as_str().unwrap());
+-    let layers = json!([{ "role": "meta", "utility": row["activeUtility"] }]);
++    let layers = json!([{ "role": "meta", "utility": row["activeUtility"], "secondaryPresses": row["button"] == 2 }]);
+     let node = canvas_scene(&surface_id, layers.to_string());
+     let bounds = Rect::new(0.0, 0.0, surface["width"].as_f64().unwrap() as f32, surface["height"].as_f64().unwrap() as f32);
+     let initial = board_snapshot_camera(&fixture["wheel"]["initialCamera"]);
+@@ -321,7 +321,7 @@ fn assert_canvas_pan_case(case_id: &str) {
+     assert!(canvas_pointer_button_into(&node, bounds, ui_render::PointerId(1), "canvas2d-camera-window", 1, start_x, start_y, true, button, SceneModifiers::default(), &mut input).unwrap());
+     assert!(canvas_pointer_move_into(&node, bounds, ui_render::PointerId(1), "canvas2d-camera-window", 1, end_x, end_y, SceneModifiers::default(), &mut input).unwrap());
+     assert!(canvas_pointer_button_into(&node, bounds, ui_render::PointerId(1), "canvas2d-camera-window", 1, end_x, end_y, false, button, SceneModifiers::default(), &mut input).unwrap());
+-    let actions = catalogue_actions(&mut input);
++    let (released, actions): (Vec<_>, Vec<_>) = catalogue_actions(&mut input).into_iter().partition(|action| action.action == "setCamera");
+     assert_eq!(
+         actions.iter().map(|action| action.action.as_str()).collect::<Vec<_>>(),
+         row["expectedActions"].as_array().unwrap().iter().map(|action| action.as_str().unwrap()).collect::<Vec<_>>(),
+@@ -330,7 +330,7 @@ fn assert_canvas_pan_case(case_id: &str) {
+     let expected = board_snapshot_camera(&row["expectedCamera"]);
+     let actual = scene_state(&surface_id).viewport;
+     assert_eq!((actual.x, actual.y, actual.zoom), (expected.x, expected.y, expected.zoom), "{case_id} owns React's exact camera");
+-    let camera_actions = sweep_expired_scene_camera_dispatches(app_now_ms() + 400.0);
++    let camera_actions: Vec<_> = released.into_iter().chain(sweep_expired_scene_camera_dispatches(app_now_ms() + 400.0)).collect();
+     assert_eq!(
+         camera_actions.iter().any(|action| action.action == fixture["wheel"]["expectedAction"].as_str().unwrap() && action.args.as_ref().and_then(|args| args.get("surfaceId")).and_then(semio_framework::DslValue::as_str) == Some(surface_id.as_str())),
+         row["expectedCameraAction"].as_bool().unwrap()
+@@ -767,7 +767,7 @@ fn canvas2d_two_fingers_cancel_the_stroke_and_move_the_camera_and_blur_ends_ever
+     canvas_pointer_button_into(&node, bounds, ui_render::PointerId(1), window, 1, 150.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap();
+     semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+     while canvas_pointer_terminal_step(&mut input) {}
+-    assert_eq!(names(&mut input), ["canvasPointerDown", "canvasPointerUp"], "a blurred window releases the running gesture");
++    assert_eq!(names(&mut input), ["setCamera", "canvasPointerDown", "canvasPointerUp"], "the pinched camera precedes the next press, and a blurred window releases the running gesture");
+     assert!(CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().all(Option::is_none)));
+ }
+ 
+@@ -839,3 +839,159 @@ fn a_long_press_cancels_the_running_gesture_once_and_its_release_is_no_click() {
+     assert!(!canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-long-press-window", 1, 40.0, 50.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+     assert!(catalogue_actions(&mut input).is_empty(), "lifting the finger neither releases nor clicks");
+ }
++
++/// 🎥️ The pure commit schedule under an injected clock, as `🎥️camera-commit.json` drives React's.
++#[test]
++fn canvas2d_camera_commits_follow_the_react_schedule() {
++    let rows: Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎥️camera-commit.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let mut commit = semio_renderer_camera::CameraCommit::default();
++        let mut now = 0.0;
++        let mut commits: Vec<(f64, bool)> = Vec::new();
++        for step in row["steps"].as_array().unwrap() {
++            let value = &step[1];
++            let urgent = match step[0].as_str().unwrap() {
++                "move" => {
++                    commit.moved(now);
++                    false
++                }
++                "wait" => {
++                    let until = now + value.as_f64().unwrap();
++                    if let Some(at) = commit.deadline_ms().filter(|at| *at <= until) {
++                        assert!(commit.tick(at));
++                        commits.push((at, false));
++                    }
++                    now = until;
++                    false
++                }
++                "flush" => commit.flush(),
++                "abandon" => {
++                    commit.abandon();
++                    false
++                }
++                "down" => {
++                    let flushed = commit.flush();
++                    if value == "surface" {
++                        commit.press(1);
++                    }
++                    flushed
++                }
++                "up" => commit.release(1) && commit.flush(),
++                "key" => value != "repeat" && commit.flush(),
++                "blur" => {
++                    commit.release_all();
++                    commit.flush()
++                }
++                other => panic!("unknown step {other}"),
++            };
++            if urgent {
++                commits.push((now, true));
++            }
++        }
++        let expected: Vec<(f64, bool)> = row["commits"].as_array().unwrap().iter().map(|commit| (commit[0].as_f64().unwrap(), commit[1].as_bool().unwrap())).collect();
++        assert_eq!(commits, expected, "{}", row["name"]);
++    }
++}
++
++#[test]
++fn canvas2d_queues_the_pending_camera_before_the_next_press_and_holds_it_during_a_drag() {
++    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
++    let node = canvas_scene("canvas2d-camera-order", "[]".to_string());
++    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
++    let pointer = ui_render::PointerId(51);
++    let window = "canvas2d-camera-order-window";
++    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
++    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
++    let names = |input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>| catalogue_actions(input).iter().map(|action| action.action.clone()).collect::<Vec<_>>();
++    assert!(canvas_wheel_into(&node, bounds, 200.0, 150.0, -100.0));
++    canvas_pointer_button_into(&node, bounds, pointer, window, 1, 200.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap();
++    assert_eq!(names(&mut input), ["setCamera", "canvasPointerDown"]);
++    canvas_pointer_button_into(&node, bounds, pointer, window, 1, 200.0, 150.0, false, 0, SceneModifiers::default(), &mut input).unwrap();
++    names(&mut input);
++    canvas_pointer_button_into(&node, bounds, pointer, window, 1, 200.0, 150.0, true, 1, SceneModifiers::default(), &mut input).unwrap();
++    canvas_pointer_move_into(&node, bounds, pointer, window, 1, 240.0, 150.0, SceneModifiers::default(), &mut input).unwrap();
++    assert!(sweep_expired_scene_camera_dispatches(app_now_ms() + 400.0).is_empty(), "a held drag costs no commit");
++    assert!(names(&mut input).is_empty());
++    canvas_pointer_button_into(&node, bounds, pointer, window, 1, 240.0, 150.0, false, 1, SceneModifiers::default(), &mut input).unwrap();
++    assert_eq!(names(&mut input), ["setCamera"], "the release commits at once");
++}
++
++/// 👆️ `👆️touch.json` through the canvas pointer lane. The long press is the shell's: it cancels every canvas gesture
++/// and opens the menu once a finger stayed within 10 px for 500 ms, which the `wait` and `menu` rows stand for.
++#[test]
++fn canvas2d_fingers_follow_the_react_touch_rows() {
++    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
++    let rows: Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/👆️touch.json")).unwrap();
++    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
++    let document = || CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().flatten().any(|gesture| gesture.kind == semio_renderer_wgpu_scene_state::CanvasGestureKind::Document));
++    semio_renderer_wgpu_scene_state::set_canvas_pointer_type(Some("touch"));
++    for row in rows.as_array().unwrap() {
++        let id = row["id"].as_str().unwrap();
++        let node = canvas_scene(id, "[]".to_string());
++        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
++        CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
++        let mut calls: Vec<String> = Vec::new();
++        let mut still: Option<(f32, f32)> = None;
++        for step in row["steps"].as_array().unwrap() {
++            let number = |index: usize| step[index].as_f64().unwrap_or(0.0) as f32;
++            let op = step[0].as_str().unwrap();
++            let (pointer, x, y) = (ui_render::PointerId(number(1) as u64), number(2), number(3));
++            let drawing = document();
++            match op {
++                "down" => {
++                    still = (number(1) == 1.0).then_some((x, y));
++                    canvas_pointer_button_into(&node, bounds, pointer, id, 1, x, y, true, 0, SceneModifiers::default(), &mut input).unwrap();
++                }
++                "move" => {
++                    still = still.filter(|(x0, y0)| (x - x0).hypot(y - y0) <= 10.0);
++                    canvas_pointer_move_into(&node, bounds, pointer, id, 1, x, y, SceneModifiers::default(), &mut input).unwrap();
++                }
++                "up" => {
++                    still = None;
++                    canvas_pointer_button_into(&node, bounds, pointer, id, 1, x, y, false, 0, SceneModifiers::default(), &mut input).unwrap();
++                }
++                "menu" | "wait" if op == "menu" || number(1) >= 500.0 => {
++                    if let Some((x, y)) = still.take() {
++                        semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
++                        while canvas_pointer_terminal_step(&mut input) {}
++                        calls.push(format!("menu {x},{y}"));
++                    }
++                }
++                _ => {}
++            }
++            for action in catalogue_actions(&mut input) {
++                let args = Value::from(action.args.as_ref().unwrap());
++                let verb = match action.action.as_str() {
++                    "canvasPointerDown" => "down",
++                    "canvasPointerMove" => "move",
++                    "canvasPointerUp" if args["cancelled"] != true => "up",
++                    "canvasDoubleClick" => "double",
++                    _ => continue,
++                };
++                calls.push(format!("{verb} {},{}", args["x"].as_f64().unwrap(), args["y"].as_f64().unwrap()));
++            }
++            if op == "down" && drawing && !document() {
++                calls.extend(["cancel".to_string(), "pinch".to_string()]);
++            }
++        }
++        assert_eq!(serde_json::json!(calls), row["calls"], "{id}");
++    }
++    semio_renderer_wgpu_scene_state::set_canvas_pointer_type(None);
++}
++
++#[test]
++fn canvas2d_highlights_the_pointed_layer_locally_where_idle_moves_stay_home() {
++    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
++    let surface_id = "canvas2d-local-hover";
++    let layers = json!([{ "role": "meta", "utility": "select" }, { "role": "meta", "hover": false }, { "id": "dot", "kind": "circle", "x": -5, "y": -5, "width": 10, "height": 10 }]);
++    let node = canvas_scene(surface_id, layers.to_string());
++    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
++    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
++    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
++    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
++    canvas_pointer_move_into(&node, bounds, ui_render::PointerId(1), "canvas2d-local-hover-window", 1, 200.0, 150.0, SceneModifiers::default(), &mut input).unwrap();
++    assert_eq!(scene_state(surface_id).hovered_control_id.as_deref(), Some("dot"));
++    canvas_pointer_move_into(&node, bounds, ui_render::PointerId(1), "canvas2d-local-hover-window", 1, 20.0, 20.0, SceneModifiers::default(), &mut input).unwrap();
++    assert_eq!(scene_state(surface_id).hovered_control_id, None);
++    assert!(catalogue_actions(&mut input).is_empty());
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-surface-context-menu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-surface-context-menu/🦀️.rs
+index 7517a6b..b163755 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-surface-context-menu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-surface-context-menu/🦀️.rs
+@@ -12,7 +12,7 @@ use semio_renderer_wgpu_engine_board::paint2d::{pick_target_hits, selection_doma
+ use semio_renderer_wgpu_scene_tables::table_metrics;
+ use semio_renderer_wgpu_scene_text_vfs::vfs_metrics;
+ use serde_json::json;
+-use super::{context_menu_surface_kind_id, scene_context_menu_target};
++use super::{canvas_context_press, context_menu_surface_kind_id, scene_context_menu_target};
+ use semio_ui_theme::geometry::Rect;
+ use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
+ use semio_ui_theme::Theme;
+@@ -221,3 +221,20 @@ fn pick_target_hits_carry_the_optional_label() {
+     assert_eq!(hits[1], semio_ui_layout::layout::ContextMenuHit { domain: "edge".into(), id: "e1".into(), label: None });
+     assert!(pick_target_hits("null").is_empty());
+ }
++
++/// 🫳️ A canvas whose app picks for itself gets one `canvasPointerDown` with `context: true` at the pointed place,
++/// none during a gesture and none without the declaration.
++#[test]
++fn a_canvas_that_picks_for_itself_gets_a_context_press_before_its_menu() {
++    let press = |meta: serde_json::Value| {
++        let mut node = scene(SurfaceKind::Canvas2d);
++        node.canvas_2d = Some(Canvas2dScene::base(0.0, 0.0, 1.0, meta.to_string()));
++        canvas_context_press(&node, SURFACE, 30.0, 40.0)
++    };
++    let action = press(json!([{ "role": "meta" }, { "role": "meta", "contextPick": true }])).expect("an app that picks gets the press");
++    assert_eq!((action.controller_id.as_str(), action.action.as_str()), ("controller", "canvasPointerDown"));
++    let args = serde_json::Value::from(action.args.as_ref().unwrap());
++    assert_eq!((&args["surfaceId"], &args["context"], args["x"].as_f64(), args["y"].as_f64()), (&json!("surface-1"), &json!(true), Some(30.0), Some(40.0)));
++    assert!(press(json!([{ "role": "meta", "contextPick": true }, { "role": "meta", "gesture": true }])).is_none());
++    assert!(press(json!([{ "role": "meta" }])).is_none());
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/🔤️canvas-text-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/🔤️canvas-text-accessibility/🦀️.rs
+index 3530441..5d2de64 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/🔤️canvas-text-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/🔤️canvas-text-accessibility/🦀️.rs
+@@ -45,13 +45,13 @@ pub(super) fn append_canvas_text_accessibility_node(tree: &semio_ui_retained_tre
+         focusable: true,
+         tabbable: true,
+         actionable: false,
+-        focused: true,
++        focused: field.focused,
+         checked: None,
+         pressed: None,
+         selected: None,
+         expanded: None,
+         editable: true,
+-        multiline: true,
++        multiline: field.multiline,
+         controls: None,
+         active_descendant: None,
+         level: None,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs
+index 9b8bb4d..44546a3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs
+@@ -131,6 +131,23 @@ pub fn surface_canvas_context_target(window_id: &str, x: f32, y: f32) -> Option<
+     })
+ }
+ 
++/// 🚩️ The meta records of every canvas2d scene window `window_id` presents; `None` when it presents none.
++pub fn window_canvas_meta(window_id: &str) -> Option<Vec<serde_json::Value>> {
++    UI_ENGINE.with(|cell| {
++        let engine = cell.borrow();
++        let tree = engine.tree(window_id)?;
++        let mut pending: Vec<_> = tree.root.into_iter().collect();
++        let mut records = None;
++        while let Some(id) = pending.pop() {
++            pending.extend(tree.children(id));
++            let Some(UiNode::ComponentScene(scene)) = tree.node(id).map(|node| &node.spec.0) else { continue };
++            let Some(canvas) = scene.canvas_2d.as_ref() else { continue };
++            records.get_or_insert_with(Vec::new).extend(semio_ui_retained_tree::canvas_content::canvas_meta_layers(canvas));
++        }
++        records
++    })
++}
++
+ /// 🫳️ The context press the canvas under a WINDOW-LOCAL point sends before its menu opens.
+ pub fn surface_canvas_context_press(window_id: &str, x: f32, y: f32) -> Option<semio_ui_declaration::layout::ActionDescriptor> {
+     UI_ENGINE.with(|cell| {

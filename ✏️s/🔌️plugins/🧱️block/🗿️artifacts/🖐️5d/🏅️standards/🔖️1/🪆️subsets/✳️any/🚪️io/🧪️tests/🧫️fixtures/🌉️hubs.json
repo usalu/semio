@@ -1,0 +1,176 @@
+{
+  "snapshot": {
+    "schema": "block.5d",
+    "partKind": {
+      "id": "tile",
+      "name": "Tile",
+      "label": "Concrete tile"
+    },
+    "part2d": {
+      "shape": "circle",
+      "radius": 2.0
+    },
+    "gripKinds": [
+      {
+        "id": "door",
+        "name": "Door",
+        "label": "Door grip",
+        "color": "#ff0000",
+        "defaultRopeKind": "rope"
+      },
+      {
+        "id": "window",
+        "name": "Window",
+        "label": "Window grip",
+        "color": "#0000ff",
+        "defaultRopeKind": "rope"
+      }
+    ],
+    "grips": [
+      {
+        "id": "east",
+        "gripKind": "door",
+        "angle": 0.0,
+        "radius2d": 2.0,
+        "position": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "radius3d": 0.25
+      },
+      {
+        "id": "south",
+        "gripKind": "window",
+        "angle": 1.5707963267948966,
+        "radius2d": 1.0,
+        "position": [
+          -4.0,
+          0.5,
+          0.0
+        ],
+        "direction": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "radius3d": 0.5
+      }
+    ],
+    "compatibility": [
+      {
+        "id": "c0",
+        "source": "door",
+        "target": "window",
+        "bidirectional": true
+      }
+    ]
+  },
+  "triangle": {
+    "id": "wedge",
+    "positions": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0.5
+      ]
+    ],
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "expected": {
+    "canvas": [
+      4.2,
+      4.0
+    ],
+    "points": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        -4,
+        0.5,
+        0
+      ]
+    ],
+    "normals": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        -1,
+        0,
+        0
+      ]
+    ],
+    "columns": [
+      "id",
+      "kind",
+      "kindName",
+      "kindLabel",
+      "kindColor",
+      "linkKind",
+      "label",
+      "angle",
+      "distance",
+      "x",
+      "y",
+      "z",
+      "directionX",
+      "directionY",
+      "directionZ",
+      "radius"
+    ],
+    "graphNodes": [
+      "tile",
+      "grip-kind/door",
+      "grip-kind/window"
+    ],
+    "graphEdges": [
+      [
+        "c0",
+        "grip-kind/door",
+        "grip-kind/window"
+      ]
+    ],
+    "kitTypes": [
+      [
+        "tile",
+        "Tile",
+        "part-kind"
+      ],
+      [
+        "door",
+        "Door",
+        "grip-kind"
+      ],
+      [
+        "window",
+        "Window",
+        "grip-kind"
+      ]
+    ]
+  }
+}

@@ -73,7 +73,7 @@ pub fn surface_class_from_id(id: &str) -> Option<SurfaceClass> {
 }
 
 pub fn target_missing(entity: &str, id: u32) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("mutation.target-missing"), format!("the energy model has no {entity} with id {id}"))
+    Fault::new(FaultOrigin::App, FaultCode::new("mutation.target-missing"), format!("the energy model has no {entity} with id {id} / das Energiemodell enthält kein Element „{entity}“ mit der ID {id}"))
 }
 
 /// 🗓️ A thermostat setpoint reference must resolve inside the model's own `ScheduleSet` — the five
@@ -92,12 +92,12 @@ pub fn schedule_exists(schedules: &crate::snapshot::state::StateScheduleSet, id:
 //#region 🔍️InspectorProperties
 /// ⛔️ `'{property}'` is not a field of `{entity}`.
 fn unknown_property(entity: &str, property: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{property}' is not a {entity} property"))
+    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{property}' is not a {entity} property / „{property}“ ist keine Eigenschaft von „{entity}“"))
 }
 
 /// ↔️ `'{value}'` cannot be read as `{property}`, or lies outside its SI range.
 fn invalid_value(property: &str, value: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{value}' is outside the admissible range of property '{property}'"))
+    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{value}' is outside the admissible range of property '{property}' / „{value}“ liegt außerhalb des zulässigen Bereichs der Eigenschaft „{property}“"))
 }
 
 pub fn as_f64(property: &str, value: &str, admits: impl Fn(f64) -> bool) -> Result<f64, Fault> {
@@ -497,16 +497,16 @@ pub fn set_material_property(material: &Material, property: &str, value: &str) -
 /// gas id with `mutation.target-missing`. So an add/replace naming one is refused HERE, loudly and
 /// early, instead of reducing cleanly and dying at the store.
 pub fn set_construction_property(model: &crate::snapshot::state::EnergyRowsView<'_>, construction: u32, property: &str, value: &str) -> Result<Vec<EnergyModelMutation>, Fault> {
-    let opaque: Vec<EntityId> = model.materials.native().map(|material| material.id).collect();
+    let known: Vec<EntityId> = model.materials.native().map(|material| material.id).chain(model.glazing_materials.native().map(|material| material.id)).chain(model.gas_materials.native().map(|material| material.id)).collect();
     let target = model.constructions.find(|entry| entry.id.0 == construction).ok_or_else(|| target_missing("construction", construction))?;
     let (id, layers) = (target.id, target.layer_material_ids.as_slice());
     let layer_material = |raw: &str| -> Result<EntityId, Fault> {
         let id = EntityId(as_u32(property, raw, |_| true)?);
-        if !opaque.contains(&id) {
+        if !known.contains(&id) {
             return Err(Fault::new(
                 FaultOrigin::App,
                 FaultCode::new("app.command.invalid-payload"),
-                format!("layer material {} is not an opaque material — 'add-construction-layer' declares no glazing or gas layer", id.0),
+                format!("layer {} is neither a material, a glazing pane nor a gas gap / Schicht {} ist weder Material noch Glasscheibe noch Gasfüllung", id.0, id.0),
             ));
         }
         Ok(id)

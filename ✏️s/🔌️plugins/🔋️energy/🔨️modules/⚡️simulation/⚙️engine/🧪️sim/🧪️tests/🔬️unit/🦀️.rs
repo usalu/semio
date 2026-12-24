@@ -16,7 +16,7 @@ use semio_s_plugin_energy_engine_sim::*;
 use semio_s_plugin_energy_engine_sim::testkit::*;
 use crate::wire::{ENERGY_WIRE_HEADER_BYTES, EnergyJobPreview, EnergyJobStage, EnergyNumericalBounds, EnergyNumericalCensus, EnergyNumericalDimension, EnergyQualityTier, EnergyWireKind, EnergyWirePacket, EnergyWireRejection, close_retained_packet, decode_preview_packet};
 use crate::kernel::{SimulationConfig, SimulationEnvironment, TimestepWork};
-use crate::meters::{EndUse, FuelType};
+use crate::meters::EndUse;
 use crate::model::Model;
 use crate::results::Results;
 use crate::site::{WeatherRecord, design_day_hour};
@@ -45,8 +45,8 @@ fn page_bytes(payload: &RetainedJobPayload) -> Vec<u8> {
     (0..payload.page_count()).flat_map(|index| payload.page(index).expect("retained output page").iter().copied()).collect()
 }
 
-fn project_step(job: &mut EnergyJob, context: &mut StepContext<'_>) -> Result<Seen,OriginalTurnFailure> {
-    Ok(match InteractiveJob::step(job, context)? {
+fn project_step(job: &mut EnergyJob, caller: &mut crate::testing::OriginalEnergyCaller, grant: RetainedCloneGrant, fuel: u64, deadline_us: u64) -> Result<Seen,OriginalTurnFailure> {
+    caller.step_job(job, grant, fuel, deadline_us, |outcome| match outcome {
         None | Some(JobOutcomeBorrow::Yield { .. }) => Seen::Yield,
         Some(JobOutcomeBorrow::PreviewReady { .. }) => Seen::Preview,
         Some(JobOutcomeBorrow::CheckpointReady { .. }) => Seen::Checkpoint,
@@ -71,7 +71,7 @@ impl NativeEnergyJob{
 impl Drop for NativeEnergyJob{fn drop(&mut self){if !std::thread::panicking(){self.close_original();}}}
 #[derive(Clone,Copy)]
 enum Probe{Original,Cancelled,Foreign(Generation)}
-fn fixture_step(job:&mut NativeEnergyJob,budget:StepBudget,probe:Probe)->Seen{match probe{Probe::Original=>job.turn(budget.retained,budget.fuel,budget.deadline_us,|job,cx|project_step(job,cx)).expect("same original numerical step"),other=>{let generation=match other{Probe::Foreign(generation)=>generation,_=>job.operation.generation};let mut original=crate::testing::OriginalEnergyCaller::new(job.operation.operation,generation);if matches!(other,Probe::Cancelled){original.cancel()}let observed=original.turn(budget.retained,budget.fuel,budget.deadline_us,|cx|project_step(&mut job.job,cx)).expect("authentic negative source probe");original.finish();observed}}}
+fn fixture_step(job:&mut NativeEnergyJob,budget:StepBudget,probe:Probe)->Seen{match probe{Probe::Original=>project_step(&mut job.job,job.original.as_mut().unwrap(),budget.retained,budget.fuel,budget.deadline_us).expect("same original numerical step"),other=>{let generation=match other{Probe::Foreign(generation)=>generation,_=>job.operation.generation};let mut original=crate::testing::OriginalEnergyCaller::new(job.operation.operation,generation);original.prepare_return();if matches!(other,Probe::Cancelled){original.cancel()}let observed=project_step(&mut job.job,&mut original,budget.retained,budget.fuel,budget.deadline_us).expect("authentic negative source probe");original.finish();observed}}}
 fn close_owned_job(job:&mut NativeEnergyJob){job.close_original();}
 
 
@@ -118,7 +118,7 @@ fn drive_energy_job_with_fuel(mut job: NativeEnergyJob, fuel: u64) -> (NativeEne
 }
 
 /// 🧱️ `test_model_single_zone` with the one thermostat the fixture lacks, so the ideal loads actually
-/// deliver heat and the zone heating meter is non-zero.
+/// deliver heat and the zone heating load is non-zero.
 fn thermostatted_single_zone() -> (Model, SimulationConfig) {
     use crate::model::{EntityId, Thermostat};
     use crate::schedule::ScheduleId;
@@ -228,7 +228,7 @@ fn engine_runs_single_zone() {
     let config = SimulationConfig { warmup_days: 1, run_period_end_month: 1, run_period_end_day: 3, environment: SimulationEnvironment::WeatherRunPeriod, ..Default::default() };
     let results = crate::testing::run_preborn(model, config).unwrap();
     assert!(results.run_metadata.timesteps > 0);
-    assert!(results.meters.facility_total_kwh(FuelType::Electricity) >= 0.0);
+    assert!(results.figures().expect("run figures").consumed_energy_kwh() >= 0.0);
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn engine_deterministic_repeatability() {
     let r1 = crate::testing::run_preborn(model.clone(), config.clone()).unwrap();
     let r2 = crate::testing::run_preborn(model, config).unwrap();
     assert_eq!(r1.run_metadata.timesteps, r2.run_metadata.timesteps);
-    assert!((r1.meters.facility_total_kwh(FuelType::Electricity) - r2.meters.facility_total_kwh(FuelType::Electricity)).abs() < 1e-3);
+    assert_eq!(r1.ledger, r2.ledger);
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn energy_conservation_order_of_magnitude() {
     let model = test_model_single_zone();
     let config = SimulationConfig { warmup_days: 0, run_period_end_month: 1, run_period_end_day: 2, ..Default::default() };
     let results = crate::testing::run_preborn(model, config).unwrap();
-    let total_kwh = results.meters.facility_total_kwh(FuelType::Electricity);
+    let total_kwh = results.figures().expect("run figures").site_energy_kwh();
     assert!(total_kwh < 1_000_000.0);
 }
 
@@ -584,7 +584,6 @@ fn p7c1_live_nested_authorities_gate_cancel_deadline_and_stale_before_mutation()
     let mut schedule_gated = false;
     let mut warmup_gated = false;
     let mut aggregate_zone_gated = false;
-    let mut aggregate_facility_gated = false;
     let mut sizing_gated = false;
 
     for _ in 0..200_000 {
@@ -671,15 +670,6 @@ fn p7c1_live_nested_authorities_gate_cancel_deadline_and_stale_before_mutation()
             set_aggregate_zone_stage_index(&mut job, original);
             aggregate_zone_gated = true;
         }
-        if !aggregate_facility_gated && has_aggregate_facility(&job) {
-            let original = aggregate_facility_stage_index(&job);
-            for stage in 0..aggregate_facility_stage_count() {
-                set_aggregate_facility_stage_index(&mut job, stage);
-                assert_gates(&mut job, operation);
-            }
-            set_aggregate_facility_stage_index(&mut job, original);
-            aggregate_facility_gated = true;
-        }
         if !sizing_gated && job.sizing_builder.is_some() {
             let original = job.sizing_builder.as_ref().expect("sizing").stage_for_gate();
             for stage in P7C1_SIZING_STAGES {
@@ -689,7 +679,7 @@ fn p7c1_live_nested_authorities_gate_cancel_deadline_and_stale_before_mutation()
             job.sizing_builder.as_mut().expect("sizing").set_stage_for_gate(original);
             sizing_gated = true;
         }
-        if precompute_gated && timestep_builder_gated && timestep_gated && zone_gated && system_gated && plant_gated && schedule_gated && warmup_gated && aggregate_zone_gated && aggregate_facility_gated && sizing_gated {
+        if precompute_gated && timestep_builder_gated && timestep_gated && zone_gated && system_gated && plant_gated && schedule_gated && warmup_gated && aggregate_zone_gated && sizing_gated {
             close_owned_job(&mut job);
             return;
         }
@@ -700,7 +690,7 @@ fn p7c1_live_nested_authorities_gate_cancel_deadline_and_stale_before_mutation()
 }
 
 #[test]
-fn per_surface_conduction_losses_close_the_zone_air_balance_against_the_heating_meter() {
+fn per_surface_conduction_losses_close_the_zone_air_balance_against_the_heating_load() {
     let (model, config) = thermostatted_single_zone();
     let results = crate::testing::run_preborn(model, config).expect("heating design day runs");
 
@@ -710,13 +700,11 @@ fn per_surface_conduction_losses_close_the_zone_air_balance_against_the_heating_
     assert!(wall.conduction_loss_kwh > 0.0, "a 20 °C zone behind a −10 °C design day must lose heat through its one wall, got {wall:?}");
 
     let net_loss_kwh: f64 = results.per_surface.iter().map(|row| row.conduction_loss_kwh - row.conduction_gain_kwh).sum();
-    let heating = results.meters.meters.get_index(0).expect("the zone's heating meter is the first admitted slot");
-    assert_eq!(heating.end_use, EndUse::Heating);
-    let heating_kwh = heating.energy_kwh();
+    let heating_kwh = results.figures().expect("run figures").zones[0].heating_kwh;
     assert!(heating_kwh > 0.0, "the ideal loads must have delivered heat, got {heating_kwh}");
 
     let relative = (net_loss_kwh - heating_kwh).abs() / heating_kwh.max(1e-9);
-    assert!(relative <= 1e-6, "per-surface conduction {net_loss_kwh} kWh vs heating meter {heating_kwh} kWh is {:.6} % apart", relative * 100.0);
+    assert!(relative <= 1e-6, "per-surface conduction {net_loss_kwh} kWh vs heating load {heating_kwh} kWh is {:.6} % apart", relative * 100.0);
 }
 
 #[test]
@@ -778,7 +766,7 @@ fn energy_precompute_close_delegates_original_factory_quotes_and_physical_receip
 
 
 #[test]
-fn hourly_zone_power_series_integrate_to_meters_and_exclude_warmup() {
+fn hourly_zone_power_series_integrate_to_the_ledger_and_exclude_warmup() {
     let law: serde_json::Value = serde_json::from_str(include_str!("power-series.json")).unwrap();
     for case in law["cases"].as_array().unwrap() {
         let (model, mut config) = thermostatted_single_zone();
@@ -787,19 +775,73 @@ fn hourly_zone_power_series_integrate_to_meters_and_exclude_warmup() {
         let names: Vec<_> = model.zones.iter().map(|zone| zone.name.clone()).collect();
         let result = crate::testing::run_preborn(model, config).unwrap();
         assert_eq!(result.time_series.series.len(), names.len() * law["seriesPerZone"].as_u64().unwrap() as usize);
-        for name in names {
+        let figures = result.figures().expect("run figures");
+        for (zone, name) in names.into_iter().enumerate() {
+            let load = |kind: &str| if kind == "Heating" { figures.zones[zone].heating_kwh } else { figures.zones[zone].cooling_kwh };
             for kind in ["Heating", "Cooling"] {
                 let series = result.time_series.get(&format!("Zone {kind} Power [{name}]")).expect("native hourly power series");
-                let meter = result.meters.meters.iter().find(|(_, meter)| meter.name == format!("{name} {kind}")).map(|(_, meter)| meter).expect("native zone meter");
                 assert_eq!(series.values.len(), law["hours"].as_u64().unwrap() as usize);
                 assert_eq!(series.timestamps_hours, (0..24).map(|hour| hour as f64).collect::<Vec<_>>());
                 assert_eq!(series.unit, semio_s_plugin_energy_engine_units::Unit::Watts);
                 assert!(series.values.iter().all(|value| value.is_finite() && *value >= 0.0));
                 let energy_j = series.values.iter().sum::<f64>() * law["wattsToJoules"].as_f64().unwrap();
-                assert!((energy_j - meter.energy_j).abs() <= 1e-9 * meter.energy_j.abs().max(1.0));
-                let oracle = result.meters.meters.iter().find(|(_, meter)| meter.name == format!("{name} {}", case["positive"].as_str().unwrap())).map(|(_, meter)| meter).unwrap();
-                assert!(oracle.energy_j > 0.0, "the design day must deliver real conditioning power");
+                assert!((energy_j / 3_600_000.0 - load(kind)).abs() <= 1e-9 * load(kind).abs().max(1.0));
+                assert!(load(case["positive"].as_str().unwrap()) > 0.0, "the design day must deliver real conditioning power");
             }
         }
     }
+}
+
+/// 🚫️ The retained job refuses every neutral invalid model in its first stage, naming the rule and the object that broke it.
+#[test]
+fn invalid_models_are_refused_before_precompute_with_their_rule_and_object() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🔋️model/🧪️tests/🧫️fixtures/refusals.json")).unwrap();
+    let base: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../../../🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️bestest-600/🔋️model.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut document = base.clone();
+        for patch in case["patches"].as_array().unwrap() {
+            let pointer = patch["pointer"].as_str().unwrap();
+            match pointer.strip_suffix("/-") {
+                Some(list) => document.pointer_mut(list).unwrap().as_array_mut().unwrap().push(patch["value"].clone()),
+                None => *document.pointer_mut(pointer).unwrap() = patch["value"].clone(),
+            }
+        }
+        let model: Model = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, SimulationConfig::default()).expect("energy admission"));
+        for _ in 0..1_000_000 {
+            if job.refusal().is_some() || job.stage() != EnergyJobStage::Validate { break; }
+            let _ = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+        }
+        let refusal = job.refusal().unwrap_or_else(|| panic!("the job admitted {case}"));
+        assert_eq!((refusal.rule.id(), u64::from(refusal.entity)), (case["rule"].as_str().unwrap(), case["entity"].as_u64().unwrap()), "{case}");
+        assert_eq!(job.stage(), EnergyJobStage::Validate);
+        close_owned_job(&mut job);
+    }
+}
+
+#[test]
+fn an_ideal_loads_run_publishes_heating_as_a_load_and_no_heating_or_cooling_electricity() {
+    use crate::model::{EntityId, EquipmentGain, LightingGain, OutputReportFrequency, OutputVariableSpec};
+    use crate::results::ledger::{Carrier, LedgerFigures, Load, Quantity};
+    use crate::schedule::{ConstantSchedule, ScheduleId};
+    let (mut model, mut config) = thermostatted_single_zone();
+    model.lighting.push(LightingGain { id: EntityId(60), zone_id: EntityId(1), schedule_id: ScheduleId(3), watts_per_area: 5.0, radiant_fraction: 0.4, visible_fraction: 0.2, return_air_fraction: 0.0 });
+    model.equipment.push(EquipmentGain { id: EntityId(61), zone_id: EntityId(1), schedule_id: ScheduleId(3), watts_per_area: 3.0, radiant_fraction: 0.2, latent_fraction: 0.0 });
+    model.output_variables.push(OutputVariableSpec { name: "Zone Mean Air Temperature".into(), key: String::new(), reporting_frequency: OutputReportFrequency::Daily });
+    config.schedules.constants.push(ConstantSchedule { id: ScheduleId(3), value: 1.0 });
+    let (mut job, ..) = drive_energy_job(NativeEnergyJob::from_preborn(Engine::job(model, config).expect("energy admission")));
+    let bytes = job.ledger_bytes().expect("the run published a ledger").to_vec();
+    let source = bytes.as_slice();
+    let figures = LedgerFigures::read(&source).expect("readable ledger");
+    assert_eq!(figures.hours_filled, 24);
+    assert!(figures.load(Load::Heating).annual_kwh() > 0.0, "the zone was heated");
+    assert!((figures.carrier(Carrier::IdealHeating).annual_kwh() - figures.load(Load::Heating).annual_kwh()).abs() < 1e-9);
+    assert!(figures.meters.iter().filter(|meter| meter.carrier == Carrier::Electricity).all(|meter| matches!(meter.end_use, EndUse::InteriorLighting | EndUse::InteriorEquipment | EndUse::Fans)));
+    let area = figures.floor_area_m2();
+    assert!((figures.consumed_energy_kwh() - 8.0 * area * 24.0 / 1000.0).abs() < 1e-6, "lighting and equipment at 8 W/m² for a day");
+    assert!((figures.energy_use_intensity().expect("floor area") - figures.site_energy_kwh() / area).abs() < 1e-12);
+    assert_eq!(figures.series.len(), 1, "the requested output variable chooses the published series");
+    assert_eq!(figures.series[0].spec.quantity, Quantity::AirTemperature);
+    assert_eq!(figures.series_values(&source, 0).len(), 1);
+    close_owned_job(&mut job);
 }

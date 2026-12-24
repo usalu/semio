@@ -81,6 +81,23 @@ fn the_thermal_data_of_window_and_door_types_comes_back_exactly() {
 }
 
 #[test]
+fn the_air_change_rate_and_the_visible_transmittance_come_back_from_both_schemas() {
+    let mut model = energy();
+    let (space, mut conditions) = model.space_conditions.iter().next().map(|(id, row)| (id.clone(), row.clone())).expect("a conditioned space");
+    conditions.air_change_rate = Some(0.4);
+    model.space_conditions.cold_insert(space.clone(), conditions);
+    let (id, mut kind) = model.window_types.iter().next().map(|(id, row)| (id.clone(), row.clone())).expect("a window type");
+    kind.visible_transmittance = Some(0.7);
+    model.window_types.cold_insert(id.clone(), kind);
+    for (export, import) in [(export_ifc2x3 as Export, import_ifc2x3 as Import), (export_ifc4, import_ifc4)] {
+        let (bytes, _) = export(&model).expect("the model exports");
+        let (back, _) = import(&bytes).expect("the file imports");
+        assert_eq!(back.space_conditions.get(&space).and_then(|row| row.air_change_rate), Some(0.4));
+        assert_eq!(back.window_types.get(&id).and_then(|row| row.visible_transmittance), Some(0.7));
+    }
+}
+
+#[test]
 fn derived_property_rows_are_not_read_back_as_authored_properties() {
     let model = energy();
     let (bytes, _) = export_ifc2x3(&model).expect("the model exports");

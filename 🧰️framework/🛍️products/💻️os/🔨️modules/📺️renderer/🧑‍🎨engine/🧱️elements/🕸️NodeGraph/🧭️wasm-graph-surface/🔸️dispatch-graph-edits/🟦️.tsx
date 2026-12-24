@@ -5,12 +5,23 @@ import { useCanvasPickInteraction, type CanvasPickTarget } from "@semio-tech/ui-
 import { nodeGraphActions } from "@semio-tech/framework";
 import { type GraphKeyboardPort, nodeGraphEditRows, nodeGraphPickChannel, publishNodeGraphHover } from "../../🧰️graph-core/🟦️.ts";
 import { parseDagNodeIdArray } from "../../🖼️dag-overlays/🟦️.tsx";
+import { parseSelectionDomainsFromSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+import { editRowOptIn, selectionDeleteRow } from "../../✍️edit-rows/🟦️.ts";
 import type { useWindowInstanceIdState } from "../🔶️window-instance-id/🟦️.tsx";
 
 /** 🔹 Builds dispatchGraphEdits, pickInteraction of WasmGraphSurface. */
 export function useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef }: { readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null> } & Pick<ReturnType<typeof useWindowInstanceIdState>, "sessionRef" | "paintOverlays" | "emitInteractionState" | "dispatch" | "containerRef" | "sceneRef">) {
   useEffect(() => {
     keyboardPort.current = {
+      intent: (intent) => {
+        const session = sessionRef.current;
+        if (!session || intent.kind !== "delete") return false;
+        const scene = sceneRef.current;
+        const domains = parseSelectionDomainsFromSession(session.selectionDomainsJson?.() ?? session.selectedNodeIdsJson());
+        const row = selectionDeleteRow(editRowOptIn(scene.capabilitiesJson, scene.editable !== false), domains.nodes, domains.edges);
+        if (row) dispatch(nodeGraphActions.edit, { operations: [row] });
+        return row !== null;
+      },
       selectedIds: () => {
         const session = sessionRef.current;
         return session ? parseDagNodeIdArray(session.selectedNodeIdsJson()) : [];
@@ -33,7 +44,7 @@ export function useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOver
     return () => {
       keyboardPort.current = null;
     };
-  }, [emitInteractionState, keyboardPort, paintOverlays]);
+  }, [dispatch, emitInteractionState, keyboardPort, paintOverlays, sceneRef]);
 
   /** 🔗️ Dispatches what the last gesture (or align) did to the graph — the rows the shared DAG journal narrates
    * (`connect`, `disconnect`, `move`, `setSlider`, `insertPort`; design §13.3), the very rows the wgpu renderer writes

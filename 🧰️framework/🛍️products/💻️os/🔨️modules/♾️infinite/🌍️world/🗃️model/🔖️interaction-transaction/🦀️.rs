@@ -374,6 +374,15 @@ impl WorldCancelReason {
     }
 }
 
+/// 👆️ What touches the surface. A finger lands before it is known whether it taps or drags, and `HeldFinger` is the press a long press makes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WorldPointerContact {
+    #[default]
+    Mouse,
+    Finger,
+    HeldFinger,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct WorldInteractionIntent {
     pub phase: WorldInteractionPhase,
@@ -389,19 +398,25 @@ pub struct WorldInteractionIntent {
     pub ctrl: bool,
     pub alt: bool,
     pub meta: bool,
+    pub contact: WorldPointerContact,
 }
 
 impl WorldInteractionIntent {
+    /// 👆️ The same intent made by `contact`.
+    pub fn touched_by(self, contact: WorldPointerContact) -> Self {
+        Self { contact, ..self }
+    }
+
     pub fn pointer_move(x: f32, y: f32, dx: f32, dy: f32, down: bool, button: i16, modifiers: &PointerModifiers) -> Self {
-        Self { phase: WorldInteractionPhase::PointerMove, generation: 0, x, y, dx, dy, delta: 0.0, button, down, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta }
+        Self { phase: WorldInteractionPhase::PointerMove, generation: 0, x, y, dx, dy, delta: 0.0, button, down, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta, contact: WorldPointerContact::Mouse }
     }
 
     pub fn pointer_button(x: f32, y: f32, down: bool, button: i16, modifiers: &PointerModifiers) -> Self {
-        Self { phase: WorldInteractionPhase::PointerButton, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button, down, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta }
+        Self { phase: WorldInteractionPhase::PointerButton, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button, down, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta, contact: WorldPointerContact::Mouse }
     }
 
     pub fn wheel(x: f32, y: f32, delta: f32, modifiers: &PointerModifiers) -> Self {
-        Self { phase: WorldInteractionPhase::Wheel, generation: 0, x, y, dx: 0.0, dy: 0.0, delta, button: 0, down: false, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta }
+        Self { phase: WorldInteractionPhase::Wheel, generation: 0, x, y, dx: 0.0, dy: 0.0, delta, button: 0, down: false, shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta, contact: WorldPointerContact::Mouse }
     }
 
     /// 🚪️ The DOM's `pointerout`: the pointer is no longer over THIS surface — it left its rect, or a
@@ -409,13 +424,13 @@ impl WorldInteractionIntent {
     /// at, and answers exactly one published hover with its clear. See
     /// [`plan_world3d_pointer_leave`].
     pub fn pointer_leave(x: f32, y: f32) -> Self {
-        Self { phase: WorldInteractionPhase::PointerLeave, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false }
+        Self { phase: WorldInteractionPhase::PointerLeave, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false, contact: WorldPointerContact::Mouse }
     }
 
     /// 🧯️ A host cancel (window blur, capture lost before the surface closes): a live gumball gesture that streamed aborts
     /// with zero trace and swallows the rest of its drag, an open paint stroke aborts; anything else is untouched.
     pub fn cancel(reason: WorldCancelReason) -> Self {
-        Self { phase: WorldInteractionPhase::Cancel, generation: 0, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, delta: 0.0, button: reason as i16, down: false, shift: false, ctrl: false, alt: false, meta: false }
+        Self { phase: WorldInteractionPhase::Cancel, generation: 0, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, delta: 0.0, button: reason as i16, down: false, shift: false, ctrl: false, alt: false, meta: false, contact: WorldPointerContact::Mouse }
     }
 }
 
@@ -557,6 +572,8 @@ pub enum WorldFlatActionKind {
     /// ahead of the settle's `setCamera` exactly as React's un-debounced `onNavigationGestures` lands
     /// ahead of its debounced `reportCamera`.
     Navigation,
+    /// 🎯️ `worldToolPick` — the one operand a click gives a running tool.
+    ToolPick,
     /// 🚚️ `worldRelocate` — the ONE absolute `{objectId, position}` a finished relocate drag commits.
     Relocate,
 }

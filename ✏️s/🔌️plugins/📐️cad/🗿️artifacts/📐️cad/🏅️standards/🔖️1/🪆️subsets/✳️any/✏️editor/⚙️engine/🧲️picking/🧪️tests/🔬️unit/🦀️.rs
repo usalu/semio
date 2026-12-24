@@ -39,6 +39,7 @@ fn object(id: &str, typology: &str, slot: &str, primitive_id: &str, kind: &str) 
         extent: None,
         solid_handle: None,
         primitives: vec![CadPrimitiveSlot { slot: slot.to_string(), primitive_id: primitive_id.to_string(), kind: kind.to_string() }],
+        styling: Default::default(),
     }
 }
 

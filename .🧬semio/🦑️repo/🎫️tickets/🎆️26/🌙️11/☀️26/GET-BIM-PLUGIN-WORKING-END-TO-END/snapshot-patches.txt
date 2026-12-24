@@ -1,0 +1,2 @@
+# Patches for the next snapshot only, applied in order (paths relative to this file). 1223c takes only the empty birth of new BIM documents.
+host-input-new-document-bim-empty-birth-1223-frz.patch

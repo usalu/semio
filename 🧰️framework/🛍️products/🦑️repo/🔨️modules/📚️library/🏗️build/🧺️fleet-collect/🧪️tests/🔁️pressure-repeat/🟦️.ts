@@ -14,7 +14,7 @@ const GiB=1024**3,START=1797964450000;
 
 test("every verdict equals the fixture and the Python reading",()=>{
  const expected=fixture.verdicts.map(row=>row.verdict),now=START;
- expect(fixture.verdicts.map(row=>fleetCollectPressureVerdictV1(row.volume,row.last===null?undefined:{version:1,atMs:now-row.last.ageMilliseconds,freeBytes:row.last.freeBytes,floorBytes:row.last.floorBytes,...row.last.freeBytesAfter===undefined?{}:{freeBytesAfter:row.last.freeBytesAfter}},now))).toEqual(expected);
+ expect<string[]>(fixture.verdicts.map(row=>fleetCollectPressureVerdictV1(row.volume,row.last===null?undefined:{version:1,atMs:now-row.last.ageMilliseconds,freeBytes:row.last.freeBytes,floorBytes:row.last.floorBytes,...row.last.freeBytesAfter===undefined?{}:{freeBytesAfter:row.last.freeBytesAfter}},now))).toEqual(expected);
  const run=spawnSync(requirePinnedTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify({verdicts:fixture.verdicts,rules:FLEET_COLLECT_POLICY_V1.pressure}),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  expect(JSON.parse(run.stdout)).toEqual(expected);

@@ -8,6 +8,7 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect, IdM
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+use semio_s_artifact_bim_model_dispatch_context::editor::bim::starter::{starter, Need};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DetailLevel, Point2, ViewCamera, ViewCrop, ViewKind, ViewPlane};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
@@ -199,18 +200,22 @@ fn pattern(labels: Option<&'static BimLabels>, pick: fn(&BimLabels) -> semio_ui_
 }
 
 pub fn handle(payload: &CreateView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-    let snapshot = doc.snapshot;
+    let needs = if matches!(payload.kind.as_str(), "plan" | "ceiling-plan") { Need::Storey } else { Need::Building };
+    let started = if payload.kind == "detail" { None } else { starter(doc.snapshot, needs, None, ctx.labels()).map_err(|code| fault(code, "a view belongs to a building"))? };
+    let snapshot = started.as_ref().map_or(doc.snapshot, |started| &started.model);
     let detail = (payload.kind == "detail").then(|| detail_of(payload, snapshot, &ctx.selected, ctx.labels())).transpose()?;
     let building = detail.as_ref().map(|view| view.building.clone()).or_else(|| building_of(snapshot, &payload.parent, &ctx.selected)).ok_or_else(|| fault("bim.view.building-missing", "a view belongs to a building"))?;
     let storey = storey_of(snapshot, &building, &payload.parent, &ctx.selected);
+    let ground = started.as_ref().and_then(|started| started.mutations.iter().find_map(|mutation| match mutation { ModelMutation::CreateView(created) => Some((created.view.kind, created.id.clone())), _ => None })).filter(|_| payload.kind == "plan" && payload.name.trim().is_empty());
     let views = match detail {
         Some(view) => vec![view],
+        None if ground.is_some() => Vec::new(),
         None => views_for(payload, snapshot, &building, storey.as_deref(), ctx.labels())?,
     };
     let mut mint = IdMint::new(doc.operation_optional());
     let mut taken = snapshot.clone();
-    let mut mutations = Vec::new();
-    let mut made = Vec::new();
+    let mut mutations = started.as_ref().map_or_else(Vec::new, |started| started.mutations.clone());
+    let mut made: Vec<_> = ground.into_iter().collect();
     for mut view in views {
         view.name = semio_s_artifact_bim_model_entities::editor::bim::entities::views::unique_name(&taken, &building, &view.name);
         let id = mint.mint("view", |id| semio_s_artifact_bim_model_entities::editor::bim::entities::id_taken(snapshot, id));

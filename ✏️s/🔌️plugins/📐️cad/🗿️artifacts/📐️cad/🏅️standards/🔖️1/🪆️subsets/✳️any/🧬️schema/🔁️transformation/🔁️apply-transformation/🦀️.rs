@@ -263,6 +263,7 @@ fn object_of(id: String, typology: &str, slot: Option<(&str, &str)>) -> CadObjec
         extent: None,
         solid_handle: None,
         primitives: slot.map(|(kind, primitive)| CadPrimitiveSlot { slot: kind.to_string(), primitive_id: primitive.to_string(), kind: kind.to_string() }).into_iter().collect(),
+        styling: Default::default(),
     }
 }
 //#endregion 🧮️Classify

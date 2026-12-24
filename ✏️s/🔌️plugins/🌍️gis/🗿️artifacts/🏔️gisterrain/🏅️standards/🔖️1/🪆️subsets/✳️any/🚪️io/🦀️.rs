@@ -1,14 +1,17 @@
 //! 🚪️ IO s.gis.gisterrain (1/✳️any) — registration now flows through 🎹️composer::register
 //! (called once from ⚙️engine::register), not per-leaf register().
+use crate::standards::v1::subsets::any::schema::{GISTERRAIN_EXPORT_STDIO_KINDS, GISTERRAIN_IMPORT_STDIO_KINDS};
+
+/// 📥️ The formats this artifact reads.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    GISTERRAIN_IMPORT_STDIO_KINDS
 }
-// 🗺️ No "stdio.png"/"stdio.json"/"stdio.dwg" here: gismap owns those EXPORT claims, see `🚪️IoRegistry`
-// below. Imports are this document's own json and txt carriers only: the terrain surface is derived from
-// the document, so no mesh file can be read into it.
+
+/// 📤️ The formats this artifact writes.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.gltf", "stdio.las", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"]
+    GISTERRAIN_EXPORT_STDIO_KINDS
 }
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::standards::v1::subsets::any::io::GisTerrainAnalyzer;
@@ -18,6 +21,13 @@ pub mod derived_composition {
     const DIALECT: Dialect = Dialect { artifact_kind: "s.gis.gisterrain", standard: StandardId("1"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEP_GLTF: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
+    const DEP_OBJ: Dialect = Dialect { artifact_kind: "s.stdio.obj", standard: StandardId("3.0"), subset: SubsetId("*") };
+    const DEP_STL: Dialect = Dialect { artifact_kind: "s.stdio.stl", standard: StandardId("ascii"), subset: SubsetId("*") };
+    const DEP_PLY: Dialect = Dialect { artifact_kind: "s.stdio.ply", standard: StandardId("1.0"), subset: SubsetId("*") };
+    const DEP_LAS: Dialect = Dialect { artifact_kind: "s.stdio.las", standard: StandardId("1.0"), subset: SubsetId("*") };
+    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
+    const DEP_DXF: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
 
     pub struct GisTerrainComposerComposition;
 
@@ -26,7 +36,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_GLTF, DEP_OBJ, DEP_STL, DEP_PLY, DEP_LAS, DEP_DWG, DEP_DXF]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -40,6 +50,17 @@ pub mod derived_composition {
                     if let Some(snapshot) = analysis.parts.snapshot {
                         return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
                     }
+                }
+                let mesh_format = [(DEP_GLTF, "gltf"), (DEP_OBJ, "obj"), (DEP_STL, "stl"), (DEP_PLY, "ply"), (DEP_LAS, "las"), (DEP_DWG, "dwg"), (DEP_DXF, "dxf")].into_iter().find(|(dialect, _)| *dialect == source.dialect);
+                if let Some((_, format)) = mesh_format {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes(),
+                        AnalyzeSource::Binary(b) => b,
+                    };
+                    let (snapshot, notices) = crate::standards::v1::subsets::any::io::exchange::import_snapshot(format, bytes, &GisTerrainSnapshot::default())
+                        .map_err(|error| ComposeError { message: format!("GisTerrainComposerComposition: {error}"), diagnostics: Vec::new() })?;
+                    let diagnostics = notices.iter().map(|notice| semio_framework_diagnostic::Diagnostic::warning("import.mesh", semio_framework_diagnostic::TextSpan::at(1, 1), notice.text(false))).collect();
+                    return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                 }
                 if source.dialect == DEP_JSON {
                     let bytes: Vec<u8> = match &source.payload {
@@ -138,10 +159,38 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_PLY_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
-    // 🗺️ No `compose_export_png`/`compose_export_json`/`compose_export_dwg` here: gismap owns all
-    // three EXPORT claims (26/08/17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME D3 — see
-    // `../../🦀️.rs`'s `definition()` docstring for the ownership rule). `derived_composition`'s
-    // `reads()` above still lists `DEP_PNG`/`DEP_JSON`/`DEP_DWG`, so import is unaffected.
+    const EXPORT_DWG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
+    fn compose_export_dwg(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::dwg::v_ac1024::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_DWG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
+    const EXPORT_DXF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
+    fn compose_export_dxf(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::dxf::v_r12::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_DXF_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
+    const EXPORT_PNG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.png", standard: StandardId("1.2"), subset: SubsetId("*") };
+    fn compose_export_png(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::png::v1_2::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_PNG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
+    const EXPORT_JSON_DIALECT: Dialect = GISTERRAIN_JSON_BRIDGE_DIALECT;
+    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
     const EXPORT_STL_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.stl", standard: StandardId("ascii"), subset: SubsetId("*") };
     fn compose_export_stl(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
         Box::pin(async move {
@@ -205,6 +254,10 @@ pub mod io_registry {
                     ComposerEntry { writes: EXPORT_STL_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_stl },
                     ComposerEntry { writes: EXPORT_GLTF_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_gltf },
                     ComposerEntry { writes: EXPORT_OBJ_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_obj },
+                    ComposerEntry { writes: EXPORT_DWG_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_dwg },
+                    ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_dxf },
+                    ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_png },
+                    ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_json },
                 ]
             })
             .as_slice()

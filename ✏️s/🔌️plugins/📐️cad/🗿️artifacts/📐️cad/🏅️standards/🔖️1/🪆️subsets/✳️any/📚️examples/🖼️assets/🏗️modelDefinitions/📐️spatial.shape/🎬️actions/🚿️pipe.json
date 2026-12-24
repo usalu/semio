@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.pipe",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Pipe", "de": "Rohr" },
+    "reuse": { "en": "Pipe", "de": "Rohr" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

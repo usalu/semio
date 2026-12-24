@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.tube",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Tube",
+      "de": "Hohlzylinder"
+    },
+    "reuse": {
+      "en": "Tube",
+      "de": "Hohlzylinder"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by solid.tube.",
+      "de": "Typologie, die von solid.tube erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by solid.tube.",
+      "de": "Typologie, die von solid.tube erzeugt wird."
+    }
+  },
+  "actions": [
+    "solid.tube"
+  ],
+  "interactions": [
+    "solid.tube"
+  ],
+  "primitiveKinds": [
+    "solid"
+  ]
+}

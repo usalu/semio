@@ -27,62 +27,18 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
-    fn refuse_browser_open(&mut self, reason: &'static str, name: &str) {
+    pub fn refuse_browser_open(&mut self, reason: &'static str, name: &str) {
         let text = picked_file_refusal_text(reason, name, Some(self.prefs.locale_id.as_str()));
         self.chrome.show_transient_notice(text, semio_framework::Severity::Warning, Some(picked_file_refusal_code(reason).as_str()));
     }
 
-    fn fail_browser_open(&mut self, opening: ShellDocumentOpening, error: String) {
+    pub fn fail_browser_open(&mut self, opening: ShellDocumentOpening, error: String) {
         self.opening.document_opening = Some(opening);
         self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);
     }
 
-    pub async fn continue_browser_routed(&mut self, mut opening: ShellDocumentOpening, routing: BrowserOpenRouting) {
-        let (file, artifact_ref) = match routing {
-            BrowserOpenRouting::Cancelled(_) => return,
-            BrowserOpenRouting::Refused { name, reason, .. } => return self.refuse_browser_open(reason, &name),
-            BrowserOpenRouting::Routed { file, artifact_ref } => (file, artifact_ref),
-        };
-        if opening.cancel_requested {
-            release_browser_picked_file(file.token).await;
-            opening.phase = ShellDocumentOpenPhase::Cancelled;
-            self.opening.document_opening = Some(opening);
-            return;
-        }
-        let Some(source_instance) = self.docs.session.as_ref().map(|session| session.instance_id) else {
-            release_browser_picked_file(file.token).await;
-            return self.fail_browser_open(opening, "open-file.source-editor-closed".into());
-        };
-        let resolved = match semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(&artifact_ref) {
-            Ok(dialect) => self.plugins.resolve_activation_owner_app(&dialect, semio_framework::manifest::AppRole::Editor).await,
-            Err(_) => None,
-        };
-        let owner = resolved.and_then(|(plugin_id, app)| self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned().map(|program| (program, app)));
-        let Some((program, app)) = owner else {
-            release_browser_picked_file(file.token).await;
-            return self.refuse_browser_open("owner-unavailable", &file.name);
-        };
-        let Some((format_kind, ..)) = browser_natural_format(&app) else {
-            release_browser_picked_file(file.token).await;
-            return self.fail_browser_open(opening, "natural-file.importer-unavailable".into());
-        };
-        self.opening.start_browser_file_import(opening, program, app, format_kind, file, source_instance);
-    }
-
-    pub async fn finish_browser_open(&mut self, imported: BrowserOpenedFile) -> Result<(), String> {
-        let previous = self.docs.session.clone().filter(|session| session.instance_id == imported.source_instance).ok_or("open-file.source-editor-closed")?;
-        if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == imported.program.plugin_id
-            && entry.package_id == imported.program.package_id && entry.component_sha256 == imported.program.component_sha256)
-        { return Err("open-file.editor-package-changed".into()); }
-        let (folder, admit) = match imported.kept_folder.clone() {
-            Some(folder) => (folder, false),
-            None => (local_document_folder_uri(self.directory.identity_env.as_ref().and_then(|env| env.data_dir.as_deref()).and_then(std::path::Path::to_str), &imported.document_id).await?, true),
-        };
-        self.publish_browser_document(imported, folder, admit).await
-    }
-
     /// 📂 Publishes an instance holding a kept document as the session: attach its folder lane, list it in the local catalog when `admit` (a fresh import; a reopened one is listed already), and roll everything back on any refusal, as React's keep stage does.
-    async fn publish_browser_document(&mut self, imported: BrowserOpenedFile, folder: String, admit: bool) -> Result<(), String> {
+    pub async fn publish_browser_document(&mut self, imported: BrowserOpenedFile, folder: String, admit: bool) -> Result<(), String> {
         let previous = self.docs.session.clone().filter(|session| session.instance_id == imported.source_instance).ok_or("open-file.source-editor-closed")?;
         let previous_uri = self.sync.sync_backbone_uri.clone();
         self.checkpoint_before_detach().await;

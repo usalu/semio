@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-shell-async/testkit", "semio-renderer-wgpu-shell-chrome-state/testkit", "semio-renderer-wgpu-shell-docs/testkit", "semio-renderer-wgpu-shell-history/testkit", "semio-renderer-wgpu-shell-input/testkit", "semio-renderer-wgpu-shell-prefs/testkit", "semio-renderer-wgpu-shell-session/testkit", "semio-renderer-wgpu-shell-state/testkit", "semio-renderer-wgpu-shell-surfaces/testkit", "semio-renderer-wgpu-shell-sync/testkit", "semio-renderer-wgpu-shell-windows/testkit"]
+testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-shell-async/testkit", "semio-renderer-wgpu-shell-chrome-state/testkit", "semio-renderer-wgpu-shell-commands/testkit", "semio-renderer-wgpu-shell-docs/testkit", "semio-renderer-wgpu-shell-history/testkit", "semio-renderer-wgpu-shell-input/testkit", "semio-renderer-wgpu-shell-prefs/testkit", "semio-renderer-wgpu-shell-session/testkit", "semio-renderer-wgpu-shell-state/testkit", "semio-renderer-wgpu-shell-surfaces/testkit", "semio-renderer-wgpu-shell-sync/testkit", "semio-renderer-wgpu-shell-windows/testkit"]
 
 [dependencies]
 semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }

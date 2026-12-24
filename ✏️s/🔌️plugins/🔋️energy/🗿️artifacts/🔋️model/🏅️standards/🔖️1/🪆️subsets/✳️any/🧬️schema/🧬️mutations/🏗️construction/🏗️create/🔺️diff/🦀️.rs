@@ -13,7 +13,7 @@ pub fn diff(payload: &super::CreateConstruction, base: &EnergyModelSnapshot) -> 
     if payload.index as usize > base.model.constructions.len() {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Index {} is past the end of the model's {} constructions.", payload.index, base.model.constructions.len()), [payload.id.0.to_string()]);
     }
-    if let Some(missing) = payload.layer_material_ids.iter().find(|id| !base.model.materials.iter().any(|material| material.id == **id)) {
+    if let Some(missing) = payload.layer_material_ids.iter().find(|id| !crate::construction_layer_exists(base, **id)) {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Material {} does not exist.", missing.0), [missing.0.to_string()]);
     }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { constructions: Rows::inserting(payload.index as usize, crate::model::Construction { id: payload.id, name: payload.name.clone(), layer_material_ids: payload.layer_material_ids.clone() }), ..Default::default() }))

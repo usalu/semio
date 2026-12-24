@@ -10,6 +10,10 @@ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
 
 //#region 🔖️Ids
 pub const WFC3D_DOCUMENT_SCHEMA: &str = "s.wfc.wfc3d";
+/// 📥️ The stdio kinds a `wfc3d` document is read from.
+pub const WFC3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt"];
+/// 📤️ The stdio kinds a `wfc3d` document is written as.
+pub const WFC3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
 //#endregion 🔖️Ids
 
 //#region 🔖️Media

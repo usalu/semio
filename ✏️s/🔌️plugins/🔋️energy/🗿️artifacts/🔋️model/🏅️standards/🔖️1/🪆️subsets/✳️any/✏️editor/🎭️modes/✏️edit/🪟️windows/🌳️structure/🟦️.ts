@@ -46,6 +46,10 @@ export const ENERGY_MODEL_STRUCTURE_ACTIONS = [
   { id: "set-thermostat-setpoints", label: { en: "Set thermostat setpoints", de: "Thermostat-Sollwerte setzen" } },
   { id: "set-site", label: { en: "Set site", de: "Standort setzen" } },
   { id: "set-result-field", label: { en: "Set result field", de: "Ergebnisfeld setzen" } },
+  { id: "create-entity", label: { en: "Add entity", de: "Eintrag anlegen" } },
+  { id: "delete-entity", label: { en: "Delete entity", de: "Eintrag löschen" } },
+  { id: "set-entity-field", label: { en: "Set entity field", de: "Eintragsfeld setzen" } },
+  { id: "insert-library-item", label: { en: "Insert from library", de: "Aus der Bibliothek einfügen" } },
 ] as const;
 
 /** 🧱️ The material record's whole addressable surface. `value` is TEXT, so the name and the roughness

@@ -30,6 +30,8 @@ collections!(
  Spaces:StateSpace=>geometry.spaces,
  Constructions:StateConstruction=>materials.constructions,
  Materials:StateMaterial=>materials.materials,
+ GlazingMaterials:StateGlazingMaterial=>materials.glazing_materials,
+ GasMaterials:StateGasMaterial=>materials.gas_materials,
  IdealLoads:StateIdealLoadsSystem=>controls.ideal_loads,
  AirLoops:StateModelAirLoop=>systems.air_loops,
  PvSystems:StatePvSystemAssignment=>generation.pv_systems,

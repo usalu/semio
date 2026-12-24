@@ -55,10 +55,36 @@ Gaps carried over from r5, not fixed: several `PaintStroke` command literals wit
 - The undo change (config follows undo) stays. It needs its construction files in live: `🧵️instance/🧱️construction/…/📦️stores`, `🌱️initialization/{🧾️services,🎟️registration/📤️take}`.
 - Colour adapts `keyboard-lines.patch` on top of `second-wave-mount-live.patch`.
 
-## State 22:40
+## State 12-24 00:11
 
-- `refusal.patch` and `false-diverged.patch` are re-cut; keyboard React through `false-diverged` (without `keyboard-lines.patch`) dry-runs clean on live.
-- `second-wave-mount-live.patch` fails 3 hunks again: `📤️export/🦀️.rs` and `📤️export/🧵️work/🦀️.rs` were rewritten at 22:36 by the export ticket (`locale`, `transparent`). Re-merge these two files right before landing, when that work has settled.
-- `framework-document-references.patch` (not ours to re-cut here) no longer applies cleanly.
+`second-wave-mount-live.patch` refreshed against current live (328 files) and the stack on top dry-run cumulatively with `patch -p1 -E -F0` on scratch copies. Nothing applied, nothing compiled. This replaces the dry-run column of rows 3-7d above; rows 8-9e were not re-run.
+
+| Patch | Result |
+| --- | --- |
+| `second-wave-mount-live.patch` | clean |
+| `keyboard-react-selection`, `keyboard-wgpu`, `keyboard-lines` | clean |
+| `local-edit-limit`, `refusal`, `write-archive`, `false-diverged` | clean |
+
+| Refresh change | Content |
+| --- | --- |
+| `📤️export`, `🧵️work` | export ticket's `locale`, `transparent`, loss notices and SVG/PDF/JSON kept; size options on the pixel exports re-applied |
+| `🔁️action-bridge` | `match &*value` in `style_value` |
+| wire and action bridge law | `every_command()` + 6 rows (3 document exports, `MagicErase`, 2 brush presets); commands 99 -> 105, proofs 102 -> 105; retained and publication counts stay 72; 23 tools |
+| brush preset borrow | already live |
+
+Source limits with the whole stack (262144 bytes, 32 files, 4000 lines): none over. Near: `editor-commands` lib-test 735 bytes left (lib 2210); `editor-commands-2` 32 of 32 files; `editor-clipboard` lib-test 441 lines left; `editor-session` lib-test 766 lines left. `raster-io-formats` could not be measured (`unresolved-module "any"` in `🚪️io/🧭️taxonomy-mounts`, not touched by these patches).
+
+`second-wave-mount.patch` (pre-wave base -> r5) is regenerated: part 3 = r5-geometry -> r5 now, part 1 gained the brush preset borrow, part 2 unchanged; previous file kept as `second-wave-mount-before-6c.patch`. It applies with `-F0` to the rebuilt base and equals r5 on every touched file. r5 has "way 1" (config follows undo removed, `🪞️config-followers` deleted); the live patch keeps undo takes back selection.
 
 - Colour 22:45: all three keyboard patches are ready on the merged second wave (`keyboard-react-selection` now requires the wave; order react, wgpu, lines). Re-check the whole stack once the export files have settled.
+
+## Last step before landing (required)
+
+The landing state (live copy plus `second-wave-mount-live.patch`) has never been compiled: `r5`, which compiles, lacks colour's undo change that the live patch keeps. Run a library check (`RASTER_TARGETS=lib`) of exactly that state in a copy, expect errors where the two meet, fix them in the patch, and only then apply to live.
+
+## Steps at landing of the second wave
+
+- If `raster.image.*` codes (export ticket, `🚪️io/🧿️image-hub`) still have no notice, colour adds them to `📢️fault-notices` in EN and DE before the wave lands.
+- Give the image-tiles test "tiles written are read back" a longer time limit when it moves into live (it passes alone and passes the 5 s limit only under the parallel run). No assertion changes.
+
+- Geometry 2026-12-24: after `second-wave-mount-live.patch` is applied, tell geometry; it then splits compositing (with document-json) out of the paint crate as a patch on top. Do not plan paint-folder changes after the landing without telling geometry.

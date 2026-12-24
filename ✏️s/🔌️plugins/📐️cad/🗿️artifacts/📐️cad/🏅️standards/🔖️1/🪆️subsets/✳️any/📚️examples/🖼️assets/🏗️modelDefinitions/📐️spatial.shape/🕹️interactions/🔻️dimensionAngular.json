@@ -1,0 +1,1193 @@
+{
+  "schema": "spatial.interaction",
+  "id": "annotate.angular",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Angle dimension",
+      "de": "Winkelbemaßung"
+    },
+    "reuse": {
+      "en": "Angle dimension",
+      "de": "Winkelbemaßung"
+    }
+  },
+  "key": "dg",
+  "produces": {
+    "typology": "spatial.shape.annotation.angular"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "pick_vertex",
+      "pick_a",
+      "pick_b"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "pointerPosition",
+      "value": {
+        "kind": "path",
+        "root": "event",
+        "segments": [
+          {
+            "kind": "field",
+            "name": "point"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "snap"
+              },
+              {
+                "kind": "field",
+                "name": "point"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "snap"
+            },
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        },
+        "else": {
+          "kind": "definition",
+          "name": "pointerPosition"
+        }
+      }
+    },
+    {
+      "name": "point.vertex",
+      "value": {
+        "kind": "path",
+        "root": "context",
+        "segments": [
+          {
+            "kind": "field",
+            "name": "points"
+          },
+          {
+            "kind": "field",
+            "name": "vertex"
+          }
+        ]
+      }
+    },
+    {
+      "name": "point.a",
+      "value": {
+        "kind": "path",
+        "root": "context",
+        "segments": [
+          {
+            "kind": "field",
+            "name": "points"
+          },
+          {
+            "kind": "field",
+            "name": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "point.b",
+      "value": {
+        "kind": "path",
+        "root": "context",
+        "segments": [
+          {
+            "kind": "field",
+            "name": "points"
+          },
+          {
+            "kind": "field",
+            "name": "b"
+          }
+        ]
+      }
+    }
+  ],
+  "guards": [],
+  "machine": {
+    "initial": "pick_vertex",
+    "states": [
+      {
+        "name": "pick_vertex",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "pick_a",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "vertex"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "pick_vertex",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "keep"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "pick_a",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "pick_b",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "a"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "pick_vertex",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "clearKeys": {
+                        "kind": "const",
+                        "value": [
+                          "vertex",
+                          "a"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "pick_vertex",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "keep"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "pick_b",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "definition",
+                      "name": "pointerPosition"
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "b"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "pick_a",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "clearKeys": {
+                        "kind": "const",
+                        "value": [
+                          "a",
+                          "b"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "pick_vertex",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "keep"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "pick_vertex",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the corner of the angle",
+                "de": "Scheitel des Winkels anklicken"
+              },
+              "reuse": {
+                "en": "Click the corner of the angle",
+                "de": "Scheitel des Winkels anklicken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "pick_a",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click a point on the first arm",
+                "de": "Punkt auf dem ersten Schenkel anklicken"
+              },
+              "reuse": {
+                "en": "Click a point on the first arm",
+                "de": "Punkt auf dem ersten Schenkel anklicken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "vertex",
+            "role": "anchor",
+            "position": {
+              "kind": "definition",
+              "name": "point.vertex"
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "armA",
+            "role": "preview",
+            "from": {
+              "kind": "definition",
+              "name": "point.vertex"
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "pick_b",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click a point on the second arm",
+                "de": "Punkt auf dem zweiten Schenkel anklicken"
+              },
+              "reuse": {
+                "en": "Click a point on the second arm",
+                "de": "Punkt auf dem zweiten Schenkel anklicken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "vertex",
+            "role": "anchor",
+            "position": {
+              "kind": "definition",
+              "name": "point.vertex"
+            }
+          },
+          {
+            "kind": "point",
+            "id": "a",
+            "role": "anchor",
+            "position": {
+              "kind": "definition",
+              "name": "point.a"
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "armA",
+            "role": "preview",
+            "from": {
+              "kind": "definition",
+              "name": "point.vertex"
+            },
+            "to": {
+              "kind": "definition",
+              "name": "point.a"
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "armB",
+            "role": "preview",
+            "from": {
+              "kind": "definition",
+              "name": "point.vertex"
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "angle",
+            "id": "angle",
+            "role": "measure",
+            "center": {
+              "kind": "definition",
+              "name": "point.vertex"
+            },
+            "from": {
+              "kind": "definition",
+              "name": "point.a"
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "annotation.angular",
+      "params": {
+        "vertex": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "vertex"
+            }
+          ]
+        },
+        "a": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "a"
+            }
+          ]
+        },
+        "b": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "b"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

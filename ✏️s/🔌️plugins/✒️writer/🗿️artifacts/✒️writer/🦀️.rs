@@ -14,7 +14,7 @@ pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_
 
 pub use semio_s_artifact_writer_writer_schema::{default_uri};
 
-pub use semio_s_artifact_writer_writer_schema::{WriterDocumentChild, document_child_handle, document_snapshot_from_text, text_from_document_snapshot};
+pub use semio_s_artifact_writer_writer_schema::{WriterDocumentChild, document_child_handle, document_snapshot_from_text};
 
 pub use semio_s_artifact_writer_writer_schema::{WriterWorkingScene, attach_writer_document_text, document_child_handle_with_text, genesis_writer_child_pack, writer_snapshot_with_text, writer_text, writer_text_for_handle, writer_text_owner};
 
@@ -101,6 +101,7 @@ pub mod standards {
                 pub mod io {
                     pub use semio_s_artifact_writer_writer_v1::standards::v1::subsets::any::io::*;
 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::exchange;
+pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::rich_text;
 pub mod binary {
     pub use semio_s_artifact_writer_writer_v1::standards::v1::subsets::any::io::binary::*;
     pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::binary::diff;
@@ -123,6 +124,7 @@ pub mod text {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::semio;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::html;
@@ -138,6 +140,7 @@ pub mod text {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::semio;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::html;

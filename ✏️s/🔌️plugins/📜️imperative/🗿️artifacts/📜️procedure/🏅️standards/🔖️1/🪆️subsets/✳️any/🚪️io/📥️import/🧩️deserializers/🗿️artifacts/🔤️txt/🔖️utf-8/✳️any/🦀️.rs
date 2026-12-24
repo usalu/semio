@@ -1,10 +1,10 @@
-//! 📖️ procedure ← txt — the body of a `s.stdio.txt` carrier parsed as this artifact's own DSL, the inverse
-//! of the sibling export leaf (`IoFidelity::Exact`).
+//! 📥️ procedure <- txt: the readable plain text document read back into steps and variables.
+
+use crate::standards::v1::subsets::any::io::exchange::{import_snapshot, text_error, ProcedureFileFormat};
 use crate::ProcedureSnapshot;
 
 pub fn register() {}
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<ProcedureSnapshot, semio_framework_diagnostic::TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("procedure←txt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-    <ProcedureSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)
+    import_snapshot(bytes, ProcedureFileFormat::Txt).map(|(snapshot, _)| snapshot).map_err(|error| text_error("procedure<-txt", error))
 }

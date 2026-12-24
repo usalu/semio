@@ -212,15 +212,15 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
             ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), svg_file::export_format_options()).required().default_value(&GENERATION2D_SVG_FORMAT),
         ])
         .keybinding("mod+shift+e", "exportDocument")
-        .shell_command("importDrawingRequest", LocalizedLabel::native("Import Drawing…", "Zeichnung importieren…"), "transfer")
+        .shell_command("importDrawingRequest", LocalizedLabel::native("Import File…", "Datei importieren…"), "transfer")
         .action_interactive_job("importDrawingRequest", InteractiveJobClassification::Migrated)
-        .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for an SVG, DXF, DWG or PDF file and adds its drawing to the generator graph.", "Fragt nach einer SVG-, DXF-, DWG- oder PDF-Datei und fügt deren Zeichnung in den Generatorgraphen ein."))
-        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("importDrawing", LocalizedLabel::native("Add Imported Drawing", "Importierte Zeichnung einfügen"), "transfer", ActionKind::Mutation).with_args([
+        .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for a file: an SVG, DXF, DWG or PDF drawing is added to the generator graph, a JSON or text document replaces the generator.", "Fragt nach einer Datei: eine SVG-, DXF-, DWG- oder PDF-Zeichnung wird in den Generatorgraphen eingefügt, ein JSON- oder Textdokument ersetzt den Generator."))
+        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("importDrawing", LocalizedLabel::native("Import Picked File", "Gewählte Datei importieren"), "transfer", ActionKind::Mutation).with_args([
             ActionArgDef::text("name", LocalizedLabel::native("File name", "Dateiname")),
             ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")),
         ]) }))
         .action_interactive_job("importDrawing", InteractiveJobClassification::Migrated)
-        .action_describe("importDrawing", LocalizedLabel::native("Adds the drawing of the given SVG, DXF, DWG or PDF file to the generator graph as a new source.", "Fügt die Zeichnung der angegebenen SVG-, DXF-, DWG- oder PDF-Datei als neue Quelle in den Generatorgraphen ein."))
+        .action_describe("importDrawing", LocalizedLabel::native("Adds the drawing of the given SVG, DXF, DWG or PDF file to the generator graph as a new source, or replaces the generator with the given JSON or text document.", "Fügt die Zeichnung der angegebenen SVG-, DXF-, DWG- oder PDF-Datei als neue Quelle in den Generatorgraphen ein oder ersetzt den Generator durch das angegebene JSON- oder Textdokument."))
         .action_describe("exportDocument", LocalizedLabel::native("Writes the drawing the generator evaluates to a downloaded file of the chosen format on the user's machine.", "Schreibt die vom Generator ausgewertete Zeichnung im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
         .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
         .action_interactive_job("moveMediaNode", InteractiveJobClassification::Migrated)

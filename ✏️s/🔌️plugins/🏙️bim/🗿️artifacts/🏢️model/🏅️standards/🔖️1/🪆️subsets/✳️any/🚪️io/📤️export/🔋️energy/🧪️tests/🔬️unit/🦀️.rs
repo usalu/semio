@@ -1,4 +1,5 @@
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
 use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::energy::build::STAGES;
 use semio_framework::io_schema::IoPayload;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
@@ -36,7 +37,7 @@ fn decoded(text: &str) -> ModelSnapshot {
     from_json_str(text, JsonMemberPolicy::Reject).expect("the committed case decodes")
 }
 
-fn written(snapshot: &ModelSnapshot) -> (EnergyModel, Vec<String>) {
+fn written(snapshot: &ModelSnapshot) -> (EnergyModel, Vec<Note>) {
     model_to_energy(snapshot).expect("the case is written")
 }
 
@@ -88,8 +89,33 @@ fn every_case_is_written_as_a_model_the_engine_accepts() {
         audit(&model);
         assert!(!model.surfaces.is_empty() && !model.zones.is_empty(), "{case}: zones and surfaces");
         assert_eq!(model.spaces.len(), model.zones.len(), "{case}: one space per zone");
-        assert!(notes.iter().all(|note| note.contains("merged into its wall")), "{case}: only partition openings are merged: {notes:?}");
+        let expected: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🚪️io/📤️export/🔋️energy/🧫️fixtures/🔣️.json")).expect("the expected notes");
+        let code = expected["infiltration"].as_str().expect("a code");
+        let mut wanted: Vec<Note> = expected["spaces"][case].as_array().expect("the spaces of the case").iter().map(|space| Note::new(code).arg(space.as_str().expect("a space"))).collect();
+        wanted.push(Note::new(expected["visibleTransmittance"].as_str().expect("a code")));
+        let mut others: Vec<Note> = notes.into_iter().filter(|note| note.code != "fenestration-merged").collect();
+        others.sort();
+        wanted.sort();
+        assert_eq!(others, wanted, "{case}");
+        assert!(model.infiltrations.is_empty(), "{case}: no infiltration is invented");
     }
+}
+
+#[test]
+fn an_authored_air_change_rate_and_visible_transmittance_are_written() {
+    let expected: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🚪️io/📤️export/🔋️energy/🧫️fixtures/🔣️.json")).expect("the expected values");
+    let case = &expected["authored"];
+    let number = |key: &str| case[key].as_f64().expect("a number");
+    let mut snapshot: serde_json::Value = serde_json::from_str(*ROOM).expect("the room");
+    snapshot["space_conditions"][case["space"].as_str().expect("a space")]["air_change_rate"] = serde_json::json!(number("airChangeRate"));
+    snapshot["window_types"][case["windowType"].as_str().expect("a window type")]["visible_transmittance"] = serde_json::json!(number("visibleTransmittance"));
+    let (model, notes) = written(&decoded(&snapshot.to_string()));
+    assert_eq!(model.infiltrations.len(), 1);
+    assert_eq!((model.infiltrations[0].zone_id, model.infiltrations[0].design_flow_ach), (model.zones[0].id, number("airChangeRate")));
+    assert!(model.schedules.constants.iter().any(|row| row.id == model.infiltrations[0].schedule_id));
+    let window = model.fenestrations.iter().find(|row| row.name.starts_with("window ")).expect("a window");
+    assert!((window.vlt - number("windowVlt")).abs() < 1e-12, "{}", window.vlt);
+    assert!(notes.iter().all(|note| note.code != "energy-no-air-change" && note.code != "visible-transmittance"), "{notes:?}");
 }
 
 #[test]
@@ -109,7 +135,7 @@ fn a_partition_between_two_zones_is_two_interzone_partners_and_its_door_is_merge
     assert!(partners.iter().all(|surface| surface.class == SurfaceClass::Interzone));
     assert_eq!(model.adjacency_pairs.len(), 1);
     assert!(model.fenestrations.iter().all(|window| window.name.starts_with("window ")), "the partition door is no fenestration");
-    assert_eq!(notes.iter().filter(|note| note.contains("door") && note.contains("merged into its wall")).count(), 2, "{notes:?}");
+    assert_eq!(notes.iter().filter(|note| note.is("fenestration-merged", "door")).count(), 2, "{notes:?}");
     assert_eq!(model.thermal_enclosures.len(), 2, "the two zones of the BIM model");
 }
 
@@ -255,5 +281,5 @@ fn the_house_is_written_with_its_roof_space_floating_and_everything_else_conditi
     let (model, notes) = written(&snapshot);
     audit(&model);
     assert!(model.zones.iter().any(|zone| zone.conditioned) && model.zones.iter().any(|zone| !zone.conditioned));
-    assert!(notes.iter().all(|note| !note.contains("not written")), "the house has all its thermal data: {notes:?}");
+    assert!(notes.iter().all(|note| !matches!(note.code.as_str(), "no-thermal-data" | "holder-no-layers" | "curtain-behind-partition" | "energy-space-other-site" | "no-ventilation")), "the house has all its thermal data: {notes:?}");
 }

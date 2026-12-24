@@ -61,6 +61,10 @@ export function formatKeybindingShortcut(keys: string, platform?: string): strin
         return apple ? "↵️" : "Enter";
       case "escape":
         return apple ? "⎋️" : "Esc";
+      case "pageup":
+        return apple ? "⇞" : "PgUp";
+      case "pagedown":
+        return apple ? "⇟" : "PgDn";
       case "up":
       case "arrowup":
         return "↑";

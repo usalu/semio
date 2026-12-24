@@ -1,6 +1,6 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-pointer-down`.
 
-use crate::canvas::gesture::PointerSample;
+use crate::canvas::gesture::{PointerDevice, PointerSample};
 use crate::canvas::page_or_first;
 use semio_framework_surface_paint_snapping::GuideAxis;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
@@ -71,6 +71,9 @@ pub struct CanvasPointerDown {
     /// 📏️ The axis of the guide a press on a ruler pulls out (`horizontal` from the top ruler, `vertical` from the left).
     #[value(default)]
     pub ruler: Option<String>,
+    /// 🖊️ `pen` or `touch` for a pointer that is not a mouse.
+    #[value(default)]
+    pub pointer_type: Option<String>,
 }
 
 impl CanvasPointerDown {
@@ -81,6 +84,7 @@ impl CanvasPointerDown {
             duplicate: self.alt,
             free: self.ctrl || self.meta,
             ruler: self.ruler.as_deref().and_then(GuideAxis::from_name),
+            device: PointerDevice::from_name(self.pointer_type.as_deref()),
             ..PointerSample::at(config, [self.x, self.y], [self.width, self.height], [self.world_x, self.world_y])
         })
     }

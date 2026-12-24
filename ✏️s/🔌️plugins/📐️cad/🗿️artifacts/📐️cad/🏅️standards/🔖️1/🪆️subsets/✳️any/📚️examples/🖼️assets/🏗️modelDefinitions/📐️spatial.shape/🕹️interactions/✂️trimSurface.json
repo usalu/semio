@@ -1,0 +1,1163 @@
+{
+  "schema": "spatial.interaction",
+  "id": "surface.trim",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Trim Surface",
+      "de": "Fläche trimmen"
+    },
+    "reuse": {
+      "en": "Trim Surface",
+      "de": "Fläche trimmen"
+    }
+  },
+  "key": "st",
+  "produces": {
+    "typology": "spatial.shape.surface.trimmed"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "keep"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "eitherTargets",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "targets"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "targets"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "eitherCutters",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "cutters"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cutters"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesTargets",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "targets"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "seriesCutters",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherCutters"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "cutters"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "snap"
+              },
+              {
+                "kind": "field",
+                "name": "point"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "snap"
+            },
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        },
+        "else": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_targets",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "has_cutters",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherCutters"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_surfaces",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "targets"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cutters"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_surfaces",
+        "selection": {
+          "accept": [
+            "face",
+            "shell"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick the surfaces to trim, then press Enter",
+              "de": "Die zu trimmenden Flächen wählen, dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the surfaces to trim, then press Enter",
+              "de": "Die zu trimmenden Flächen wählen, dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_surfaces",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "targets"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "select_cutters",
+                "guard": "has_targets",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "select_cutters",
+                "guard": "has_targets",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_cutters",
+        "selection": {
+          "accept": [
+            "wire",
+            "edge",
+            "face",
+            "shell",
+            "solid"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick the cutting curves or surfaces, then press Enter",
+              "de": "Die schneidenden Kurven oder Flächen wählen, dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the cutting curves or surfaces, then press Enter",
+              "de": "Die schneidenden Kurven oder Flächen wählen, dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_cutters",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "cutters"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "keep",
+                "guard": "has_cutters",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "keep",
+                "guard": "has_cutters",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_surfaces",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "keep",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "keep"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_cutters",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_surfaces",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the surfaces to trim, then press Enter",
+                "de": "Die zu trimmenden Flächen wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the surfaces to trim, then press Enter",
+                "de": "Die zu trimmenden Flächen wählen, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "targets-picked",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherTargets"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "select_cutters",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the cutting curves or surfaces, then press Enter",
+                "de": "Die schneidenden Kurven oder Flächen wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the cutting curves or surfaces, then press Enter",
+                "de": "Die schneidenden Kurven oder Flächen wählen, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "cutters-picked",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCutters"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherCutters"
+                },
+                "quantity": "count"
+              }
+            ]
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "targets",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          }
+        ]
+      },
+      {
+        "state": "keep",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the part to keep",
+                "de": "Den zu behaltenden Teil anklicken"
+              },
+              "reuse": {
+                "en": "Click the part to keep",
+                "de": "Den zu behaltenden Teil anklicken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "targets",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "cutters",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCutters"
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "surface.trim",
+      "params": {
+        "targets": {
+          "kind": "definition",
+          "name": "seriesTargets"
+        },
+        "cutters": {
+          "kind": "definition",
+          "name": "seriesCutters"
+        },
+        "keep": {
+          "kind": "if",
+          "condition": {
+            "kind": "exists",
+            "target": {
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "keep"
+                }
+              ]
+            }
+          },
+          "then": {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "points"
+              },
+              {
+                "kind": "field",
+                "name": "keep"
+              }
+            ]
+          },
+          "else": {
+            "kind": "path",
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "cursor"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -72,6 +72,9 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
         "textSelect" => TrinityJackCommand::TextSelect { start: offset(action, args, "start")?, end: offset(action, args, "end")? },
         "formatDocument" => TrinityJackCommand::FormatDocument,
         "setLodMode" => TrinityJackCommand::SetLodMode { value: required(action, args, &["value", "mode"])? },
+        "exportGraph" => TrinityJackCommand::ExportGraph { format: text(args, &["format", "value"]).unwrap_or_else(|| "json".into()) },
+        "importGraphRequest" => TrinityJackCommand::ImportGraphRequest,
+        "importGraph" => TrinityJackCommand::ImportGraph { name: required(action, args, &["name", "filename"])?, payload: required(action, args, &["payload", "contents"])? },
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the trinity jack editor has no command for action '{action}'"))),
     })
 }

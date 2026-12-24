@@ -47,7 +47,7 @@ pub const NATIVE_OPEN: &[(&str, &str, &str, &str)] = &[
     ("s.stdio.pdf", "1.7", "*", "stdio.pdf"),
     ("s.stdio.svg", "1.1", "*", "stdio.svg"),
     ("s.draw.drawing", "1", "*", "drawing.document"),
-    ("s.stdio.dwg", "ac1018", "*", "stdio.dwg"),
+    ("s.stdio.dwg", "ac1024", "*", "stdio.dwg"),
     ("s.stdio.dxf", "r12", "*", "stdio.dxf"),
     ("s.raster.raster", "1", "*", "raster.document"),
     ("s.wfc.bitmap", "1", "*", "s.wfc.bitmap"),

@@ -1,0 +1,26 @@
+{
+  "infiltration": "energy-no-air-change",
+  "visibleTransmittance": "visible-transmittance",
+  "spaces": {
+    "🏠️room": [
+      "sp"
+    ],
+    "🏘️pair": [
+      "sp-a",
+      "sp-b"
+    ],
+    "🧱️stack": [
+      "sp-0",
+      "sp-1",
+      "sp-b"
+    ]
+  },
+  "authored": {
+    "case": "🏠️room",
+    "space": "sp",
+    "windowType": "win",
+    "airChangeRate": 0.4,
+    "visibleTransmittance": 0.8,
+    "windowVlt": 0.6
+  }
+}

@@ -51,7 +51,7 @@ fn base() -> ModelSnapshot {
     snapshot.slab_types.cold_insert("slt".into(), SlabType { name: "Slab 250".into(), layers: vec![layer("m-concrete", 0.25, LayerFunction::Structure)] });
     snapshot.column_types.cold_insert("ct".into(), ColumnType { name: "Column".into(), profile: Profile::Rectangle { width: 0.3, depth: 0.3 }, material: "m-concrete".into() });
     snapshot.beam_types.cold_insert("bt".into(), BeamType { name: "Beam".into(), profile: Profile::Rectangle { width: 0.2, depth: 0.4 }, material: "m-concrete".into() });
-    snapshot.window_types.cold_insert("win".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.0, sill: 0.9, frame_width: 0.06, frame_depth: 0.1, panes: 2, material: "m-wool".into(), u_value: None, g_value: None, frame_fraction: None });
+    snapshot.window_types.cold_insert("win".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.0, sill: 0.9, frame_width: 0.06, frame_depth: 0.1, panes: 2, material: "m-wool".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
     snapshot.door_types.cold_insert("door".into(), DoorType { name: "Door".into(), width: 0.9, height: 2.1, frame_width: 0.06, frame_depth: 0.1, leaves: DoorLeaves::Single, swing: Swing::Left, material: "m-wool".into(), u_value: None });
     snapshot.sites.cold_insert("site".into(), Site { name: "Site".into(), latitude: 0.0, longitude: 0.0, elevation: 0.0, true_north: 0.0, boundary: Vec::new() });
     snapshot.buildings.cold_insert("bldg".into(), Building { site: "site".into(), name: "Building".into(), origin: point(0.0, 0.0), rotation: 0.0, elevation: 0.0 });

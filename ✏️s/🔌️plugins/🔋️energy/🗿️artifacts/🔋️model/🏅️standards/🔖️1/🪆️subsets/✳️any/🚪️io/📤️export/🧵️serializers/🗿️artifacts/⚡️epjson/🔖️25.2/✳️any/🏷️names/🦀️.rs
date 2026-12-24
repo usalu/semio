@@ -1,4 +1,4 @@
-//! 🏷️ The epJSON release constants, the diagnostic record and the object naming functions.
+//! 🏷️ The epJSON release constants and the object naming functions.
 
 use super::*;
 
@@ -34,28 +34,6 @@ pub const CONTRACT_OUTPUT_VARIABLES: &[&str] = &["Zone Mean Air Temperature", "Z
 /// 🧮️ The two ideal-loads meters the contract's annual totals are read from.
 pub const CONTRACT_OUTPUT_METERS: &[&str] = &["Heating:DistrictHeatingWater", "Cooling:DistrictCooling"];
 //#endregion 🔖️Constants
-
-//#region 🔖️Diagnostic
-/// 🚨️ One thing the model states that this codec's epJSON subset cannot carry. Reported, never
-/// dropped: `code` is a stable machine token, `subject` names the offending entity.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct EpJsonDiagnostic {
-    pub code: String,
-    pub subject: String,
-    pub message: String,
-}
-
-impl EpJsonDiagnostic {
-    pub fn new(code: impl Into<String>, subject: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), subject: subject.into(), message: message.into() }
-    }
-
-    /// 🌳️ Wire form, so a caller can surface diagnostics next to the document itself.
-    pub fn to_json(&self) -> Value {
-        Value::Object(Object::from_iter([("code".to_string(), Value::from(self.code.as_str())), ("subject".to_string(), Value::from(self.subject.as_str())), ("message".to_string(), Value::from(self.message.as_str()))]))
-    }
-}
-//#endregion 🔖️Diagnostic
 
 //#region 🔖️Names
 /// 🏷️ Deterministic epJSON name for a schedule, which the semio model identifies by number only.

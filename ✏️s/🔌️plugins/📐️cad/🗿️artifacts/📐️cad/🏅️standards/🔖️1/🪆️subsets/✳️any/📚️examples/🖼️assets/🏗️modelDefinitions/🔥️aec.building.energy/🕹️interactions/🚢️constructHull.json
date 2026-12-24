@@ -1848,12 +1848,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Hull: click a footprint corner (p corners, w curve, a surface, r rotated axis)",
-                "de": "Hülle: Grundrissecke anklicken (p Ecken, w Kurve, a Fläche, r gedrehte Achse)"
+                "en": "Hull: click a footprint corner",
+                "de": "Hülle: Ecke des Grundrisses anklicken"
               },
               "reuse": {
-                "en": "Hull: click a footprint corner (p corners, w curve, a surface, r rotated axis)",
-                "de": "Hülle: Grundrissecke anklicken (p Ecken, w Kurve, a Fläche, r gedrehte Achse)"
+                "en": "Hull: click a footprint corner",
+                "de": "Hülle: Ecke des Grundrisses anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -2151,12 +2151,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Hull, storeys: {storeys}. f creates; [ ] storeys, s storey height, or type the storey height",
-                "de": "Hülle, Geschosse: {storeys}. f erstellt; [ ] Geschosse, s Geschosshöhe oder Höhe eingeben"
+                "en": "Hull, storeys: {storeys}. Type the storey height or press Enter",
+                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben oder Enter drücken"
               },
               "reuse": {
-                "en": "Hull, storeys: {storeys}. f creates; [ ] storeys, s storey height, or type the storey height",
-                "de": "Hülle, Geschosse: {storeys}. f erstellt; [ ] Geschosse, s Geschosshöhe oder Höhe eingeben"
+                "en": "Hull, storeys: {storeys}. Type the storey height or press Enter",
+                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben oder Enter drücken"
               }
             },
             "position": {

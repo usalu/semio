@@ -75,8 +75,12 @@ pub mod text {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_imperative_procedure_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::semio;
                                 pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
+                                pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::docx;
+                                pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::html;
                             }
                         }
                     }
@@ -86,8 +90,13 @@ pub mod text {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_imperative_procedure_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::semio;
                                 pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::md;
+                                pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::docx;
+                                pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::html;
+                                pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
                             }
                         }
                     }

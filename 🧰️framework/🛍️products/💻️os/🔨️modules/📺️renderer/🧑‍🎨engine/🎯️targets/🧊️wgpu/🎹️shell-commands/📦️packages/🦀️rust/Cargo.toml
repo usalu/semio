@@ -21,6 +21,9 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+testkit = ["semio-renderer-wgpu-shell-chrome-state/testkit", "semio-renderer-wgpu-shell-surfaces/testkit", "semio-renderer-wgpu-shell-prefs/testkit", "semio-renderer-wgpu-shell-doc-open/testkit"]
+
 [dependencies]
 semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }
 semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packages/🦀️rust" }
@@ -56,6 +59,8 @@ ui_styling = { path = "../../../../../../../../../../🔨️modules/🖱️ui/�
 semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
 semio-ui-select-behavior = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🔽️Select/🧭️behavior/📦️packages/🦀️rust" }
 semio-ui-wgpu-input = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📥️input/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-chrome-state = { path = "../../../🎚️shell-chrome-state/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-surfaces = { path = "../../../🫧️shell-surfaces/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 semio-framework-actor = { workspace = true }

@@ -8,19 +8,24 @@ use semio_s_artifact_cad_cad_kit::{cad_runtime_from, CadDispatchCtx, CadInteract
 use semio_s_artifact_cad_cad_model::snapshot::CAD_DIALECT;
 use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
 use semio_s_artifact_cad_cad_commands::contribution::set_contributions;
-use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move, engagement::world_tool_pick};
+use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::start_tool, engagement::world_pointer_down, engagement::world_pointer_move, engagement::world_pointer_up, engagement::world_tool_pick};
 use semio_s_artifact_cad_cad_commands::{io::import_cad_file, io::load_raw_request, io::save_current, io::save_in_play, io::save_selected};
 use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
+use semio_s_artifact_cad_cad_commands::preview_result;
+use semio_s_artifact_cad_cad_commands::{layer::add_layer, layer::delete_layer, layer::move_layer, layer::rename_layer, layer::set_layer_color, layer::set_layer_hidden, layer::set_layer_locked, layer::set_layer_material};
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
+use semio_s_artifact_cad_cad_commands::{annotation::delete_annotation, annotation::delete_construction_plane, annotation::drag_annotation, annotation::patch_annotation, annotation::rename_construction_plane, annotation::set_construction_plane};
 use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
 use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
 use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
 use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
 use semio_s_artifact_cad_cad_commands::utility::set_dislocate_option;
+use semio_s_artifact_cad_cad_commands::view::{end_isolation, isolate_selection, set_display_mode, set_grid_step, set_pick_filter, set_section_plane, set_snap, set_standard_view, zoom_extents, zoom_selection};
+use semio_s_artifact_cad_cad_commands::visibility::{hide_others, hide_selection, lock_selection, show_all, unlock_all, unlock_selection};
 use semio_s_artifact_cad_cad_config::{cad_sun_config_to_world, CadConfig, CadConfigMutation, CadDislocateOptions, SetEdit, SetContributionsEdit};
 use semio_s_artifact_cad_cad_interaction::{self, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session, CadEngagementScratch};
 use semio_s_artifact_cad_cad_modes as edit;
-use semio_s_artifact_cad_cad_transform::{cad_import_object_emit, CadPaneModels, CadToolEntry, CadToolLeaf, CadTransformRecord};
+use semio_s_artifact_cad_cad_transform::{cad_import_objects_emit, CadPaneModels, CadToolEntry, CadToolLeaf, CadTransformRecord};
 use semio_s_artifact_cad_cad_modes::window_transient;
 use semio_s_artifact_cad_cad_transient::CadWorldWindowTransient;
 use semio_s_artifact_cad_cad_modes::{windows::building, windows::energy, windows::shape, windows::structure_classic};
@@ -403,7 +408,7 @@ pub fn forest_view() -> CadPlayView {
 }
 
 pub fn selecting(ids: &[&str]) -> CadInteractionSnapshot {
-    CadInteractionSnapshot { granularity: edit::CAD_WORLD_PICK_GRANULARITY.into(), ids: ids.iter().map(|id| id.to_string()).collect(), anchor_id: ids.first().map(|id| id.to_string()), hovered_ids: Vec::new() }
+    CadInteractionSnapshot { granularity: edit::CAD_WORLD_PICK_GRANULARITY.into(), ids: ids.iter().map(|id| id.to_string()).collect(), anchor_id: ids.first().map(|id| id.to_string()), hovered_ids: Vec::new(), peers: Vec::new() }
 }
 
 /// 🚚️ Depth-first concatenation of one paged text carrier — the inverse of `paged_text_carrier`.
@@ -436,6 +441,14 @@ pub fn typed(line: &str) -> CadWorldWindowTransient {
 /// `26/08/05/CAD-PLUGIN-MIGRATION-TO-CRATE-AND-TAXONOMY-CONSOLIDATION`.
 pub fn every_command() -> Vec<CadCommand> {
     vec![
+        CadCommand::AddLayer(add_layer::AddLayer { name: None }),
+        CadCommand::RenameLayer(rename_layer::RenameLayer { layer_id: "layer-1".into(), value: "Walls".into() }),
+        CadCommand::SetLayerColor(set_layer_color::SetLayerColor { layer_id: "layer-1".into(), value: "#aa0000".into() }),
+        CadCommand::SetLayerMaterial(set_layer_material::SetLayerMaterial { layer_id: "layer-1".into(), value: "concrete".into() }),
+        CadCommand::SetLayerHidden(set_layer_hidden::SetLayerHidden { layer_id: "layer-1".into(), hidden: true }),
+        CadCommand::SetLayerLocked(set_layer_locked::SetLayerLocked { layer_id: "layer-1".into(), locked: true }),
+        CadCommand::MoveLayer(move_layer::MoveLayer { layer_id: "layer-1".into(), offset: 1.0 }),
+        CadCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: "layer-1".into() }),
         CadCommand::AddObject(add_object::AddObject { typology: Some("spatial.shape.primitive.box".into()) }),
         CadCommand::AddObject(add_object::AddObject { typology: None }),
         CadCommand::PatchObject(patch_object::PatchObject { object_id: "object-1".into(), field: "origin.x".into(), value: Some("1.5".into()), delta: Some(2.5) }),
@@ -458,8 +471,9 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()) }),
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None }),
         CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "hexagonal-cut-concrete-forest-left".into() }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None, units_per_pixel: Some(0.02), shift_key: Some(true), ctrl_key: Some(false), alt_key: None, meta_key: None }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None }),
+        CadCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: Some("shape".into()), surface_id: None, x: Some(1.0), y: Some(2.0), z: Some(0.0), revision: Some(7.0), units_per_pixel: Some(0.02), shift_key: None, ctrl_key: None, alt_key: Some(true), meta_key: None }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: Some("cad.play.scene3d/building".into()), camera: CadCamera::default() }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: None, camera: CadCamera { position: [1.0, 2.0, 3.0], target: [4.0, 5.0, 6.0], zoom: 2.0, fov: 60.0, ..CadCamera::default() } }),
         CadCommand::SetProjection(set_projection::SetProjection { pane: Some("cad.play.scene3d/shape".into()), field: Some("orthographicView".into()), value_str: Some("top".into()), value_num: Some(12.5), param: Some("fov".into()) }),
@@ -480,8 +494,10 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: Some("shape".into()) }),
         CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: None }),
         CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0), revision: None }),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None, revision: None }),
+        CadCommand::StartTool(start_tool::StartTool { tool: "primitive.box".into(), pane: None }),
+        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0), revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None }),
+        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None, revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None }),
+        CadCommand::PreviewResult(preview_result::PreviewResult { window_id: "cad-window-shape".into() }),
         CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: None }),
         CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: None, value: 45.0 }),
         CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: None, value: 35.0 }),
@@ -494,6 +510,29 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::LoadRawRequest(load_raw_request::LoadRawRequest {}),
         CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: Some("shape".into()), id: Some("object-1".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0) }),
         CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: None, id: None, x: None, y: None, z: None }),
+        CadCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() }),
+        CadCommand::ZoomExtents(zoom_extents::ZoomExtents {}),
+        CadCommand::ZoomSelection(zoom_selection::ZoomSelection {}),
+        CadCommand::SetDisplayMode(set_display_mode::SetDisplayMode { mode: "wireframe".into() }),
+        CadCommand::SetPickFilter(set_pick_filter::SetPickFilter { filter: "face".into() }),
+        CadCommand::SetSectionPlane(set_section_plane::SetSectionPlane { mode: Some("x".into()), value: Some(1.5) }),
+        CadCommand::SetSectionPlane(set_section_plane::SetSectionPlane { mode: None, value: None }),
+        CadCommand::SetSnap(set_snap::SetSnap { kind: "tangent".into() }),
+        CadCommand::SetGridStep(set_grid_step::SetGridStep { step: "0.25".into() }),
+        CadCommand::DragAnnotation(drag_annotation::DragAnnotation { pane: None, handle: "cad-handle:annotation-1:line".into(), s: 1.0, origin: 0.0, phase: "commit".into() }),
+        CadCommand::PatchAnnotation(patch_annotation::PatchAnnotation { annotation_id: "annotation-1".into(), field: "text".into(), value: Some("note".into()), delta: None }),
+        CadCommand::DeleteAnnotation(delete_annotation::DeleteAnnotation { annotation_id: "annotation-1".into() }),
+        CadCommand::SetConstructionPlane(set_construction_plane::SetConstructionPlane { pane: None, plane_id: "world.xz".into() }),
+        CadCommand::RenameConstructionPlane(rename_construction_plane::RenameConstructionPlane { plane_id: "plane-1".into(), value: "Front".into(), field: None }),
+        CadCommand::DeleteConstructionPlane(delete_construction_plane::DeleteConstructionPlane { plane_id: "plane-1".into() }),
+        CadCommand::IsolateSelection(isolate_selection::IsolateSelection {}),
+        CadCommand::EndIsolation(end_isolation::EndIsolation {}),
+        CadCommand::HideSelection(hide_selection::HideSelection {}),
+        CadCommand::HideOthers(hide_others::HideOthers {}),
+        CadCommand::ShowAll(show_all::ShowAll {}),
+        CadCommand::LockSelection(lock_selection::LockSelection {}),
+        CadCommand::UnlockSelection(unlock_selection::UnlockSelection {}),
+        CadCommand::UnlockAll(unlock_all::UnlockAll {}),
     ]
 }
 

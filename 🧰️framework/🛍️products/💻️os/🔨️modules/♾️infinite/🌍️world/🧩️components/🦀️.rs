@@ -201,6 +201,8 @@ pub struct WorldSelectionState {
 
     /// 🖱️ The held press completed a double click, so its release is not a pick.
     pub swallow_click: bool,
+    /// 🫵️ Whether the scene's pick filter currently overrides the granularity, so lifting it restores whole-object picking.
+    pub pick_filtered: bool,
 
     pub marquee_preview_ids: Vec<String>,
 
@@ -238,6 +240,9 @@ pub struct WorldSelectionState {
     pub disabled_instance_ids: HashSet<String>,
 
     pub celebrating_instance_ids: HashSet<String>,
+
+    /// 🎯️ What a running tool asks for, with the hover mark and the refusal of its last click.
+    pub tool_pick: WorldToolPickState,
 }
 
 /// 🧩️ World3d gumball component: gumball, brush preview, catalogue drop preview and relocate drag.
@@ -512,10 +517,12 @@ impl WorldSelectionState {
             double_click_action: None,
             click_memory: None,
             swallow_click: false,
+            pick_filtered: false,
             provisional_instance_ids: HashSet::new(),
             highlighted_instance_ids: HashSet::new(),
             disabled_instance_ids: HashSet::new(),
             celebrating_instance_ids: HashSet::new(),
+            tool_pick: WorldToolPickState::default(),
         }
     }
 }
@@ -734,6 +741,10 @@ pub fn world3d_transform_gumball_is_active(session: &WorldSessionState, gumball:
         && matches!(session.active_utility.as_str(), "select" | "transform")
         && world3d_offers_transform_gumball(session)
 }
+
+#[path = "🎯️tool-pick/🦀️.rs"]
+mod tool_pick;
+pub use tool_pick::*;
 
 #[path = "🫧️face-overlay-and-fit/🦀️.rs"]
 mod face_overlay_and_fit;

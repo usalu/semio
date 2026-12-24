@@ -1,0 +1,25 @@
+{
+ "rows": [
+  [
+   "name",
+   "value",
+   "unit"
+  ],
+  [
+   "Lager, Süd",
+   "1,5",
+   "kWh/m²"
+  ],
+  [
+   "say \"hi\"",
+   "line\nbreak",
+   ""
+  ],
+  [
+   "Büro",
+   "-3.25",
+   "°C"
+  ]
+ ],
+ "csv": "name,value,unit\r\n\"Lager, Süd\",\"1,5\",kWh/m²\r\n\"say \"\"hi\"\"\",\"line\nbreak\",\r\nBüro,-3.25,°C\r\n"
+}

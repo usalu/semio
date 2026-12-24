@@ -4,12 +4,18 @@ Simulate: simulate-interaction.py <interaction.json> [--scene scene.json] [--scr
 Check:    simulate-interaction.py --check <file or folder> [<file or folder> …]
 
 events.json: a list of {"event": name, "payload": …}, [name, payload], {"event": "key", "key": "c"} or {"event": "type", "value": 2.5}.
+A pointer event is pointer.move, pointer.down, press or release: ["press", [x,y,z]] or {"event": "release", "point": [x,y,z], "unitsPerPixel": 0.01, "shift": true, "ctrl": …, "alt": …, "meta": …}.
+There is no exact kernel here: the live `result` of a commit is never computed. A script or figure row provides it with
+{"event": "result", "value": {…}}; until then it is {"status": "computing", "progress": 0}.
+A selection target is an object id, a component id (`<object>.edge.<n>`) or {"object", "kind": "edge"|"face"|"object", "at": point on it}.
 scene.json:  {"grid": 0.1, "objects": [{"id", "typology", "origin": [x,y,z], "extent": [x,y,z], "yaw": 0} | {"id", "typology", "points": [[x,y,z], …]} | {"id", "typology", "pieces": [...]}]}
 pieces:      {"kind": "line", "from", "to"} | {"kind": "arc", "center", "normal", "from", "sweep"} | {"kind": "spline", "degree", "knots", "controls", "weights"}
 --check also validates each file against the interaction schema (node, ajv) and runs the figure table (interaction-spec fixtures 🔢️figures) for every checked asset.
 @see interaction-richness-contract.md
 """
 import copy
+import functools
+import importlib.util
 import json
 import math
 import pathlib
@@ -25,6 +31,12 @@ EPS = 1e-9
 GAUSS = ((0.1834346424956498, 0.362683783378362), (0.525532409916329, 0.3137066458778873), (0.7966664774136267, 0.2223810344533745), (0.9602898564975363, 0.1012285362903763))
 MERGE = 1e-6
 FLATNESS = 1e-4
+MODIFIERS = ("shift", "ctrl", "alt", "meta")
+EVENT_FIELDS = ("point", "position", "value", "targets", "revision", "unitsPerPixel") + MODIFIERS
+POINTER_EVENTS = ("pointer.move", "pointer.down", "press", "release")
+RELEASES = ("click",)
+POINTER_PRESS = "pointerPress"
+DRAG_PIXELS, PLAIN_PIXEL, SNAP_PIXELS, SNAP_LIMIT = 5.0, 0.01, 12.0, 8.0
 SMALLEST_SIZE = 1e-6
 CYLINDERS = ("building.building.column", "structure.structure.reinforcedconcretecolumn", "aec.building.column", "spatial.shape.solid.cylinder")
 SPHERES = ("spatial.shape.solid.sphere", "spatial.shape.entity.anchor")
@@ -525,8 +537,8 @@ def walk_path(root, segments):
     return True, current
 
 
-def lookup(target, context, event):
-    root = {"context": context, "event": event, "params": None}[target["root"]]
+def lookup(target, context, event, result=None):
+    root = {"context": context, "event": event, "params": None, "result": result}[target["root"]]
     if root is None:
         return False, None
     return walk_path(root, target.get("segments", []))
@@ -535,7 +547,7 @@ def lookup(target, context, event):
 class Pass:
     def __init__(self, spec=None):
         self.table = {d["name"]: d["value"] for d in (spec or {}).get("definitions", [])}
-        self.cache, self.nodes = {}, 0
+        self.cache, self.nodes, self.result = {}, 0, None
 
 
 def references(node):
@@ -583,7 +595,7 @@ def evaluate(expr, context, event=None, variables=None, run=None):
             run.cache[name] = evaluate(run.table[name], context, event, {}, run)
         return run.cache[name]
     if kind == "path":
-        return lookup(expr, context, event)[1]
+        return lookup(expr, context, event, run.result)[1]
     if kind == "const":
         return expr["value"]
     if kind == "var":
@@ -594,9 +606,9 @@ def evaluate(expr, context, event=None, variables=None, run=None):
             scope[binding["name"]] = ev(binding["value"], scope)
         return ev(expr["in"], scope)
     if kind == "exists":
-        return lookup(expr["target"], context, event)[1] is not None
+        return lookup(expr["target"], context, event, run.result)[1] is not None
     if kind == "notEmpty":
-        found, value = lookup(expr["target"], context, event)
+        found, value = lookup(expr["target"], context, event, run.result)
         return found and value is not None and (not isinstance(value, (str, list, dict)) or len(value) > 0)
     if kind == "all":
         return all(truthy(ev(a)) for a in expr["args"])
@@ -680,6 +692,10 @@ def axis_of(obj):
 
 
 def snap_candidates(obj):
+    if "solid" in obj:
+        model = solid_model(obj)
+        segments = [(model.V[a], model.V[b]) for a, b in model.E]
+        return list(model.V), [scale(add(a, b), 0.5) for a, b in segments], [], segments
     if "points" in obj:
         points = [[float(v) for v in p] for p in obj["points"]]
         segments = list(zip(points, points[1:]))
@@ -997,6 +1013,9 @@ def solid_volume(body, extent):
 
 
 def selection_record(obj):
+    if "solid" in obj:
+        model = solid_model(obj)
+        return {"id": obj["id"], "kind": "solid", "min": [min(p[i] for p in model.V) for i in range(3)], "max": [max(p[i] for p in model.V) for i in range(3)]}
     if "points" in obj or "pieces" in obj:
         pieces = pieces_of(obj)
         points = sampled(pieces) if pieces else [[float(v) for v in p] for p in obj["points"]]
@@ -1023,6 +1042,177 @@ def selection_record(obj):
         record["volume"] = part_volume(scene_box(obj)) if obj.get("mitre") else solid_volume(body_of(obj), extent)
     return record
 #endregion 🔖️Scene
+
+
+#region 🔖️EdgeBlends
+BLEND_SHAPES = ("fillet", "chamfer")
+COMPONENT = re.compile(r"(.+)\.(edge|face)\.(\d+)")
+BLEND_REFUSALS = {
+    "pick-solid-edges": ("pick edges of a solid, or a flat face without openings", "wähle Kanten eines Körpers oder eine ebene Fläche ohne Öffnungen"),
+    "edges-one-solid": ("all edges must belong to one solid", "alle Kanten müssen zum selben Körper gehören"),
+    "no-edges": ("pick at least one edge", "wähle mindestens eine Kante"),
+    "edge-gone": ("a picked edge is no longer part of the solid", "eine gewählte Kante gehört nicht mehr zum Körper"),
+    "radius-too-large": ("the size must be at most {subject}", "das Maß darf höchstens {subject} sein"),
+    "edge-curved": ("only straight edges and full circles can be blended yet", "bisher lassen sich nur gerade Kanten und volle Kreise runden oder fasen"),
+    "face-curved": ("only edges between flat faces, or of a cylinder standing square to one, can be blended yet", "bisher lassen sich nur Kanten zwischen ebenen Flächen oder an einem senkrecht stehenden Zylinder runden oder fasen"),
+    "faces-flat": ("the two faces of this edge are level with each other", "die beiden Flächen dieser Kante liegen in einer Ebene"),
+    "corner-mixed": ("a corner with inward and outward edges cannot be blended yet", "eine Ecke mit inneren und äußeren Kanten lässt sich noch nicht runden oder fasen"),
+    "corner-unequal": ("these two edges meet at different angles: add the third edge or drop one", "diese beiden Kanten treffen unter verschiedenen Winkeln zusammen: nimm die dritte Kante dazu oder eine weg"),
+    "corner-skewed": ("this corner is too skewed to blend all three edges", "diese Ecke ist zu schief, um alle drei Kanten zu runden oder zu fasen"),
+    "corner-crowded": ("more than three edges meet at a corner", "in einer Ecke treffen mehr als drei Kanten zusammen"),
+}
+
+
+@functools.cache
+def blend_kernel():
+    """🧊️ The reference algorithm of the solid edge blends, loaded from the kernel fixture beside the operation."""
+    path = pathlib.Path(__file__).resolve().parents[7] / "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧪️tests/🧫️fixtures/🎨️solid-edges/🐍️oracle.py"
+    spec = importlib.util.spec_from_file_location("solid_edge_blends", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def blend_reason(code, subject=None):
+    return {lang: BLEND_REFUSALS[code][i].format(subject=None if subject is None else format_value(math.floor(subject * 1000 + 1e-6) / 1000, "length", 3, lang)) for i, lang in enumerate(LANGS)}
+
+
+def solid_model(obj):
+    """🧱️ The planar solid of a scene object: its own `solid`, else the prism of a box body; None for anything else."""
+    if "solid" in obj:
+        return blend_kernel().solid_of(obj["solid"]) if obj["solid"].get("kind") in ("prism", "polyhedron") else None
+    if "points" in obj or "pieces" in obj or "extent" not in obj or "meshUrl" in obj or ".surface." in obj.get("typology", "") or body_of(obj) != "box":
+        return None
+    faces = [[[4, 5, 6, 7]], [[3, 2, 1, 0]], *([[a, (a + 1) % 4, (a + 1) % 4 + 4, a + 4]] for a in range(4))]
+    return blend_kernel().polyhedron(part_corners(scene_box(obj)), faces)
+
+
+def face_area(model, n):
+    """📐️ The area of face n without its openings."""
+    _, normal, loops = model.F[n]
+    total = [0.0, 0.0, 0.0]
+    for loop in loops:
+        points = [model.V[model.E[e][0 if forward else 1]] for e, forward in loop]
+        for a, b in zip(points, points[1:] + points[:1]):
+            total = add(total, cross(sub(a, points[0]), sub(b, points[0])))
+    return dot(total, normal) / 2
+
+
+def component_record(obj, model, kind, n):
+    """🧩️ The selection record of edge or face n of a solid."""
+    head = {"id": f"{obj['id']}.{kind}.{n}", "kind": kind, "owner": obj["id"], "ownerKind": "solid"}
+    if kind == "edge":
+        points = [list(model.V[v]) for v in model.E[n]]
+    else:
+        points = [model.V[v] for e, _ in model.F[n][2][0] for v in model.E[e]]
+    head["min"], head["max"] = [min(p[i] for p in points) for i in range(3)], [max(p[i] for p in points) for i in range(3)]
+    if kind == "edge":
+        a, b = points
+        return {**head, "start": a, "end": b, "direction": unit(sub(b, a)), "length": norm(sub(b, a))}
+    return {**head, "normal": list(model.F[n][1]), "area": face_area(model, n)}
+
+
+def face_holds(model, n, point):
+    """🎯️ Whether the point lies on face n, inside its outer loop and outside its openings."""
+    origin, normal, loops = model.F[n]
+    if abs(dot(sub(point, origin), normal)) > MERGE:
+        return False
+    x = unit(sub(model.V[model.E[loops[0][0][0]][1]], model.V[model.E[loops[0][0][0]][0]]))
+    y = cross(normal, x)
+    u, v = dot(sub(point, origin), x), dot(sub(point, origin), y)
+    inside = False
+    for loop in loops:
+        for e, _ in loop:
+            (au, av), (bu, bv) = ((dot(sub(model.V[i], origin), x), dot(sub(model.V[i], origin), y)) for i in model.E[e])
+            if (av > v) != (bv > v) and u < au + (v - av) / (bv - av) * (bu - au):
+                inside = not inside
+    return inside
+
+
+def picked_record(scene, target):
+    """👆️ The selection record of a scripted pick: an object id, a component id, or `{object, kind, at}` with a point on it."""
+    objects = {o["id"]: o for o in scene.get("objects", [])}
+    if isinstance(target, str):
+        if target in objects:
+            return selection_record(objects[target])
+        found = COMPONENT.fullmatch(target)
+        obj = objects.get(found[1]) if found else None
+        model = None if obj is None else solid_model(cornered(obj))
+        within = model is not None and int(found[3]) < len(model.E if found[2] == "edge" else model.F)
+        return component_record(obj, model, found[2], int(found[3])) if within else target
+    if not isinstance(target, dict) or "at" not in target:
+        return target
+    obj = objects[target["object"]]
+    if target["kind"] == "object":
+        return selection_record(cornered(obj))
+    model = solid_model(cornered(obj))
+    if model is None:
+        return {**selection_record(obj), "owner": obj["id"], "ownerKind": "wire" if "points" in obj or "pieces" in obj else "face"}
+    n = blend_kernel().find(model, target["at"]) if target["kind"] == "edge" else next(i for i in range(len(model.F)) if face_holds(model, i, target["at"]))
+    return component_record(obj, model, target["kind"], n)
+
+
+def grip_order(point):
+    """🫳️ How grip candidates are ranked, the same for every runtime: by x, then y, then z, whatever the model numbers them."""
+    return [round(axis, 6) + 0.0 for axis in point]
+
+
+def blend_plan(scene, selection, shape):
+    """🎨️ The blend of the picked edges of one solid: its record, and the model and analysis when it can be built."""
+    if not isinstance(selection, list) or not selection:
+        return None, None, None
+    ids = [target_id(t) for t in selection]
+    objects = {o["id"]: o for o in scene.get("objects", [])}
+    found = [COMPONENT.fullmatch(i or "") for i in ids]
+    owners = {match[1] for match in found if match}
+
+    def refused(code):
+        return {"object": next(iter(owners)) if len(owners) == 1 else None, "edges": ids, "refused": code, "reason": blend_reason(code)}, None, None
+
+    for ident, match in zip(ids, found):
+        obj = objects.get(match[1] if match else ident)
+        if not match or (obj is not None and solid_model(obj) is None):
+            return refused("edge-curved" if match and body_of(obj) != "box" and "points" not in obj else "pick-solid-edges")
+    if len(owners) > 1:
+        return refused("edges-one-solid")
+    obj = objects.get(next(iter(owners)))
+    if obj is None:
+        return refused("edge-gone")
+    kernel, model, edges = blend_kernel(), solid_model(obj), []
+    for match in found:
+        kind, n = match[2], int(match[3])
+        if n >= len(model.E if kind == "edge" else model.F):
+            return refused("edge-gone")
+        if kind == "face" and len(model.F[n][2]) > 1:
+            return refused("pick-solid-edges")
+        last = [n] if kind == "edge" else [e for e, _ in model.F[n][2][0]]
+        edges += last
+    try:
+        plan = kernel.analyse(model, edges, shape)
+    except kernel.Refused as refusal:
+        return refused(str(refusal))
+    middle = lambda e: scale(add(*(model.V[v] for v in model.E[e])), 0.5)
+    last = max(last, key=lambda e: grip_order(middle(e)))
+    patch, (a, b) = plan["patches"][last], model.E[last]
+    rates = [scale(sub(sub(t, patch["p"]), scale(patch["axis"], dot(sub(t, patch["p"]), patch["axis"]))), 1 / plan["base"]) for t in patch["t"]]
+    steep = [abs(unit(rate)[2]) for rate in rates]
+    rate = rates[steep.index(min(steep))] if abs(steep[0] - steep[1]) > EPS else max(rates, key=lambda rate: grip_order(unit(rate)))
+    turns = [plan["patches"][e]["s"] for e in plan["sel"]]
+    record = {
+        "object": obj["id"], "edges": ids, "count": len(plan["sel"]), "length": math.fsum(norm(sub(model.V[model.E[e][1]], model.V[model.E[e][0]])) for e in plan["sel"]),
+        "outward": sum(s > 0 for s in turns), "inward": sum(s < 0 for s in turns), "largest": kernel.limit(model, plan),
+        "grip": {"origin": scale(add(model.V[a], model.V[b]), 0.5), "direction": unit(rate), "perSize": norm(rate)},
+    }
+    return record, model, plan
+
+
+def blend_lines(scene, selection, shape, size):
+    """✏️ The two straight border lines of every blended edge at this size; None without a valid blend of this size."""
+    record, model, plan = blend_plan(scene, selection, shape)
+    if plan is None or num(size) is None or size <= 0 or size > record["largest"] + EPS:
+        return None
+    return [[add(a, scale(wa, size)), add(b, scale(wb, size))] for _, face, a, wa, b, wb in blend_kernel().rates(model, plan) if face is not None]
+#endregion 🔖️EdgeBlends
 
 
 #region 🔖️NamedActions
@@ -1248,6 +1438,7 @@ def load_registry(path):
 
 class Session:
     axis = None
+    result = {"status": "computing", "progress": 0}
 
     def __init__(self, spec, scene, registry):
         self.spec, self.scene, self.registry = spec, outlined(scene), registry
@@ -1293,8 +1484,18 @@ class Session:
         elif mutation == "scene.snap":
             field = field_of(effect["assignTo"])
             if field:
-                found = snap(self.scene, ev(effect["point"]), ev(effect["tolerance"]))
-                context[field] = {**found, "point": on_axis(self.axis, found["point"])} if found and self.axis else found
+                point, tolerance = vec(ev(effect["point"])), num(ev(effect["tolerance"]))
+                held = payload if isinstance(payload, dict) else {}
+                if point is None or tolerance is None or tolerance < 0:
+                    found = None
+                elif held.get("alt") is True:
+                    found = {"point": point, "kind": "none", "id": None}
+                else:
+                    unit_size = num(held.get("unitsPerPixel"))
+                    found = snap(self.scene, point, tolerance if unit_size is None else min(unit_size * SNAP_PIXELS, SNAP_LIMIT))
+                    if self.axis:
+                        found = {**found, "point": on_axis(self.axis, found["point"])}
+                context[field] = found
         elif mutation == "scene.host":
             field = field_of(effect["assignTo"])
             if field:
@@ -1303,6 +1504,10 @@ class Session:
             field = field_of(effect["assignTo"])
             if field:
                 context[field] = wires(self.scene, ev(effect["selection"]))
+        elif mutation == "scene.edgeBlend":
+            field = field_of(effect["assignTo"])
+            if field:
+                context[field] = blend_plan(self.scene, ev(effect["selection"]), effect["shape"])[0]
         self.nodes += run.nodes
 
     def apply(self, event, raw=None, depth=0):
@@ -1342,6 +1547,43 @@ class Session:
             self.state, self.context = self.spec["machine"]["initial"], {}
             self.apply("start", None, depth + 1)
         return True
+
+    def takes_release(self):
+        return any(state.get("release") for state in self.spec["machine"]["states"])
+
+    def click(self, payload):
+        """👆️ The pointer moves there and goes down, so a tap without a move still finds its snap."""
+        moved = self.apply("pointer.move", copy.deepcopy(payload))
+        return self.apply("pointer.down", copy.deepcopy(payload)) or moved
+
+    def press(self, payload):
+        """👇️ A click that remembers its place for a drag that may follow."""
+        self.context.pop(POINTER_PRESS, None)
+        reacted = self.click(payload)
+        point = vec((payload or {}).get("point"))
+        if point is not None and self.takes_release():
+            self.context[POINTER_PRESS] = point
+            return True
+        return reacted
+
+    def release(self, payload):
+        """🤏️ The next click after a drag of more than DRAG_PIXELS screen pixels where the state says so, else nothing."""
+        pressed, point = vec(self.context.pop(POINTER_PRESS, None)), vec((payload or {}).get("point"))
+        if pressed is None or point is None:
+            return False
+        unit_size = num((payload or {}).get("unitsPerPixel"))
+        unit_size = unit_size if unit_size is not None and unit_size > 0 else PLAIN_PIXEL
+        if (state_of(self.spec, self.state) or {}).get("release") != "click" or norm(sub(point, pressed)) <= DRAG_PIXELS * unit_size:
+            return False
+        return self.click(payload)
+
+    def send(self, event, payload):
+        """📨️ One script event: press and release are gestures, everything else is one machine event."""
+        if event == "press":
+            return self.press(pointer_payload(payload))
+        if event == "release":
+            return self.release(pointer_payload(payload))
+        return self.apply(event, payload)
 
     def can_commit(self):
         commit = self.spec["commit"]
@@ -1403,7 +1645,13 @@ class Session:
 
 
 #region 🔖️Display
+def is_localized(value):
+    return isinstance(value, dict) and set(value) == set(LANGS) and all(isinstance(text, str) for text in value.values())
+
+
 def format_value(value, quantity, precision, lang):
+    if is_localized(value):
+        return value[lang]
     if isinstance(value, bool):
         return "✓" if value else "✗"
     if isinstance(value, str):
@@ -1455,7 +1703,7 @@ def entity_ids(value):
     return value if isinstance(value, str) and value else None
 
 
-def display_item(item, context, run=None):
+def display_item(item, context, run=None, scene=None):
     kind = item["kind"]
     run = run or Pass()
 
@@ -1527,7 +1775,7 @@ def display_item(item, context, run=None):
         rows = []
         for row in item["rows"]:
             value = finite(calc(row["value"]))
-            if value is None or not (is_num(value) or (row["quantity"] == "plain" and isinstance(value, (str, bool)))):
+            if value is None or not (is_num(value) or (row["quantity"] == "plain" and (isinstance(value, (str, bool)) or is_localized(value)))):
                 continue
             resolved = {"id": row["id"], "value": value, "quantity": row["quantity"], "label": labels(row["label"])}
             resolved["text"] = {lang: format_value(value, row["quantity"], row.get("precision"), lang) for lang in LANGS}
@@ -1547,6 +1795,12 @@ def display_item(item, context, run=None):
                 quantity = "count" if value == int(value) else "plain"
                 out["items"].append({"position": position, "value": value, "text": {lang: format_value(value, quantity, None, lang) for lang in LANGS}})
         if not out["items"]:
+            return None
+    elif kind == "result":
+        out["status"] = (run.result or {}).get("status")
+    elif kind == "blend-outline":
+        out["lines"] = blend_lines(scene or {}, ev("selection"), item["shape"], ev("size"))
+        if out["lines"] is None:
             return None
     elif kind == "snap":
         out["position"], out["snapKind"] = vec(ev("position")), ev("snapKind")
@@ -1577,20 +1831,23 @@ def on_axis(axis, point):
     return add(origin, scale(direction, dot(sub(point, origin), direction)))
 
 
-def display(spec, state, context, run=None):
+def display(spec, state, context, run=None, scene=None, result=None):
     run = run or Pass(spec)
+    run.result = result
     items = next((s["items"] for s in spec.get("display", {}).get("states", []) if s["state"] == state), [])
     prompted, offered = False, []
     for item in items:
         if item["kind"] == "label" and item.get("role") == "prompt":
-            if item.get("when") and not guard_passes(spec, item["when"], context, None):
+            seen = Pass(spec)
+            seen.result = result
+            if item.get("when") and not guard_passes(spec, item["when"], context, None, seen):
                 continue
             if not item.get("values"):
                 if prompted:
                     continue
                 prompted = True
         offered.append(item)
-    return [(item, display_item(item, context, run)) for item in offered]
+    return [(item, display_item(item, context, run, scene)) for item in offered]
 #endregion 🔖️Display
 
 
@@ -1602,7 +1859,12 @@ COMMIT_PARAMETERS = {
     "feature.extrudeWireToSolid": ("wireId", "direction", "distance", "bothSides"), "curve.controlPoint": ("points", "degree", "closed"),
     "curve.interpolate": ("points", "closed"), "surface.loft": ("sections", "closed", "ruled"),
     "surface.sweep1": ("rail", "sections"), "surface.sweep2": ("railA", "railB", "sections"), "surface.network": ("curves",),
+    "edit.fillet": ("edges", "radius"), "edit.chamfer": ("edges", "distance"),
+    "solid.union": ("targets",), "solid.intersection": ("first", "second"), "solid.difference": ("base", "cutters"),
+    "edit.split": ("targets", "cutters"), "edit.trim": ("targets", "cutters"),
 }
+RESULT_MEMBERS = ("status", "progress", "refused", "reason", "volume", "overlapVolume", "removedVolume", "parts", "length", "removedLength", "volumeChange")
+BLEND_ACTIONS = ("edit.fillet", "edit.chamfer")
 WIRE_LISTS = {("surface.loft", "sections"): 2, ("surface.sweep1", "sections"): 1, ("surface.sweep2", "sections"): 1, ("surface.network", "curves"): 4}
 OPTIONAL_PARAMETERS = ("spacing",)
 FLAG_PARAMETERS = ("keepOriginal", "bothSides", "closed", "ruled")
@@ -1620,6 +1882,7 @@ REFUSALS = {
     "wires": ("{name} must list at least {low} wire records", "{name} muss mindestens {low} Drahtdatensätze enthalten"),
     "wire": ("{name} must be one wire record", "{name} muss ein Drahtdatensatz sein"),
     "line": ("the mirror line needs two points apart in plan", "die Spiegelachse braucht zwei im Grundriss verschiedene Punkte"),
+    "union-needs-two": ("a union needs at least two solids", "eine Vereinigung braucht mindestens zwei Volumenkörper"),
 }
 
 
@@ -1639,11 +1902,15 @@ def parameter_value(name, value, action=None):
     if name in ("axis", "direction"):
         unitary = vec(value) is not None and abs(norm(vec(value)) - 1) <= 1e-6
         return (vec(value), None) if unitary else (None, "unit")
+    if name == "radius" or (name == "distance" and action == "edit.chamfer"):
+        return (value, None) if num(value) is not None and value > 0 else (None, "positive")
     if name in ("angle", "distance"):
         return (value, None) if num(value) is not None else (None, "number")
     if name == "factor":
         return (value, None) if num(value) is not None and value > 0 else (None, "positive")
-    if name in ("targets", "faceIds", "wireId"):
+    if name == "edges" and (not isinstance(value, list) or not value):
+        return None, "no-edges"
+    if name in ("targets", "faceIds", "wireId", "edges", "first", "second", "base", "cutters"):
         ids = [target_id(v) for v in ([value] if name == "wireId" else value if isinstance(value, list) else [])]
         return (ids[0] if name == "wireId" else ids, None) if ids and all(isinstance(i, str) and i for i in ids) else (None, "id")
     if name in ("rail", "railA", "railB"):
@@ -1671,6 +1938,8 @@ def moved_point(action, p, point):
 
 
 def object_points(obj):
+    if "solid" in obj:
+        return solid_model(obj).V
     if "points" in obj:
         return [[float(v) for v in point] for point in obj["points"]]
     return part_corners(scene_box(obj))
@@ -1695,8 +1964,20 @@ def commit_parameters(action, params, scene=None):
         refused.append(("points", "points"))
     if action == "transform.mirror" and "start" in out and "end" in out and math.hypot(out["end"][0] - out["start"][0], out["end"][1] - out["start"][1]) <= EPS:
         refused.append(("start", "line"))
+    if action == "solid.union" and "targets" in out and len(set(out["targets"])) < 2:
+        refused.append(("targets", "union-needs-two"))
+    largest = None
+    if action in BLEND_ACTIONS and not refused:
+        solids = {o["id"] for o in (scene or {}).get("objects", []) if solid_model(o) is not None}
+        if all((match := COMPONENT.fullmatch(i)) and match[1] in solids for i in out["edges"]):
+            record = blend_plan(scene, out["edges"], action.removeprefix("edit."))[0]
+            if "refused" in record:
+                refused.append(("edges", record["refused"]))
+            elif out[names[1]] > record["largest"] + EPS:
+                largest = record["largest"]
+                refused.append((names[1], "radius-too-large"))
     if refused:
-        texts = {**REFUSALS, "unknown": ("{name} is no parameter of this action", "{name} ist kein Parameter dieser Aktion")}
+        texts = {**REFUSALS, **{code: tuple(blend_reason(code, largest)[lang] for lang in LANGS) for code in BLEND_REFUSALS}, "unknown": ("{name} is no parameter of this action", "{name} ist kein Parameter dieser Aktion")}
         low_high = lambda name: dict(zip(("low", "high"), WHOLE_PARAMETERS.get(name, (WIRE_LISTS.get((action, name), 0), 0))))
         return {}, [{"parameter": name, "en": texts[key][0].format(name=name, **low_high(name)), "de": texts[key][1].format(name=name, **low_high(name))} for name, key in refused]
     if action == "transform.copy":
@@ -1727,6 +2008,8 @@ def short(value):
 
 def describe(item):
     head = f"    {item['kind']} {item.get('id')}" + (f" [{item['tone']}]" if item.get("tone") else "")
+    if item["kind"] == "result":
+        return f"{head} status {item['status']} (no exact kernel here: the result is what the script provides)"
     if item["kind"] == "label":
         t = item["text"]
         extra = "".join(f" | reuse.{lang}: {t['reuse.' + lang]}" for lang in LANGS if t["reuse." + lang] != t["native." + lang])
@@ -1743,7 +2026,7 @@ def show(session):
     axis = drag_axis(session.spec, session.state, session.context)
     if axis:
         print(f"    pointer-axis origin {short(axis[0])} axis {short(axis[1])}")
-    for source, item in display(session.spec, session.state, session.context, run):
+    for source, item in display(session.spec, session.state, session.context, run, session.scene, session.result):
         print(describe(item) if item else f"    {source['kind']} {source.get('id')} (hidden)")
     return run.nodes
 
@@ -1795,7 +2078,7 @@ def show_commit(session, previous):
             print("    REFUSED: neither openings nor parts is a valid box list")
             good = False
     if previous and parts is not None:
-        same = any(row is not None and row.get("parts") == parts for item, row in display(session.spec, previous, session.context) if item["kind"] == "parts")
+        same = any(row is not None and row.get("parts") == parts for item, row in display(session.spec, previous, session.context, result=session.result) if item["kind"] == "parts")
         print(f"    a parts preview of state {previous} equals the committed parts: {'yes' if same else 'NO'}")
         good = good and same
     return good
@@ -1814,10 +2097,26 @@ def events_of(session):
     return ", ".join(out)
 
 
+def pointer_payload(raw):
+    """🖱️ A pointer event as a viewport sends it: a point, or a record with the pixel size and the held keys only."""
+    if raw is None:
+        return None
+    record = raw if isinstance(raw, dict) else {"point": raw}
+    out = {key: record[key] for key in ("point", "position", "revision") if key in record}
+    size = num(record.get("unitsPerPixel"))
+    if size is not None and size > 0:
+        out["unitsPerPixel"] = size
+    return {**out, **{key: True for key in MODIFIERS if record.get(key) is True}}
+
+
 def parse_step(row):
     if isinstance(row, list):
         return row[0], (row[1] if len(row) > 1 else None), {}
-    return row["event"], row.get("payload"), row
+    payload = row.get("payload")
+    fields = {key: row[key] for key in EVENT_FIELDS if key in row and key != "value"} if row["event"] in POINTER_EVENTS else {}
+    if fields:
+        payload = {**(payload if isinstance(payload, dict) else {} if payload is None else {"point": payload}), **fields}
+    return row["event"], payload, row
 
 
 def simulate(path, scene, script):
@@ -1845,16 +2144,15 @@ def simulate(path, scene, script):
         if event == "type":
             event, payload = session.numeric_event() or "no typed entry offered", row.get("value", payload)
         if event == "selection.changed" and isinstance(payload, dict):
-            records = []
-            for t in payload.get("targets", []):
-                obj = next((o for o in scene.get("objects", []) if o["id"] == t), None) if isinstance(t, str) else None
-                records.append(selection_record(obj) if obj else t)
-            payload = {**payload, "targets": records}
-        if "seen" in row and event.startswith("pointer."):
+            payload = {**payload, "targets": [picked_record(scene, t) for t in payload.get("targets", [])]}
+        if "seen" in row and event in POINTER_EVENTS:
             point = payload if isinstance(payload, dict) else {"point": payload}
             payload = {**point, "revision": seen[row["seen"]]}
         session.nodes = 0
-        handled = session.apply(event, payload)
+        if event == "result":
+            session.result, handled = row.get("value", payload), True
+        else:
+            handled = session.send(event, payload)
         event_nodes = session.nodes
         print(f"\nstep {index}: {event} {short(payload) if payload is not None else ''}\n  state {before_state} -> {session.state}" + ("" if handled else "  (ignored: no handler or every guard failed)"))
         for line in context_diff(before_context, session.context):
@@ -1892,9 +2190,9 @@ def simulate(path, scene, script):
 
 #region 🔖️Check
 MAX_NAME = 28
-REPLACED_RESULTS = {"mirror": "transform.mirror", "curve": "curve.controlPoint", "interpolateCurve": "curve.interpolate", "loftedSurface": "surface.loft", "sweptSurface": "surface.sweep1 or surface.sweep2", "networkSurface": "surface.network"}
-KNOWN_ACTIONS = {"surface.sweep1", "surface.sweep2", "surface.network", "transform.mirror", "curve.controlPoint", "curve.interpolate", "surface.loft", "primitive.createBoxFromCorners", "command.finish", "curve.line", "curve.polyline", "transform.move", "transform.copy", "transform.rotate", "transform.scale3d", "transform.scale1d", "feature.offsetFaces", "feature.extrudeWireToSolid", "entity.createAnchor", "measure.vertexDistance", "measure.faceArea", "measure.solidVolume", "construct.parts", "construct.hosted"}
-RESULT_KINDS = {"sphere", "cylinder", "plane", "circle", "arc", "booleanUnion", "booleanIntersection", "booleanDifference", "split", "trim", "fillet", "chamfer", "explode", "join", "extrusion"}
+REPLACED_RESULTS = {"fillet": "edit.fillet", "chamfer": "edit.chamfer", "mirror": "transform.mirror", "curve": "curve.controlPoint", "interpolateCurve": "curve.interpolate", "loftedSurface": "surface.loft", "sweptSurface": "surface.sweep1 or surface.sweep2", "networkSurface": "surface.network", "booleanUnion": "solid.union", "booleanIntersection": "solid.intersection", "booleanDifference": "solid.difference", "split": "edit.split", "trim": "edit.trim"}
+KNOWN_ACTIONS = {"solid.shell", "solid.offset", "solid.draft", "solid.revolve", "solid.pipe", "solid.cone", "solid.torus", "solid.pyramid", "solid.prism", "solid.tube", "array.polar", "array.grid", "curve.ring", "curve.ellipse", "curve.slot", "curve.helix", "curve.offset", "surface.planar", "surface.trim", "solid.union", "solid.intersection", "solid.difference", "edit.split", "edit.trim", "edit.fillet", "edit.chamfer", "surface.sweep1", "surface.sweep2", "surface.network", "transform.mirror", "curve.controlPoint", "curve.interpolate", "surface.loft", "primitive.createBoxFromCorners", "command.finish", "curve.line", "curve.polyline", "transform.move", "transform.copy", "transform.rotate", "transform.scale3d", "transform.scale1d", "feature.offsetFaces", "feature.extrudeWireToSolid", "entity.createAnchor", "measure.vertexDistance", "measure.faceArea", "measure.solidVolume", "construct.parts", "construct.hosted", "measure.angle", "annotation.linear", "annotation.aligned", "annotation.angular", "annotation.radial", "annotation.note", "plane.threePoints", "plane.fromFace"}
+RESULT_KINDS = {"sphere", "cylinder", "plane", "circle", "arc", "explode", "join", "extrusion"}
 MAX_BYTES, MAX_REPEATED = 80 * 1024, 200
 
 
@@ -1923,6 +2221,7 @@ EFFECT_FIELDS = {
     "kernel.query": ((), ("query", "assignTo", "params")), "setDiagnostic": (("severity", "code", "message"), ()), "clearDiagnostic": (("code",), ()),
     "action": (("action",), ("params", "assignTo")), "interaction.call": (("interaction",), ("outputs",)),
     "scene.snap": (("point", "assignTo", "tolerance"), ()), "scene.host": (("point", "typologies", "tolerance", "assignTo"), ("by", "below", "above")), "scene.wires": (("selection", "assignTo"), ()),
+    "scene.edgeBlend": (("selection", "shape", "assignTo"), ()),
 }
 ITEM_FIELDS = {
     "point": (("position",), ()), "label": (("text", "position"), ("values", "tone", "when")), "segment": (("from", "to"), ()), "linear-handle": (("axis", "origin"), ()),
@@ -1930,9 +2229,10 @@ ITEM_FIELDS = {
     "preview": ((), ("previewKind", "params")), "dimension": (("from", "to", "offset", "quantity"), ("value", "precision", "tone")),
     "angle": (("center", "from", "to"), ("sweep", "tone")), "polyline": (("points", "closed", "filled"), ("tone",)), "parts": (("parts",), ("tone", "height")),
     "readout": (("rows",), ()), "snap": (("position", "snapKind"), ()), "markers": (("items",), ()),
+    "blend-outline": (("selection", "shape", "size"), ("tone",)), "result": ((), ()),
 }
 NAMED_KEYS = ("Enter", "RightClick", "Escape", "Backspace", "Tab", "Space")
-ITEM_EXPRS = ("position", "from", "to", "origin", "cornerA", "cornerB", "height", "yaw", "entityId", "offset", "value", "tone", "center", "points", "parts", "snapKind", "items", "sweep")
+ITEM_EXPRS = ("position", "from", "to", "origin", "cornerA", "cornerB", "height", "yaw", "entityId", "offset", "value", "tone", "center", "points", "parts", "snapKind", "items", "sweep", "selection", "size")
 
 
 class Canon:
@@ -1996,13 +2296,20 @@ class Checker:
     def target(self, node, path, write=False):
         if not self.shape(node, path, ("root",), ("segments",)):
             return
-        if node["root"] not in ("context", "event", "params"):
+        if node["root"] not in ("context", "event", "params", "result"):
             self.error(path, f"unknown root {node['root']!r}")
+        first = (node.get("segments") or [{}])[0]
+        if node["root"] == "event" and first.get("kind") == "field" and first.get("name") not in EVENT_FIELDS:
+            self.error(path, f"unknown event field {first.get('name')!r} (an event carries {', '.join(EVENT_FIELDS)})")
         for i, segment in enumerate(node.get("segments", [])):
             need = {"field": "name", "index": "index"}.get(segment.get("kind"))
             if need is None or need not in segment:
                 self.error(f"{path}.segments[{i}]", "expected a field or index segment")
                 return
+        if node["root"] == "result":
+            names = [segment.get("name") for segment in node.get("segments", [])]
+            if not names or names[0] not in RESULT_MEMBERS or names[1:] not in ([], *([[lang] for lang in LANGS] if names[0] == "reason" else [])):
+                self.error(path, f"result has the members {', '.join(RESULT_MEMBERS)}")
         if write:
             if field_of(node) is None:
                 self.error(path, "a written target must be one context field (the engine ignores anything else)")
@@ -2143,9 +2450,11 @@ class Checker:
                 self.target(output["target"], f"{path}.outputs[{i}].target", write=True)
                 self.expr(output["value"], f"{path}.outputs[{i}].value")
             self.writes.update(("faceId", "wireId", "wireIds", "curves"))
-        elif mutation == "scene.wires":
+        elif mutation in ("scene.wires", "scene.edgeBlend"):
             self.expr(node["selection"], f"{path}.selection")
             self.target(node["assignTo"], f"{path}.assignTo", write=True)
+            if mutation == "scene.edgeBlend" and node["shape"] not in BLEND_SHAPES:
+                self.error(f"{path}.shape", f"expected one of {', '.join(BLEND_SHAPES)}")
         elif mutation in ("scene.snap", "scene.host"):
             self.expr(node["point"], f"{path}.point")
             self.expr(node["tolerance"], f"{path}.tolerance")
@@ -2179,6 +2488,8 @@ class Checker:
             self.quantity(node["quantity"], f"{path}.quantity")
         for name, e in node.get("params", {}).items():
             self.expr(e, f"{path}.params.{name}")
+        if kind == "blend-outline" and node["shape"] not in BLEND_SHAPES:
+            self.error(f"{path}.shape", f"expected one of {', '.join(BLEND_SHAPES)}")
         if kind == "polyline" and not all(isinstance(node[k], bool) for k in ("closed", "filled")):
             self.error(path, "closed and filled must be booleans")
         if kind == "label":
@@ -2289,7 +2600,7 @@ class Checker:
                     problem = parameter_value(name, written.get("value"), action)[1]
                     if problem:
                         low, high = WHOLE_PARAMETERS.get(name, (WIRE_LISTS.get((action, name), 0), 0))
-                        self.error(f"commit.operation.params.{name}", REFUSALS[problem][0].format(name=name, low=low, high=high))
+                        self.error(f"commit.operation.params.{name}", {**REFUSALS, **BLEND_REFUSALS}[problem][0].format(name=name, low=low, high=high))
         sources = commit.get("fromStates", [])
         dangling = all(state_of(self.spec, name) is None for name in sources)
         for i, name in enumerate(sources):
@@ -2320,6 +2631,29 @@ class Checker:
         openings = params.get("openings")
         if openings and self.canon.of(openings) not in {value for _, value, _ in shown}:
             self.warn("display", "no 'parts' item previews the committed openings")
+
+    def reads_result(self, node, seen=frozenset()):
+        if isinstance(node, list):
+            return any(self.reads_result(child, seen) for child in node)
+        if not isinstance(node, dict) or node.get("kind") == "const":
+            return False
+        if node.get("root") == "result":
+            return True
+        name = node.get("name")
+        if node.get("kind") == "definition" and name in self.canon.table and name not in seen:
+            return self.reads_result(self.canon.table[name], seen | {name})
+        return any(self.reads_result(child, seen) for child in node.values())
+
+    def result_stays_shown(self):
+        """🔮️ The live result is for display alone: nothing that moves the machine or builds the commit may read it."""
+        commit = self.spec["commit"]
+        decisive = {"commit.operation.params": commit["operation"].get("params", {}), "commit.repeat": commit.get("repeat"), "machine": self.spec["machine"]}
+        used = [t.get("guard") for s in self.spec["machine"]["states"] for h in s.get("on", []) for t in h.get("transitions", [])]
+        used += [commit.get("when")] + [row.get("when") for rows in self.spec.get("interaction", {}).values() if isinstance(rows, list) for row in rows if isinstance(row, dict)]
+        decisive.update({f"guard {g['name']}": g["expr"] for g in self.spec.get("guards", []) if g["name"] in used})
+        for path, node in decisive.items():
+            if self.reads_result(list(node.values()) if path == "commit.operation.params" else node):
+                self.error(path, "reads the live result, which only the display may")
 
     def definitions(self):
         rows = self.spec.get("definitions", [])
@@ -2383,7 +2717,12 @@ class Checker:
         names = {s["name"] for s in spec["machine"]["states"]}
         for i, state in enumerate(spec["machine"]["states"]):
             at = f"machine.states[{i}]"
-            self.shape(state, at, ("name",), ("final", "on", "selection", "pointerAxis"))
+            self.shape(state, at, ("name",), ("final", "on", "selection", "pointerAxis", "release"))
+            if "release" in state:
+                if state["release"] not in RELEASES:
+                    self.error(f"{at}.release", f"state {state['name']!r}: release must be one of {', '.join(RELEASES)}")
+                if not any(h["event"] == "pointer.down" for h in state.get("on", [])):
+                    self.error(f"{at}.release", f"state {state['name']!r}: release is the next click, so the state needs a 'pointer.down' handler")
             if "pointerAxis" in state and self.shape(state["pointerAxis"], f"{at}.pointerAxis", ("origin", "direction"), ()):
                 for key in ("origin", "direction"):
                     self.expr(state["pointerAxis"][key], f"{at}.pointerAxis.{key}")
@@ -2462,6 +2801,7 @@ class Checker:
                         self.error(f"interaction.{kind}[{i}].when", f"unknown guard {row['when']!r}")
                 self.writes.add(row["field"])
         self.commit()
+        self.result_stays_shown()
         self.repeats()
         for name in guards:
             if name not in self.used_guards:
@@ -2478,8 +2818,11 @@ def run_figures(spec, registry, case):
     session.apply("start", None)
     for step in case["events"]:
         event, payload, _ = parse_step(step)
+        if event == "result":
+            session.result = step["value"] if isinstance(step, dict) else payload
+            continue
         if event == "selection.changed":
-            payload = {"targets": [selection_record(next(o for o in scene["objects"] if o["id"] == t)) for t in payload]}
+            payload = {"targets": [picked_record(scene, t) for t in payload]}
         if isinstance(payload, dict) and "until" in payload:
             for _ in range(10):
                 if session.state == payload["until"]:
@@ -2488,9 +2831,9 @@ def run_figures(spec, registry, case):
             if session.state != payload["until"]:
                 return [f"case '{case['name']}': {event} never reaches state {payload['until']}, stays in {session.state}"]
             continue
-        session.apply(event, payload)
+        session.send(event, payload)
     shown = {}
-    for _, item in display(session.spec, session.state, session.context):
+    for _, item in display(session.spec, session.state, session.context, None, session.scene, session.result):
         if not item:
             continue
         if item["kind"] == "readout":
@@ -2500,6 +2843,9 @@ def run_figures(spec, registry, case):
         elif item["kind"] == "parts":
             shown[f"volume:{item['id']}"] = sum(part_volume(part) for part in item["parts"])
     shown["state"] = session.state
+    if session.can_commit():
+        for name, value in session.commit_params().items():
+            shown[f"commit:{name}"] = ",".join(str(target_id(row)) for row in value) if isinstance(value, list) else value
     wrong = []
     for name, (expected, tolerance) in case["figures"].items():
         value = shown.get(name)

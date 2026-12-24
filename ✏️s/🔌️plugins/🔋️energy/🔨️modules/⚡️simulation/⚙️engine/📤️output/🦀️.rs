@@ -148,18 +148,30 @@ impl TimeSeriesTable {
     pub fn get(&self, key: &str) -> Option<&TimeSeries> {
         self.series.iter().find(|(candidate, _)| candidate.as_str() == key).map(|(_, value)| value)
     }
-
-    #[cfg(test)]
-    pub(crate) fn to_csv(&self, key: &str) -> Option<String> {
-        let ts = self.get(key)?;
-        let mut out = String::from("hours,value\n");
-        for (t, v) in ts.timestamps_hours.iter().zip(ts.values.iter()) {
-            out.push_str(&format!("{t},{v}\n"));
-        }
-        Some(out)
-    }
 }
 // #endregion 🔖️TimeSeries
+
+// #region 🔖️Csv
+/// 🧾️ One RFC 4180 record: fields holding a comma, quote or line break are quoted and quotes doubled.
+///
+/// 🔗️ https://www.rfc-editor.org/rfc/rfc4180
+pub fn push_csv_record<F: AsRef<str>>(out: &mut String, fields: impl IntoIterator<Item = F>) {
+    for (index, field) in fields.into_iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        let field = field.as_ref();
+        if field.contains([',', '"', '\n', '\r']) {
+            out.push('"');
+            out.push_str(&field.replace('"', "\"\""));
+            out.push('"');
+        } else {
+            out.push_str(field);
+        }
+    }
+    out.push_str("\r\n");
+}
+// #endregion 🔖️Csv
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

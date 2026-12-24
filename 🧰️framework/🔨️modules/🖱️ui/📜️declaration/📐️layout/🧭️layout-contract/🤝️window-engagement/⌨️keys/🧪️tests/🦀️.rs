@@ -61,3 +61,12 @@ fn keys_act_as_the_fixture_says() {
         assert_eq!(command, expected, "{}", row["name"]);
     }
 }
+
+#[test]
+fn a_right_click_takes_the_option_the_fixture_says() {
+    let fixture = fixture();
+    for row in rows(&fixture, "contextOptions") {
+        let options = options(&row["options"]);
+        assert_eq!(engagement_context_option(&options).map(|option| option.id.as_str()), row["expect"].as_str(), "{}", row["name"]);
+    }
+}

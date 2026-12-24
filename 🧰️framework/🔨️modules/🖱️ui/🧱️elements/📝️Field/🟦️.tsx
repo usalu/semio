@@ -35,7 +35,7 @@ export const Field: React.FC<FieldProps> = ({ id, controlId, label, description,
   return (
     <SharedBorderRow {...props} id={id} orientation="vertical" className={cn("min-w-0", className)} data-slot="field">
       <SharedBorderRowCell>
-        <Label id={association.label} {...(association.target ? { htmlFor: association.target } : {})} className="text-sm font-medium text-foreground truncate" data-slot="field-label">
+        <Label id={association.label} {...(association.target ? { htmlFor: association.target } : {})} className="text-sm font-medium text-foreground break-words" data-slot="field-label">
           {label}
           {required ? <span aria-hidden="true" className="text-destructive-foreground ms-half">*</span> : null}
         </Label>

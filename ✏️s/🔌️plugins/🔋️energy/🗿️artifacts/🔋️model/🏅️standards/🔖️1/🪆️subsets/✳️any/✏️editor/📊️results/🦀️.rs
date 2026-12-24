@@ -1,18 +1,14 @@
-//! 📊️ Editor-side simulation results: decoding the energy simulation run's per-surface tick payload
-//! and turning it into the colour map and legend a 3d model window paints its faces with.
+//! 📊️ Editor-side simulation results: the run payload read through bounded views into the colour map of
+//! the 3d model window ([`indexed`]) and into the tables, charts and exports of the results window
+//! ([`report`]).
 //!
-//! This module is the READ side of the channel `🧵️simulation-session/🦀️.rs` writes: the run job
-//! encodes an `(id, 4 × f32)` row per envelope face into `ToolRunTick::payload` on every tier boundary
-//! and at completion, and the framework surfaces exactly those bytes back as
-//! `ToolRunView::payload`. Nothing else survives — the driver closes the settled `Complete`
-//! candidate's payload pages unread (`📓️explore-results-display-and-tool-run-state.md` §2.2), so the
-//! numerical `Results` never reaches a window.
+//! The payload `🧵️simulation-session` publishes is the only channel numerical results reach a window on:
+//! the framework tool-run driver closes the settled candidate's payload unread.
 //!
-//! Every entry point is total: a missing run, a foreign run, a `None` payload, truncated bytes or a
-//! wrong magic all collapse to `None`/an empty map, and an empty map colours nothing rather than
-//! panicking. The ramp is fem's own 8-stop `VON_MISES_BANDS` walk (`✏️s/🔌️plugins/🏗️fem/⚙️engine/
-//! 🖥️app-surface/🦀️.rs`), COPIED rather than imported: fem and energy have no cross-plugin
-//! dependency and the framework exposes no Rust colour helper to a wasm plugin.
+//! Every entry point is total: a missing run, a foreign run or truncated bytes collapse to `None`, and an
+//! empty map colours nothing rather than panicking. The ramp is fem's own 8-stop `VON_MISES_BANDS` walk
+//! (`✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🦀️.rs`), COPIED rather than imported: fem and energy have no
+//! cross-plugin dependency and the framework exposes no Rust colour helper to a wasm plugin.
 
 #![allow(async_fn_in_trait)]
 #![allow(clippy::too_many_arguments)]
@@ -21,14 +17,18 @@ extern crate semio_s_artifact_energy_model_editor_config as editor_config;
 extern crate semio_s_artifact_energy_model_session as session;
 #[cfg(test)]
 extern crate semio_s_plugin_energy_engine_model as model;
-#[cfg(test)]
+extern crate semio_s_plugin_energy_engine_economics as economics;
+extern crate semio_s_plugin_energy_engine_kernel as kernel;
+extern crate semio_s_plugin_energy_engine_meters as meters;
+extern crate semio_s_plugin_energy_engine_output as output;
 extern crate semio_s_plugin_energy_engine_results as results;
 
 use crate::editor_config::ResultField;
-use crate::session::{ENERGY_SURFACE_PAYLOAD_HEADER_BYTES, ENERGY_SURFACE_PAYLOAD_MAGIC, ENERGY_SURFACE_PAYLOAD_ROW_BYTES};
 use std::collections::HashMap;
 #[path="🔎️indexed/🦀️.rs"]
 pub mod indexed;
+#[path="📑️report/🦀️.rs"]
+pub mod report;
 
 //#region 🎨️Ramp
 /// 🎨️ The 8 stops a surface is coloured by, blue (least) → red (most). Same eight hexes as fem's
@@ -99,31 +99,6 @@ impl SurfaceEnergyMap {
     }
 }
 //#endregion 📊️Map
-
-//#region 🔓️Decode
-/// 🔓️ Decodes the run's tick payload. `None` for anything that is not a well-formed `ESF1` blob:
-/// wrong magic, a header that does not fit, or a body whose length does not match its row count.
-pub fn decode_run_payload(payload: &[u8]) -> Option<SurfaceEnergyMap> {
-    if payload.len() < ENERGY_SURFACE_PAYLOAD_HEADER_BYTES || payload[0..4] != ENERGY_SURFACE_PAYLOAD_MAGIC {
-        return None;
-    }
-    let count = u32::from_le_bytes(payload[4..8].try_into().ok()?) as usize;
-    let body = &payload[ENERGY_SURFACE_PAYLOAD_HEADER_BYTES..];
-    if body.len() < count.checked_mul(ENERGY_SURFACE_PAYLOAD_ROW_BYTES)? {
-        return None;
-    }
-    let mut rows = HashMap::new();
-    rows.try_reserve(count).ok()?;
-    for index in 0..count {
-        let row = &body[index * ENERGY_SURFACE_PAYLOAD_ROW_BYTES..(index + 1) * ENERGY_SURFACE_PAYLOAD_ROW_BYTES];
-        let id = u32::from_le_bytes(row[0..4].try_into().ok()?);
-        let scalar = |offset: usize| f64::from(f32::from_le_bytes(row[offset..offset + 4].try_into().unwrap_or([0; 4])));
-        rows.insert(id, SurfaceEnergy { conduction_loss_kwh: scalar(4), conduction_gain_kwh: scalar(8), solar_transmitted_kwh: scalar(12), solar_absorbed_kwh: scalar(16) });
-    }
-    Some(SurfaceEnergyMap(rows))
-}
-
-//#endregion 🔓️Decode
 
 //#region 🎨️Colors
 /// 🎨️ Per-surface RGB for one field, plus the true `(min, max)` of the published values.

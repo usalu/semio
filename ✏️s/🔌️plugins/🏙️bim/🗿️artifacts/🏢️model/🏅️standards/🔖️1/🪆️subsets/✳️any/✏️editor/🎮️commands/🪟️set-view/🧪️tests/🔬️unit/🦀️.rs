@@ -1,5 +1,6 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
+use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_plugin::{Emit, Fault};
@@ -28,7 +29,7 @@ fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<E
     view.active_utility_by_window_id.insert("window".into(), Some("utility".into()));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     let result = run(&snapshot, |doc, cfg| handle(&SetView { field: field.into(), value: value.into(), pressed }, doc, cfg, &mut ctx));
-    let storey_shared = ctx.presence_out == vec![ctx.presence.on_storey("st-first")];
+    let storey_shared = ctx.presence_out == vec![BimPresenceMutation::MovedToStorey { storey: "st-first".into() }];
     drop(ctx);
     std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
     (result, storey_shared)

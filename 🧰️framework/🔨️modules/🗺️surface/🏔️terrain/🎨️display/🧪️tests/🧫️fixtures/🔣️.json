@@ -1,0 +1,37 @@
+{
+  "bounds": [0, 0, 0.002, 0.002],
+  "origin": [0, 0],
+  "metresPerDegree": 111320,
+  "surfaces": [
+    { "name": "flat", "exaggeration": 1, "eastStepMillimetres": 0, "northStepMillimetres": 0, "slopeDegrees": 0, "aspectDegrees": null, "hillshade": 0.707107 },
+    { "name": "rises east at 45 degrees", "exaggeration": 1, "eastStepMillimetres": 111320, "northStepMillimetres": 0, "slopeDegrees": 45, "aspectDegrees": 270, "hillshade": 0.853553 },
+    { "name": "exaggeration leaves true values", "exaggeration": 5, "eastStepMillimetres": 111320, "northStepMillimetres": 0, "slopeDegrees": 45, "aspectDegrees": 270, "hillshade": 0.853553 },
+    { "name": "rises north at 30 degrees", "exaggeration": 1, "eastStepMillimetres": 0, "northStepMillimetres": 64271, "slopeDegrees": 30, "aspectDegrees": 180, "hillshade": 0.362373 },
+    { "name": "falls east and north", "exaggeration": 0, "eastStepMillimetres": -111320, "northStepMillimetres": -111320, "slopeDegrees": 54.735610, "aspectDegrees": 45, "hillshade": 0.408248 }
+  ],
+  "suns": [
+    { "name": "zenith lights flat ground fully", "surface": "flat", "azimuthDegrees": 0, "altitudeDegrees": 90, "hillshade": 1 },
+    { "name": "low sun lights flat ground by the sine of its altitude", "surface": "flat", "azimuthDegrees": 123, "altitudeDegrees": 30, "hillshade": 0.5 },
+    { "name": "facing the sun", "surface": "rises east at 45 degrees", "azimuthDegrees": 270, "altitudeDegrees": 45, "hillshade": 1 },
+    { "name": "turned away from the sun", "surface": "rises east at 45 degrees", "azimuthDegrees": 90, "altitudeDegrees": 45, "hillshade": 0 },
+    { "name": "south slope under a high south sun", "surface": "rises north at 30 degrees", "azimuthDegrees": 180, "altitudeDegrees": 60, "hillshade": 1 },
+    { "name": "south slope with the sun on the northern horizon", "surface": "rises north at 30 degrees", "azimuthDegrees": 360, "altitudeDegrees": 0, "hillshade": 0 },
+    { "name": "south slope with the sun on the southern horizon", "surface": "rises north at 30 degrees", "azimuthDegrees": 180, "altitudeDegrees": 0, "hillshade": 0.5 },
+    { "name": "north-east slope with the sun on the north-east horizon", "surface": "falls east and north", "azimuthDegrees": 45, "altitudeDegrees": 0, "hillshade": 0.816497 }
+  ],
+  "colours": [
+    { "mode": "elevation", "ramp": "hypsometric", "uv": [0.5, 0], "rgb": [75, 107, 58] },
+    { "mode": "elevation", "ramp": "hypsometric", "uv": [0.5, 0.25], "rgb": [121, 123, 75] },
+    { "mode": "elevation", "ramp": "grayscale", "uv": [0.5, 0.5], "rgb": [128, 128, 128] },
+    { "mode": "slope", "ramp": "viridis", "uv": [0.5, 0.5], "rgb": [33, 145, 140] },
+    { "mode": "slope", "ramp": "viridis", "uv": [0.5, 1], "rgb": [253, 231, 37] },
+    { "mode": "hillshade", "ramp": "viridis", "uv": [0.5, 1], "rgb": [255, 255, 255] },
+    { "mode": "aspect", "ramp": "viridis", "uv": [0.5, 1], "rgb": [0, 114, 178] },
+    { "mode": "aspect", "ramp": "viridis", "uv": [1, 0.5], "rgb": [240, 228, 66] },
+    { "mode": "aspect", "ramp": "viridis", "uv": [0.5, 0.5], "rgb": [153, 153, 153] }
+  ],
+  "settings": {
+    "accepted": [{ "mode": "slope", "ramp": "viridis", "sunAzimuthDegrees": 90, "sunAltitudeDegrees": 10 }, { "mode": "elevation", "ramp": "hypsometric", "sunAzimuthDegrees": 315, "sunAltitudeDegrees": 45 }, { "mode": "hillshade", "ramp": "grayscale", "sunAzimuthDegrees": 360, "sunAltitudeDegrees": 90 }, { "mode": "hillshade", "ramp": "grayscale", "sunAzimuthDegrees": 0, "sunAltitudeDegrees": 0 }],
+    "rejected": [{ "mode": "relief", "ramp": "viridis", "sunAzimuthDegrees": 315, "sunAltitudeDegrees": 45 }, { "mode": "slope", "ramp": "rainbow", "sunAzimuthDegrees": 315, "sunAltitudeDegrees": 45 }, { "mode": "hillshade", "ramp": "viridis", "sunAzimuthDegrees": 361, "sunAltitudeDegrees": 45 }, { "mode": "hillshade", "ramp": "viridis", "sunAzimuthDegrees": 315, "sunAltitudeDegrees": 91 }]
+  }
+}

@@ -5,7 +5,7 @@ use family-scene
 start mutation
 
 mutation = op-line+
-op-line = create-shape-model | delete-shape-model | create-building-model | delete-building-model | create-energy-model | delete-energy-model | create-structure-classic-model | delete-structure-classic-model | create-drawing | delete-drawing | create-node | delete-node | rename-node | change-reference-hidden | change-reference-locked | change-reference-width | move-reference | replace-reference-media | replace-references | create-brep | delete-brep
+op-line = create-shape-model | delete-shape-model | create-building-model | delete-building-model | create-energy-model | delete-energy-model | create-structure-classic-model | delete-structure-classic-model | create-drawing | delete-drawing | create-node | delete-node | rename-node | change-reference-hidden | change-reference-locked | change-reference-width | move-reference | replace-reference-media | replace-references | create-brep | delete-brep | create-annotation | replace-annotation | delete-annotation | create-construction-plane | delete-construction-plane | create-layer | delete-layer | rename-layer | reorder-layer | change-layer-hidden | change-layer-locked | change-layer-color | change-layer-material
 create-shape-model = "create-shape-model" "child-id" "=" IDENT "target" "=" artifact-reference
 delete-shape-model = "delete-shape-model"
 create-building-model = "create-building-model" "child-id" "=" IDENT "target" "=" artifact-reference
@@ -27,6 +27,23 @@ replace-reference-media = "replace-reference-media" "model-definition-id" "=" ID
 replace-references = "replace-references" "model-definition-id" "=" IDENT reference-list-block
 create-brep = "create-brep" "child-id" "=" IDENT "target" "=" artifact-reference "index" "=" INTEGER
 delete-brep = "delete-brep" "child-id" "=" IDENT
+create-annotation = "create-annotation" annotation-block ("index" "=" INTEGER)?
+replace-annotation = "replace-annotation" annotation-block
+delete-annotation = "delete-annotation" "annotation-id" "=" IDENT
+create-construction-plane = "create-construction-plane" plane-block ("index" "=" INTEGER)?
+delete-construction-plane = "delete-construction-plane" "plane-id" "=" IDENT
+create-layer = "create-layer" layer-block ("index" "=" INTEGER)?
+delete-layer = "delete-layer" "layer-id" "=" IDENT
+rename-layer = "rename-layer" "layer-id" "=" IDENT "new-name" "=" TEXT
+reorder-layer = "reorder-layer" "layer-id" "=" IDENT "new-index" "=" INTEGER
+change-layer-hidden = "change-layer-hidden" "layer-id" "=" IDENT "new-hidden" "=" BOOL
+change-layer-locked = "change-layer-locked" "layer-id" "=" IDENT "new-locked" "=" BOOL
+change-layer-color = "change-layer-color" "layer-id" "=" IDENT ("new-color" "=" TEXT)?
+change-layer-material = "change-layer-material" "layer-id" "=" IDENT ("new-material" "=" TEXT)?
+layer-block = "layer" "id" "=" IDENT "name" "=" TEXT ("color" "=" TEXT)? ("material" "=" TEXT)? "hidden" "=" BOOL "locked" "=" BOOL
+annotation-block = "annotation" "id" "=" IDENT "model-definition-id" "=" IDENT "kind" "=" IDENT "anchors" "=" "[" anchor-row* "]" "offset" "=" coord-tuple "axis" "=" coord-tuple "text" "=" TEXT
+anchor-row = "{" "object-id" "=" TEXT "fraction" "=" coord-tuple "point" "=" coord-tuple "}"
+plane-block = "plane" "id" "=" IDENT "label" "=" TEXT "origin" "=" coord-tuple "x-axis" "=" coord-tuple "y-axis" "=" coord-tuple
 node-block = "node" "id" "=" IDENT "label" "=" TEXT "kind" "=" IDENT
 new-orientation-field = "new-orientation" "=" orientation-tuple
 new-scale-field = "new-scale" "=" FLOAT

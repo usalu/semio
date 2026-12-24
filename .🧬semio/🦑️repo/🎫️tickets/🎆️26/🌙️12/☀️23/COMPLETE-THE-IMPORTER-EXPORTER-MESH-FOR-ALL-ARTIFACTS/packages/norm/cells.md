@@ -109,3 +109,11 @@ One row per norm × format. `done` needs a command and its result. Shared implem
 
 - `repo test-file -- ✏️s/🔌️plugins/🧪️tests/🔀️io-mesh/🟦️.ts` (local, 2026-12-23 ~22:15, before the record codec): 49 pass, 14 fail, no failing row under 📕️norm. Static declaration and mounting only.
 - No Rust crate of this package compiled yet: locks stale, refresh requested from the coordinator twice.
+
+## Paused 2026-12-24 04:26 (coordinator, to save the weekly usage limit)
+
+The fleet helper answered "PAUSED by the coordinator … the shared stdio code is tested first", so nothing is queued. No norm cell is done.
+
+- Only compile so far: exchange crate on worker g1-m07, run `20261224T020711543Z-11371-mdxjim`, failed with two errors (CSV schema constant imported from the wrong path; borrow error in `governing`). Both are fixed in `🔀️exchange`; the fix is **not** compiled. More errors may show once these are gone.
+- Resume: `bash <ticket>/fleet-when-fresh.sh --seconds=1800 --language=en test-file "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🔀️exchange/🧪️tests/🔬️unit/🦀️.rs"`, then the en1990 editor crate, then the other 14 one by one.
+- Never compiled: app-surface exchange commands, the 15 editor changes, kinds constants, VDI 3805 record codec, `plan_import` test.

@@ -163,5 +163,6 @@ fn pending_debug_state_matches_neutral_fixture() {
             }
         }
         assert_eq!(pending.debug_state(), case["expected"].as_str().unwrap(), "{}", case["id"]);
+        close(&mut pending);
     }
 }

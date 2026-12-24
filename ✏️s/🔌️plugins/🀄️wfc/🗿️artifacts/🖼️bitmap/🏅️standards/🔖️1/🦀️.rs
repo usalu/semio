@@ -13,7 +13,7 @@ pub fn standard<PA: crate::ArtifactApps>() -> StandardDeclaration<PA> {
 
 //#region 🧩️ArtifactItems2
 pub mod artifact_items_2 {
-pub use crate::schema::snapshot::WFC_BITMAP_DOCUMENT_SCHEMA;
+pub use crate::schema::snapshot::{WFC_BITMAP_DOCUMENT_SCHEMA, WFC_BITMAP_EXPORT_STDIO_KINDS, WFC_BITMAP_IMPORT_STDIO_KINDS};
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
 //#region 🔖️ArtifactKind
@@ -33,8 +33,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: WFC_BITMAP_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.txt".into(), "stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.txt".into(), "stdio.json".into()],
+        export_stdio_kinds: WFC_BITMAP_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: WFC_BITMAP_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

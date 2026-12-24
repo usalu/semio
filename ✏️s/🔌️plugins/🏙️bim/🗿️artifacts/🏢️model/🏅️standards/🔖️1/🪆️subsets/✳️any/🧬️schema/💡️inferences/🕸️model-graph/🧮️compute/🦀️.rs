@@ -97,6 +97,7 @@ pub struct Index<'a> {
     pub annotations: BTreeMap<&'a str, &'a StoreyAnnotations>,
     pub properties: BTreeMap<&'a str, &'a EffectiveProperties>,
     pub drawings: BTreeMap<&'a str, &'a ViewLinework>,
+    pub tables: BTreeMap<&'a str, &'a ScheduleTable>,
     pub quantities: Vec<&'a ElementQuantity>,
     pub measured: BTreeMap<&'a str, Option<&'a ElementQuantity>>,
     pub surfaces: BTreeMap<&'a str, &'a AttachSurface>,
@@ -172,6 +173,9 @@ impl<'a> Index<'a> {
                 }
                 (ModelNode::View(id), Data::View(drawing)) => {
                     index.drawings.insert(id, drawing);
+                }
+                (ModelNode::Schedule(id), Data::Schedule(table)) => {
+                    index.tables.insert(id, table);
                 }
                 (ModelNode::Room(id), Data::Rooms(rooms)) => {
                     index.rooms.insert(id, rooms);
@@ -321,7 +325,7 @@ pub fn value(snapshot: &ModelSnapshot, key: &ModelNode, parents: &[ModelValue]) 
         ModelNode::Annotation(storey) => Data::Annotations(Arc::new(annotation_value(snapshot, storey, &index))),
         ModelNode::Properties(id) => Data::Properties(Arc::new(semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::effective_of(snapshot, id, index.properties.values().next().copied()))),
         ModelNode::View(id) => Data::View(Arc::new(view_value(snapshot, id, &index))),
-        ModelNode::Sheet(id) => Data::Sheet(Arc::new(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::layout_of(snapshot, id, &index.drawings))),
+        ModelNode::Sheet(id) => Data::Sheet(Arc::new(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::layout_of(snapshot, id, &index.drawings, &index.tables))),
         ModelNode::Probe(key) => Data::Probe(Arc::new(probe_value(snapshot, key, &index))),
         ModelNode::ClashSet(id) => Data::Clashes(Arc::new(clash_set_value(snapshot, id, &index))),
         ModelNode::Rule(id) => Data::Rule(Arc::new(rule_value(snapshot, id, &index))),

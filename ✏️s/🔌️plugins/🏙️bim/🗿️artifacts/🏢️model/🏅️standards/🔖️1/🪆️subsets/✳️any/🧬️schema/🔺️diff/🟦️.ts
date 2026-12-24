@@ -1,8 +1,8 @@
 /** 🔺️ BIM model diff schema — a sparse per-collection keyed delta; absent collections are untouched. */
 import { parseDesignOption, parseElementMembership, parseGroup, parseOptionGroup, parseWorkset } from "../🟦️.ts";
-import { parseAnnotationAnchor, parseAnnotationHost, parseAnnotationStyle, parseAreaMeasure, parseAreaScheme, parseAxis, parseBaluster, parseBeam, parseBeamType, parseBuilding, parseCeiling, parseCeilingType, parseClashRef, parseClashSet, parseClassificationItem, parseClassificationSet, parseClassificationSystem, parseColumn, parseColumnType, parseComponent, parseComponentOverride, parseCurtainGrid, parseCurtainPanel, parseCurtainPanelOverride, parseCurtainWall, parseCurtainWallType, parseDetailLevel, parseDimension, parseDimensionUnit, parseDoorLeaves, parseDoorType, parseElementSelector, parseEndJoin, parseExprPoint3, parseFamily, parseFamilyCategory, parseFamilyParameter, parseFamilySolid, parseGridLine, parseInfill, parseIssue, parseIssueComment, parseIssuePriority, parseIssueStatus, parseIssueViewpoint, parseLayer, parseLeader, parseLocationLine, parseMaterial, parseMaterialCategory, parseMepElement, parseMepShape, parseMepSystem, parseOpening, parseOpeningKind, parseOrientation, parsePaper, parseParameterKind, parsePhase, parsePoint2, parsePoint3, parseProfile, parsePropertyDef, parsePropertySet, parsePropertyTemplate, parsePropertyValue, parseRailing, parseRailingHost, parseRamp, parseRestraints, parseRgb, parseRiserKind, parseRoof, parseRoofShape, parseRoofType, parseRule, parseRuleKind, parseRuleScope, parseRuleSeverity, parseSchedule, parseScheduleCategory, parseScheduleColumn, parseScheduleFilter, parseScheduleGroup, parseScheduleSort, parseSheet, parseSheetRevision, parseSite, parseSlab, parseSlabType, parseSlope, parseSolidShape, parseSpace, parseSpaceBoundary, parseSpaceConditions, parseStair, parseStairFlight, parseStairStringer, parseStorey, parseStructuralLocation, parseSwing, parseTag, parseTagCategory, parseTemplateTarget, parseTerminator, parseTextNote, parseTopConstraint, parseVertex, parseView, parseViewCamera, parseViewCategory, parseViewCrop, parseViewKind, parseViewPlane, parseViewport, parseWall, parseWallSide, parseWallSweep, parseWallType, parseWindowType, parseZone } from "../🟦️.ts";
+import { parseAnnotationAnchor, parseAnnotationHost, parseAnnotationStyle, parseAreaMeasure, parseAreaScheme, parseAxis, parseBaluster, parseBeam, parseBeamType, parseBuilding, parseCeiling, parseCeilingType, parseClashRef, parseClashSet, parseClassificationItem, parseClassificationSet, parseClassificationSystem, parseColumn, parseColumnType, parseComponent, parseComponentOverride, parseCurtainGrid, parseCurtainPanel, parseCurtainPanelOverride, parseCurtainWall, parseCurtainWallType, parseDetailLevel, parseDimension, parseDimensionUnit, parseDoorLeaves, parseDoorType, parseElementSelector, parseEndJoin, parseExprPoint3, parseFamily, parseFamilyCategory, parseFamilyParameter, parseFamilySolid, parseGridLine, parseInfill, parseIssue, parseIssueComment, parseIssuePriority, parseIssueStatus, parseIssueViewpoint, parseLayer, parseLeader, parseLocationLine, parseMaterial, parseMaterialCategory, parseMepElement, parseMepShape, parseMepSystem, parseOpening, parseOpeningKind, parseOrientation, parsePaper, parseParameterKind, parsePhase, parsePoint2, parsePoint3, parseProfile, parsePropertyDef, parsePropertySet, parsePropertyTemplate, parsePropertyValue, parseRailing, parseRailingHost, parseRamp, parseRestraints, parseRgb, parseRiserKind, parseRoof, parseRoofShape, parseRoofType, parseRule, parseRuleKind, parseRuleScope, parseRuleSeverity, parseSchedule, parseScheduleCategory, parseScheduleColumn, parseScheduleFilter, parseScheduleGroup, parseScheduleSort, parseSheet, parseSheetRevision, parseSite, parseSlab, parseSlabType, parseSlope, parseSolidShape, parseSpace, parseSpaceBoundary, parseSpaceConditions, parseStair, parseStairFlight, parseStairStringer, parseStorey, parseStructuralLocation, parseSwing, parseTag, parseTagCategory, parseTemplateTarget, parseTerminator, parseTextNote, parseTopConstraint, parseVertex, parseView, parseViewCamera, parseViewCategory, parseTableFrame, parseViewCrop, parseViewKind, parseViewPlane, parseViewport, parseWall, parseWallSide, parseWallSweep, parseWallType, parseWindowType, parseZone } from "../🟦️.ts";
 
-import type { OptionGroup, DesignOption, Workset, ElementMembership, Group, PropertyDef, ClassificationItem, ExprPoint, ExprPoint3, Point3, ElementSelector, RuleScope, ClashRef, SectionBox, IssueViewpoint, Point2, Rgb, Vertex, Slope, StairStringer, Baluster, RailingHost, Layer, ViewPlane, ViewCrop, ViewCamera, ScheduleColumn, ScheduleSort, ScheduleFilter, ScheduleGroup, AnnotationAnchor, AnnotationHost, ParametricProfile, SolidShape, MepShape, Paper, CurtainGrid, CurtainPanel, Axis, TopConstraint, Profile, RoofShape, OpeningKind, StairFlight, PropertyValue, Infill, SpaceBoundary, ScheduleKey, PropertyKind, TemplateTarget, AnchorEnd, WallSide, TagCategory, Terminator, DimensionUnit, FamilyCategory, ParameterKind, SolidAxis, MepSystem, ElementClass, RuleKind, RuleSeverity, IssueStatus, IssuePriority, IsoSize, Orientation, MaterialCategory, LayerFunction, LocationLine, Phase, DoorLeaves, Swing, Turn, StringerKind, RiserKind, ScheduleCategory, ScheduleField, ScheduleOp, EndJoin, ViewKind, DetailLevel, ViewCategory, HostSide, AreaMeasure, PropertyTemplate, ClassificationSystem, SpaceConditions, Dimension, Tag, TextNote, Leader, AnnotationStyle, Family, FamilyParameter, FamilySolid, Component, ComponentOverride, MepElement, ClashSet, Rule, Issue, IssueComment, Sheet, Viewport, SheetRevision, WallSweep, Material, WallType, SlabType, CeilingType, RoofType, ColumnType, BeamType, WindowType, DoorType, Site, Building, Storey, GridLine, Wall, CurtainWallType, CurtainPanelOverride, CurtainWall, Column, Beam, Slab, Ceiling, Roof, Opening, Stair, Railing, Ramp, Space, Zone, AreaScheme, View, Schedule, Project, PropertySet, ClassificationSet } from "../🟦️.ts";
+import type { OptionGroup, DesignOption, Workset, ElementMembership, Group, PropertyDef, ClassificationItem, ExprPoint, ExprPoint3, Point3, ElementSelector, RuleScope, ClashRef, SectionBox, IssueViewpoint, Point2, Rgb, Vertex, Slope, StairStringer, Baluster, RailingHost, Layer, ViewPlane, TableFrame, ViewCrop, ViewCamera, ScheduleColumn, ScheduleSort, ScheduleFilter, ScheduleGroup, AnnotationAnchor, AnnotationHost, ParametricProfile, SolidShape, MepShape, Paper, CurtainGrid, CurtainPanel, Axis, TopConstraint, Profile, RoofShape, OpeningKind, StairFlight, PropertyValue, Infill, SpaceBoundary, ScheduleKey, PropertyKind, TemplateTarget, AnchorEnd, WallSide, TagCategory, Terminator, DimensionUnit, FamilyCategory, ParameterKind, SolidAxis, MepSystem, ElementClass, RuleKind, RuleSeverity, IssueStatus, IssuePriority, IsoSize, Orientation, MaterialCategory, LayerFunction, LocationLine, Phase, DoorLeaves, Swing, Turn, StringerKind, RiserKind, ScheduleCategory, ScheduleField, ScheduleOp, EndJoin, ViewKind, DetailLevel, ViewCategory, HostSide, AreaMeasure, PropertyTemplate, ClassificationSystem, SpaceConditions, Dimension, Tag, TextNote, Leader, AnnotationStyle, Family, FamilyParameter, FamilySolid, Component, ComponentOverride, MepElement, ClashSet, Rule, Issue, IssueComment, Sheet, Viewport, SheetRevision, WallSweep, Material, WallType, SlabType, CeilingType, RoofType, ColumnType, BeamType, WindowType, DoorType, Site, Building, Storey, GridLine, Wall, CurtainWallType, CurtainPanelOverride, CurtainWall, Column, Beam, Slab, Ceiling, Roof, Opening, Stair, Railing, Ramp, Space, Zone, AreaScheme, View, Schedule, Project, PropertySet, ClassificationSet } from "../🟦️.ts";
 
 export interface Assigned<T> {
   value: T;
@@ -27,6 +27,7 @@ export interface SpaceConditionsPatch {
   heating_setpoint?: Assigned<number | null>;
   cooling_setpoint?: Assigned<number | null>;
   ventilation_rate?: Assigned<number | null>;
+  air_change_rate?: Assigned<number | null>;
   lighting_power_density?: Assigned<number | null>;
   equipment_power_density?: Assigned<number | null>;
   schedule?: Assigned<string | null>;
@@ -181,6 +182,7 @@ export interface ViewportPatch {
   scale?: number;
   crop?: Assigned<ViewCrop | null>;
   label?: Assigned<string | null>;
+  table?: Assigned<TableFrame | null>;
 }
 
 export interface SheetRevisionPatch {
@@ -261,6 +263,7 @@ export interface WindowTypePatch {
   material?: string;
   u_value?: Assigned<number | null>;
   g_value?: Assigned<number | null>;
+  visible_transmittance?: Assigned<number | null>;
   frame_fraction?: Assigned<number | null>;
 }
 
@@ -333,6 +336,7 @@ export interface CurtainWallTypePatch {
   mullion_material?: string;
   u_value?: Assigned<number | null>;
   g_value?: Assigned<number | null>;
+  visible_transmittance?: Assigned<number | null>;
   frame_fraction?: Assigned<number | null>;
 }
 
@@ -986,7 +990,7 @@ export function parseCurtainWallTypeEntry(value: unknown, at = "$"): CurtainWall
 }
 
 export function parseCurtainWallTypePatch(value: unknown, at = "$"): CurtainWallTypePatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["name", "u_grid", "v_grid", "interior_mullion", "border_mullion", "panel", "panel_material", "mullion_material", "u_value", "g_value", "frame_fraction"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["name", "u_grid", "v_grid", "interior_mullion", "border_mullion", "panel", "panel_material", "mullion_material", "u_value", "g_value", "visible_transmittance", "frame_fraction"]);
   return {
     name: row["name"] === undefined ? undefined : bimModelDiffGuardString(row["name"], `${at}.name`),
     u_grid: row["u_grid"] === undefined ? undefined : parseCurtainGrid(row["u_grid"], `${at}.u_grid`),
@@ -998,6 +1002,7 @@ export function parseCurtainWallTypePatch(value: unknown, at = "$"): CurtainWall
     mullion_material: row["mullion_material"] === undefined ? undefined : bimModelDiffGuardString(row["mullion_material"], `${at}.mullion_material`),
     u_value: row["u_value"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.u_value.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["u_value"], `${at}.u_value`), `${at}.u_value`, ["value"])),
     g_value: row["g_value"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.g_value.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["g_value"], `${at}.g_value`), `${at}.g_value`, ["value"])),
+    visible_transmittance: row["visible_transmittance"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.visible_transmittance.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["visible_transmittance"], `${at}.visible_transmittance`), `${at}.visible_transmittance`, ["value"])),
     frame_fraction: row["frame_fraction"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.frame_fraction.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["frame_fraction"], `${at}.frame_fraction`), `${at}.frame_fraction`, ["value"])),
   };
 }
@@ -1512,13 +1517,14 @@ export function parseSpaceConditionsEntry(value: unknown, at = "$"): SpaceCondit
 }
 
 export function parseSpaceConditionsPatch(value: unknown, at = "$"): SpaceConditionsPatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "lighting_power_density", "equipment_power_density", "schedule"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "air_change_rate", "lighting_power_density", "equipment_power_density", "schedule"]);
   return {
     occupancy: row["occupancy"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardString(row0["value"], `${at}.occupancy.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["occupancy"], `${at}.occupancy`), `${at}.occupancy`, ["value"])),
     occupancy_density: row["occupancy_density"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.occupancy_density.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["occupancy_density"], `${at}.occupancy_density`), `${at}.occupancy_density`, ["value"])),
     heating_setpoint: row["heating_setpoint"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.heating_setpoint.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["heating_setpoint"], `${at}.heating_setpoint`), `${at}.heating_setpoint`, ["value"])),
     cooling_setpoint: row["cooling_setpoint"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.cooling_setpoint.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["cooling_setpoint"], `${at}.cooling_setpoint`), `${at}.cooling_setpoint`, ["value"])),
     ventilation_rate: row["ventilation_rate"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.ventilation_rate.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["ventilation_rate"], `${at}.ventilation_rate`), `${at}.ventilation_rate`, ["value"])),
+    air_change_rate: row["air_change_rate"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.air_change_rate.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["air_change_rate"], `${at}.air_change_rate`), `${at}.air_change_rate`, ["value"])),
     lighting_power_density: row["lighting_power_density"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.lighting_power_density.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["lighting_power_density"], `${at}.lighting_power_density`), `${at}.lighting_power_density`, ["value"])),
     equipment_power_density: row["equipment_power_density"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.equipment_power_density.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["equipment_power_density"], `${at}.equipment_power_density`), `${at}.equipment_power_density`, ["value"])),
     schedule: row["schedule"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardString(row0["value"], `${at}.schedule.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["schedule"], `${at}.schedule`), `${at}.schedule`, ["value"])),
@@ -1674,7 +1680,7 @@ export function parseViewportEntry(value: unknown, at = "$"): ViewportEntry {
 }
 
 export function parseViewportPatch(value: unknown, at = "$"): ViewportPatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["sheet", "view", "position", "scale", "crop", "label"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["sheet", "view", "position", "scale", "crop", "label", "table"]);
   return {
     sheet: row["sheet"] === undefined ? undefined : bimModelDiffGuardString(row["sheet"], `${at}.sheet`),
     view: row["view"] === undefined ? undefined : bimModelDiffGuardString(row["view"], `${at}.view`),
@@ -1682,6 +1688,7 @@ export function parseViewportPatch(value: unknown, at = "$"): ViewportPatch {
     scale: row["scale"] === undefined ? undefined : bimModelDiffGuardInteger(row["scale"], `${at}.scale`),
     crop: row["crop"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : parseViewCrop(row0["value"], `${at}.crop.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["crop"], `${at}.crop`), `${at}.crop`, ["value"])),
     label: row["label"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardString(row0["value"], `${at}.label.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["label"], `${at}.label`), `${at}.label`, ["value"])),
+    table: row["table"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : parseTableFrame(row0["value"], `${at}.table.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["table"], `${at}.table`), `${at}.table`, ["value"])),
   };
 }
 
@@ -1740,7 +1747,7 @@ export function parseWindowTypeEntry(value: unknown, at = "$"): WindowTypeEntry 
 }
 
 export function parseWindowTypePatch(value: unknown, at = "$"): WindowTypePatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["name", "width", "height", "sill", "frame_width", "frame_depth", "panes", "material", "u_value", "g_value", "frame_fraction"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["name", "width", "height", "sill", "frame_width", "frame_depth", "panes", "material", "u_value", "g_value", "visible_transmittance", "frame_fraction"]);
   return {
     name: row["name"] === undefined ? undefined : bimModelDiffGuardString(row["name"], `${at}.name`),
     width: row["width"] === undefined ? undefined : bimModelDiffGuardNumber(row["width"], `${at}.width`),
@@ -1752,6 +1759,7 @@ export function parseWindowTypePatch(value: unknown, at = "$"): WindowTypePatch 
     material: row["material"] === undefined ? undefined : bimModelDiffGuardString(row["material"], `${at}.material`),
     u_value: row["u_value"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.u_value.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["u_value"], `${at}.u_value`), `${at}.u_value`, ["value"])),
     g_value: row["g_value"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.g_value.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["g_value"], `${at}.g_value`), `${at}.g_value`, ["value"])),
+    visible_transmittance: row["visible_transmittance"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.visible_transmittance.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["visible_transmittance"], `${at}.visible_transmittance`), `${at}.visible_transmittance`, ["value"])),
     frame_fraction: row["frame_fraction"] === undefined ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : bimModelDiffGuardNumber(row0["value"], `${at}.frame_fraction.value`)) }))(bimModelDiffGuardClosed(bimModelDiffGuardObject(row["frame_fraction"], `${at}.frame_fraction`), `${at}.frame_fraction`, ["value"])),
   };
 }

@@ -12,13 +12,14 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{dist, point2, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Pointer, Step, Surface, Tool, ToolContext, ToolEvent, PICK_PIXELS};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
-use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{next_view, scale_of};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::sheets::{default_view, scale_of, working_plan_view};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
 use semio_s_artifact_bim_model_mut_any_146::standards::v1::subsets::any::schema::mutations::create_viewport::CreateViewport;
 use semio_s_artifact_bim_model_mut_any_37::standards::v1::subsets::any::schema::mutations::set_viewport::SetViewport;
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::windows::{place, WINDOW_PADDING};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{view_is_drawn, Viewport};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TableFrame;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 
 /// 🚫️ The model has no view the tool could put on the sheet.
@@ -56,12 +57,19 @@ fn shown(value: f64) -> String {
 }
 
 pub fn set(id: &str) -> SetViewport {
-    SetViewport { id: id.to_string(), sheet: None, view: None, position: None, scale: None, crop: None, label: None }
+    SetViewport { id: id.to_string(), sheet: None, view: None, position: None, scale: None, crop: None, label: None, table: None }
 }
 
 /// 🪟️ The window the viewport `id` would have at `position` and `scale` (each when given, else its own).
 fn recompute(ctx: &ToolContext<'_>, id: &str, position: Option<P>, scale: Option<u32>) -> Option<PlacedViewport> {
     let row = ctx.snapshot.viewports.get(id)?;
+    if row.table.is_some() {
+        let mut placed = layout(ctx)?.viewports.iter().find(|placed| placed.viewport == id)?.clone();
+        if let Some([x, y]) = position {
+            (placed.window.x, placed.window.y) = (x, y);
+        }
+        return Some(placed);
+    }
     let view = ctx.snapshot.views.get(&row.view)?;
     let edited = Viewport { position: position.map_or(row.position, point2), scale: scale.unwrap_or(row.scale), ..row.clone() };
     Some(place(id, &edited, view, ctx.inference.view_linework.get(&row.view)))
@@ -73,7 +81,7 @@ fn ghost(placed: &PlacedViewport, text: String) -> Preview {
 
 /// 🔧️ The scale handles of the selected viewports of a sheet: a dot on the bottom right corner of each window.
 pub fn handles(layout: &SheetLayout, selected: &[String]) -> Vec<Mark> {
-    layout.viewports.iter().filter(|placed| selected.contains(&placed.viewport)).map(|placed| Mark::dot(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::handle_of(&placed.window), Style::Handle)).collect()
+    layout.viewports.iter().filter(|placed| placed.table.is_none() && selected.contains(&placed.viewport)).map(|placed| Mark::dot(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::handle_of(&placed.window), Style::Handle)).collect()
 }
 
 //#region 🔖️Arrange
@@ -89,7 +97,7 @@ enum Drag {
 pub fn context_pick(ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
     let Some(layout) = layout(ctx) else { return Step::default() };
     let reach = pointer.tolerance * PICK_PIXELS;
-    if layout.viewports.iter().any(|placed| ctx.selected.contains(&placed.viewport) && dist(sheet::handle_of(&placed.window), pointer.at) <= reach) {
+    if layout.viewports.iter().any(|placed| placed.table.is_none() && ctx.selected.contains(&placed.viewport) && dist(sheet::handle_of(&placed.window), pointer.at) <= reach) {
         return Step::default();
     }
     match sheet::pick(layout, pointer.at, 0.0) {
@@ -109,7 +117,7 @@ impl Arrange {
         let Some(layout) = layout(ctx) else { return Step::default() };
         let reach = pointer.tolerance * PICK_PIXELS;
         let merge = pointer.modifiers.merge();
-        let handle = layout.viewports.iter().filter(|placed| ctx.selected.contains(&placed.viewport)).find(|placed| dist(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::handle_of(&placed.window), pointer.at) <= reach);
+        let handle = layout.viewports.iter().filter(|placed| placed.table.is_none() && ctx.selected.contains(&placed.viewport)).find(|placed| dist(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::handle_of(&placed.window), pointer.at) <= reach);
         if let Some(placed) = handle {
             let pad = if placed.cropped { 0.0 } else { 2.0 * WINDOW_PADDING };
             self.drag = Drag::Scale { id: placed.viewport.clone(), window: placed.window, pad, scale: placed.scale, to: placed.scale };
@@ -181,7 +189,7 @@ impl Tool for Arrange {
 //#endregion 🔖️Arrange
 
 //#region 🔖️Place
-/// 🖼️ The place view tool: a click puts the selected view on the sheet.
+/// 🖼️ The place view tool: a click puts the selected view or schedule on the sheet. A schedule is a library entry, so its pick comes with the library selection.
 #[derive(Default)]
 pub struct Place {
     hover: Option<P>,
@@ -190,8 +198,18 @@ pub struct Place {
 impl Place {
     fn target(ctx: &ToolContext<'_>) -> Option<(String, String)> {
         let Surface::Sheet { sheet } = &ctx.surface else { return None };
-        let chosen = ctx.selected.iter().find(|id| ctx.snapshot.views.get(*id).is_some_and(|view| view_is_drawn(view.kind))).cloned();
-        chosen.or_else(|| next_view(ctx.snapshot, sheet)).map(|view| (sheet.clone(), view))
+        let viewed = ctx.selected.iter().find(|id| ctx.snapshot.schedules.contains_key(*id) || ctx.snapshot.views.get(*id).is_some_and(|view| view_is_drawn(view.kind)));
+        let chosen = viewed.or_else(|| ctx.library.iter().find(|id| ctx.snapshot.schedules.contains_key(*id))).cloned();
+        chosen.or_else(|| default_view(ctx.snapshot, sheet, working_plan_view(ctx.snapshot, ctx.working).as_deref())).map(|view| (sheet.clone(), view))
+    }
+
+    fn viewport(ctx: &ToolContext<'_>, sheet: &str, source: &str, at: P) -> Viewport {
+        let standard = Viewport::standard(sheet, source, point2(at));
+        if ctx.snapshot.schedules.contains_key(source) {
+            Viewport { table: Some(TableFrame::standard()), ..standard }
+        } else {
+            Viewport { scale: scale_of(ctx.snapshot, source), ..standard }
+        }
     }
 }
 
@@ -206,7 +224,7 @@ impl Tool for Place {
                 let Some((sheet, view)) = Self::target(ctx) else { return Step::refuse(VIEW_MISSING) };
                 let at = snapped(pointer.at, false);
                 let id = ctx.mint("viewport");
-                let viewport = Viewport { scale: scale_of(ctx.snapshot, &view), ..Viewport::standard(&sheet, &view, point2(at)) };
+                let viewport = Self::viewport(ctx, &sheet, &view, at);
                 Step::write(ctx, ModelMutation::CreateViewport(CreateViewport { id: id.clone(), viewport })).then(Step::select(vec![("viewport".to_string(), id)], "replace"))
             }
             ToolEvent::Escape | ToolEvent::Lost => {
@@ -219,9 +237,13 @@ impl Tool for Place {
 
     fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
         let (Some(at), Some((sheet, view))) = (self.hover, Self::target(ctx)) else { return Preview::default() };
-        let Some(row) = ctx.snapshot.views.get(&view) else { return Preview::default() };
         let at = snapped(at, false);
-        let viewport = Viewport { scale: scale_of(ctx.snapshot, &view), ..Viewport::standard(&sheet, &view, point2(at)) };
+        let viewport = Self::viewport(ctx, &sheet, &view, at);
+        if let Some(table) = &viewport.table {
+            let window = PaperRect { x: at[0], y: at[1], width: table.width, height: 10.0 * table.text_size };
+            return Preview::of(vec![Mark::path(&corners(&window), true, Style::Ghost), Mark::label([at[0], at[1] - 1.0], format!("{}, {}", shown(at[0]), shown(at[1])))]);
+        }
+        let Some(row) = ctx.snapshot.views.get(&view) else { return Preview::default() };
         ghost(&place("preview", &viewport, row, ctx.inference.view_linework.get(&view)), format!("{}, {}", shown(at[0]), shown(at[1])))
     }
 

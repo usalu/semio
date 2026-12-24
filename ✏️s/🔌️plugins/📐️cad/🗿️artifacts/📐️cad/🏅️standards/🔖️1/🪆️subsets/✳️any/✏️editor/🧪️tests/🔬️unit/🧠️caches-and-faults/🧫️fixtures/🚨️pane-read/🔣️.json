@@ -1,0 +1,7 @@
+{
+  "note": "🚨️ What a pane composes from the answer of its model child's reader: only an absent child falls back to genesis, a live child that cannot be read is a fault over an empty pane.",
+  "rows": [
+    { "model": "absent", "fault": false, "genesisObjects": true },
+    { "model": "unreadable", "fault": true, "genesisObjects": false }
+  ]
+}

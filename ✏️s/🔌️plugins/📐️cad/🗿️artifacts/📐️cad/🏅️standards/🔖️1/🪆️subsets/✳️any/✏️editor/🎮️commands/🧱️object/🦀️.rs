@@ -8,8 +8,10 @@
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_transform::{cad_child_leaves_emit, cad_pane_models, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
+use semio_s_artifact_cad_cad_inferences::next_cad_id;
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
-use semio_s_artifact_cad_cad_kit::{axis3_index, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
+use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
+use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
 use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot};
@@ -58,6 +60,31 @@ fn patch_emit(doc: &ArtifactView<'_, CadSnapshot>, ids: &[String], field: &str, 
     cad_child_leaves_emit(&models, None, leaves)
 }
 
+/// 🎛️ A `shape.<parameter>` edit: each addressed object that has the parameter is rebuilt under its own id, all as one
+/// history step; a value its tool refuses changes nothing and says why.
+fn shape_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, ids: &[String], field: &str, value: Option<&String>) -> Option<Result<Emit<CadMutation, CadConfigMutation>, Fault>> {
+    let key = field.strip_prefix("shape.")?;
+    let Some(value) = value.and_then(|value| value.trim().replace(',', ".").parse::<f64>().ok()) else { return Some(Ok(Emit::default())) };
+    let models = cad_pane_models(doc.snapshot, &doc.children);
+    let mut entries = Vec::new();
+    for (pane, _, model) in &models.0 {
+        let scene = cad_commit_scene(doc.snapshot, &doc.children, *pane);
+        for element in model.elements.iter().filter(|element| ids.contains(&element.id)) {
+            let Some(object) = scene.object(&element.id) else { continue };
+            let shape = element_shape(element);
+            let computed = object.solid_handle.as_ref().is_some_and(|handle| scene.geometry.as_ref().is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
+            if !parameters(object, shape.as_deref(), computed).iter().any(|(name, _)| *name == key) {
+                continue;
+            }
+            match reshape_parameter(object, shape.as_deref(), computed, (key, value), &|prefix: &str| next_cad_id(prefix)) {
+                Ok(replacement) => entries.extend(replacement_entries(&models, *pane, &replacement)),
+                Err(refusal) => return Some(Err(Fault::new(FaultOrigin::App, FaultCode::new(format!("cad.shape.{}", refusal.reason.code())), refusal.key()))),
+            }
+        }
+    }
+    Some(Ok(if entries.is_empty() { Emit::default() } else { cad_transform_tool_emit(doc, verb, entries) }))
+}
+
 //#region 🔖️AddObject
 pub mod add_object {
     use super::*;
@@ -101,6 +128,9 @@ pub mod patch_object {
         if let Some(emit) = origin_delta_emit(doc, "patchObject", vec![payload.object_id.clone()], &payload.field, payload.value.as_ref(), payload.delta) {
             return Ok(emit);
         }
+        if let Some(emit) = shape_emit(doc, "patchObject", std::slice::from_ref(&payload.object_id), &payload.field, payload.value.as_ref()) {
+            return emit;
+        }
         Ok(patch_emit(doc, std::slice::from_ref(&payload.object_id), &payload.field, payload.value.as_ref(), payload.delta))
     }
 }
@@ -126,6 +156,9 @@ pub mod patch_selection {
         }
         if let Some(emit) = origin_delta_emit(doc, "patchSelection", ids.clone(), &payload.field, payload.value.as_ref(), payload.delta) {
             return Ok(emit);
+        }
+        if let Some(emit) = shape_emit(doc, "patchSelection", &ids, &payload.field, payload.value.as_ref()) {
+            return emit;
         }
         Ok(patch_emit(doc, &ids, &payload.field, payload.value.as_ref(), payload.delta))
     }

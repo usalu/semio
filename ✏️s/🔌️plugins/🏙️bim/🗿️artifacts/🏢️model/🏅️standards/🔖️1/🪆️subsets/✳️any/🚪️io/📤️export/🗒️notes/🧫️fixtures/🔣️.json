@@ -1,0 +1,468 @@
+{
+ "kinds": {
+  "slab": {
+   "en": "slab",
+   "de": "Decke"
+  },
+  "roof": {
+   "en": "roof",
+   "de": "Dach"
+  },
+  "mep-element": {
+   "en": "MEP element",
+   "de": "TGA-Element"
+  },
+  "column": {
+   "en": "column",
+   "de": "Stütze"
+  },
+  "beam": {
+   "en": "beam",
+   "de": "Träger"
+  },
+  "building": {
+   "en": "building",
+   "de": "Gebäude"
+  },
+  "storey": {
+   "en": "storey",
+   "de": "Geschoss"
+  },
+  "space": {
+   "en": "space",
+   "de": "Raum"
+  },
+  "wall": {
+   "en": "wall",
+   "de": "Wand"
+  },
+  "opening": {
+   "en": "opening",
+   "de": "Öffnung"
+  },
+  "attach": {
+   "en": "attachment",
+   "de": "Anschluss"
+  },
+  "template": {
+   "en": "template",
+   "de": "Vorlage"
+  },
+  "conditions": {
+   "en": "conditions",
+   "de": "Raumbedingungen"
+  },
+  "ceiling": {
+   "en": "ceiling",
+   "de": "Unterdecke"
+  },
+  "ramp": {
+   "en": "ramp",
+   "de": "Rampe"
+  },
+  "properties": {
+   "en": "properties",
+   "de": "Eigenschaften"
+  },
+  "classification": {
+   "en": "classification",
+   "de": "Klassifizierung"
+  },
+  "wall-sweep": {
+   "en": "wall sweep",
+   "de": "Wandprofil"
+  },
+  "component": {
+   "en": "component",
+   "de": "Bauteil"
+  },
+  "stair": {
+   "en": "stair",
+   "de": "Treppe"
+  },
+  "railing": {
+   "en": "railing",
+   "de": "Geländer"
+  },
+  "curtain-wall": {
+   "en": "curtain wall",
+   "de": "Vorhangfassade"
+  },
+  "dimension": {
+   "en": "dimension",
+   "de": "Bemassung"
+  },
+  "tag": {
+   "en": "tag",
+   "de": "Beschriftung"
+  },
+  "text-note": {
+   "en": "text note",
+   "de": "Textnotiz"
+  },
+  "leader": {
+   "en": "leader",
+   "de": "Hinweislinie"
+  },
+  "support": {
+   "en": "support",
+   "de": "Auflager"
+  },
+  "load": {
+   "en": "load",
+   "de": "Last"
+  },
+  "element": {
+   "en": "element",
+   "de": "Element"
+  },
+  "window": {
+   "en": "window",
+   "de": "Fenster"
+  },
+  "door": {
+   "en": "door",
+   "de": "Tür"
+  },
+  "floor": {
+   "en": "floor",
+   "de": "Boden"
+  }
+ },
+ "skipped": {
+  "storey-missing": {
+   "en": "its storey is missing",
+   "de": "ihr Geschoss fehlt"
+  },
+  "storey-type-solid-missing": {
+   "en": "its storey, type or inferred solid is missing",
+   "de": "Geschoss, Typ oder berechneter Körper fehlt"
+  },
+  "storey-layout-missing": {
+   "en": "its storey or layout is missing",
+   "de": "Geschoss oder Grundriss fehlt"
+  },
+  "storey-or-room-missing": {
+   "en": "its storey is missing or no room is inferred",
+   "de": "Geschoss fehlt oder kein Raum ist berechnet"
+  },
+  "storey-not-written": {
+   "en": "its storey is not written",
+   "de": "das Geschoss wird nicht geschrieben"
+  },
+  "site-missing": {
+   "en": "its site is missing",
+   "de": "das Grundstück fehlt"
+  },
+  "building-missing": {
+   "en": "its building is missing",
+   "de": "das Gebäude fehlt"
+  },
+  "no-thickness-or-boundary": {
+   "en": "it has no thickness or boundary",
+   "de": "weder Dicke noch Umriss"
+  },
+  "no-thickness-height-length": {
+   "en": "it has no thickness, height or length",
+   "de": "Dicke, Höhe oder Länge fehlt"
+  },
+  "sloped-solid-missing": {
+   "en": "its sloped solid is not inferred",
+   "de": "der geneigte Körper ist nicht berechnet"
+  },
+  "solid-missing": {
+   "en": "its solid is not inferred",
+   "de": "der Körper ist nicht berechnet"
+  },
+  "solid-or-run-missing": {
+   "en": "its solid or run is not inferred",
+   "de": "Körper oder Verlauf ist nicht berechnet"
+  },
+  "solid-or-type-missing": {
+   "en": "its solid is not inferred or its type is missing",
+   "de": "Körper ist nicht berechnet oder Typ fehlt"
+  },
+  "solid-empty": {
+   "en": "its solid is empty",
+   "de": "der Körper ist leer"
+  },
+  "family-solid-empty": {
+   "en": "its family-profile solid is empty",
+   "de": "der Profilkörper der Familie ist leer"
+  },
+  "attached-body-empty": {
+   "en": "its attached body is empty",
+   "de": "der angeschlossene Körper ist leer"
+  },
+  "not-inferred": {
+   "en": "it is not inferred",
+   "de": "nicht berechnet"
+  },
+  "family-missing-or-profile": {
+   "en": "its family is missing or a profile",
+   "de": "die Familie fehlt oder ist ein Profil"
+  },
+  "no-extent": {
+   "en": "its section or path has no extent",
+   "de": "Querschnitt oder Pfad ohne Ausdehnung"
+  },
+  "path-no-length": {
+   "en": "its path has no length",
+   "de": "der Pfad hat keine Länge"
+  },
+  "profile-or-height": {
+   "en": "its profile or height is not positive",
+   "de": "Profil oder Höhe ist nicht positiv"
+  },
+  "profile-or-length": {
+   "en": "its profile or length is not positive",
+   "de": "Profil oder Länge ist nicht positiv"
+  },
+  "tilted-section": {
+   "en": "its tilted section is not a polygon",
+   "de": "der geneigte Querschnitt ist kein Polygon"
+  },
+  "outline-unresolved": {
+   "en": "its outline is not resolved ({0})",
+   "de": "der Umriss ist nicht aufgelöst ({0})"
+  },
+  "footprint-collapses": {
+   "en": "its footprint collapses",
+   "de": "der Grundriss fällt zusammen"
+  },
+  "face-collapses": {
+   "en": "its face collapses",
+   "de": "die Fläche fällt zusammen"
+  },
+  "no-run": {
+   "en": "it has no run",
+   "de": "kein Verlauf"
+  },
+  "run-no-body": {
+   "en": "a run has no body",
+   "de": "ein Verlauf hat keinen Körper"
+  },
+  "host-wall-no-layout": {
+   "en": "its host wall has no layout",
+   "de": "die tragende Wand hat keinen Grundriss"
+  },
+  "host-not-written": {
+   "en": "its host is not a written wall",
+   "de": "der Träger ist keine geschriebene Wand"
+  },
+  "curtain-host-not-written": {
+   "en": "its curtain host was not written",
+   "de": "die tragende Vorhangfassade wurde nicht geschrieben"
+  },
+  "curtain-host-layout-missing": {
+   "en": "its curtain host layout is not inferred",
+   "de": "der Grundriss der tragenden Vorhangfassade ist nicht berechnet"
+  },
+  "host-frame-missing": {
+   "en": "its host frame is not inferred",
+   "de": "das Bezugssystem des Trägers ist nicht berechnet"
+  },
+  "host-thickness": {
+   "en": "its host thickness is not positive",
+   "de": "die Dicke des Trägers ist nicht positiv"
+  },
+  "type-or-size": {
+   "en": "its type is missing or its size is not positive",
+   "de": "Typ fehlt oder Grösse ist nicht positiv"
+  },
+  "target-not-exported": {
+   "en": "its target is not part of the export",
+   "de": "das Ziel ist nicht Teil des Exports"
+  },
+  "space-not-exported": {
+   "en": "the space is not part of the export",
+   "de": "der Raum ist nicht Teil des Exports"
+  },
+  "element-not-exported": {
+   "en": "the element is not part of the export",
+   "de": "das Element ist nicht Teil des Exports"
+  },
+  "holder-not-exported": {
+   "en": "the holder is not part of the export",
+   "de": "der Träger ist nicht Teil des Exports"
+  },
+  "no-property": {
+   "en": "it defines no property",
+   "de": "definiert keine Eigenschaft"
+  },
+  "system-not-in-library": {
+   "en": "the system {0} is not in the library",
+   "de": "das System {0} ist nicht in der Bibliothek"
+  },
+  "code-not-in-system": {
+   "en": "the code {0} is no entry of {1}",
+   "de": "der Code {0} ist kein Eintrag von {1}"
+  },
+  "draws-nothing": {
+   "en": "it draws nothing (an anchor has no geometry or the element is missing)",
+   "de": "zeichnet nichts (ein Anker hat keine Geometrie oder das Element fehlt)"
+  },
+  "view-missing": {
+   "en": "its view is not there",
+   "de": "die Ansicht fehlt"
+  },
+  "view-draws-nothing": {
+   "en": "its view draws nothing",
+   "de": "die Ansicht zeichnet nichts"
+  },
+  "building-not-written": {
+   "en": "its building is not written",
+   "de": "das Gebäude wird nicht geschrieben"
+  },
+  "view-no-plane": {
+   "en": "its view has no plane",
+   "de": "die Ansicht hat keine Ebene"
+  },
+  "view-cuts-no-storey": {
+   "en": "its view cuts no storey",
+   "de": "die Ansicht schneidet kein Geschoss"
+  },
+  "storey-off-site": {
+   "en": "storey {0} is not part of a building on a site",
+   "de": "Geschoss {0} gehört zu keinem Gebäude auf einem Grundstück"
+  },
+  "support-name-blank": {
+   "en": "its name is blank",
+   "de": "der Name ist leer"
+  },
+  "support-offset-not-finite": {
+   "en": "its offset is not finite",
+   "de": "der Versatz ist nicht endlich"
+  },
+  "support-unrestrained": {
+   "en": "it restrains no degree of freedom",
+   "de": "es hält keinen Freiheitsgrad fest"
+  },
+  "structural-member-missing": {
+   "en": "its structural member does not exist",
+   "de": "das Tragwerksteil fehlt"
+  },
+  "point-station-range": {
+   "en": "its station is not between zero and one",
+   "de": "die Station liegt nicht zwischen null und eins"
+  },
+  "line-range": {
+   "en": "its range does not increase inside zero and one",
+   "de": "der Bereich steigt nicht innerhalb von null und eins"
+  },
+  "area-member": {
+   "en": "an area load requires a wall or slab",
+   "de": "eine Flächenlast braucht eine Wand oder Decke"
+  },
+  "load-case-missing": {
+   "en": "its load case does not exist",
+   "de": "der Lastfall fehlt"
+  },
+  "load-values-invalid": {
+   "en": "its name or vectors are not valid",
+   "de": "Name oder Vektoren sind ungültig"
+  },
+  "load-member-no-geometry": {
+   "en": "its member has no analytical geometry",
+   "de": "das Tragwerksteil hat keine Berechnungsgeometrie"
+  }
+ },
+ "notes": {
+  "classification-code-twice": {
+   "en": "classification {0}: the code {1} is listed twice",
+   "de": "Klassifizierung {0}: der Code {1} steht zweimal"
+  },
+  "classification-parent-missing": {
+   "en": "classification {0}: the parent of {1} is no entry of the table",
+   "de": "Klassifizierung {0}: der Oberbegriff von {1} ist kein Eintrag der Tabelle"
+  },
+  "structural-needs-ifc4": {
+   "en": "Structural analysis hooks require IFC4.",
+   "de": "Angaben zur Tragwerksanalyse erfordern IFC4."
+  },
+  "distributed-support": {
+   "en": "Distributed support {0} is represented by boundary point connections in IFC4; solver JSON retains the exact range.",
+   "de": "Das verteilte Auflager {0} wird in IFC4 durch Randpunkte dargestellt; das Solver-JSON behält den genauen Bereich."
+  },
+  "area-load-moments": {
+   "en": "Area load {0} moments are retained only in solver JSON.",
+   "de": "Die Momente der Flächenlast {0} stehen nur im Solver-JSON."
+  },
+  "gbxml-space-storey-missing": {
+   "en": "space {0}: its storey is missing",
+   "de": "Raum {0}: das Geschoss fehlt"
+  },
+  "space-no-air-change": {
+   "en": "space {0}: it states no air change rate, so no infiltration is written",
+   "de": "Raum {0}: ohne Luftwechselrate wird keine Infiltration geschrieben"
+  },
+  "surface-degenerate": {
+   "en": "surface {0}: its polygon is degenerate",
+   "de": "Fläche {0}: das Polygon ist entartet"
+  },
+  "surface-unrated-uncovered": {
+   "en": "surface {0}: no building element with a construction covers it, so it has no U-value",
+   "de": "Fläche {0}: kein Bauteil mit Aufbau deckt sie ab, daher kein U-Wert"
+  },
+  "type-unrated-no-layers": {
+   "en": "{0} type {1} has no layers, so its surfaces have no U-value",
+   "de": "{0}-Typ {1} hat keine Schichten, daher haben seine Flächen keinen U-Wert"
+  },
+  "type-unrated-incomplete-layer": {
+   "en": "{0} type {1} has a layer without a material, thickness or thermal conductivity, so its surfaces have no U-value",
+   "de": "{0}-Typ {1} hat eine Schicht ohne Material, Dicke oder Wärmeleitfähigkeit, daher haben seine Flächen keinen U-Wert"
+  },
+  "energy-space-other-site": {
+   "en": "space {0} stands in a building on another site or turned differently and is not written: the energy model has one site and one north",
+   "de": "Raum {0} steht auf einem anderen Grundstück oder anders ausgerichtet und wird nicht geschrieben: das Energiemodell hat ein Grundstück und eine Nordrichtung"
+  },
+  "curtain-behind-partition": {
+   "en": "{0}: a curtain wall behind a partition is not written: the engine exposes every fenestration to the weather",
+   "de": "{0}: eine Vorhangfassade hinter einer Trennwand wird nicht geschrieben: die Berechnung setzt jede Verglasung dem Wetter aus"
+  },
+  "no-thermal-data": {
+   "en": "{0}: the {1} {2} has no thermal data and is not written",
+   "de": "{0}: {1} {2} hat keine thermischen Daten und wird nicht geschrieben"
+  },
+  "holder-no-layers": {
+   "en": "{0}: its holder {1} has no layer stack in the model and it is not written",
+   "de": "{0}: der Träger {1} hat im Modell keinen Schichtaufbau, die Fläche wird nicht geschrieben"
+  },
+  "fenestration-merged": {
+   "en": "{0}: the {1} {2} is merged into its wall, because the engine exposes every fenestration to the weather and its wall is not a written exterior surface",
+   "de": "{0}: {1} {2} geht in der Wand auf, weil die Berechnung jede Verglasung dem Wetter aussetzt und die Wand keine geschriebene Aussenfläche ist"
+  },
+  "window-no-g-value": {
+   "en": "{0}: the window {1} has no g-value and lets no sun in",
+   "de": "{0}: das Fenster {1} hat keinen g-Wert und lässt keine Sonne herein"
+  },
+  "visible-transmittance": {
+   "en": "windows without a visible transmittance have their solar heat gain coefficient written as visible transmittance",
+   "de": "bei Fenstern ohne Lichttransmissionsgrad wird der g-Wert als Lichttransmissionsgrad geschrieben"
+  },
+  "no-neighbour-surface": {
+   "en": "{0}: no surface of its neighbour faces it, so it is written adiabatic and the heat through it is lost",
+   "de": "{0}: keine Fläche des Nachbarn liegt gegenüber, sie wird adiabat geschrieben und der Wärmestrom entfällt"
+  },
+  "energy-no-air-change": {
+   "en": "{0}: the space states no air change rate, so no infiltration is written",
+   "de": "{0}: der Raum nennt keine Luftwechselrate, es wird keine Infiltration geschrieben"
+  },
+  "space-floats": {
+   "en": "{0}: the space states no conditions and floats freely",
+   "de": "{0}: der Raum hat keine Bedingungen und bleibt frei schwebend"
+  },
+  "schedule-not-hours": {
+   "en": "{0}: the schedule '{1}' is not a window of hours (for example Office 08-18) and the loads run all year",
+   "de": "{0}: der Zeitplan '{1}' ist kein Stundenfenster (zum Beispiel Büro 08-18), die Lasten laufen ganzjährig"
+  },
+  "no-ventilation": {
+   "en": "{0}: the ventilation of a space that is neither heated nor cooled is not written",
+   "de": "{0}: die Lüftung eines weder beheizten noch gekühlten Raums wird nicht geschrieben"
+  },
+  "more-notes": {
+   "en": "{0} further notes are not listed",
+   "de": "{0} weitere Hinweise sind nicht aufgeführt"
+  }
+ }
+}

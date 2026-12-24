@@ -1,0 +1,331 @@
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/⚖️result/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/⚖️result/🦀️.rs
+@@ -69,7 +69,8 @@
+  fn retirement_ready(&self)->bool{match self{Ok(value)=>value.retirement_ready(),Err(error)=>error.retirement_ready()}}
+  type RetirementCursor=OriginalResult<T,E>;fn retirement_seed(self)->Self::RetirementCursor{OriginalResult{original:ManuallyDrop::new(Some(self)),active:ManuallyDrop::new(None),child_reply:ManuallyDrop::new(None),invocation:None,grant:None,selected:None,original_mode:None,body:None,loan:None}}
+  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<OriginalResult<T,E>>())}
+- fn retirement_cold_bytes(&self)->Option<usize>{match self{Ok(value)=>value.retirement_cold_bytes(),Err(error)=>error.retirement_cold_bytes()}}
++ fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut crate::retirement::ColdClaims::default())}
++ fn retirement_cold_claim(&self,claims:&mut crate::retirement::ColdClaims)->Option<usize>{match self{Ok(value)=>value.retirement_cold_claim(claims),Err(error)=>error.retirement_cold_claim(claims)}}
+  fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self{Ok(value)=>value.retirement_cold_release().map_err(Ok),Err(error)=>error.retirement_cold_release().map_err(Err)}}
+  fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()&&path.supports::<E>()}
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs
+@@ -5,7 +5,7 @@
+ /// 🍰️ The most cold elements one slice step releases: a slice is bounded by this constant, by the body's copy grant and by [`COLD_RELEASE_CEILING_BYTES`], so a quote and its step stay constant-time while a collection of drop-owning elements retires in size over slice steps instead of in several steps per element.
+ pub const COLD_SLICE_ELEMENTS:usize=1024;
+ /// 🍰️ The longest run of cold elements at the tail of a collection that one step may release together, with the bytes it frees: `None` when the tail element is not cold. Every element is quoted by its own cold quote, so the run costs the same as the elements' individual cold releases and moves one item of the grant.
+-fn cold_slice<'a,T:RetireOwned+'a>(tail:impl Iterator<Item=&'a T>,body:usize)->Option<(usize,usize)>{let cap=(body.saturating_sub(size_of::<usize>())/size_of::<T>().max(1)).clamp(1,COLD_SLICE_ELEMENTS);let(mut count,mut bytes)=(0,0usize);for element in tail.take(cap){let Some(next)=element.retirement_cold_bytes().and_then(|cold|bytes.checked_add(cold)).filter(|next|*next<=COLD_RELEASE_CEILING_BYTES)else{break};count+=1;bytes=next}(count!=0).then_some((count,bytes))}
++fn cold_slice<'a,T:RetireOwned+'a>(tail:impl Iterator<Item=&'a T>,body:usize)->Option<(usize,usize)>{let cap=(body.saturating_sub(size_of::<usize>())/size_of::<T>().max(1)).clamp(1,COLD_SLICE_ELEMENTS);let(mut count,mut bytes,mut claims)=(0,0usize,ColdClaims::default());for element in tail.take(cap){let Some(next)=element.retirement_cold_claim(&mut claims).and_then(|cold|bytes.checked_add(cold)).filter(|next|*next<=COLD_RELEASE_CEILING_BYTES)else{break};count+=1;bytes=next}(count!=0).then_some((count,bytes))}
+ 
+ #[doc(hidden)]
+ pub struct Collection<T:RetireOwned>{original:ManuallyDrop<Vec<T>>,pending:ManuallyDrop<Option<T>>}
+@@ -25,7 +25,7 @@
+ }
+ 
+ impl<T:RetireOwned> Drop for Collection<T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"owned collection retired before terminal-empty");if empty{unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.pending)}}}}
+-impl<T:RetireOwned> RetireOwned for Vec<T>{type RetirementCursor=Collection<T>;fn retirement_cold_bytes(&self)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{Collection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{T::retirement_always_ready()||self.iter().all(RetireOwned::retirement_ready)}fn retirement_always_ready()->bool{T::retirement_always_ready()}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
++impl<T:RetireOwned> RetireOwned for Vec<T>{type RetirementCursor=Collection<T>;fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_claim(claims)?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{Collection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{T::retirement_always_ready()||self.iter().all(RetireOwned::retirement_ready)}fn retirement_always_ready()->bool{T::retirement_always_ready()}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
+ #[doc(hidden)]
+ pub struct DequeCollection<T:RetireOwned>{original:ManuallyDrop<std::collections::VecDeque<T>>,pending:ManuallyDrop<Option<T>>}
+ impl<T:RetireOwned> RetirementCursor for DequeCollection<T>{
+@@ -44,7 +44,7 @@
+ }
+ 
+ impl<T:RetireOwned> Drop for DequeCollection<T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"owned collection retired before terminal-empty");if empty{unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.pending)}}}}
+-impl<T:RetireOwned> RetireOwned for std::collections::VecDeque<T>{type RetirementCursor=DequeCollection<T>;fn retirement_cold_bytes(&self)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{DequeCollection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{T::retirement_always_ready()||self.iter().all(RetireOwned::retirement_ready)}fn retirement_always_ready()->bool{T::retirement_always_ready()}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
++impl<T:RetireOwned> RetireOwned for std::collections::VecDeque<T>{type RetirementCursor=DequeCollection<T>;fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_claim(claims)?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{DequeCollection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{T::retirement_always_ready()||self.iter().all(RetireOwned::retirement_ready)}fn retirement_always_ready()->bool{T::retirement_always_ready()}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
+ 
+ 
+ 
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔐️mutex/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔐️mutex/🦀️.rs
+@@ -6,7 +6,8 @@
+ pub struct Cursor<T:RetireOwned>{owner:ControlledRetirement<T>}
+ impl<T:RetireOwned> RetireOwned for std::sync::Mutex<T>{
+  type RetirementCursor=Cursor<T>;
+- fn retirement_cold_bytes(&self)->Option<usize>{match self.try_lock(){Ok(guard)=>guard.retirement_cold_bytes(),Err(std::sync::TryLockError::Poisoned(poisoned))=>poisoned.get_ref().retirement_cold_bytes(),Err(std::sync::TryLockError::WouldBlock)=>None}}
++ fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut crate::retirement::ColdClaims::default())}
++ fn retirement_cold_claim(&self,claims:&mut crate::retirement::ColdClaims)->Option<usize>{match self.try_lock(){Ok(guard)=>guard.retirement_cold_claim(claims),Err(std::sync::TryLockError::Poisoned(poisoned))=>poisoned.get_ref().retirement_cold_claim(claims),Err(std::sync::TryLockError::WouldBlock)=>None}}
+  fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner()).retirement_cold_release(){Ok(bytes)=>Ok(bytes),Err(_)=>unreachable!("a cold quote covers the guarded value")}}fn retirement_seed(self)->Self::RetirementCursor{let original=self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner());Cursor{owner:ControlledRetirement::retain(original)}}
+  fn retirement_birth_bytes(&self)->Option<usize>{T::controlled_retirement_supported().then_some(size_of::<Cursor<T>>())}
+  fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()}
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🦀️.rs
+@@ -19,7 +19,8 @@
+     type RetirementCursor=ArcLeaseRetirement<T>;
+     fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::from_source(self.0)}
+     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ArcLeaseRetirement<T>>())}
+-    fn retirement_cold_bytes(&self)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}if Arc::strong_count(source)>1{return Some(0)}shared_retirement_allocation_bytes::<T>().checked_add(source.retirement_cold_bytes()?)}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut crate::retirement::ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut crate::retirement::ColdClaims)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}let holders=Arc::strong_count(source);if holders>1&&claims.claim(Arc::as_ptr(source)as usize).is_none_or(|held|holders>held){return Some(0)}shared_retirement_allocation_bytes::<T>().checked_add(source.retirement_cold_claim(claims)?)}
+     fn retirement_cold_release(mut self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};let Some(source)=self.0.take()else{return Ok(quote)};Ok(match Arc::into_inner(source){None=>0,Some(payload)=>shared_retirement_allocation_bytes::<T>()+match payload.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers the leased payload")}})}
+     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
+@@ -45,6 +45,14 @@
+ /// 📦️ Binds the native allocator to the genuine unique Box original slot.
+ pub type NativeBoxedRetirementAdmission<T> = NativeOriginalRetirementAdmission<original_box::BoxOriginal<T>>;
+ 
++/// 🎫️ The handles one cold quote already counts on releasing, per shared allocation: a quote that releases several handles of one allocation holds only while another handle outlives them all.
++#[derive(Default)]
++pub struct ColdClaims{rows:[(usize,usize);8]}
++impl ColdClaims{
++    /// 🎟️ Counts one more handle of the allocation at `identity` and answers how many this quote now releases; `None` when the table cannot follow another allocation.
++    pub fn claim(&mut self,identity:usize)->Option<usize>{let row=self.rows.iter_mut().find(|row|row.0==identity||row.0==0)?;row.0=identity;row.1+=1;Some(row.1)}
++}
++
+ pub trait RetireOwned: Send + 'static {
+     /// 🛂️ Borrows the original owner before any retirement move.
+     fn retirement_ready(&self)->bool{true}
+@@ -54,6 +62,8 @@
+     fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(size_of::<Self::RetirementCursor>())}
+     /// ❄️ Quotes the heap bytes released when this owner is dropped cold, without any ladder step; `None` when it needs retirement steps. Plain inline owners release no heap.
+     fn retirement_cold_bytes(&self)->Option<usize> where Self:Sized{(!std::mem::needs_drop::<Self>()&&(Self::retirement_element_copy_bytes()!=0||size_of::<Self>()==0)).then_some(0)}
++    /// ❄️ [`RetireOwned::retirement_cold_bytes`] as one part of a larger quote: every owner that holds a shared handle or further owners threads `claims`, so that releasing them one after another never refuses.
++    fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize> where Self:Sized{let _=claims;self.retirement_cold_bytes()}
+     /// ❄️ Drops a cold owner at once and returns the exact bytes its quote declared; any other owner comes back unchanged.
+     fn retirement_cold_release(self)->Result<usize,Self> where Self:Sized{match self.retirement_cold_bytes(){Some(bytes)=>{drop(self);Ok(bytes)},None=>Err(self)}}
+     /// 🏡️ Quotes a native cursor that drains this same initialized shared allocation in place.
+@@ -556,7 +566,8 @@
+         OrderedMap(ManuallyDrop::new(self),ManuallyDrop::new(None))}
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<OrderedMap<K, V>>()) }
+     /// ❄️ An ordered map is cold when every key and value is: its quote is the sum of theirs (the standard node backing is not priced, as in its cursor), so a small map of plain or text entries releases in the one step of the page that holds it.
+-    fn retirement_cold_bytes(&self)->Option<usize>{if self.len()>collection::COLD_ELEMENT_SCAN{return None}self.iter().try_fold(0usize,|sum,(key,value)|sum.checked_add(key.retirement_cold_bytes()?)?.checked_add(value.retirement_cold_bytes()?))}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{if self.len()>collection::COLD_ELEMENT_SCAN{return None}self.iter().try_fold(0usize,|sum,(key,value)|sum.checked_add(key.retirement_cold_claim(claims)?)?.checked_add(value.retirement_cold_claim(claims)?))}
+     fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}let mut sum=0usize;for (key,value) in self{sum=sum.saturating_add(match key.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every key")}).saturating_add(match value.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every value")})}Ok(sum)}
+     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<K>()&&path.supports::<V>()}
+ }
+@@ -566,7 +577,8 @@
+     fn retirement_seed(self)->Self::RetirementCursor{
+         Optional { original:ManuallyDrop::new(Some(self)) }}
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Optional<T>>()) }
+-    fn retirement_cold_bytes(&self)->Option<usize>{self.as_ref().map_or(Some(0),RetireOwned::retirement_cold_bytes)}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{self.as_ref().map_or(Some(0),|value|value.retirement_cold_claim(claims))}
+     fn retirement_cold_release(self)->Result<usize,Self>{match self{None=>Ok(0),Some(value)=>value.retirement_cold_release().map_err(Some)}}
+     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
+     fn retirement_element_copy_bytes() -> usize { composite_copy_bytes::<Self>(&[T::retirement_element_copy_bytes()]) }
+@@ -603,7 +615,8 @@
+     type RetirementCursor=BoxedOwner<T>;
+     fn retirement_seed(self)->Self::RetirementCursor{ BoxedOwner::new(self)}
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<BoxedOwner<T>>()) }
+-    fn retirement_cold_bytes(&self)->Option<usize>{T::retirement_cold_bytes(&**self)?.checked_add(size_of::<T>())}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{T::retirement_cold_claim(&**self,claims)?.checked_add(size_of::<T>())}
+     fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match (*self).retirement_cold_release(){Ok(bytes)=>Ok(bytes.saturating_add(size_of::<T>())),Err(_)=>unreachable!("a cold quote covers the boxed value")}}
+     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
+ }
+@@ -612,7 +625,8 @@
+         impl<$($type:RetireOwned),+> RetireOwned for ($($type,)+) {
+             type RetirementCursor=crate::retirement_fields_type!($($type),+);
+             fn retirement_ready(&self)->bool{true$(&&self.$index.retirement_ready())+}
+-            fn retirement_cold_bytes(&self)->Option<usize>{Some(0usize)$(.and_then(|sum|sum.checked_add(self.$index.retirement_cold_bytes()?)))+}
++            fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++            fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{Some(0usize)$(.and_then(|sum|sum.checked_add(self.$index.retirement_cold_claim(claims)?)))+}
+             fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}let mut sum=0usize;$(sum=sum.saturating_add(match self.$index.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")});)+Ok(sum)}
+             fn retirement_seed(self)->Self::RetirementCursor{crate::retirement_fields_seed!($(self.$index),+)}
+             fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(size_of::<Self::RetirementCursor>())}
+@@ -669,7 +683,8 @@
+  fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
+  fn retirement_element_copy_bytes()->usize{if plain_elements::<T>(){size_of::<Self>()}else{0}}
+  /// ❄️ A fixed array is cold when every element is: the elements release together in one step, so a persistent page of sealed rows retires without one ladder step per row.
+- fn retirement_cold_bytes(&self)->Option<usize>{if !std::mem::needs_drop::<Self>(){return (Self::retirement_element_copy_bytes()!=0||size_of::<Self>()==0).then_some(0)}self.iter().try_fold(0usize,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}
++ fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++ fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{if !std::mem::needs_drop::<Self>(){return (Self::retirement_element_copy_bytes()!=0||size_of::<Self>()==0).then_some(0)}self.iter().try_fold(0usize,|sum,element|sum.checked_add(element.retirement_cold_claim(claims)?))}
+  fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}if !std::mem::needs_drop::<Self>(){drop(self);return Ok(0)}let mut sum=0usize;for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}
+ }
+ 
+@@ -903,10 +918,11 @@
+     fn retirement_seed(self)->Self::RetirementCursor{
+         PagedListRetirement { owner: ManuallyDrop::new(self), released: false, octet_pages: false, pending:ManuallyDrop::new(None), detached:None }}
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<PagedListRetirement<T, N>>()) }
+-    fn retirement_cold_bytes(&self)->Option<usize>{
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut ColdClaims)->Option<usize>{
+         if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then(||self.allocated_bytes())}
+         if self.len()>collection::COLD_ELEMENT_SCAN{return None}
+-        self.iter().try_fold(self.allocated_bytes(),|sum,element|sum.checked_add(element.retirement_cold_bytes()?))
++        self.iter().try_fold(self.allocated_bytes(),|sum,element|sum.checked_add(element.retirement_cold_claim(claims)?))
+     }
+     fn retirement_cold_release(self)->Result<usize,Self>{
+         let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};
+--- a/🧰️framework/🔨️modules/🌱️value/✨️derive/🧬️retained-clone/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/✨️derive/🧬️retained-clone/🦀️.rs
+@@ -181,13 +181,13 @@
+     let cold_plain = match &input.data {
+         Data::Struct(data) => {
+             let fields = data.fields.iter().enumerate().map(|(index,_)| field_access(&data.fields,index));
+-            quote! { Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_bytes(&self.#fields)?)))* }
++            quote! { Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_claim(&self.#fields,claims)?)))* }
+         }
+         Data::Enum(data) if data.variants.is_empty() => quote! { match *self {} },
+         Data::Enum(data) => {
+             let arms = data.variants.iter().map(|variant| {
+                 let (pattern, values) = destructure_fields(name,&variant.fields,Some(&variant.ident));
+-                quote! { #pattern => Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_bytes(#values)?)))* }
++                quote! { #pattern => Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_claim(#values,claims)?)))* }
+             });
+             quote! { match self { #(#arms),* } }
+         }
+@@ -228,7 +228,9 @@
+             type RetirementCursor=#cursor_type;
+             fn retirement_seed(self)->Self::RetirementCursor{#body}
+             fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(::std::mem::size_of::<Self::RetirementCursor>())}
+-            fn retirement_cold_bytes(&self)->Option<usize>{ let quote:Option<usize>={ #cold }; let bytes=quote?; self.retirement_ready().then_some(bytes) }
++            fn retirement_cold_bytes(&self)->Option<usize>{ self.retirement_cold_claim(&mut #value_crate::retirement::ColdClaims::default()) }
++            #[allow(unused_variables)]
++            fn retirement_cold_claim(&self,claims:&mut #value_crate::retirement::ColdClaims)->Option<usize>{ let quote:Option<usize>={ #cold }; let bytes=quote?; self.retirement_ready().then_some(bytes) }
+             #[allow(unreachable_code, unused_mut)]
+             fn retirement_cold_release(self)->Result<usize,Self>{ if self.retirement_cold_bytes().is_none(){return Err(self)} let mut sum=0usize; #release Ok(sum) }
+             #shared_methods
+--- a/🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/🦀️.rs
+@@ -62,7 +62,8 @@
+     type RetirementCursor=ArcLeaseRetirement<String>;
+     fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::from_source(self.0)}
+     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
+-    fn retirement_cold_bytes(&self)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}Some(if Arc::strong_count(source)>1{0}else{self.original_allocation_bytes()})}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut crate::retirement::ColdClaims::default())}
++    fn retirement_cold_claim(&self,claims:&mut crate::retirement::ColdClaims)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}let holders=Arc::strong_count(source);Some(if holders>1&&claims.claim(Arc::as_ptr(source)as usize).is_none_or(|held|holders>held){0}else{self.original_allocation_bytes()})}
+     fn retirement_cold_release(mut self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};let Some(source)=self.0.take()else{return Ok(quote)};Ok(match Arc::into_inner(source){None=>0,Some(text)=>{let bytes=shared_retirement_allocation_bytes::<String>()+text.capacity();drop(text);bytes}})}
+     fn controlled_retirement_supported()->bool{true}
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️paged/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️paged/🦀️.rs
+@@ -392,6 +392,7 @@
+     }
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<crate::retirement::PagedListRetirement<String, N>>()) }
+     fn retirement_cold_bytes(&self) -> Option<usize> { self.chunks.retirement_cold_bytes() }
++    fn retirement_cold_claim(&self, claims: &mut crate::retirement::ColdClaims) -> Option<usize> { self.chunks.retirement_cold_claim(claims) }
+     fn retirement_cold_release(self) -> Result<usize, Self> { let byte_len = self.len(); self.into_retained_chunks().retirement_cold_release().map_err(|chunks| Self::from_retained_chunks_cloned(chunks, byte_len)) }
+     fn controlled_retirement_supported() -> bool { true }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/♻️retirement/🦀️.rs
+@@ -86,6 +86,7 @@
+     fn retirement_seed(self)->Self::RetirementCursor{SnapshotReadRetirement::new(self)}
+     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<SnapshotReadRetirement<T>>())}
+     fn retirement_cold_bytes(&self)->Option<usize>{super::retained_read_return_retirement::cold_return_ready(&self.owner,&self.lease).then_some(0)}
++    fn retirement_cold_claim(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{if !super::retained_read_return_retirement::cold_return_ready(&self.owner,&self.lease){return None}let registry=&self.lease.as_ref()?.registry;(registry.strong_count()>claims.claim(registry.identity())?).then_some(0)}
+     fn retirement_cold_release(mut self)->Result<usize,Self>{match super::retained_read_return_retirement::cold_return_release(&mut self.owner,&mut self.lease){Some(bytes)=>Ok(bytes),None=>Err(self)}}
+     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🦀️.rs
+@@ -69,6 +69,7 @@
+  fn retirement_seed(self)->Self::RetirementCursor{SnapshotReadReturnRetirement::new(self)}
+  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<SnapshotReadReturnRetirement>())}
+  fn retirement_cold_bytes(&self)->Option<usize>{(self.registry.strong_count()>1).then_some(0)}
++ fn retirement_cold_claim(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{(self.registry.strong_count()>claims.claim(self.registry.identity())?).then_some(0)}
+  fn retirement_cold_release(self)->Result<usize,Self>{if self.registry.strong_count()<=1{return Err(self)}Ok(match self.registry.into_inner(){None=>0,Some(last)=>{drop(last);snapshot_registry_frame_bytes().unwrap_or(0)}})}
+  fn controlled_retirement_supported()->bool{true}
+ }
+@@ -155,6 +156,7 @@
+  fn retirement_seed(self)->Self::RetirementCursor{ErasedSnapshotReadRetirement::new(self)}
+  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ErasedSnapshotReadRetirement>())}
+  fn retirement_cold_bytes(&self)->Option<usize>{cold_return_ready(&self.owner,&self.lease).then_some(0)}
++ fn retirement_cold_claim(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{if !cold_return_ready(&self.owner,&self.lease){return None}let registry=&self.lease.as_ref()?.registry;(registry.strong_count()>claims.claim(registry.identity())?).then_some(0)}
+  fn retirement_cold_release(mut self)->Result<usize,Self>{match cold_return_release(&mut self.owner,&mut self.lease){Some(bytes)=>Ok(bytes),None=>Err(self)}}
+  fn controlled_retirement_supported()->bool{true}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/♻️retirement/🦀️.rs
+@@ -30,9 +30,9 @@
+     pub fn same_cell(&self,other:&Self)->bool{Arc::ptr_eq(&self.inner,&other.inner)}
+     fn return_alias(mut self)->Option<Cell<A>>{let inner=unsafe{ManuallyDrop::take(&mut self.inner)};self.returned=true;Arc::into_inner(inner)}
+     /// ❄️ Quotes the heap a unique, settled cell releases when it is dropped at once: its shared frame plus the cold completion value it still holds; a shared, weakly aliased or authoring cell has no cold quote.
+-    fn cold_bytes(&self)->Option<usize>{
++    fn cold_bytes(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{
+         if self.returned||Arc::strong_count(&self.inner)!=1||Arc::weak_count(&self.inner)!=0{return None}
+-        let held=match self.inner.value.try_lock(){Ok(guard)=>match &*guard{None=>0,Some(value)=>value.retirement_cold_bytes()?},Err(_)=>return None};
++        let held=match self.inner.value.try_lock(){Ok(guard)=>match &*guard{None=>0,Some(value)=>value.retirement_cold_claim(claims)?},Err(_)=>return None};
+         if !matches!(self.inner.authoring.try_lock().as_deref(),Ok(None))||!self.claimed_empty(){return None}
+         semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>().checked_add(held)
+     }
+@@ -94,9 +94,10 @@
+     fn retirement_ready(&self)->bool{self.inner.claimed_empty()}
+     fn retirement_seed(self)->Self::RetirementCursor{self.retirement_cursor()}
+     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<CompletionRetirement<A>>())}
+-    fn retirement_cold_bytes(&self)->Option<usize>{self.inner.cold_bytes()}
++    fn retirement_cold_bytes(&self)->Option<usize>{self.retirement_cold_claim(&mut Default::default())}
++    fn retirement_cold_claim(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{self.inner.cold_bytes(claims)}
+     fn retirement_cold_release(self)->Result<usize,Self>{
+-        if self.inner.cold_bytes().is_none(){return Err(self)}
++        if self.retirement_cold_bytes().is_none(){return Err(self)}
+         let frame=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>();
+         let Some(original)=self.inner.return_alias()else{return Ok(0)};
+         let held=original.value.into_inner();drop(original.authoring.into_inner());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🧾️issuer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🧾️issuer/🦀️.rs
+@@ -26,9 +26,14 @@
+     fn retirement_seed(self)->Self::RetirementCursor{let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.source;semio_framework_value::FactoryAuthority::new(factory)}
+     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<semio_framework_value::FactoryAuthority>())}
+     fn retirement_cold_bytes(&self)->Option<usize>{(Arc::weak_count(&self.source)==0&&Arc::strong_count(&self.source)>1).then_some(0)}
++    fn retirement_cold_claim(&self,claims:&mut semio_framework_value::retirement::ColdClaims)->Option<usize>{(Arc::weak_count(&self.source)==0&&Arc::strong_count(&self.source)>claims.claim(Arc::as_ptr(&self.source)as*const()as usize)?).then_some(0)}
+     fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}drop(self.source);Ok(0)}
+     fn controlled_retirement_supported()->bool{true}
+ }
++
++#[cfg(test)]
++#[path="🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+ 
+ impl WindowTransientSnapshot{
+     pub fn original_mutation_demands<O:WindowTransientOwner>(&self)->Result<RetirementDemand,ValueError>{
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🧾️issuer/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,50 @@
++//! 🧪️ One owner that holds two handles of one allocation is cold only while a third handle outlives both.
++use super::*;
++use semio_framework_value::{retirement::RetireOwned, SharedUtf8};
++
++#[derive(semio_framework_value::RetireOwned)]
++struct Issuers{first:CapturedWindowMutationIssuer,second:Option<CapturedWindowMutationIssuer>}
++
++#[derive(semio_framework_value::RetireOwned)]
++struct Texts{first:SharedUtf8,second:Vec<SharedUtf8>}
++
++fn issuer()->CapturedWindowMutationIssuer{
++    let factory:Arc<dyn store::ArtifactOwnedValueRetirementFactory<String>>=Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<String>::default());
++    CapturedWindowMutationIssuer::capture(factory)
++}
++
++#[test]
++fn the_last_two_issuer_handles_are_not_cold_together_in_either_order(){
++    for reversed in [false,true]{
++        let original=issuer();
++        let (mut first,mut second)=(original.clone(),original);
++        if reversed{std::mem::swap(&mut first,&mut second);}
++        assert_eq!(first.retirement_cold_bytes(),Some(0));
++        assert_eq!(second.retirement_cold_bytes(),Some(0));
++        let pair=Issuers{first,second:Some(second)};
++        assert_eq!(pair.retirement_cold_bytes(),None);
++        let Err(pair)=pair.retirement_cold_release() else{panic!("the last handle needs its stepped retirement")};
++        assert!(pair.first.retirement_cold_release().is_ok());
++        assert_eq!(pair.second.expect("second handle").retirement_cold_bytes(),None);
++    }
++}
++
++#[test]
++fn two_issuer_handles_are_cold_while_a_third_outlives_them(){
++    let outside=issuer();
++    let pair=Issuers{first:outside.clone(),second:Some(outside.clone())};
++    assert_eq!(pair.retirement_cold_bytes(),Some(0));
++    assert!(matches!(pair.retirement_cold_release(),Ok(0)));
++    assert_eq!(outside.retirement_cold_bytes(),None);
++}
++
++#[test]
++fn the_last_of_several_shared_texts_is_quoted_their_allocation_once(){
++    let original=SharedUtf8::from("shared");
++    let alone=original.retirement_cold_bytes();
++    let texts=Texts{first:original.clone(),second:vec![original]};
++    let quote=texts.retirement_cold_bytes().expect("shared texts are cold");
++    let backing=texts.second.capacity()*std::mem::size_of::<SharedUtf8>();
++    assert_eq!(Some(quote-backing),alone);
++    assert!(matches!(texts.retirement_cold_release(),Ok(released)if released==quote));
++}

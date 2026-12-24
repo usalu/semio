@@ -19,6 +19,8 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_block_5d_mutations::Block5dMutation;
 use semio_s_artifact_block_5d_model::{artifact_kind, Block5dSnapshot, BLOCK_5D_SCHEMA};
 use crate::commands::patch_part_kind;
+use crate::commands::{export_snapshot, import_snapshot, open_import_snapshot};
+use semio_s_plugin_block_exchange::Publication;
 use crate::commands::{add_grip, remove_grip};
 use crate::commands::{add_grip_kind, remove_grip_kind};
 use crate::commands::{edit, set_active_example};
@@ -29,7 +31,7 @@ use crate::panels::{document as document_panel, inspection as inspection_panel};
 use crate::terminology::block5d_labels;
 use semio_framework::{DomainTopology, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, InteractiveJobClassification, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError, TopologyNode};
 use semio_plugin::app::{Dialect, InteractionView};
-use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
+use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactOwnedToolJobFactory;
@@ -161,12 +163,15 @@ semio_plugin::app_commands! {
         "removeGrip" as "removeGrip" => remove_grip::RemoveGrip,
         "setActiveExample" as "setActiveExample" => set_active_example::SetActiveExample,
         "edit" as "edit" => edit::Edit,
+        "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
+        "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
+        "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
     }
 }
 //#endregion 🔖️Commands
 
 //#region 🧵️RetainedCommands
-const BLOCK5D_RETAINED_TOOL_IDS: &[&str] = &["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit"];
+const BLOCK5D_RETAINED_TOOL_IDS: &[&str] = &["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"];
 const BLOCK5D_RETAINED_PAYLOAD_SCHEMA: &str = "block.5d.tool-command.v1";
 const BLOCK5D_RETAINED_RAW_BYTES: usize = 65_536;
 const BLOCK5D_RETAINED_WORK_ITEMS: usize = 4_096;
@@ -178,6 +183,9 @@ const BLOCK5D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "removeGrip", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "edit", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 fn block5d_retained_extent(command: &Block5dCommand, snapshot: &Block5dSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
@@ -203,6 +211,53 @@ fn block5d_retained_reduce(
     command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
 }
 
+/// 📁️ The file commands: the export needs the view's locale for its notice and may stream, the import needs it for a refusal.
+struct Block5dFileWork {
+    tool_id: &'static str,
+    consumed: bool,
+}
+
+impl Block5dFileWork {
+    fn new(tool_id: &'static str) -> Self {
+        Self { tool_id, consumed: false }
+    }
+}
+
+impl ArtifactCommandWork<EditorApp<Block5dPlayApp>> for Block5dFileWork {
+    fn terminal_frame_release_bytes(&self) -> Option<usize> {
+        Some(::core::mem::size_of::<Self>())
+    }
+
+    fn tool_id(&self) -> &'static str {
+        self.tool_id
+    }
+
+    fn extent(&self, command: &Block5dCommand, _snapshot: &Block5dSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Block5dPlayApp>>>) -> Option<usize> {
+        (command.command_id() == self.tool_id).then_some(1)
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Block5dPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Block5dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        let original: Result<_, Fault> = (|| {
+            if self.consumed {
+                return Err(Fault::from("block5d-file-work-repeated"));
+            }
+            self.consumed = true;
+            let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
+            Ok(match input.command {
+                Block5dCommand::ExportSnapshot(payload) => match export_snapshot::export_publication(input.snapshot, &payload.format, locale)? {
+                    Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
+                    Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
+                    Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
+                },
+                Block5dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK5D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS))),
+                Block5dCommand::ImportSnapshot(payload) => ArtifactCommandWorkStep::Complete(import_snapshot::import_answer(payload, input.snapshot, locale)?),
+                _ => return Err(Fault::from("block5d-file-route-mismatch")),
+            })
+        })();
+        original.map_err(semio_framework_job::OriginalTurnFailure::from)
+    }
+}
+
 struct Block5dRetainedCommandJobFactory {
     keys: Vec<ToolFactoryKey>,
 }
@@ -220,8 +275,8 @@ impl semio_framework::ToolJobFactory for Block5dRetainedCommandJobFactory {
     fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
     fn payload_schema_id(&self) -> &str { BLOCK5D_RETAINED_PAYLOAD_SCHEMA }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
-    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::bounded_first_step(BLOCK5D_RETAINED_RAW_BYTES, 4_096, 1, 262_144, 7_500) }
-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: BLOCK5D_RETAINED_RAW_BYTES, checkpoint_resume: false);
+    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1) }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, checkpoint_resume: false);
 
 }
 
@@ -432,8 +487,8 @@ impl ArtifactEditor for Block5dPlayApp {
         artifact_schema: "block.5d",
         factory: "Block5dRetainedCommandJobFactory",
         factory_type: Block5dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
-        tools: ["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit"]
+        contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
+        tools: ["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"]
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -450,7 +505,10 @@ impl ArtifactEditor for Block5dPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "block5d-retained-command-tool-mismatch").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block5dCommand::command_id, BLOCK5D_RETAINED_RAW_BYTES, BLOCK5D_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, block5d_retained_reduce, block5d_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block5dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK5D_RETAINED_RAW_BYTES }, BLOCK5D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
+            "exportSnapshot" | "openImportSnapshot" | "importSnapshot" => Box::new(Block5dFileWork::new(tool_id)),
+            _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block5d_retained_reduce, block5d_retained_extent)),
+        } })
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -489,11 +547,19 @@ impl ArtifactEditor for Block5dPlayApp {
             "removeGrip" => Ok(Block5dCommand::RemoveGrip(remove_grip::RemoveGrip { id: str_field("id").unwrap_or_default() })),
             "setActiveExample" => Ok(Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: str_field("exampleId").or_else(|| str_field("id")).unwrap_or_default() })),
             "edit" => Ok(Block5dCommand::Edit(edit::Edit { text: str_field("text").unwrap_or_default() })),
+            "exportSnapshot" => Ok(Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "openImportSnapshot" => Ok(Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
+            "importSnapshot" => Ok(Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
                  app actions are dispatched exclusively through the typed command channel now (see `dispatch_typed_command`)"
             ))),
         }
+    }
+
+    /// 📥️ Only an import carries a whole file over the wire.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.command_id() == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
     }
 
     fn handle(
@@ -623,6 +689,17 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_describe("removeGrip", LocalizedLabel::native("Removes one grip by id from the 5D block.", "Entfernt einen Griff anhand seiner Id aus dem 5D-Block."))
             .action_describe("setActiveExample", LocalizedLabel::native("Loads one of the plugin's bundled 5D block examples into the document, replacing what differs, by example id.", "Lädt eines der mitgelieferten 5D-Block-Beispiele in das Dokument und ersetzt Abweichendes, anhand der Beispiel-Id."))
             .action_describe("edit", LocalizedLabel::native("Replaces the whole 5D block document with one parsed from the given JSON text; invalid or identical JSON changes nothing.", "Ersetzt das gesamte 5D-Block-Dokument durch eines aus dem angegebenen JSON-Text; ungültiges oder identisches JSON ändert nichts."))
+            .app_command("exportSnapshot", LocalizedLabel::native("Export", "Exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::format_arg()])
+            .app_command("openImportSnapshot", LocalizedLabel::native("Import", "Importieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation)
+            .command_args("importSnapshot", semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::IMPORT_EXTENSIONS, semio_s_plugin_block_exchange::IMPORT_FILE_BYTES as u32))
+            .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
+            .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
+            .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block as JSON, ZIP or text, or its first representation as GLB, glTF, OBJ, STL, PLY or PNG.", "Lädt den Block als JSON, ZIP oder Text herunter, oder seine erste Darstellung als GLB, glTF, OBJ, STL, PLY oder PNG."))
+            .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block, a GLB or glTF file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block, eine GLB- oder glTF-Datei fügt eine Darstellung hinzu."))
+            .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block, GLB or glTF adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block, GLB oder glTF fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
             .action_destructive("edit")
             .build_definition()
 }
@@ -651,6 +728,12 @@ pub mod commands {
     pub mod edit;
     #[path = "🎮️commands/🏷️patch-part-kind/🦀️.rs"]
     pub mod patch_part_kind;
+    #[path = "🎮️commands/📤️export-snapshot/🦀️.rs"]
+    pub mod export_snapshot;
+    #[path = "🎮️commands/📥️import-snapshot/🦀️.rs"]
+    pub mod import_snapshot;
+    #[path = "🎮️commands/🗂️open-import-snapshot/🦀️.rs"]
+    pub mod open_import_snapshot;
     #[path = "🎮️commands/➖️remove-grip/🦀️.rs"]
     pub mod remove_grip;
     #[path = "🎮️commands/🗑️remove-grip-kind/🦀️.rs"]

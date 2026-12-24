@@ -26,7 +26,8 @@
 //! and the factory below the whole action roster is dispatch-dead in the live shell no matter how it
 //! is classified.
 
-use crate::editor::bitmap::commands::{pin_solution, set_active_example};
+use crate::editor::bitmap::commands::{media, pin_solution, set_active_example};
+use crate::standards::v1::subsets::any::io::exchange::{EXPORT_FORMATS, IMPORT_EXTENSIONS};
 use crate::editor::bitmap::{hand, interaction};
 use crate::editor::bitmap::panels::inspection as inspection_panel;
 use crate::schema::snapshot::BitmapPixel;
@@ -149,6 +150,18 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
         )
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
         .action_destructive("keep-preview")
+        .command(CommandDefinition::new("exportMedia", LocalizedLabel::native("Export…", "Exportieren…"), "transfer", "download", ActionKind::Shell))
+        .command(CommandDefinition::new("loadMediaRequest", LocalizedLabel::native("Import Picture or Document…", "Bild oder Dokument importieren…"), "transfer", "upload", ActionKind::Shell))
+        .command(CommandDefinition::bounded_catalog("importMediaFile", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+        .command_args("exportMedia", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(*format, export_format_label(format))).collect::<Vec<_>>()).required().default_value(&"png")])
+        .command_args("importMediaFile", ActionArgDef::file_drop(&IMPORT_EXTENSIONS, media::BITMAP_FILE_RAW_BYTES))
+        .action_destructive("importMediaFile")
+        .action_interactive_job("exportMedia", InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadMediaRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importMediaFile", InteractiveJobClassification::Migrated)
+        .action_describe("exportMedia", LocalizedLabel::native("Downloads the solved output as a picture or drawing, or the whole document as JSON or text. Pictures need a solved output.", "Lädt die gelöste Ausgabe als Bild oder Zeichnung herunter, oder das ganze Dokument als JSON oder Text. Bilder brauchen eine gelöste Ausgabe."))
+        .action_describe("loadMediaRequest", LocalizedLabel::native("Opens the host's file picker for a picture that becomes the input sample, or for a JSON or text document that replaces this one.", "Öffnet die Dateiauswahl des Hosts für ein Bild, das zum Eingabemuster wird, oder für ein JSON- oder Textdokument, das dieses ersetzt."))
+        .action_describe("importMediaFile", LocalizedLabel::native("Puts an opened picture or document into this one as one undoable edit and names what was not carried over.", "Übernimmt ein geöffnetes Bild oder Dokument als eine rückgängig machbare Änderung in dieses und nennt, was nicht übernommen wurde."))
         .keybinding("arrowleft", "select-left")
         .keybinding("arrowright", "select-right")
         .keybinding("arrowup", "select-up")
@@ -185,6 +198,21 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
         .action_describe("keep-preview", LocalizedLabel::native("Turns the shown solve into pins as one edit, for the given or selected pixels, else for every decided pixel; a contradiction is refused.", "Macht aus der gezeigten Lösung in einer Änderung Anheftungen, für die angegebenen oder gewählten Pixel, sonst für jedes entschiedene Pixel; ein Widerspruch wird abgelehnt."))
         .action_describe("paint-stroke", LocalizedLabel::native("Paints one brush stroke on the input sample: the cells at the given points, joined by straight lines of cells, take the given palette colour (else the input window's armed colour); cells outside the sample are skipped. The whole stroke is one undoable edit whose points and colour can be edited in history.", "Malt einen Pinselstrich auf das Eingabemuster: Die Zellen an den angegebenen Punkten, verbunden durch gerade Zellenlinien, erhalten die angegebene Palettenfarbe (sonst die gewählte Farbe des Eingabefensters); Zellen außerhalb des Musters werden übersprungen. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Punkte und Farbe im Verlauf bearbeitet werden können."))
         .build_definition()
+}
+/// 🏷️ What each export format keeps.
+fn export_format_label(format: &str) -> LocalizedLabel {
+    let (en, de) = match format {
+        "png" => ("PNG — solved output, lossless", "PNG – gelöste Ausgabe, verlustfrei"),
+        "jpg" => ("JPEG — solved output, lossy and without transparency", "JPEG – gelöste Ausgabe, verlustbehaftet und ohne Transparenz"),
+        "gif" => ("GIF — solved output, without partial transparency", "GIF – gelöste Ausgabe, ohne Teiltransparenz"),
+        "bmp" => ("BMP — solved output, without transparency", "BMP – gelöste Ausgabe, ohne Transparenz"),
+        "tiff" => ("TIFF — solved output, lossless", "TIFF – gelöste Ausgabe, verlustfrei"),
+        "svg" => ("SVG — solved output as rectangles", "SVG – gelöste Ausgabe als Rechtecke"),
+        "pdf" => ("PDF — solved output as rectangles", "PDF – gelöste Ausgabe als Rechtecke"),
+        "json" => ("JSON — the whole document", "JSON – das ganze Dokument"),
+        _ => ("Text — the whole document", "Text – das ganze Dokument"),
+    };
+    LocalizedLabel::native(en, de)
 }
 //#endregion 🔖️Manifest
 

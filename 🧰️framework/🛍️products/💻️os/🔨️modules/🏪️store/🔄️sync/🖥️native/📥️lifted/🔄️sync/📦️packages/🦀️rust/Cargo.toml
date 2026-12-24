@@ -36,3 +36,4 @@ semio-os-store-sync = { path = "../../../../../📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-store-sync = { path = "../../../../../📦️packages/🦀️rust", features = ["testing"] }
+semio-framework-value = { workspace = true }

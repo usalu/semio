@@ -194,7 +194,7 @@ async fn png_fixture_becomes_a_single_frame_image_sequence() {
 
 #[semio_framework_async_macros::async_test]
 async fn png_export_refuses_a_scene_with_no_raster_or_texture() {
-    let error = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::png::v1_2::any::RemodelingIntoPng::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect_err("a raster-less scene has nothing to write as png");
+    let error = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::png::v1_2::any::RemodelingIntoPng::serialize(&{ let mut scene = default_remodeling_scene(); scene.results.mesh = RemodelingMesh::default(); scene }, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect_err("a raster-less scene has nothing to write as png");
     assert!(error.cause.message().contains("no raster or texture asset is available"), "{}", error.cause.message());
 }
 

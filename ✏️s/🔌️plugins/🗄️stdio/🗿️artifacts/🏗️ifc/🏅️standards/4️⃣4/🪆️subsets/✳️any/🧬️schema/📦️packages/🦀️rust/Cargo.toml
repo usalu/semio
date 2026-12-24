@@ -39,6 +39,7 @@ semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-ifc-geometry = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }

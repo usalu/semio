@@ -1,0 +1,5 @@
+{
+  "description": "Benannt oder Fehler, nie ein englischer Kennungsname",
+  "translation": { "id": "naming-amount", "en": "Amount", "de": "Betrag" },
+  "untranslated": ["naming-missing", "form.first-name"]
+}

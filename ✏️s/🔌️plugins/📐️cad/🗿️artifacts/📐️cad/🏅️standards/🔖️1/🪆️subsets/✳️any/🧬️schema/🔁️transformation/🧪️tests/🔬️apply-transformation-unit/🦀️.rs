@@ -17,7 +17,7 @@ mod tests {
     }
 
     fn object(id: &str, typology: &str, solid: &str) -> CadObject {
-        CadObject { id: id.into(), label: CadObjectName::Typology { ordinal: None }, typology: typology.into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.into(), kind: "solid".into() }] }
+        CadObject { id: id.into(), label: CadObjectName::Typology { ordinal: None }, typology: typology.into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.into(), kind: "solid".into() }], styling: Default::default() }
     }
 
     fn stacked() -> (CadGeometry, Vec<CadObject>) {

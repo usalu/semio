@@ -25,7 +25,7 @@ if [ "$mode" = fleet ]; then
   repo fleet run --on="${1:-any}" --memory="${FLEET_MEMORY:-3072}" --headroom="${FLEET_MEMORY:-3072}" --seconds=3600 cargo check --lib --tests --configuration=prototype "$workspace" --language=en >> "$log" 2>&1; code=$?
 elif [ $# -eq 0 ]; then
   run "$workspace/Cargo.toml" --workspace; code=$?
-  run "$provider/Cargo.toml" --workspace; second=$?; [ $code -ne 0 ] || code=$second
+  [ -n "$FORMS_ONLY" ] || { run "$provider/Cargo.toml" --workspace; second=$?; [ $code -ne 0 ] || code=$second; }
 else
   packages=""; for crate in "$@"; do packages="$packages -p $crate"; done
   manifest="$workspace/Cargo.toml"; case "$1" in semio-hub-*) manifest='🌎️hub/Cargo.toml' ;; esac

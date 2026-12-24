@@ -59,14 +59,12 @@ serde_json = { workspace = true }
 semio-framework-2d-engine = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust" }
 
 semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
-semio-s-artifact-layout-layout-io = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-drawing-export = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 
 [dev-dependencies]
-base64_codec = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }

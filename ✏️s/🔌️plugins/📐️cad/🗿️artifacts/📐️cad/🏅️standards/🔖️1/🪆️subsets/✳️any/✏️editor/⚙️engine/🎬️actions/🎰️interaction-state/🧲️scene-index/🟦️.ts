@@ -4,8 +4,9 @@ import type { Vec3 } from "@semio-tech/framework/3d";
 import type { SolidRecord, SpatialObjectRecord } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { type Opening, finiteOrNull, segmentParameter, vec3OrNull } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import type { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
+import type { PlanarSolid } from "../🎨️edge-blend/🟦️.ts";
 
-export type SnapKind = "endpoint" | "midpoint" | "edge" | "center" | "grid" | "none";
+export type SnapKind = "endpoint" | "intersection" | "midpoint" | "center" | "quadrant" | "perpendicular" | "tangent" | "edge" | "nearest" | "grid" | "none";
 
 export interface SceneSnap {
   readonly point: Vec3;
@@ -46,6 +47,8 @@ export interface SceneIndex {
   snap(point: Vec3, tolerance: number): SceneSnap;
   /** 🧱️ The nearest host within `tolerance` in plan, measured to its axis or, with `footprint`, to its plan rectangle. */
   host(point: Vec3, typologies: readonly string[], tolerance: number, footprint?: boolean, level?: HostLevel): SceneHost | null;
+  /** 🧊️ The prism of a box object; `round` or `curve` for an object that is no prism, `null` for none. */
+  solid(id: string): PlanarSolid | "round" | "curve" | null;
 }
 
 /** 🪜️ The leading sort key of a host at `base`, or `null` where the level excludes it. */
@@ -123,6 +126,19 @@ export function objectElement(object: { readonly id: string; readonly typology: 
     return boxElement(id, typology, turned(-radius, -radius, -radius), [radius * 2, radius * 2, radius * 2], yaw, openings);
   }
   return boxElement(id, typology, origin, extent, yaw, openings);
+}
+
+/** 📦️ The prism of a box element: its footprint ring extruded by its height; top, bottom, then the sides in ring order. */
+export function prismSolid(element: SceneElement): PlanarSolid | null {
+  if (!("ring" in element)) return null;
+  const count = element.ring.length;
+  const points = [...element.ring, ...element.ring.map((p): Vec3 => [p[0], p[1], p[2] + element.frame.height])];
+  const ring = element.ring.map((_, i) => i);
+  const sides = ring.map((a) => {
+    const b = (a + 1) % count;
+    return { loops: [[a, b, b + count, a + count]] };
+  });
+  return { points, faces: [{ loops: [ring.map((i) => i + count)] }, { loops: [[...ring].reverse()] }, ...sides] };
 }
 
 /** 🕳️ The openings recorded on a host as fractions of its length and height; an unreadable record has none. */
@@ -299,7 +315,17 @@ export function buildSceneIndex(elements: readonly SceneElement[], grid: number 
     }
     for (const [a, b] of segments) if (distance(a, b) > 0) at("edge", a, b);
   });
+  const solids = new Map<string, PlanarSolid | "round" | "curve">();
   return {
+    solid(id) {
+      let found = solids.get(id);
+      if (found) return found;
+      const element = elements.find((entry) => entry.id === id);
+      if (!element) return null;
+      found = "round" in element ? "round" : (prismSolid(element) ?? "curve");
+      solids.set(id, found);
+      return found;
+    },
     snap(point, tolerance) {
       let best: { readonly rank: number; readonly gap: number; readonly order: number; readonly snap: SceneSnap } | null = null;
       const consider = (candidate: Candidate): void => {

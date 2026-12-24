@@ -1,0 +1,102 @@
+{
+ "tsconfig": {
+  "compilerOptions": {
+   "target": "ESNext",
+   "module": "ESNext",
+   "moduleResolution": "bundler",
+   "strict": true,
+   "allowImportingTsExtensions": true,
+   "noEmit": true
+  }
+ },
+ "cases": [
+  {
+   "name": "a staged test that assigns a read-only property is reported",
+   "live": {
+    "model.ts": "export type Worker=Readonly<{name:string}>;\n"
+   },
+   "stage": {
+    "test.ts": "import type {Worker} from \"./model.ts\";\nexport const rename=(worker:Worker):void=>{worker.name=\"x\";};\n"
+   },
+   "deletes": [],
+   "errors": [
+    [
+     "test.ts",
+     2540
+    ]
+   ]
+  },
+  {
+   "name": "a staged file is checked against the staged version of what it imports",
+   "live": {
+    "model.ts": "export const value=1;\n",
+    "use.ts": "export {};\n"
+   },
+   "stage": {
+    "model.ts": "export const value=\"one\";\n",
+    "use.ts": "import {value} from \"./model.ts\";\nexport const double:number=value;\n"
+   },
+   "deletes": [],
+   "errors": [
+    [
+     "use.ts",
+     2322
+    ]
+   ]
+  },
+  {
+   "name": "an error the live file already has is left out",
+   "live": {
+    "old.ts": "export const count:number=\"one\";\n"
+   },
+   "stage": {
+    "old.ts": "export const count:number=\"one\";\nexport const more=2;\n"
+   },
+   "deletes": [],
+   "errors": []
+  },
+  {
+   "name": "a staged file that imports a deleted one is reported",
+   "live": {
+    "gone.ts": "export const value=1;\n",
+    "use.ts": "export {};\n"
+   },
+   "stage": {
+    "use.ts": "import {value} from \"./gone.ts\";\nexport const copy=value;\n"
+   },
+   "deletes": [
+    "gone.ts"
+   ],
+   "errors": [
+    [
+     "use.ts",
+     2307
+    ]
+   ]
+  },
+  {
+   "name": "a new file in a new folder resolves",
+   "live": {
+    "a.ts": "export {};\n"
+   },
+   "stage": {
+    "deep/er/b.ts": "export const b=1;\n",
+    "a.ts": "export {b} from \"./deep/er/b.ts\";\n"
+   },
+   "deletes": [],
+   "errors": []
+  },
+  {
+   "name": "an importer outside the stage is not checked",
+   "live": {
+    "model.ts": "export const value=1;\n",
+    "importer.ts": "import {value} from \"./model.ts\";\nexport const n:number=value;\n"
+   },
+   "stage": {
+    "model.ts": "export const value=\"one\";\n"
+   },
+   "deletes": [],
+   "errors": []
+  }
+ ]
+}

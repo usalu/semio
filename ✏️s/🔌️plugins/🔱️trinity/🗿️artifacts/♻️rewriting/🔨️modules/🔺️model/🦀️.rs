@@ -1,5 +1,7 @@
 //! 🔺️ Rewriting model: the `LayoutPoint` record, the rule schema id and the dialect coordinate every surface of this artifact shares.
 
+pub const REWRITING_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml"];
+pub const REWRITING_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml", "stdio.csv", "stdio.xlsx", "stdio.svg", "stdio.pdf", "stdio.png"];
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
 //#region 🔖️Types
@@ -58,8 +60,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: REWRITE_RULE_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into()],
+        export_stdio_kinds: REWRITING_EXPORT_STDIO_KINDS.iter().map(ToString::to_string).collect(),
+        import_stdio_kinds: REWRITING_IMPORT_STDIO_KINDS.iter().map(ToString::to_string).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

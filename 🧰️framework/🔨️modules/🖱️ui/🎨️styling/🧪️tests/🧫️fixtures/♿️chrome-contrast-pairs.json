@@ -1,5 +1,5 @@
 {
-  "why": "The chrome palette's WCAG 2.2 1.4.3 text-on-surface pair law (`THEME_CHROME_CONTRAST_PAIRS` / `themePaintContrastPairs`, 🌓️theme/🟦️.ts), replayed by any twin (G8 WG-10's wgpu settings dock). Each case is a palette and, per paint, the WORST pair it takes part in; a paint in no pair (borders) answers null.",
+  "why": "The chrome palette's WCAG 2.2 text (1.4.3) and non-text (1.4.11) ink-on-surface pair law (`THEME_CHROME_CONTRAST_PAIRS` / `themePaintContrastPairs`, 🌓️theme/🟦️.ts), replayed by any twin (G8 WG-10's wgpu settings dock). Each case is a palette and, per paint, the pair furthest below its own floor; a paint in no pair (the emphasized border) answers null.",
   "liveDefect": "Ticket 26/09/18 U4, measured on the live `s` Settings → Theme tree 2026-09-24: the first cut measured EVERY paint against `foreground`, so `activeForeground`, `accentForeground` and `borderEmphasized` (all = foreground on the default light theme) printed `1.00:1 · Below AA` on an untouched palette — text compared with text, a border compared with text.",
   "palette": {
     "base": [
@@ -83,25 +83,25 @@
   },
   "cases": {
     "base": {
-      "text": "mutedForeground",
+      "text": "activeBase",
       "surface": "base",
-      "counterpart": "mutedForeground",
-      "ratio": 3.76,
-      "grade": "aaLarge"
+      "counterpart": "activeBase",
+      "ratio": 2.45,
+      "grade": "fail"
     },
     "panel": {
-      "text": "mutedForeground",
+      "text": "activeBase",
       "surface": "panel",
-      "counterpart": "mutedForeground",
-      "ratio": 2.34,
+      "counterpart": "activeBase",
+      "ratio": 1.52,
       "grade": "fail"
     },
     "muted": {
-      "text": "foreground",
+      "text": "activeBase",
       "surface": "muted",
-      "counterpart": "foreground",
-      "ratio": 16.24,
-      "grade": "aaa"
+      "counterpart": "activeBase",
+      "ratio": 2.17,
+      "grade": "fail"
     },
     "foreground": {
       "text": "foreground",
@@ -132,11 +132,11 @@
       "grade": "aaa"
     },
     "activeBase": {
-      "text": "activeForeground",
-      "surface": "activeBase",
-      "counterpart": "activeForeground",
-      "ratio": 12.87,
-      "grade": "aaa"
+      "text": "activeBase",
+      "surface": "panel",
+      "counterpart": "panel",
+      "ratio": 1.52,
+      "grade": "fail"
     },
     "activeForeground": {
       "text": "activeForeground",
@@ -159,7 +159,13 @@
       "ratio": 4.88,
       "grade": "aa"
     },
-    "borderNormal": null,
+    "borderNormal": {
+      "text": "borderNormal",
+      "surface": "panel",
+      "counterpart": "panel",
+      "ratio": 2.34,
+      "grade": "fail"
+    },
     "borderEmphasized": null
   },
   "oracle": "Expected ratios computed by an independent Python WCAG 2.2 implementation (sRGB 0.04045 linearization, 0.2126/0.7152/0.0722 luminance) at fixture-authoring time, rounded to 0.01 as the UI prints."

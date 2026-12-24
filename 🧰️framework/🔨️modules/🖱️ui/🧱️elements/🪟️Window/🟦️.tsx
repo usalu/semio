@@ -22,7 +22,7 @@ import { type UiStatus, uiSpacingPx } from "@semio-tech/ui-styling";
 import { ExternalLinkIcon, Minimize2Icon, Maximize2Icon, CloseIcon } from "../🔣️Icons/🟦️.tsx";
 import { PaneHost, Pane } from "../📌️WindowPane/🟦️.tsx";
 import { type EngagementSpec, Engagement, isTextControlIcon } from "../🎮️Engagement/🟦️.tsx";
-import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, shouldRouteKeysToWindowSearch, Search, focusActiveSearchInput, routeEngagementKey, adoptSearchDraft, SEARCH_LINE_REVEAL_EVENT_V1 } from "../🔍️WindowSearch/🟦️.tsx";
+import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, routeWindowSearchKeydown, Search, focusActiveSearchInput, routeEngagementKey, routeEngagementContext, adoptSearchDraft, SEARCH_LINE_REVEAL_EVENT_V1 } from "../🔍️WindowSearch/🟦️.tsx";
 import { useUiKeybindingsByControlId } from "../../🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
 import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowEngagementMaxWidthPx, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON, windowChromeClearedTopOffset } from "../../🔨️modules/📐️window-measures/🟦️.ts";
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
@@ -133,6 +133,21 @@ function useWindowUtilityBarMaxHeightPx(enabled: boolean, bodyRef: React.RefObje
 const windowBottomChipReserve = "var(--chip-row-height)";
 
 const windowQuickActionsWidthVar = "--window-quick-actions-width";
+
+/** 🪜️ The armed tool's next step across the top of a window. It takes the part of the width no open panel covers, so its beginning (the tool's name) is never under one. */
+const WindowToolStep: React.FC<{ readonly hostRef: React.RefObject<HTMLElement | null>; readonly children: React.ReactNode }> = ({ hostRef, children }) => {
+  const startRef = reactHostPort.useRef<HTMLSpanElement>(null);
+  const endRef = reactHostPort.useRef<HTMLSpanElement>(null);
+  const start = useChromePanelSafeArea({ hostRef, affordanceRef: startRef, anchor: "top-left", yieldAxis: "inline" });
+  const end = useChromePanelSafeArea({ hostRef, affordanceRef: endRef, anchor: "top-right", yieldAxis: "inline" });
+  return (
+    <div data-slot="window-tool-step" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ top: "var(--chip-row-height)", left: start.inlinePx, right: end.inlinePx }}>
+      <span ref={startRef} className="absolute inset-y-0 w-px" style={{ left: 0 }} />
+      <span ref={endRef} className="absolute inset-y-0 w-px" style={{ right: 0 }} />
+      <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{children}</span>
+    </div>
+  );
+};
 
 const Window: React.FC<WindowProps> = ({
   id,
@@ -329,6 +344,37 @@ const Window: React.FC<WindowProps> = ({
     return command !== null;
   };
 
+  const engagementSearchRef = reactHostPort.useRef(search);
+  engagementSearchRef.current = search;
+  reactHostPort.useEffect(() => {
+    const body = windowBodyRef.current;
+    if (!body) return;
+    let pressed: { x: number; y: number } | null = null;
+    const down = (event: PointerEvent) => {
+      const viewport = event.target instanceof Element && event.target.closest("[data-camera-json]");
+      const modified = event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+      pressed = event.button === 2 && viewport && !modified && routeEngagementContext(engagementSearchRef.current, true) ? { x: event.clientX, y: event.clientY } : null;
+    };
+    const menu = (event: MouseEvent) => {
+      if (!pressed && !(event.button === 2 && event.target instanceof Element && event.target.closest("[data-camera-json]") && routeEngagementContext(engagementSearchRef.current, true))) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const up = (event: PointerEvent) => {
+      if (event.button !== 2 || !pressed) return;
+      if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) <= 4) routeEngagementContext(engagementSearchRef.current);
+      setTimeout(() => (pressed = null), 0);
+    };
+    body.addEventListener("pointerdown", down, true);
+    body.addEventListener("pointerup", up, true);
+    body.addEventListener("contextmenu", menu, true);
+    return () => {
+      body.removeEventListener("pointerdown", down, true);
+      body.removeEventListener("pointerup", up, true);
+      body.removeEventListener("contextmenu", menu, true);
+    };
+  }, [isVisible]);
+
   reactHostPort.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || !engagementKeysRef.current(event)) return;
@@ -361,10 +407,10 @@ const Window: React.FC<WindowProps> = ({
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
       if (!active || !search?.input || searchExpanded) return;
-      if (event.defaultPrevented || event.isComposing) return;
-      if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (!shouldRouteKeysToWindowSearch(event.target)) return;
       const text = `${search.input.value ?? ""}${event.key}`;
+      if (!routeWindowSearchKeydown(search, event)) return;
+      event.preventDefault();
+      event.stopPropagation();
       togglePane("search", false, setSearchFolded);
       queueMicrotask(() => {
         focusActiveSearchInput();
@@ -372,6 +418,7 @@ const Window: React.FC<WindowProps> = ({
       });
     },
     [active, search, searchExpanded],
+    "typing",
   );
 
   reactHostPort.useLayoutEffect(() => {
@@ -560,13 +607,11 @@ const Window: React.FC<WindowProps> = ({
             {utilityBar}
           </Pane>
           {toolStep && !engagementExpanded && !searchExpanded ? (
-            <div data-slot="window-tool-step" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ top: "var(--chip-row-height)" }}>
-              <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{toolStep.content}</span>
-            </div>
+            <WindowToolStep hostRef={windowBodyRef}>{toolStep.content}</WindowToolStep>
           ) : null}
           {checkResult && !engagementExpanded ? (
-            <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: paneBlockEndReserve }}>
-              <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{checkResult.content}</span>
+            <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex px-single", utilityExpanded ? "justify-end" : "justify-center", getLevelZClass("pane"))} style={utilityExpanded ? { top: "calc(var(--chip-row-height) + 1.25rem)" } : { bottom: paneBlockEndReserve }}>
+              <span className="max-w-full truncate bg-background px-single text-xs text-foreground">{checkResult.content}</span>
             </div>
           ) : null}
           <div data-slot="window-tool-announcement" role="status" aria-live="polite" aria-atomic="true" className="sr-only">

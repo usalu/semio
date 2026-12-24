@@ -270,8 +270,8 @@ pub(super) fn command_from_action(action: &str, args: &mut Option<DslValue>, ori
         "setContributions" => Ok(Process3dCommand::SetContributions(set_contributions::SetContributions { json: required_text(&["json"])?, unit: unsigned_field("unit").unwrap_or(0), unit_count: unsigned_field("unitCount").unwrap_or(1) })),
         "exportModel" => {
             let format = string_field("format").unwrap_or_else(|| "step".into());
-            if !PROCESS3D_EXPORT_FORMATS.contains(&format.as_str()) {
-                return Err(process3d_action_fault(action, format!("unknown export format '{format}', expected one of {}", PROCESS3D_EXPORT_FORMATS.join(", "))));
+            if !semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().any(|choice| choice.format == format) {
+                return Err(process3d_action_fault(action, format!("unknown export format '{format}', expected one of {}", semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().map(|choice| choice.format).collect::<Vec<_>>().join(", "))));
             }
             Ok(Process3dCommand::ExportModel(export_model::ExportModel { format }))
         }

@@ -42,6 +42,7 @@ semio-renderer-wgpu-shell-input = { path = "../../../🕹️shell-input/📦️p
 semio-renderer-wgpu-shell-prefs = { path = "../../../🎛️shell-prefs/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-session = { path = "../../../🚶️shell-session/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-state = { path = "../../../🐙️shell-state/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-frame-pumps = { path = "../../../🚰️shell-frame-pumps/📦️packages/🦀️rust" }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = "0.3.83"

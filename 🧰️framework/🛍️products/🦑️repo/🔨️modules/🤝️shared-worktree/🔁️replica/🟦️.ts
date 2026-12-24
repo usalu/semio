@@ -20,7 +20,7 @@ import {isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,rep
 import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,litterPathV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
 import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
 import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,retireAfterProbationBreachV1,liftDrainedRetirementsV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
-import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,checkoutPathV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
+import {gitPathAncestryV1,stopFsmonitorV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,checkoutPathV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
 import {HELPER_REAPING_V1,reapHelperDaemonsV1,systemHelperReapPortsV1} from "../🌿️git/🧯️daemons/🟦️.ts";
 import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
 import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
@@ -50,8 +50,7 @@ import {readDeleteIntentsV1} from "./🧯️delete-breaker/🗑️ledger/🟦️
 import {absorbLooseV1,absorbQueuedLooseV1,drainLooseStepV1,looseHeldV1} from "./🪨️loose-drain/🟦️.ts";
 import {createSidecarsV1,sidecarGateOpenV1,sidecarProtocolV1,type SidecarSettingsV1} from "./🧷️sidecars/🟦️.ts";
 import {probeStoreAccessV1,type StoreAccessV1} from "../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts";
-import {observeTreeMegabytesV1,runHostCommandV1,type HostCommandRunnerV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
-import {WINDOWS_PROCESS_LISTING_V1} from "../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
+import {runHostCommandV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {type HealthFindingV1,type StoreTurnV1,CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1,yieldingV1,activityV1,memoryV1,createFailuresV1,progressV1,createStoreGuardV1,createBoundedReadV1,installBootStageV1,pruneLostV1,pruneStoreCodeV1,publishCodeSnapshotV1,codeSharingQuietV1,codeSnapshotStaleV1,codeSharingFirstAtV1,CODE_RESTART_POLICY_V1,readBeatV1,readBlockedRestartV1,StoreStalledV1,withinDeadlineV1,readRefusedPathsV1,readRunHistoryV1,recordRefusedV1,withdrawRefusedV1,recordRunV1,rotateLogV1,runSelfCheckV1,sealCodeV1,suspectCodeV1,writeHealthV1,healthPulseV1,writeRefusedPathsV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,type MemorySampleV1,type FailuresV1,type HealthV1,type RefusedPathsV1,type RenameEpermTargetV1,type TargetSharingCodeV1,type TargetSharingOperationV1} from "../🛡️resilience/🟦️.ts";
 import {maintainKitV1} from "../🗺️topology/🥾️provision/🟦️.ts";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
@@ -4430,22 +4429,6 @@ async function openWatchedV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1,signal:
  finally{clearInterval(notice);}
 }
 
-/** 🧯️ The ports of the bound of git's fsmonitor daemon on this machine (see `boundFsmonitorV1` and `Fsmonitor` in the schema): on macOS the `git fsmonitor--daemon run` processes of `ps`, each attributed to a worktree by the IPC socket `lsof` lists; on Windows the PowerShell process listing, attributed only when the machine runs a single such daemon and `git fsmonitor--daemon status` of the worktree answers that one runs; on Linux none (the replica leaves `core.fsmonitor=false` there). Bytes are the footprint through `observeTreeMegabytesV1`.
- * @see ../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts */
-export function systemFsmonitorPortsV1(platform:NodeJS.Platform=process.platform,run:HostCommandRunnerV1=runHostCommandV1,measure:(pid:number)=>Promise<number|null>=pid=>observeTreeMegabytesV1(pid)):FsmonitorPortsV1{
- const quiet=(command:string,args:readonly string[]):Promise<string>=>run(command,args).catch(()=>"");
- return {
-  daemons:async worktree=>{
-   if(platform==="darwin")return Promise.all(fsmonitorPidsV1(await quiet("ps",["-axo","pid=,command="])).map(async pid=>({pid,worktree:fsmonitorWorktreeV1(await quiet("lsof",["-a","-p",String(pid),"-U","-Fn"]))})));
-   if(platform!=="win32")return [];
-   const rows=JSON.parse((await quiet("powershell.exe",["-NoProfile","-NonInteractive","-Command",WINDOWS_PROCESS_LISTING_V1])).trim()||"[]") as unknown,list=(Array.isArray(rows)?rows:[rows]) as {pid?:unknown;command?:unknown}[],pids=fsmonitorPidsV1(list.map(row=>`${String(row.pid)} ${String(row.command)}`).join("\n"));
-   return pids.length===1&&await fsmonitorRunsV1(worktree)?[{pid:pids[0]!,worktree}]:pids.map(pid=>({pid,worktree:undefined}));
-  },
-  bytes:async pid=>{const megabytes=await measure(pid).catch(()=>null);return megabytes===null?null:megabytes*1_048_576;},
-  stop:worktree=>stopFsmonitorV1(worktree)
- };
-}
-
 /** 🌳️ Which top-level trees the native watch of the daemon covers: none of the build caches of the watch policy (`.cache` alone takes about 97 % of the events of a busy host and the daemon drops them all; FSEvents filters by stream path only, so a watch of the whole root makes `fseventsd` queue them for this client), and of `.git` only its own files plus `refs` and `objects`, the shared parts.
  * @see https://developer.apple.com/documentation/coreservices/1443980-fseventstreamsetexclusionpaths */
 export const REPLICA_WATCH_LAYOUT_V1=watchLayoutV1("replica",{".git":["refs","objects"]});
@@ -4483,7 +4466,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  let hintBatch:readonly HintReceiptV1[]=[],hintPaths=new Set<string>();
  const hintEvery=options.hintMilliseconds??hintMilliseconds,hotEvery=options.hotMilliseconds??hotMilliseconds,sweepEvery=options.sweepMilliseconds??sweepMilliseconds,slow=Math.max(settings.pollMilliseconds,Math.min(1000,settings.pollMilliseconds*4));
  stageDetached.add(replica);
- let fullDeferrals=0,rounds=0,walk:Promise<void>|undefined,walked:WalkV1|undefined,wake:(()=>void)|undefined,lastTouch=0,full=false,nextWalk=0,outage=false,outageSince=0,recovering=true,watcher:WatchSetV1|undefined,suspended=false,ignoreSeen=replica.ignoreHash,hinting=false,settledAt=-1,failed=0,healthAt=-Infinity,maintainedAt=-Infinity,tendedAt=-Infinity,fsmonitorAt=-Infinity,daemonReapAt=-Infinity,daemonReaping=false,compactionAt=Date.now();
+ let fullDeferrals=0,rounds=0,walk:Promise<void>|undefined,walked:WalkV1|undefined,wake:(()=>void)|undefined,lastTouch=0,full=false,nextWalk=0,outage=false,outageSince=0,recovering=true,watcher:WatchSetV1|undefined,suspended=false,ignoreSeen=replica.ignoreHash,hinting=false,settledAt=-1,failed=0,healthAt=-Infinity,maintainedAt=-Infinity,tendedAt=-Infinity,daemonReapAt=-Infinity,daemonReaping=false,compactionAt=Date.now();
  const stageWatch={signature:undefined as string|undefined,pollAt:0,retryAt:Infinity,attempts:0},memoryState={at:-Infinity,over:false,sampling:false};
 
  let holding:Parameters<typeof activityV1>[0]="idle",pendingSince:number|undefined,flushing=false,completedTurns=0;
@@ -5095,7 +5078,6 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     act("maintain");
     const compaction=options.bookCompaction??schema.definitions.BookCompaction.const;
     if(wall-compactionAt>=compaction.checkMilliseconds){compactionAt=wall;const due=bookCompactionDueV1(replica,compaction);if(due!==undefined){replica.say({event:"compacted",stage:"book",reason:"restart-due",count:due.before-due.after,total:due.before});restart=true;break;}}
-    if(wall-fsmonitorAt>=schema.definitions.Fsmonitor.const.checkMilliseconds&&(process.platform==="darwin"||process.platform==="win32")){fsmonitorAt=wall;void boundFsmonitorV1(settings.worktree,schema.definitions.Fsmonitor.const.maximumBytes,systemFsmonitorPortsV1()).then(found=>{if(found?.stopped===true)replica.say({event:"repaired",stage:"git",reason:"fsmonitor-bound",bytes:found.bytes});});}
     if(!daemonReaping&&wall-daemonReapAt>=HELPER_REAPING_V1.checkMilliseconds&&process.platform!=="win32"){daemonReapAt=wall;daemonReaping=true;void reapHelperDaemonsV1({ports:systemHelperReapPortsV1(),signal}).then(pass=>{for(const row of pass.reaped)replica.say({event:"repaired",stage:"git",path:row.repo,count:row.pid,reason:`fsmonitor-${row.reason}`});}).catch(()=>{}).finally(()=>{daemonReaping=false;});}
     if(wall-memoryState.at>=schema.definitions.MemoryBudget.const.sampleMilliseconds&&!memoryState.sampling){memoryState.at=wall;memoryState.sampling=true;void reviewMemoryV1(replica,memoryState).finally(()=>{memoryState.sampling=false;});}
     if(wall-maintainedAt>=maintenanceMilliseconds){maintainedAt=wall;await publishWhile(()=>maintain(replica,options).catch(()=>{}));}

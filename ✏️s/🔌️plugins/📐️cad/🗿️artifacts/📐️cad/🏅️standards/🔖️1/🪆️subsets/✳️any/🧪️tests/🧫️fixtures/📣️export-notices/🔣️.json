@@ -1,0 +1,91 @@
+{
+  "schema": "cad.io.export-notices",
+  "cases": [
+    {
+      "name": "step keeps everything",
+      "filename": "part.step",
+      "fidelity": "exact",
+      "omittedCurves": 0,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [],
+      "de": []
+    },
+    {
+      "name": "glTF triangulates and states metres",
+      "filename": "part.gltf",
+      "fidelity": "tessellated",
+      "omittedCurves": 0,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [
+        "X: exact surfaces were written as triangles within 0.1 m."
+      ],
+      "de": [
+        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben."
+      ]
+    },
+    {
+      "name": "STL triangulates, states no unit and drops curves",
+      "filename": "part.stl",
+      "fidelity": "tessellated",
+      "omittedCurves": 2,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [
+        "X: exact surfaces were written as triangles within 0.1 m.",
+        "X: the file states no unit; its numbers are metres.",
+        "2 curve(s) are not in the file: X holds no curves. Export STEP to keep them."
+      ],
+      "de": [
+        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben.",
+        "Y: Die Datei nennt keine Einheit; ihre Zahlen sind Meter.",
+        "2 Kurve(n) fehlen in der Datei: Y enthält keine Kurven. STEP exportieren, um sie zu behalten."
+      ]
+    },
+    {
+      "name": "a picture holds no geometry",
+      "filename": "part.png",
+      "fidelity": "picture",
+      "omittedCurves": 0,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [
+        "X: the file is a picture of the model and holds no geometry."
+      ],
+      "de": [
+        "Y: Die Datei ist ein Bild des Modells und enthält keine Geometrie."
+      ]
+    },
+    {
+      "name": "IFC triangulates and writes proxies",
+      "filename": "part.ifc",
+      "fidelity": "tessellated",
+      "omittedCurves": 0,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [
+        "X: exact surfaces were written as triangles within 0.1 m.",
+        "X: solids are written as building element proxies; typologies and properties are not."
+      ],
+      "de": [
+        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben.",
+        "Y: Körper werden als Bauteil-Platzhalter geschrieben; Typologien und Eigenschaften nicht."
+      ]
+    },
+    {
+      "name": "an SVG is a drawing of the view",
+      "filename": "part.svg",
+      "fidelity": "drawing",
+      "omittedCurves": 0,
+      "labelEn": "X",
+      "labelDe": "Y",
+      "en": [
+        "X: the file is a line drawing of this view and holds no solids."
+      ],
+      "de": [
+        "Y: Die Datei ist eine Strichzeichnung dieser Ansicht und enthält keine Körper."
+      ]
+    }
+  ]
+}

@@ -184,7 +184,7 @@ const DECLARED_FORMATS_FIXTURE: &str = include_str!("../../../🧪️tests/🧫�
 
 fn declared(direction: &str) -> Vec<String> {
     let fixture = semio_framework_pack_json::parse(DECLARED_FORMATS_FIXTURE, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("declared formats fixture");
-    fixture.get(direction).and_then(semio_framework_pack_json::Value::as_array).expect(direction).iter().map(|kind| kind.as_str().expect("kind").to_string()).collect()
+    fixture.get(direction).and_then(semio_framework_pack_json::Value::as_array).expect(direction).iter().map(|kind| format!("stdio.{}", kind.as_str().expect("kind"))).collect()
 }
 
 /// 📜️ The artifact kind declares exactly the formats the language-agnostic fixture lists.
@@ -193,7 +193,12 @@ async fn artifact_kind_declares_exactly_the_routed_formats() {
     let kind = semio_s_artifact_cad_cad_model::snapshot::artifact_kind();
     assert_eq!(kind.export_stdio_kinds, declared("export"));
     assert_eq!(kind.import_stdio_kinds, declared("import"));
-    assert!(!kind.export_stdio_kinds.iter().chain(kind.import_stdio_kinds.iter()).any(|declared| declared == "ifc"), "ifc has no CAD route and must not be declared");
+    for (kinds, offered) in [(crate::export_stdio_kinds(), CAD_FORMATS.iter().filter(|format| format.export.is_some()).collect::<Vec<_>>()), (crate::import_stdio_kinds(), CAD_FORMATS.iter().filter(|format| format.import).collect::<Vec<_>>())] {
+        let mut rows: Vec<String> = offered.iter().map(|format| format!("stdio.{}", format.kind)).collect();
+        rows.sort_unstable();
+        rows.dedup();
+        assert_eq!(kinds, rows, "the kinds constant lists the format table's rows");
+    }
 }
 
 /// 🧾️ The Rust table is the language-neutral format table row for row, so the TypeScript facet that reads that file and the editor cannot drift.
@@ -221,7 +226,7 @@ fn data_url(encoded: &str) -> DslValue {
 /// 📤️ Every export row except the model-space document has a solid-export route that yields a non-empty file named after its extension.
 #[semio_framework_async_macros::async_test]
 async fn every_export_row_has_a_solid_export_route() {
-    for format in cad_export_formats().filter(|format| format.id != "json") {
+    for format in cad_export_formats().filter(|format| format.id != "json" && format.export != Some(semio_s_artifact_cad_cad_model::snapshot::CadExportFidelity::Drawing)) {
         let (mut kernel, solid) = two_by_three_by_four_box();
         let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format.id, "part").unwrap_or_else(|| panic!("export row {} has no route", format.id));
         assert_eq!(export.filename, format!("part.{}", format.extensions[0]));
@@ -252,7 +257,7 @@ async fn every_importable_solid_export_round_trips_to_the_same_extents() {
         let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format.id, "part").expect("export");
         let DslValue::String(data) = export.data else { panic!("{}", format.id) };
         let payload = if format.binary { data_url(&data) } else { DslValue::String(data) };
-        let imported = import_cad_object_by_extension(&format!("part.{}", format.extensions[0]), &payload).unwrap_or_else(|| panic!("{}: not read back", format.id));
+        let imported = import_cad_objects_by_extension(&format!("part.{}", format.extensions[0]), &payload).unwrap_or_else(|| panic!("{}: not read back", format.id)).remove(0);
         let mut min = [f64::INFINITY; 3];
         let mut max = [f64::NEG_INFINITY; 3];
         for vertex in &imported.geometry.vertices {
@@ -299,12 +304,12 @@ async fn gltf_export_embeds_the_tessellated_box_positions() {
         }
     }
     let size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
-    for (axis, expected) in [2.0f32, 3.0, 4.0].into_iter().enumerate() {
+    for (axis, expected) in [2.0f32, 4.0, 3.0].into_iter().enumerate() {
         assert!((size[axis] - expected).abs() < 1e-4, "glTF POSITION extent on axis {axis} is {}, the box is {expected}", size[axis]);
     }
 }
 
-/// 🖊️ The DWG export is a real drawing: stdio's DWG reader reads it back and the CAD DWG route turns it into a document whose shape pane holds the layer's object.
+/// 🖊️ The DWG export is a real drawing: stdio's DWG reader reads it back and the CAD DWG route turns its layer into one object.
 #[semio_framework_async_macros::async_test]
 async fn dwg_export_round_trips_through_the_dwg_import_route() {
     let (mut kernel, solid) = two_by_three_by_four_box();
@@ -314,18 +319,16 @@ async fn dwg_export_round_trips_through_the_dwg_import_route() {
     let payload = data_url(&encoded);
     let drawing = semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::dwg_from_bytes(&base64_codec::base64_standard_decode(&encoded).expect("base64")).expect("stdio reads the exported drawing");
     assert!(!drawing.entities.is_empty(), "the exported drawing carries the tessellated box");
-    let routed = import_cad_document_by_extension("Part.DWG", &payload).expect("a .dwg name routes").expect("document from the drawing");
-    let scene: CadSnapshot = semio_framework_value::FromValue::from_value(routed).expect("valid cad document");
-    assert_ne!(scene.shape_model, Some(semio_s_artifact_cad_cad_model::snapshot::cad_empty_pane_child(semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape)), "the drawing's layer object becomes the shape pane's child");
+    let objects = import_cad_objects_by_extension("Part.DWG", &payload).expect("a .dwg name routes");
+    assert_eq!(objects.len(), 1, "one layer is one object");
 }
 
-/// 🚫️ A name that is not a drawing does not route, and a drawing name with unreadable bytes answers a typed error rather than an empty document.
+/// 🚫️ A name no format claims does not route, and a drawing name with unreadable bytes reads nothing rather than an empty object.
 #[semio_framework_async_macros::async_test]
 async fn dwg_import_route_refuses_foreign_names_and_unreadable_bytes() {
-    assert!(import_cad_document_by_extension("part.step", &DslValue::String("x".into())).is_none());
-    assert!(import_cad_document_by_extension("part.dwg", &DslValue::Null).is_none());
-    let unreadable = import_cad_document_by_extension("part.dwg", &data_url("AAAA")).expect("a .dwg name routes");
-    assert!(unreadable.is_err());
+    assert!(import_cad_objects_by_extension("part.txt", &DslValue::String("x".into())).is_none());
+    assert!(import_cad_objects_by_extension("part.dwg", &DslValue::Null).is_none());
+    assert!(import_cad_objects_by_extension("part.dwg", &data_url("AAAA")).is_none());
 }
 
 /// 📥️ The other declared object import kinds route through the same exports they read back.
@@ -336,7 +339,7 @@ async fn exported_obj_step_and_stl_files_import_back_by_extension() {
         let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), dialect, "part").expect(dialect);
         let DslValue::String(data) = export.data else { panic!("expected string data") };
         let payload = if export.encoding.is_some() { data_url(&data) } else { DslValue::String(data) };
-        assert!(import_cad_object_by_extension(name, &payload).is_some(), "{name} must import back");
+        assert!(import_cad_objects_by_extension(name, &payload).is_some(), "{name} must import back");
     }
 }
 //#endregion 🔖️DeclaredFormats

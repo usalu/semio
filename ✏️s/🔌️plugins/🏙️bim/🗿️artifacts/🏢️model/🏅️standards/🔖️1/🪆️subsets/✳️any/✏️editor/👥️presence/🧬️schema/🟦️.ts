@@ -19,3 +19,10 @@ export function parseBimPresence(value: unknown): BimPresence {
   if (!Array.isArray(row.ownedWorksets) || !row.ownedWorksets.every(id => typeof id === "string")) throw new TypeError("$.ownedWorksets must be an array of strings");
   return { engagementInput: row.engagementInput, storey: row.storey, camera: parseViewport2d(row.camera), ownedWorksets: row.ownedWorksets };
 }
+
+/** 👥️ One field of the shareable presence each, applied to the current presence. */
+export type BimPresenceMutation =
+  | { typed: { engagementInput: string } }
+  | { lookedThrough: { camera: Viewport2d } }
+  | { movedToStorey: { storey: string } }
+  | { claimedWorkset: { workset: string; claimed: boolean } };

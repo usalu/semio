@@ -58,6 +58,10 @@ export function anchorPositionStyle(anchor: Anchor, inset = "0px"): React.CSSPro
   return style;
 }
 
+/** 🍔️ How far an open top-left panel may reach up into the navbar: the whole band, or nothing while controls that must stay
+ * reachable (a menu bar) stand at its start. The shell root sets it. */
+export const NAVBAR_LEADING_BAND_VARIABLE = "--navbar-leading-band";
+
 /**
  * 🔓️ Aligns an open panel cap with its folded tab row in the navbar or footer.
  * @see {@link anchorPositionStyle}
@@ -67,7 +71,7 @@ export function chromeHostedOpenPanelPositionStyle(anchor: Anchor): React.CSSPro
   const vertical = anchorVertical(anchor);
   style["--panel-header-height"] = vertical === "bottom" ? "var(--footer-band-height)" : "var(--navbar-band-height)";
   if (vertical === "top" || vertical === "bottom") {
-    const band = style["--panel-header-height"];
+    const band = anchor === "top-left" ? `var(${NAVBAR_LEADING_BAND_VARIABLE}, ${style["--panel-header-height"]})` : style["--panel-header-height"];
     style[vertical] = `calc(-1 * ${band})`;
     style.maxHeight = `calc(100% + ${band})`;
   }

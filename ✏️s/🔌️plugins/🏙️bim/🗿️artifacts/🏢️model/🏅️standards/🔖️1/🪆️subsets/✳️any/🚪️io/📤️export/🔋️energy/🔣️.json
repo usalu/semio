@@ -733,7 +733,78 @@
         },
         "infiltrations": {
           "type": "array",
-          "maxItems": 0
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "zone_id",
+              "schedule_id",
+              "method",
+              "design_flow_ach",
+              "flow_per_exterior_area_m3_s_m2",
+              "effective_leakage_area_m2",
+              "discharge_coefficient",
+              "stack_height_m",
+              "constant_term_coefficient",
+              "temperature_term_coefficient",
+              "velocity_term_coefficient",
+              "velocity_squared_term_coefficient"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "zone_id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "schedule_id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "method": {
+                "const": "ScheduledAch"
+              },
+              "design_flow_ach": {
+                "type": "number",
+                "minimum": 0
+              },
+              "flow_per_exterior_area_m3_s_m2": {
+                "type": "number",
+                "minimum": 0
+              },
+              "effective_leakage_area_m2": {
+                "type": "number",
+                "minimum": 0
+              },
+              "discharge_coefficient": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stack_height_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "constant_term_coefficient": {
+                "type": "number",
+                "minimum": 0
+              },
+              "temperature_term_coefficient": {
+                "type": "number",
+                "minimum": 0
+              },
+              "velocity_term_coefficient": {
+                "type": "number",
+                "minimum": 0
+              },
+              "velocity_squared_term_coefficient": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
         },
         "mechanical_ventilations": {
           "type": "array",

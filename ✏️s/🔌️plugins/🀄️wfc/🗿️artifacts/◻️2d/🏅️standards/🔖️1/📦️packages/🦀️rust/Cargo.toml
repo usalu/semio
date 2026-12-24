@@ -19,6 +19,11 @@ path = "🦀️.rs"
 testkit = ["semio-s-artifact-wfc-2d-inferences/testkit"]
 
 [dependencies]
+semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
 semio-os-store-mutation-report = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
 base64_codec = { path = "../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 pack = { workspace = true }
@@ -67,6 +72,10 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+dxf = "0.6"
+image = { version = "0.25", default-features = false, features = ["png"] }
+lopdf = "0.44"
+roxmltree = "0.20"
 semio-s-artifact-wfc-2d-inferences = { path = "../../🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" , features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree-fsmonitor:v1",
+  "title": "Shared Worktree Git File System Monitor Bound",
+  "description": "🧯️ The bound of git's file system monitor daemon of a worktree and what it says.",
+  "definitions": {
+    "Fsmonitor": {
+      "description": "Bounds git's file system monitor daemon of the worktree (macOS and Windows, where the replica sets core.fsmonitor=true): the build agent sidecar of every machine, which runs the code of the live tree, measures the footprint (memory including compressed and swapped pages, never the resident set) of the daemon that serves its worktree when it starts and then every checkMilliseconds, and stops it above maximumBytes; the next git query starts a fresh one.",
+      "const": {"maximumBytes": 268435456, "checkMilliseconds": 300000}
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "stopped": "git fsmonitor daemon {pid} held {megabytes} MB (bound {maximum} MB) and was stopped; the next git query starts a fresh one",
+          "kept": "git fsmonitor daemon {pid} holds {megabytes} MB (bound {maximum} MB) but git could not stop it"
+        },
+        "de": {
+          "stopped": "Der git-fsmonitor-Daemon {pid} hielt {megabytes} MB (Grenze {maximum} MB) und wurde beendet; die nächste git-Abfrage startet einen neuen",
+          "kept": "Der git-fsmonitor-Daemon {pid} hält {megabytes} MB (Grenze {maximum} MB), aber git konnte ihn nicht beenden"
+        }
+      }
+    }
+  }
+}

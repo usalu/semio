@@ -1,0 +1,8 @@
+{
+  "mutation": "createGasMaterial",
+  "index": 2,
+  "id": 1,
+  "name": "THIRD",
+  "thicknessM": 0.0127,
+  "gas": "Argon"
+}

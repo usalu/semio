@@ -1,4 +1,4 @@
-//! ♻️ typed thirty-table Rewriting capability awaiting its owning assertion gate.
+//! ♻️ typed eighteen-table Rewriting capability awaiting its owning assertion gate.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_os_kernel::{os_store::serialization::{ArtifactSqliteSnapshotHost, SnapshotReceivingOutcome, SnapshotReceivingOutput},sqlite_snapshot::{SqliteDatabase,SqliteSnapshotControl,SnapshotEncoding}};

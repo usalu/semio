@@ -4,6 +4,13 @@ use crate::{SequenceContentChild, SequenceMutation, SequenceSnapshot, SEQUENCE_D
 use framework_schema::ArtifactSchema;
 
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio kinds a file of which the sequence editor opens.
+pub const SEQUENCE_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.md", "stdio.tsv", "stdio.txt", "stdio.xlsx"];
+/// 📤️ The stdio kinds the sequence editor saves.
+pub const SEQUENCE_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.md", "stdio.tsv", "stdio.txt", "stdio.xlsx"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️Artifact
 /// 🧬️ sequence document artifact state. Ticket
 /// `26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM` (`sequence→C:flow`): `steps`/`edges` are replaced

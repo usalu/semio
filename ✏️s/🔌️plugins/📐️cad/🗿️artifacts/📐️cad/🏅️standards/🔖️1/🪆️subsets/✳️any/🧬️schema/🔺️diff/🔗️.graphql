@@ -2,6 +2,7 @@
 # import ArtifactChild from "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔗️.graphql"
 # import CadReference from "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
 # import CadNode from "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
+# import CadAnnotation,CadConstructionPlane,CadLayer from "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
 type CadDiff {
   schema: String @state(class: ARTIFACT)
   id: String @state(class: ARTIFACT)
@@ -13,6 +14,9 @@ type CadDiff {
   breps: CadBrepsDelta @state(class: ARTIFACT)
   referencesByModelDefinitionId: [CadReferencesDeltaEntry!] @state(class: ARTIFACT)
   nodes: CadNodesDelta @state(class: ARTIFACT)
+  annotations: CadAnnotationsDelta @state(class: ARTIFACT)
+  constructionPlanes: CadConstructionPlanesDelta @state(class: ARTIFACT)
+  layers: CadLayersDelta @state(class: ARTIFACT)
 }
 type CadModelSlot { child: ArtifactChild }
 type CadNodeRemoval { id: String! index: Int! }
@@ -39,3 +43,18 @@ type CadReferencesDeltaEntry { key: String! value: CadReferencesDelta! }
 type CadNodePatch { label: String }
 type CadNodeModification { id: String! patch: CadNodePatch! }
 type CadNodesDelta { removed: [CadNodeRemoval!]! inserted: [CadNodeInsertion!]! moved: [CadNodeRelocation!]! modified: [CadNodeModification!]! }
+type CadAnnotationRemoval { id: String! index: Int! }
+type CadAnnotationRelocation { id: String! from: Int! to: Int! }
+type CadAnnotationInsertion { index: Int! row: CadAnnotation! }
+type CadAnnotationsDelta { removed: [CadAnnotationRemoval!]! inserted: [CadAnnotationInsertion!]! moved: [CadAnnotationRelocation!]! }
+type CadConstructionPlaneRemoval { id: String! index: Int! }
+type CadConstructionPlaneRelocation { id: String! from: Int! to: Int! }
+type CadConstructionPlaneInsertion { index: Int! row: CadConstructionPlane! }
+type CadConstructionPlanesDelta { removed: [CadConstructionPlaneRemoval!]! inserted: [CadConstructionPlaneInsertion!]! moved: [CadConstructionPlaneRelocation!]! }
+type CadTextSet { value: String }
+type CadLayerPatch { name: String color: CadTextSet material: CadTextSet hidden: Boolean locked: Boolean }
+type CadLayerRemoval { id: String! index: Int! }
+type CadLayerRelocation { id: String! from: Int! to: Int! }
+type CadLayerInsertion { index: Int! row: CadLayer! }
+type CadLayerModification { id: String! patch: CadLayerPatch! }
+type CadLayersDelta { removed: [CadLayerRemoval!]! inserted: [CadLayerInsertion!]! moved: [CadLayerRelocation!]! modified: [CadLayerModification!]! }

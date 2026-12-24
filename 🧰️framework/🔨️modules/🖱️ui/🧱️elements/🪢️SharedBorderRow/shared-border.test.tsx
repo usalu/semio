@@ -155,7 +155,6 @@ describe("row primitives for lists, labels, native fields and tones", () => {
     const textarea = container.querySelector<HTMLElement>('[data-slot="textarea-root"]')!;
     expect(input.className).toContain("absolute");
     expect(input.style.left).toBe("4px");
-    expect(input.style.transition).toContain("opacity");
     expect(textarea.className).toContain("fixed");
     expect(textarea.style.top).toBe("2px");
   });

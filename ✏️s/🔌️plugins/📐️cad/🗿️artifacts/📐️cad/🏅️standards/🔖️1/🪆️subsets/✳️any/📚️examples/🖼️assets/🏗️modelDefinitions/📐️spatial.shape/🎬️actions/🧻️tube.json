@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.tube",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Tube", "de": "Hohlzylinder" },
+    "reuse": { "en": "Tube", "de": "Hohlzylinder" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

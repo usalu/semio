@@ -198,6 +198,9 @@ fn every_command() -> Vec<Block3dCommand> {
         Block3dCommand::PlaceVortex(place_vortex::PlaceVortex { window_id: "w0".into(), object_id: "r0".into(), position: [0.0, 0.0, 0.0], normal: [0.0, 1.0, 0.0] }),
         Block3dCommand::SetCamera(set_camera::SetCamera { camera: BlockCamera3d::default() }),
         Block3dCommand::PatchRepresentation(patch_representation::PatchRepresentation { id: "r0".into(), field: "name".into(), value: "x".into() }),
+        Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
+        Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
+        Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
     ]
 }
 
@@ -230,7 +233,7 @@ async fn leave_surface_text_and_binary_match_the_command_oracle() {
     assert_eq!(hex(&Block3dCommand::LeaveSurface(leave_surface::LeaveSurface {})), fixture["leaveSurface"]["binaryHex"].as_str().unwrap());
 }
 
-/// ⚖️ LAW: every one of the 22 declared `Block3dCommand` rows is retained-owned by
+/// ⚖️ LAW: every one of the 25 declared `Block3dCommand` rows is retained-owned by
 /// `Block3dRetainedCommandJobFactory`, classified `Migrated` in the manifest, and carries an exact,
 /// nonempty publication-lane contract. `AppActionRegistry::tool_job_registration` enforces the same
 /// set equality at app construction (`interactive-job.catalog-incomplete`), and
@@ -242,10 +245,10 @@ async fn leave_surface_text_and_binary_match_the_command_oracle() {
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::ToolExecutionShape;
-    assert_eq!(BLOCK3D_RETAINED_TOOL_IDS.len(), 22);
-    assert_eq!(<Block3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 22);
-    assert_eq!(BLOCK3D_PUBLICATION_CONTRACTS.len(), 22);
-    assert_eq!(block3d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
+    assert_eq!(BLOCK3D_RETAINED_TOOL_IDS.len(), 25);
+    assert_eq!(<Block3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 25);
+    assert_eq!(BLOCK3D_PUBLICATION_CONTRACTS.len(), 25);
+    assert_eq!(block3d_retained_contract().shape, ToolExecutionShape::Resumable);
     let mut sorted_ids = BLOCK3D_RETAINED_TOOL_IDS.to_vec();
     sorted_ids.sort_unstable();
     sorted_ids.dedup();

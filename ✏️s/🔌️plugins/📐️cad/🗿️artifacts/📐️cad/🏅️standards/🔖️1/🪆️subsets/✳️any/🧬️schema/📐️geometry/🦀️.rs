@@ -234,6 +234,54 @@ pub struct CadObject {
     pub solid_handle: Option<String>,
     #[value(default)]
     pub primitives: Vec<CadPrimitiveSlot>,
+    #[value(default, skip_serializing_if = "CadStyling::is_unset")]
+    pub styling: CadStyling,
+}
+
+/// 🎨️ What an object records about its organisation and look: the layer and model-tree node it belongs to and its own colour and material, each inherited or unassigned when absent.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+#[value(rename_all = "camelCase", default)]
+pub struct CadStyling {
+    pub layer: Option<String>,
+    pub node: Option<String>,
+    pub color: Option<String>,
+    pub material: Option<String>,
+}
+
+impl CadStyling {
+    /// 🈳️ Whether the object records none of the facets.
+    pub fn is_unset(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// 🏷️ The recorded facets under their property keys.
+    pub fn entries(&self) -> impl Iterator<Item = (&'static str, &str)> {
+        [("layer", &self.layer), ("node", &self.node), ("color", &self.color), ("material", &self.material)].into_iter().filter_map(|(key, value)| Some((key, value.as_deref()?)))
+    }
+}
+
+impl CadObject {
+    /// 🎯️ Whether the object may be picked and dragged: itself and its layer are shown and unlocked.
+    pub fn is_pickable(&self, layers: &[crate::snapshot::CadLayer]) -> bool {
+        self.visible && !self.locked && !layers.iter().any(|layer| (layer.hidden || layer.locked) && self.styling.layer.as_ref() == Some(&layer.id))
+    }
+}
+
+/// 👁️ `objects` as they are shown, picked and exported under `layers`: a hidden layer hides and a locked layer locks its objects, and an object without its own colour or material takes its layer's. The colour a shown object carries is its own, else its own material's, else its layer's, else the layer material's.
+pub fn cad_presented_objects(objects: &[CadObject], layers: &[crate::snapshot::CadLayer]) -> Vec<CadObject> {
+    let material_color = |id: Option<&String>| id.and_then(|id| crate::snapshot::cad_material(id)).map(|material| material.color.to_string());
+    objects
+        .iter()
+        .map(|object| {
+            let layer = object.styling.layer.as_ref().and_then(|id| layers.iter().find(|layer| &layer.id == id));
+            let mut shown = object.clone();
+            shown.styling.color = object.styling.color.clone().or_else(|| material_color(object.styling.material.as_ref())).or_else(|| layer.and_then(|layer| layer.color.clone())).or_else(|| material_color(layer.and_then(|layer| layer.material.as_ref())));
+            shown.styling.material = object.styling.material.clone().or_else(|| layer.and_then(|layer| layer.material.clone()));
+            shown.visible = object.visible && !layer.is_some_and(|layer| layer.hidden);
+            shown.locked = object.locked || layer.is_some_and(|layer| layer.locked);
+            shown
+        })
+        .collect()
 }
 
 /// 🏷️ A cad object's name, stored language-neutrally in the event log and resolved at display time with the viewer's locale (`object_name`, `editor::cad::terminology`): a name the user typed is `Literal` text, a name the editor generated is the stable key it came from plus its ordinal, never a word of any language.
@@ -547,6 +595,26 @@ pub fn tessellate_object_mesh_from_host_snapshot(kernel: &mut Brep, object: &Cad
     tessellate_geometry_handle(kernel, &handle_id, &kind)
 }
 
+/// 🧰️ The raw geometry imported into one kernel on the first object that needs it, shared by every object tessellated from it.
+#[derive(Default)]
+pub struct CadHostImport(Option<(Brep, HashMap<String, String>)>);
+
+impl CadHostImport {
+    /// 🥽️ [`tessellate_object_mesh_from_host_snapshot`] over the shared import of `geometry`.
+    pub fn tessellate(&mut self, object: &CadObject, geometry: &CadGeometry) -> Option<MeshData> {
+        if object.primitives.is_empty() {
+            return None;
+        }
+        let (kernel, handles) = self.0.get_or_insert_with(|| {
+            let mut kernel = Brep::new();
+            let handles = import_geometry_handles(&mut kernel, geometry);
+            (kernel, handles)
+        });
+        let (handle_id, kind) = resolve_primitive_handle(&object.primitives, handles)?;
+        tessellate_geometry_handle(kernel, &handle_id, &kind)
+    }
+}
+
 fn triangle_area(mesh: &MeshData, triangle_index: usize) -> f32 {
     let i0 = mesh.indices[triangle_index * 3] as usize;
     let i1 = mesh.indices[triangle_index * 3 + 1] as usize;
@@ -670,6 +738,7 @@ pub fn objects_from_host_snapshot_model(kernel: &mut Brep, objects_value: &[DslV
                 extent,
                 solid_handle,
                 primitives,
+                styling: Default::default(),
             })
         })
         .collect()
@@ -731,9 +800,10 @@ pub fn model_element_allocation_bytes(object: &CadObject) -> Option<usize> {
         CadObjectName::Interaction { interaction_id, part, .. } => (3 + usize::from(part.is_some()), "nameKind".len().checked_add("interaction".len())?.checked_add("nameInteraction".len())?.checked_add(interaction_id.len())?.checked_add("nameOrdinal".len())?.checked_add(if part.is_some() { "namePart".len() } else { 0 })?),
         CadObjectName::Typology { ordinal } => (1 + usize::from(ordinal.is_some()), "nameKind".len().checked_add("typology".len())?.checked_add(if ordinal.is_some() { "nameOrdinal".len() } else { 0 })?),
     };
-    let count = name_count.checked_add(4)?.checked_add(usize::from(object.mesh_url.is_some()))?.checked_add(if object.extent.is_some() { 3 } else { 0 })?;
+    let count = name_count.checked_add(object.styling.entries().count())?.checked_add(4)?.checked_add(usize::from(object.mesh_url.is_some()))?.checked_add(if object.extent.is_some() { 3 } else { 0 })?;
     let mut bytes = count.checked_mul(std::mem::size_of::<Property>())?.checked_add((object.primitives.len().checked_add(1)?).checked_mul(std::mem::size_of::<PropertySet>())?)?;
     for value in [object.id.as_str(), object.typology.as_str(), "cad", "visible", "locked", "hasOrientation", "hasScale"] { bytes = bytes.checked_add(value.len())?; }
+    for (key, value) in object.styling.entries() { bytes = bytes.checked_add(key.len())?.checked_add(value.len())?; }
     bytes = bytes.checked_add(name_bytes)?.checked_add(object.solid_handle.as_ref().map_or(0, String::len))?;
     if let Some(url) = &object.mesh_url { bytes = bytes.checked_add("meshUrl".len())?.checked_add(url.len())?; }
     if object.extent.is_some() { bytes = bytes.checked_add("extentX".len() + "extentY".len() + "extentZ".len())?; }
@@ -755,8 +825,9 @@ pub fn model_element_from_cad_object(object: &CadObject) -> SemioModelElement {
     let flag = |key: &str, value: bool| Property { key: key.into(), value: PsetValue::Boolean { value } };
     let number = |key: &str, value: f64| Property { key: key.into(), value: PsetValue::Number { value } };
     let names = match &object.label { CadObjectName::Literal { .. } => 1, CadObjectName::Interaction { part, .. } => 3 + usize::from(part.is_some()), CadObjectName::Typology { ordinal } => 1 + usize::from(ordinal.is_some()) };
-    let mut properties = Vec::with_capacity(names + 4 + usize::from(object.mesh_url.is_some()) + if object.extent.is_some() { 3 } else { 0 });
+    let mut properties = Vec::with_capacity(names + object.styling.entries().count() + 4 + usize::from(object.mesh_url.is_some()) + if object.extent.is_some() { 3 } else { 0 });
     object_name_properties(&object.label, &mut properties);
+    properties.extend(object.styling.entries().map(|(key, value)| text(key, value)));
     properties.extend([flag("visible", object.visible), flag("locked", object.locked), flag("hasOrientation", object.orientation.is_some()), flag("hasScale", object.scale.is_some())]);
     properties.extend(object.mesh_url.as_deref().map(|url| text("meshUrl", url)));
     properties.extend(object.extent.into_iter().flat_map(|[x, y, z]| [number("extentX", x), number("extentY", y), number("extentZ", z)]));
@@ -859,6 +930,7 @@ pub fn cad_object_from_model_element(element: &SemioModelElement) -> CadObject {
         extent: number("extentX").zip(number("extentY")).zip(number("extentZ")).map(|((x, y), z)| [x, y, z]),
         solid_handle,
         primitives,
+        styling: CadStyling { layer: text("layer"), node: text("node"), color: text("color"), material: text("material") },
     }
 }
 

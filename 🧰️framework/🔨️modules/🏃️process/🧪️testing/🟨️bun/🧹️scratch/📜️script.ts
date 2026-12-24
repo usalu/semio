@@ -12,6 +12,11 @@ process.env.SEMIO_TEST_ARTIFACT_DIR??=scratch??process.env.TMPDIR??tmpdir();
  * @see ../../../../🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts */
 process.env.SEMIO_HOST_CAPACITY_DIRECTORY??=join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"host-capacity");
 
+/** 🔕️ No git command of a test process starts a file system monitor daemon: the repositories of tests live for seconds while a daemon outlives them, and the normalised configuration of a repository switches the monitor on. Command scope beats the repository file, `git config --local` still reads that file, and `-c core.fsmonitor=true` still starts one on purpose.
+ * @see ../../../../🧹️scratch/🧪️tests/🟦️.ts */
+const gitPin=Number(process.env.GIT_CONFIG_COUNT??0);
+Object.assign(process.env,{[`GIT_CONFIG_KEY_${gitPin}`]:"core.fsmonitor",[`GIT_CONFIG_VALUE_${gitPin}`]:"false",GIT_CONFIG_COUNT:String(gitPin+1)});
+
 /** ⏳️ The per-test timeout of every test process: tests that spawn `python3`, `git` or other children take many seconds on a loaded host, so the 5 s default of bun never decides their verdict; a test file that needs more sets its own. */
 export const testTimeoutMillisecondsV1=120_000;
 setDefaultTimeout(testTimeoutMillisecondsV1);

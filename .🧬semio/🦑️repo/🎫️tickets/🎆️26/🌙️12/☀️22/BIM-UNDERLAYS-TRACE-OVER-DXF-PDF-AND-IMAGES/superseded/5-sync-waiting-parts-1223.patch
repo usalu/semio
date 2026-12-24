@@ -1,0 +1,1270 @@
+diff --git a/🧰️framework/📦️packages/🟦️typescript/📡️replication/🟦️.ts b/🧰️framework/📦️packages/🟦️typescript/📡️replication/🟦️.ts
+index 56ea078..59c3458 100644
+--- a/🧰️framework/📦️packages/🟦️typescript/📡️replication/🟦️.ts
++++ b/🧰️framework/📦️packages/🟦️typescript/📡️replication/🟦️.ts
+@@ -1,4 +1,4 @@
+ /** 📡️ SDK entry `@semio-tech/framework/replication`: explicit public surface of the framework module that plugins build on. */
+ export { historyTransitionId } from "@semio-tech/framework-replication";
+-export { DOCUMENT_BACKBONE_RETENTION_LIMITS, LOCAL_INTERACTION_CAPTURE_MAX_BYTES, PRESENCE_PEER_WIRE_LIMITS_V1, canvasPeerViewportRect, canvasPointToScreen, decodeLocalInteractionCaptureJson, decodePresenceHistoryEdit, decodePresenceInteraction, decodePresenceToolRun, decodeScopedIdentity, encodePresenceHistoryEdit, encodePresenceInteraction, encodePresenceToolRun, encodeScopedIdentity, localInteractionIdentityEquals, orbitPointToScreen, peerOverlayLabels, peerOverlayPath, peersForWindow, presenceColorCss, presenceTypingExcerpt } from "../../../🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts";
++export { DOCUMENT_BACKBONE_BACKLOG_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, LOCAL_INTERACTION_CAPTURE_MAX_BYTES, PRESENCE_PEER_WIRE_LIMITS_V1, canvasPeerViewportRect, canvasPointToScreen, decodeLocalInteractionCaptureJson, decodePresenceHistoryEdit, decodePresenceInteraction, decodePresenceToolRun, decodeScopedIdentity, encodePresenceHistoryEdit, encodePresenceInteraction, encodePresenceToolRun, encodeScopedIdentity, localInteractionIdentityEquals, orbitPointToScreen, peerOverlayLabels, peerOverlayPath, peersForWindow, presenceColorCss, presenceTypingExcerpt } from "../../../🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+ export type { ArtifactPresenceHistoryEdit, ArtifactPresenceInteraction, ArtifactPresencePeer, ArtifactPresenceToolRun, ArtifactPresenceTyping, ArtifactPresenceWindowView, LocalInteractionCapture, LocalInteractionState, MutationEnvelope, PresencePeerInput } from "../../../🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+diff --git a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+index a2e54cd..dc23426 100644
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -10,7 +10,7 @@ pub use semio_framework_replication_mutation::{APPLY_OUTCOME_CODE_PREFIX, Foreig
+ pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
+ pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+ pub use semio_framework_replication_edit::{ArtifactCanonicalEditAuthority, ArtifactCanonicalEditAuthorityCursor, ArtifactCanonicalEditIdentityCursor, Edit, MutationMeta, MutationOrigin, TransactionRef};
+-pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierComparison as RuntimeFrontierComparison, FrontierSummary, FrontierSummary as RuntimeFrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
++pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierComparison as RuntimeFrontierComparison, FrontierSummary, FrontierSummary as RuntimeFrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
+ pub use semio_framework_replication_mutation_messages::{ArtifactMessageComposeCursor, ArtifactMessageComposeRefusal, ArtifactMessageFragment, ArtifactMessageSource, ArtifactReplayPrepared, ArtifactReplayRetirementFactory, EditMessageLedgerRetirement, FinalMessageSelection, MessageCopyCursor, MutationMessageLedgerRetirement, MutationMessageRetirement, OperationMessageDrain, ReplayMessageAccumulator, ReplayRetirement, registered_replay_retirement_factory,registered_replay_retirement_factory_allocation_bytes};
+ pub use semio_framework_replication_wire_core::{Blake3Hasher, DictBuilder, DictReader, FRAME_FLAG_COMPRESSED, FRAME_FLAG_CRITICAL, MergePolicy, OPTIONAL_CANONICAL, OPTIONAL_HAS_INDEX, OPTIONAL_HAS_PROJECTIONS, OPTIONAL_REDACTED, OriginalWireSourceIdentity, ProtocolLimits, REC_ACTOR_DICT, REC_COMMIT, REC_COMPACTION, REC_DOC, REC_EDIT, REC_END, REC_EPHEMERAL, REC_FRONTIER, REC_INDEX, REC_PADDING, REC_PROJECTION, REC_REDACTION, REC_SEALED, REC_SIGNATURE, REC_STR_DICT, REC_UPCAST, REQUIRED_ENCRYPTED, REQUIRED_HASH_CHAIN, REQUIRED_SIGNED, RetainedSourceDictionary, RetainedSourceDictionaryStep, RetainedWireByteSource, RetainedWireFieldDecode, RetainedWireBytesDecode, RetainedWireFieldStep, UndoPolicy, format_rfc3339_ms, frame_codec_id, frame_flags, is_critical_kind, read_bool, read_bytes, read_f64, read_hash32, read_id, read_str, read_timestamp, read_u8, read_varint_u64, split_prefix_uuid, write_bool, write_bytes, write_f64, write_hash32, write_id, write_str, write_timestamp, write_varint_u64};
+ pub use semio_framework_replication_presence::{BorrowedPresenceDomain, BorrowedPresenceInteraction, BorrowedPresenceMetadata, BorrowedPresenceStrings, PRESENCE_PEER_WIRE_LIMITS_V1, PRESENCE_TYPING_EXCERPT_BYTES, PeerOverlayKind, PeerOverlaySpec, PeerView, PresenceDomain, PresenceHistoryEdit, PresenceHistoryEditStage, PresenceInteraction, PresencePeer, PresencePeerWireLimitsV1, PresencePrincipalKind, PresenceToolRun, PresenceToolRunState, PresenceTyping, PresenceUi, PresenceViewKind, PresenceWindowView, UiPeerMark, assemble_presence_interaction, borrow_presence_metadata, canvas_peer_viewport_rect, canvas_point_to_screen, decode_presence_history_edit, decode_presence_interaction, decode_presence_peer, decode_presence_tool_run, encode_presence_history_edit, encode_presence_interaction, encode_presence_peer, encode_presence_tool_run, orbit_frustum_corners, orbit_frustum_segments, orbit_point_to_screen, peer_marks_for, peer_overlay_path, peers_for_window};
+@@ -68,7 +68,7 @@ pub mod causal {
+     pub use semio_framework_replication_causal::RetainedMutationPayloadComparison;
+     pub use semio_framework_replication_causal::binary::retained::RetainedCausalBatchReceiver;
+     pub use semio_framework_replication_causal::original_seeds;
+-    pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
++    pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
+     pub use semio_framework_replication_history::{EffectiveSupersession, FoldAlternative, FoldChange, FoldCheckpoint, FoldEdit, HISTORY_TRANSITION_SCHEMA, HistoryFold, HistoryFoldAdmission, HistoryFoldControl, HistoryTransitionEvents, HistoryTransitionWireCursor, HistoryTransitionBorrowedIdentity, HistoryTransitionCommitView, HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView, HistoryFoldJob, HistoryFoldJobStep, HistoryFoldOwned, HistoryInputDrafts, HistoryShape, HistoryTransition, HistoryTransitionKind, InputReplacement, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES, SharedActorAdmission, SharedActorLease, SupersededInput, Author, TransitionCheckpoint, TransitionPin, TransitionSupersede, ViewerHead, copy_history_bytes, copy_history_payload, copy_history_trunk, copy_history_text, copy_history_text_parts, decode_history_envelope_controlled, decode_history_transition, decode_history_transition_controlled, encode_history_transition, fold_history, fold_history_for, fold_history_for_controlled, history_envelope_id_controlled, history_transition_envelope, history_transition_from_envelope, history_transition_id, is_history_transition, trunk_alternative_id, HistoryLoad, HistoryLoadHeader, HISTORY_LOAD_TAG, peek_history_load};
+     pub use semio_framework_replication_history_index::{HistoryFoldIndexRead, HistoryFoldIndex, HistoryFoldIndexInsert, HistoryFoldIndexIntoIter, HistoryFoldIndexIter, HistoryFoldSet, HistoryFoldSetIntoIter, HistoryFoldSetIter};
+ 
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
+index cd146e9..c7e4493 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
+@@ -873,6 +873,11 @@ pub fn mutation_envelopes_from_edit_since<P, Op: semio_framework_replication_mut
+ pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 1_048_576;
+ pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES: usize = 64;
+ 
++/// 🚦️ The most bytes one document may hold unacknowledged altogether: at most [`DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES`] of them are in flight, the others wait behind them in order.
++pub const DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES: usize = 8_388_608;
++/// 🚦️ The most messages one document may hold unacknowledged altogether.
++pub const DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES: usize = 128;
++
+ 
+ //#region 🧪️Tests
+ #[cfg(test)]
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/public.rs b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/public.rs
+index 26aa1d0..f0bfb7b 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/public.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/public.rs
+@@ -271,6 +271,8 @@ fn document_backbone_batch_fixture_is_exact_bounded_and_u64_safe() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json")).expect("document backbone fixture parses");
+     assert_eq!(fixture["retention"]["maximumBytes"].as_u64(), Some(DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES as u64));
+     assert_eq!(fixture["retention"]["maximumMessages"].as_u64(), Some(DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES as u64));
++    assert_eq!(fixture["backlog"]["maximumBytes"].as_u64(), Some(DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES as u64));
++    assert_eq!(fixture["backlog"]["maximumMessages"].as_u64(), Some(DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES as u64));
+     for row in fixture["cases"].as_array().expect("fixture cases") {
+         let raw = row["rawHex"].as_str().expect("raw hex");
+         let bytes = (0..raw.len()).step_by(2).map(|index| u8::from_str_radix(&raw[index..index + 2], 16).expect("hex byte")).collect::<Vec<_>>();
+diff --git a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json
+index 581cb77..a3789e7 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json
+@@ -2,6 +2,7 @@
+   "schema": "semio.replication.document-backbone-batch.v1",
+   "wire": "causal-envelope-batch-v1",
+   "retention": { "maximumBytes": 1048576, "maximumMessages": 64 },
++  "backlog": { "maximumBytes": 8388608, "maximumMessages": 128 },
+   "cases": [
+     {
+       "id": "empty-canonical",
+diff --git a/🧰️framework/🔨️modules/📡️replication/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🟦️.ts
+index 3a64fbf..2383264 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🟦️.ts
++++ b/🧰️framework/🔨️modules/📡️replication/🟦️.ts
+@@ -260,6 +260,13 @@ export const DOCUMENT_BACKBONE_RETENTION_LIMITS = {
+   maximumBytes: 1_048_576,
+   maximumMessages: 64,
+ } as const;
++
++/** 🚦️ What one document may hold unacknowledged altogether: at most {@link DOCUMENT_BACKBONE_RETENTION_LIMITS} of it is in flight,
++ * the rest waits behind it in order. Twin of the Rust `DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_*`. */
++export const DOCUMENT_BACKBONE_BACKLOG_LIMITS = {
++  maximumBytes: 8_388_608,
++  maximumMessages: 128,
++} as const;
+ /** 🗃️ A durable place a document synchronizes with — mirrors Rust `PersistenceBinding`. `surface`
+  * (contract-freeze §C0 "Presence scope") travels out of band on the document WS URL's `?surface=`
+  * query param — see `connectHub` in `🧵️backbone-worker.ts`'s `🔖️Hub` region. No `PresencePeer` wire
+@@ -270,7 +277,7 @@ if (import.meta.vitest) {
+   const { registerTests1 } = await import("./🧪️tests/🧪️artifact-bootstrap-protocol/🟦️.ts");
+   await registerTests1(import.meta.vitest, { ArtifactBootstrapAssembler, artifactBootstrapAggregateHash, artifactBootstrapSha256, decodeClientFrame, decodePresencePeer, decodeServerFrame, encodeClientFrame, encodePresencePeer, encodeServerFrame }, { directory: import.meta.dirname, url: import.meta.url });
+   const { registerTests2 } = await import("./🧪️tests/🧪️document-backbone-envelope-batch/🟦️.ts");
+-  await registerTests2(import.meta.vitest, { DOCUMENT_BACKBONE_RETENTION_LIMITS, DocumentBackboneBatchError, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact, encodeClientCommandsFrameExact, encodeClientFrame }, { directory: import.meta.dirname, url: import.meta.url });
++  await registerTests2(import.meta.vitest, { DOCUMENT_BACKBONE_BACKLOG_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, DocumentBackboneBatchError, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact, encodeClientCommandsFrameExact, encodeClientFrame }, { directory: import.meta.dirname, url: import.meta.url });
+   const { registerTests3 } = await import("./🧪️tests/🧪️history-transition/🟦️.ts");
+   await registerTests3(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url }, HISTORY_TRANSITION_DIFF_SCHEMA, { historyTransitionId, trunkAlternativeId, historyShapeAdmits, HISTORY_TRANSITION_KINDS });
+   const { registerTests: registerDurableCollaborativeRedoTests } = await import("./🧪️tests/🗄️durable-collaborative-redo/🟦️.ts");
+diff --git a/🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️document-backbone-envelope-batch/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️document-backbone-envelope-batch/🟦️.ts
+index 09b07f8..c44d3a7 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️document-backbone-envelope-batch/🟦️.ts
++++ b/🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️document-backbone-envelope-batch/🟦️.ts
+@@ -1,8 +1,8 @@
+ 
+ type TestSource = { readonly directory: string; readonly url: string };
+ 
+-export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: Pick<typeof import("../../🟦️.ts"), "DOCUMENT_BACKBONE_RETENTION_LIMITS" | "DocumentBackboneBatchError" | "decodeDocumentBackboneEnvelopeBatchExact" | "encodeDocumentBackboneEnvelopeBatchExact" | "encodeClientCommandsFrameExact" | "encodeClientFrame">, source: TestSource): Promise<void> {
+-  const { DOCUMENT_BACKBONE_RETENTION_LIMITS, DocumentBackboneBatchError, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact, encodeClientCommandsFrameExact, encodeClientFrame } = dependencies;
++export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: Pick<typeof import("../../🟦️.ts"), "DOCUMENT_BACKBONE_BACKLOG_LIMITS" | "DOCUMENT_BACKBONE_RETENTION_LIMITS" | "DocumentBackboneBatchError" | "decodeDocumentBackboneEnvelopeBatchExact" | "encodeDocumentBackboneEnvelopeBatchExact" | "encodeClientCommandsFrameExact" | "encodeClientFrame">, source: TestSource): Promise<void> {
++  const { DOCUMENT_BACKBONE_BACKLOG_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, DocumentBackboneBatchError, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact, encodeClientCommandsFrameExact, encodeClientFrame } = dependencies;
+   const { describe, expect, it } = vitest;
+ 
+   type Limits = Readonly<{
+@@ -33,6 +33,7 @@ export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>,
+     schema: string;
+     wire: string;
+     retention: Readonly<{ maximumBytes: number; maximumMessages: number }>;
++    backlog: Readonly<{ maximumBytes: number; maximumMessages: number }>;
+     cases: readonly Readonly<{
+       id: string;
+       rawHex: string;
+@@ -72,6 +73,7 @@ export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>,
+       expect(fixture.schema).toBe("semio.replication.document-backbone-batch.v1");
+       expect(fixture.wire).toBe("causal-envelope-batch-v1");
+       expect(fixture.retention).toEqual(DOCUMENT_BACKBONE_RETENTION_LIMITS);
++      expect(fixture.backlog).toEqual(DOCUMENT_BACKBONE_BACKLOG_LIMITS);
+ 
+       for (const row of fixture.cases) {
+         const bytes = new Uint8Array(Buffer.from(row.rawHex, "hex"));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+index 1f30e08..ee240ff 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+@@ -113,6 +113,8 @@ export async function closeArtifactFlushed(documentId: string, spaceId?: string,
+   closeArtifact(documentId, spaceId, clientInstanceId);
+ }
+ 
++/** 📥️ Takes what the document's program authored: it is pending until the hub or the folder acknowledged it. A program's message of a
++ * document bound to neither has nobody to acknowledge it, so nothing of it is held. */
+ function admitLocalMutations(
+   state: ArtifactState,
+   envelopes: readonly MutationEnvelope[],
+@@ -127,7 +129,12 @@ function admitLocalMutations(
+     return false;
+   }
+   if (exactEnvelopes !== null && (!Number.isSafeInteger(exactMessageBytes) || exactMessageBytes < 1 || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes)) throw new Error("document backbone: invalid retained byte charge");
+-  if (exactEnvelopes !== null && (state.pendingDocumentBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - state.pendingDocumentBackboneBytes)) {
++  if (exactEnvelopes !== null && hubBinding(state.config) === null && folderBinding(state.config) === null) {
++    noteAuthoredEnvelopeIds(state.ingestedMutationIds, exactEnvelopes.map((envelope) => envelope.mutation_id));
++    state.channel.postMessage(channelMessage);
++    return true;
++  }
++  if (exactEnvelopes !== null && !documentBacklogAdmits(state, exactMessageBytes)) {
+     rejectDocumentBackboneCapacity(state, envelopes, exactMessageBytes);
+     return false;
+   }
+@@ -150,7 +157,7 @@ function admitLocalMutations(
+ }
+ 
+ import { localAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
+-import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
++import { documentBacklogAdmits, folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+ 
+ /** 🧷️ The folder lane's half of {@link relayAtomicHubPart}: the last part seals the group, stores it durably and relays it. */
+ async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeof localAtomicDocumentFrames>[1]): Promise<readonly MutationEnvelope[]> {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
+index 9bb6826..72d3924 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
+@@ -1,7 +1,8 @@
+ import type { WireMutationEnvelope, MutationEnvelope, ExactWireMutationEnvelope, ArtifactPresencePeer } from "@semio-tech/framework-replication";
+ import { encodePackValue, decodePackValue, isPackInteger, packUIntSafeOrNull, encodeBackboneMessage } from "../../../../🟦️";
+ import type { PackValue } from "../../../../🟦️";
+-import { encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
++import { nextHubBatch } from "../📮️hub-outbox/✂️batch-cut/🟦️.ts";
++import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
+ import { fetchWithTimeout } from "@semio-tech/framework";
+ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+@@ -160,13 +161,28 @@ function documentBackboneMessage(envelopes: readonly ExactWireMutationEnvelope[]
+   return encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(envelopes) });
+ }
+ 
+-export function documentBackboneMessageFromDomain(state: ArtifactState, envelopes: readonly MutationEnvelope[]): Uint8Array {
+-  return documentBackboneMessage(envelopes.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope ?? exactWireEnvelope(toWireEnvelope(envelope, nextWireTimestamp(state)))));
++/** ✂️ Bytes one replayed message of several edits is filled up to, as the store cuts its own batches (Rust `DOCUMENT_BACKBONE_CUT_BYTES`). */
++const REPLAY_CUT_BYTES = 262_144;
++
++/** 📚️ The backbone messages that replay `envelopes` in their order: one message carries at most 1 MiB, so a longer backlog is cut
++ * between edits. */
++export function documentBackboneMessagesFromDomain(state: ArtifactState, envelopes: readonly MutationEnvelope[]): Uint8Array[] {
++  let rows = envelopes.map((envelope) => {
++    const exact = state.exactLocalEnvelopes.get(envelope)?.envelope ?? exactWireEnvelope(toWireEnvelope(envelope, nextWireTimestamp(state)));
++    return { exact, edit: exact.transaction?.id ?? null, bytes: encodeDocumentBackboneEnvelopeBatchExact([exact]).byteLength };
++  });
++  const messages: Uint8Array[] = [];
++  while (rows.length > 0) {
++    const batch = nextHubBatch(rows, { envelopes: DOCUMENT_BACKBONE_BATCH_LIMITS.maximumEnvelopes, bytes: REPLAY_CUT_BYTES });
++    messages.push(documentBackboneMessage(batch.map((row) => row.exact)));
++    rows = rows.slice(batch.length);
++  }
++  return messages;
+ }
+ 
+ export function emitMutationEvent(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+   if (envelopes.length === 0) return;
+-  if (hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: documentBackboneMessageFromDomain(state, envelopes) });
++  if (hubBinding(state.config)) for (const message of documentBackboneMessagesFromDomain(state, envelopes)) emitEvent(state, { kind: "documentBackbone", message });
+   else emitEvent(state, { kind: "remoteMutations", envelopes });
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+index 32f354a..2bfe40e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+@@ -114,6 +114,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: Extract<Persist
+     const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
+     const settled = new Set(released);
+     state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
++    state.outbox = state.outbox.filter((envelope) => !settled.has(envelope));
+     releaseDocumentBackboneOwnership(state, released);
+     setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: undefined });
+   }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
+index dfc0a70..2eabd3c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
+@@ -11,7 +11,7 @@ import { admitAtomicEdit, atomicEditBackbone, flushMutationsToHubIfReady, releas
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
+ import { decodeServerAtomicDocumentPart } from "./📡️wire.ts";
+-import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
++import { documentAwaitsBrowserActor, documentBacklogAdmits, retainBackboneBeforeBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
+ import { type AtomicEdit, outgoing, takeCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
+ import { forgetHeldImages, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+ import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
+@@ -43,8 +43,8 @@ export async function relayAtomicHubPart(state: ArtifactState, item: HostPart):
+   const scope = { documentId: state.config.documentId, actor, generation: state.openClientInstanceId };
+   const slot = outgoingSlot(state);
+   slot.assembly ??= new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch);
+-  if (state.pendingDocumentBackboneMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
+-      state.pendingDocumentBackboneBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
++  if (slot.heldMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || slot.heldBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes ||
++      !documentBacklogAdmits(state, item.message.length)) {
+     throw new Error("atomic Hub group: outbox capacity");
+   }
+   slot.heldBytes += item.message.length;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+index 08b5ca5..b0b8d16 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+@@ -4,7 +4,7 @@
+ import type { ExactWireMutationEnvelope, MutationEnvelope } from "@semio-tech/framework-replication";
+ import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapability, hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
+ import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
+-import { documentBackboneMessageFromDomain, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
++import { documentBackboneMessagesFromDomain, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
+ import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+ import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
+ import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
+@@ -101,6 +101,6 @@ export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
+   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
+   if (state.docAbort.signal.aborted) return;
+   const { singles, edits } = await adopt(state, true);
+-  if (singles.length) emitEvent(state, { kind: "documentBackbone", message: documentBackboneMessageFromDomain(state, singles) });
++  for (const message of documentBackboneMessagesFromDomain(state, singles)) emitEvent(state, { kind: "documentBackbone", message });
+   for (const message of edits.flatMap(atomicEditBackbone)) emitEvent(state, { kind: "documentBackbone", message });
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+index ec6bdf1..dbbcff6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_BACKLOG_LIMITS } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+ import { localCommandRejectionV1 } from "../../../../🟦️";
+@@ -161,7 +161,7 @@ export function rejectMutationQueueOverflow(state: ArtifactState, envelopes: rea
+ }
+ 
+ export function rejectDocumentBackboneCapacity(state: ArtifactState, envelopes: readonly MutationEnvelope[], bytes: number): void {
+-  rejectLocally(state, localCommandRejectionV1("local.backbone-capacity", "document backbone pending capacity", { envelopes: envelopes.length, bytes, limit: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes }));
++  rejectLocally(state, localCommandRejectionV1("local.backbone-capacity", "document backbone pending capacity", { envelopes: envelopes.length, bytes, limit: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes }));
+ }
+ 
+ export function rejectDocumentBackboneBootstrapAdmission(state: ArtifactState, bytes: number): void {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚦️backlog/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚦️backlog/🟦️.ts
+new file mode 100644
+index 0000000..76edc5d
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚦️backlog/🟦️.ts
+@@ -0,0 +1,210 @@
++/** 🚦️ LAW: the parts of one large edit wait in order behind the one the hub is answering, count as pending, survive a reload and are
++ * refused only past the document's whole backlog. The worker's own admission, outbox, ack and restore code runs over the in-repo
++ * IndexedDB double and the bounds come from the shared replication limits. */
++import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
++import { DOCUMENT_BACKBONE_BACKLOG_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact } from "@semio-tech/framework-replication";
++import { ActorDocumentMessagePortV1 } from "../../../../../../../../🔨️modules/🛰️backbone/🔗️binding/🟦️.ts";
++import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "../../../../../../🟦️.ts";
++import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
++import { handleLocalMsg, newArtifactState } from "../../../♻️artifact-lifecycle/🟦️.ts";
++import { setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
++import { persistFolderArchive } from "../../../📁️folder/✍️write/🟦️.ts";
++import { OUTBOX_DATABASE_NAME, OUTBOX_STORE, durableOutbox } from "../../🗄️durable/🟦️.ts";
++import { restoreFolderOutbox } from "../../🔁️restore/🟦️.ts";
++import { durableOutboxBound } from "../../🟦️.ts";
++import { ReservationDocumentBackbone } from "../../../🧷️actor-reservation/📬️document-backbone/🟦️.ts";
++import { documentBackboneMessagesFromDomain } from "../../../🌉️wire-bridge/🟦️.ts";
++import { authorityBody, openTab, signIn, type Tab } from "../🧰️harness/🟦️.ts";
++
++const PART_BYTES = 900_000;
++const OPERATION_BYTES = 225_000;
++const held = new Set<string>();
++const locks = {
++  async request(name: string, body: () => Promise<unknown>) {
++    held.add(name);
++    try { return await body(); } finally { held.delete(name); }
++  },
++  async query() { return { held: [...held].map((name) => ({ name })) }; },
++};
++const double = new IndexedDbDouble();
++const original = { fetch: globalThis.fetch, indexedDB: globalThis.indexedDB, locks: navigator.locks };
++beforeAll(() => {
++  globalThis.indexedDB = double.factory as unknown as IDBFactory;
++  Object.defineProperty(navigator, "locks", { configurable: true, value: locks });
++  globalThis.fetch = (async () => new Response(authorityBody("user-one"))) as unknown as typeof fetch;
++  signIn();
++});
++afterAll(() => {
++  globalThis.fetch = original.fetch;
++  globalThis.indexedDB = original.indexedDB;
++  Object.defineProperty(navigator, "locks", { configurable: true, value: original.locks });
++  setWorkerPostTestSink(null);
++});
++const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
++const disk = () => [...new Set(double.rows(OUTBOX_DATABASE_NAME, OUTBOX_STORE).map((row) => (row.id as string).split("#")[0]!))];
++beforeEach(async () => {
++  await turn();
++  for (const row of double.rows(OUTBOX_DATABASE_NAME, OUTBOX_STORE)) await durableOutbox({ factory: double.factory }).clear(row.user as string);
++});
++
++/** 📦️ One part as the store announces it: four operations of one transaction, about 900 KB together. */
++const part = (id: string, dependencies: readonly string[] = [], bytes = PART_BYTES): Uint8Array => {
++  const count = Math.ceil(bytes / OPERATION_BYTES);
++  return encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(Array.from({ length: count }, (_, index) => ({
++    mutation_id: `${id}#${index}`, document_id: "document", actor: "person", dependencies: [...dependencies], observed: null, target: [],
++    diff: { schema: "fixture.schema", payload: new Uint8Array(Math.floor(bytes / count)).fill(index + 1) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() },
++    timestamp: { actor: 1n, physical_ms: 1n, logical: BigInt(index) }, transaction: { id, tool: "edit" }, verb: null, line: null,
++  }))) });
++};
++const send = (state: ArtifactState, message: Uint8Array) => handleLocalMsg(state, { kind: "documentBackbone", message });
++const edits = (ids: readonly string[]) => [...new Set(ids.map((id) => id.split("#")[0]!))];
++const flight = (tab: Tab) => edits(tab.inFlight().map((row) => row.id));
++const pending = (state: ArtifactState) => edits(state.pendingMutations.map((envelope) => envelope.id));
++const edited = (message: Uint8Array): string[] => {
++  const decoded = decodeBackboneMessage(message);
++  return decoded.kind === "mutations" ? edits(decodeDocumentBackboneEnvelopeBatchExact(decoded.envelopes).map((row) => row.mutation_id)) : [];
++};
++
++test("three parts leave one after another, each after the answer to the one before", async () => {
++  const tab = openTab();
++  await tab.online();
++  for (const id of ["part-0", "part-1", "part-2"]) await send(tab.state, part(id));
++  expect([pending(tab.state), tab.state.status.pendingMutations]).toEqual([["part-0", "part-1", "part-2"], 12]);
++  const sent: string[][] = [];
++  while (tab.state.pendingBatches.size > 0) {
++    expect(tab.state.pendingBatches.size).toBe(1);
++    expect(tab.inFlight().length * OPERATION_BYTES).toBeLessThanOrEqual(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes);
++    sent.push(flight(tab));
++    await tab.acknowledge();
++  }
++  await tab.settled();
++  expect([sent, pending(tab.state), tab.state.pendingDocumentBackboneBytes, tab.state.pendingDocumentBackboneMessages, disk()]).toEqual([[["part-0"], ["part-1"], ["part-2"]], [], 0, 0, []]);
++  await tab.close();
++});
++
++test("a refused second part takes what depends on it and lets the third go on", async () => {
++  const tab = openTab();
++  await tab.online();
++  await send(tab.state, part("part-0"));
++  await send(tab.state, part("part-1"));
++  await send(tab.state, part("part-2"));
++  await send(tab.state, part("undo", ["part-1#0"], 16));
++  await tab.acknowledge();
++  expect(flight(tab)).toEqual(["part-1"]);
++  await tab.acknowledge(true);
++  await tab.settled();
++  expect([flight(tab), pending(tab.state), disk()]).toEqual([["part-2"], ["part-2"], ["part-2"]]);
++  await tab.acknowledge();
++  expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
++  await tab.close();
++});
++
++test("a reload between two parts resends the unanswered one and the waiting one before what follows", async () => {
++  const before = openTab();
++  await before.online();
++  await send(before.state, part("part-0"));
++  await send(before.state, part("part-1"));
++  await before.settled();
++  expect(disk()).toEqual(["part-0", "part-1"]);
++  await before.close();
++  await turn();
++  const after = openTab();
++  await after.online();
++  await send(after.state, part("part-2"));
++  const sent: string[] = [];
++  while (after.state.pendingBatches.size > 0) {
++    sent.push(...flight(after));
++    await after.acknowledge();
++  }
++  await after.settled();
++  expect([sent, disk(), after.state.pendingDocumentBackboneBytes]).toEqual([["part-0", "part-1", "part-2"], [], 0]);
++  await after.close();
++});
++
++test("parts made offline wait, are stored and leave in order once the hub is back", async () => {
++  const tab = openTab();
++  await tab.online();
++  tab.state.socket = null;
++  for (const id of ["part-0", "part-1", "part-2"]) await send(tab.state, part(id));
++  await tab.settled();
++  expect([flight(tab), pending(tab.state), disk()]).toEqual([[], ["part-0", "part-1", "part-2"], ["part-0", "part-1", "part-2"]]);
++  await tab.online(false);
++  for (const id of ["part-0", "part-1", "part-2"]) {
++    expect(flight(tab)).toEqual([id]);
++    await tab.acknowledge();
++  }
++  expect(pending(tab.state)).toEqual([]);
++  await tab.close();
++});
++
++test("only a part past the whole backlog is refused, and an answer makes room again", async () => {
++  const tab = openTab();
++  await tab.online();
++  const size = part("part-0").byteLength, fits = Math.floor(DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes / size);
++  for (let index = 0; index < fits; index += 1) await send(tab.state, part(`part-${index}`));
++  const refusals: unknown[] = [];
++  setWorkerPostTestSink((message) => { if (message.kind === "event" && message.event.kind === "commandOutcome") refusals.push(message.event.outcome); });
++  await send(tab.state, part("late"));
++  expect(refusals).toEqual([expect.objectContaining({ kind: "rejected", code: "local.backbone-capacity", detail: { envelopes: 4, bytes: part("late").byteLength, limit: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes } })]);
++  expect([pending(tab.state).length, tab.state.pendingDocumentBackboneMessages]).toEqual([fits, fits]);
++  await tab.acknowledge();
++  await send(tab.state, part("late"));
++  expect(pending(tab.state).at(-1)).toBe("late");
++  await tab.close();
++});
++
++test("a local document keeps its parts until the folder holds them, and a reload replays them in messages the port takes", async () => {
++  const folder = { kind: "folder", dataClass: "persistedLocalOnly", path: "/fixture" } as const;
++  const open = () => {
++    const state = newArtifactState({ documentId: "document", actor: "person", schema: "fixture.schema", bindings: [folder] } as never, "local/document", { postMessage: () => undefined, close: () => undefined } as never, crypto.randomUUID());
++    state.folderBootstrapped = true;
++    return state;
++  };
++  const before = open();
++  await restoreFolderOutbox(before);
++  for (const id of ["part-0", "part-1", "part-2"]) await send(before, part(id));
++  await durableOutboxBound(before)!.settled();
++  before.docAbort.abort();
++  await turn();
++  const replayed: Uint8Array[] = [];
++  setWorkerPostTestSink((message) => { if (message.kind === "event" && message.event.kind === "documentBackbone") replayed.push(message.event.message); });
++  const after = open();
++  await restoreFolderOutbox(after);
++  expect(replayed.flatMap(edited)).toEqual(["part-0", "part-1", "part-2"]);
++  expect(replayed.every((message) => message.byteLength <= BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES)).toBe(true);
++  const delivered: string[] = [];
++  const owner = { actorId: "actor", activationGeneration: 1n, instanceId: 0, runtimeKey: "local/document", clientInstanceId: "client", scope: null };
++  const port = new ActorDocumentMessagePortV1(owner, { limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages }, current: () => true, assertActive: () => {}, send: () => {}, deliver: async (message) => { await turn(); delivered.push(...edited(message)); }, retire: async () => {} });
++  expect(await Promise.all(replayed.map((message) => port.receive(owner, message)))).toEqual([true, true, true]);
++  expect(delivered).toEqual(["part-0", "part-1", "part-2"]);
++  const authority = globalThis.fetch;
++  globalThis.fetch = (async (_url: string, init?: RequestInit) => new Response(null, { status: init?.method === "PUT" ? 200 : 204 })) as unknown as typeof fetch;
++  try {
++    await persistFolderArchive(after, folder, encodeDocumentArchiveBytes({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [] }));
++  } finally {
++    globalThis.fetch = authority;
++  }
++  await durableOutboxBound(after)!.settled();
++  expect([after.pendingMutations.length, after.outbox.length, after.pendingDocumentBackboneBytes, disk()]).toEqual([0, 0, 0, []]);
++  after.docAbort.abort();
++});
++
++test("a document bound to nothing has nobody to answer it, so its parts never fill anything", async () => {
++  const posted: unknown[] = [];
++  const state = newArtifactState({ documentId: "document", actor: "person", schema: "fixture.schema", bindings: [] } as never, "document", { postMessage: (message: unknown) => posted.push(message), close: () => undefined } as never, crypto.randomUUID());
++  for (let index = 0; index < 12; index += 1) await send(state, part(`part-${index}`));
++  expect([posted.length, state.pendingMutations.length, state.outbox.length, state.pendingDocumentBackboneBytes]).toEqual([12, 0, 0, 0]);
++});
++
++test("a rebuilt browser actor is handed the whole backlog before its port is bound", async () => {
++  const tab = openTab();
++  await tab.online();
++  tab.state.socket = null;
++  for (const id of ["part-0", "part-1", "part-2"]) await send(tab.state, part(id));
++  const session = { artifact: tab.state, pendingBackboneBeforeBinding: [] as Uint8Array[], pendingBackboneBeforeBindingBytes: 0 };
++  const backbone = new ReservationDocumentBackbone({ session } as never);
++  for (const message of documentBackboneMessagesFromDomain(tab.state, tab.state.outbox)) backbone.retainBackboneBeforeBinding(message);
++  expect(session.pendingBackboneBeforeBinding.flatMap(edited)).toEqual(["part-0", "part-1", "part-2"]);
++  await tab.close();
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts
+index 98d661d..1cb0492 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts
+@@ -17,7 +17,7 @@ import { abortArtifactBootstrap, artifactBootstrapFailure, clearArtifactBootstra
+ import { ARTIFACT_BOOTSTRAP_DEADLINE_MS } from "../⚙️constants/🟦️.ts";
+ import { type ExecutionTargetReadControl, emitExecutionTargetStatus, executionTargetHex, forgetMountedDocument, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
+ import { VerifiedColdDocumentPair, verifiedColdDocumentPairMintToken } from "../🧊️cold-pair/🟦️.ts";
+-import { documentBackboneMessageFromDomain, emitMutationEvent, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
++import { documentBackboneMessagesFromDomain, emitMutationEvent, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
+ import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
+ import { folderBinding, setRemote } from "../🚦️document-status/🟦️.ts";
+ import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
+@@ -305,7 +305,7 @@ export async function installArtifactBootstrap(state: ArtifactState, owner: Docu
+       coldOwner.assertCurrent();
+       const reservation = state.browserActorReservation;
+       if (reservation === null) throw new Error("artifact bootstrap missing browser actor reservation");
+-      const retainedBackbone = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
++      const retainedBackbone = [...documentBackboneMessagesFromDomain(state, state.outbox), ...atomicHubBackbone(state)];
+       await reservation.installColdPair(coldOwner, retainedBackbone);
+       owner.assertCurrent();
+       coldOwner.assertCurrent();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts
+index 31ef30b..34ea7fc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 🚦️ What a document tells about itself: its sync status, its folder binding and the backbone it retains for an actor that is not reserved yet. A leaf every writer of that state imports. */
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { DOCUMENT_BACKBONE_BACKLOG_LIMITS } from "@semio-tech/framework-replication";
+ import type { ArtifactActorConfig, PersistenceBinding, ArtifactSyncStatus, RemoteState } from "../../../../🟦️";
+ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+@@ -22,6 +22,12 @@ export function folderBinding(config: ArtifactActorConfig): Extract<PersistenceB
+   return binding ?? null;
+ }
+ 
++/** 🚦️ Whether the document may hold one more unacknowledged backbone message of `bytes`: it waits in the outbox, which sends one
++ * batch at a time, so the hub never has more than one message's worth in flight. */
++export function documentBacklogAdmits(state: ArtifactState, bytes: number): boolean {
++  return state.pendingDocumentBackboneMessages < DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages && bytes <= DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - state.pendingDocumentBackboneBytes;
++}
++
+ /** 🎭️ Whether this document's live lease runs it in a verified browser actor — its remote backbone then belongs to that
+  * actor, never to the Shell's local instance, even before the child exists. */
+ export function documentAwaitsBrowserActor(state: ArtifactState): boolean {
+@@ -35,6 +41,6 @@ export function documentAwaitsBrowserActor(state: ArtifactState): boolean {
+ export function retainBackboneBeforeBrowserActor(state: ArtifactState, message: Uint8Array): void {
+   const pending = state.browserActorBackboneBeforeReservation;
+   const bytes = pending.reduce((total, entry) => total + entry.byteLength, 0);
+-  if (pending.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - bytes) throw new Error("document browser actor: pre-reservation backbone capacity");
++  if (pending.length >= DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - bytes) throw new Error("document browser actor: pre-reservation backbone capacity");
+   pending.push(message);
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts
+index 15d78d6..a833900 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts
+@@ -68,7 +68,7 @@ import type {
+   DocumentSocketGrantReceiptV1,
+   SocketGrantReceiptV1,
+ } from "../../../🟦️";
+-import { ArtifactBootstrapAssembler, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS, DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, HISTORY_TRANSITION_DIFF_SCHEMA, decodeClientFrame, encodeClientCommandsFrameExact, decodePresenceHistoryEdit, decodePresenceInteraction, decodePresencePeer, decodePresenceToolRun, decodeServerFrame, decodeDocumentBackboneEnvelopeBatchExact, encodeClientFrame, encodeDocumentBackboneEnvelopeBatchExact, encodePresencePeer, encodeServerFrame, extractServerCommandsDocumentBackboneBatchExact } from "@semio-tech/framework-replication";
++import { ArtifactBootstrapAssembler, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS, DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_BACKLOG_LIMITS, HISTORY_TRANSITION_DIFF_SCHEMA, decodeClientFrame, encodeClientCommandsFrameExact, decodePresenceHistoryEdit, decodePresenceInteraction, decodePresencePeer, decodePresenceToolRun, decodeServerFrame, decodeDocumentBackboneEnvelopeBatchExact, encodeClientFrame, encodeDocumentBackboneEnvelopeBatchExact, encodePresencePeer, encodeServerFrame, extractServerCommandsDocumentBackboneBatchExact } from "@semio-tech/framework-replication";
+ import { DEV_STREAM_ROUTES, DirectoryClient, DirectoryCommandError, DirectoryHttpError, DOCUMENT_LINK_ACCESS_REFUSED_STATUSES, admitRemoteEnvelopes, noteAuthoredEnvelopeIds, hubCommandRejectionV1, hubTransientApplyRefusalV1, localCommandRejectionV1, HUB_RECONNECT_MAX_MS, HUB_RECONNECT_MIN_MS, createSocketGrantIssuerV1, documentLinkExpiresAtMs, documentLinkStatus, documentLinkTransition, decodeBackboneMessage, decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, decodeDocumentArchiveBytes, decodeAppCommand, decodePackWire, decodePackValue, packValueToExactJson, faultDisplayMessage, documentRuntimeKeyV1, encodeBackboneMessage, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse, encodeDocumentArchiveBytes, encodeAppCommand, encodePackValue, isPackInteger, packUIntSafeOrNull, packWireNatural, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, HUB_SESSION_CAPABILITY_PATTERN_V1, parseHubSessionPortRequestV1, parseDocumentBackboneMessage, parseInboundDocumentBackboneMessage, parseDocumentSocketGrantReceiptV1, parseSocketGrantReceiptV1 } from "../../../🟦️";
+ import type { PackValue } from "../../../🟦️";
+ import { SPACE_ARTIFACT_CREATION_CATALOG_MAX_BYTES, SPACE_ARTIFACT_CREATION_MAX_BYTES, sealSpaceArtifactCreateV1, type SpaceArtifactCreationCatalogV1 as HubSpaceArtifactCreationCatalogV1, type SpaceArtifactCreationStatusV1 as HubSpaceArtifactCreationStatusV1 } from "../../📇️directory/🧬️schema/🌱️space-artifact-creation-v1/🟦️.ts";
+@@ -250,7 +250,7 @@ export type BackboneWorkerTestSeams = {
+ /** 🧪️ Exact shape of the dependency bag `🧪️tests/🧪️space-artifact-creation-owner` receives from this module. */
+ export type BackboneWorkerTestDependencies = {
+   readonly testSeams: BackboneWorkerTestSeams;
+-  readonly DOCUMENT_BACKBONE_RETENTION_LIMITS: typeof DOCUMENT_BACKBONE_RETENTION_LIMITS;
++  readonly DOCUMENT_BACKBONE_BACKLOG_LIMITS: typeof DOCUMENT_BACKBONE_BACKLOG_LIMITS;
+   readonly handleAck: typeof handleAck;
+   readonly ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES: typeof ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES;
+   readonly ArtifactBootstrapAssembler: typeof ArtifactBootstrapAssembler;
+@@ -591,7 +591,7 @@ export function documentWorkerTestDependenciesV1(): BackboneWorkerTestDependenci
+     get workerPostTestSink() { return workerPostTestSink; },
+     set workerPostTestSink(value: typeof workerPostTestSink) { setWorkerPostTestSink(value); },
+   };
+-  return { testSeams, DOCUMENT_BACKBONE_RETENTION_LIMITS, handleAck, ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES, ArtifactBootstrapAssembler, DIRECTORY_COMMAND_TRANSPORT_CAPACITY, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1, DOCUMENT_EXECUTION_TARGET_STATUS_TEXT_V1, DirectoryClient, DirectoryEventPageBootstrapV1, DocumentExecutionTargetLease, HUB_RECONNECT_MAX_MS, IDENTITY_CONFIG_SCHEMA, PENDING_MUTATIONS_QUEUE_LIMIT, SANITY_POLL_MIN_MS, SUSTAINED_HEALTHY_MS, VerifiedColdDocumentPair, abortArtifactBootstrap, installStreamMuxEndpoint, artifactBootstrapFailure, artifactState, artifacts, browserActorChildCapacity, browserDirectoryRequest, browserExecutionTargetAssetRequest, bytesHex, clearHubSessionCapability, closeArtifact, closeArtifactRuntime, closeDirectory, connectHubOnce, decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, decodeClientFrame, decodePackPayload, decodePackValue, decodeServerFrame, directoryAdministration, directoryClient, directoryCommandOperations, directoryCommandQueue, directoryCommandSha256, directorySessionEpoch, directoryWorkerEpoch, dispatchBackboneWorkerRequest, documentExecutionOwners, documentExecutionTargetLeaseMintToken, documentExecutionTargetStatusRoleV1, documentOpenPlanAuthority, documentRuntimeKeyForConfig, documentRuntimeKeyV1, documentCatchingUpV1, newArtifactState, requestDocumentActorRecoveryV1, dropDocumentExecutionTargetLease, dropVerifiedColdDocumentPair, emitEvent, encodeActorUiPatchReceipt, encodeBackboneMessage, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse, encodeDocumentBackboneEnvelopeBatchExact, encodePackValue, encodeServerFrame, executionTargetHex, executionTargetSha256Hex, executionTargetStatusObserver, extractServerCommandsDocumentBackboneBatchExact, flushDirectoryQueue, foldIdentityEvent, fromWireEnvelope, handleHubFrame, handleTsRequest, hubBinding, identityActorConfig, installHubSessionCapability, hubSessionFetch, hubSessionQueued, openArtifact, ownedArrayBuffer, parseDocumentBackboneMessage, parseDocumentExecutionTargetLeaseFieldsV1, queueOutbox, readExecutionTargetBody, relayMutationsToHub, requestDocumentSocketAuthority, reserveDocumentBrowserActorChild, revokeDirectoryAdministrationForScope, sameLeaseFieldsV1, scopedDirectoryStreams, sealDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, settleDirectoryCommand, socketGrantTestIssue, spaceArtifactCreationCatalogOperations, spaceArtifactCreationOperations, spaceArtifactCreationTestFetch, stampSession, toWireEnvelope, verifiedColdDocumentPairMintToken, verifyBrowserActorDescribeV1, workerPostTestSink };
++  return { testSeams, DOCUMENT_BACKBONE_BACKLOG_LIMITS, handleAck, ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES, ArtifactBootstrapAssembler, DIRECTORY_COMMAND_TRANSPORT_CAPACITY, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1, DOCUMENT_EXECUTION_TARGET_STATUS_TEXT_V1, DirectoryClient, DirectoryEventPageBootstrapV1, DocumentExecutionTargetLease, HUB_RECONNECT_MAX_MS, IDENTITY_CONFIG_SCHEMA, PENDING_MUTATIONS_QUEUE_LIMIT, SANITY_POLL_MIN_MS, SUSTAINED_HEALTHY_MS, VerifiedColdDocumentPair, abortArtifactBootstrap, installStreamMuxEndpoint, artifactBootstrapFailure, artifactState, artifacts, browserActorChildCapacity, browserDirectoryRequest, browserExecutionTargetAssetRequest, bytesHex, clearHubSessionCapability, closeArtifact, closeArtifactRuntime, closeDirectory, connectHubOnce, decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, decodeClientFrame, decodePackPayload, decodePackValue, decodeServerFrame, directoryAdministration, directoryClient, directoryCommandOperations, directoryCommandQueue, directoryCommandSha256, directorySessionEpoch, directoryWorkerEpoch, dispatchBackboneWorkerRequest, documentExecutionOwners, documentExecutionTargetLeaseMintToken, documentExecutionTargetStatusRoleV1, documentOpenPlanAuthority, documentRuntimeKeyForConfig, documentRuntimeKeyV1, documentCatchingUpV1, newArtifactState, requestDocumentActorRecoveryV1, dropDocumentExecutionTargetLease, dropVerifiedColdDocumentPair, emitEvent, encodeActorUiPatchReceipt, encodeBackboneMessage, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse, encodeDocumentBackboneEnvelopeBatchExact, encodePackValue, encodeServerFrame, executionTargetHex, executionTargetSha256Hex, executionTargetStatusObserver, extractServerCommandsDocumentBackboneBatchExact, flushDirectoryQueue, foldIdentityEvent, fromWireEnvelope, handleHubFrame, handleTsRequest, hubBinding, identityActorConfig, installHubSessionCapability, hubSessionFetch, hubSessionQueued, openArtifact, ownedArrayBuffer, parseDocumentBackboneMessage, parseDocumentExecutionTargetLeaseFieldsV1, queueOutbox, readExecutionTargetBody, relayMutationsToHub, requestDocumentSocketAuthority, reserveDocumentBrowserActorChild, revokeDirectoryAdministrationForScope, sameLeaseFieldsV1, scopedDirectoryStreams, sealDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, settleDirectoryCommand, socketGrantTestIssue, spaceArtifactCreationCatalogOperations, spaceArtifactCreationOperations, spaceArtifactCreationTestFetch, stampSession, toWireEnvelope, verifiedColdDocumentPairMintToken, verifyBrowserActorDescribeV1, workerPostTestSink };
+ }
+ 
+ export const documentWorkerTestSourceV1 = { directory: import.meta.dirname, url: import.meta.url };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
+index e56ec89..3c02be4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
+@@ -6,6 +6,7 @@ import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
+ import { artifacts } from "../🧾️document-state/🟦️.ts";
+ import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
++import { documentBacklogAdmits } from "../🚦️document-status/🟦️.ts";
+ 
+ type Row = ReturnType<typeof decodeAtomicDocumentBackboneBatch>[number];
+ type Assembly = AtomicDocumentAssembly<Row>;
+@@ -27,8 +28,8 @@ export async function localAtomicDocumentFrames(state: ArtifactState, part: Part
+     slots.set(state, slot);
+   }
+   if (direction === "outgoing") {
+-    if (state.pendingDocumentBackboneMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
+-        state.pendingDocumentBackboneBytes + part.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
++    if (slot.messages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || slot.bytes + part.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes ||
++        !documentBacklogAdmits(state, part.message.length)) {
+       throw new Error("atomic backbone: local outbox capacity");
+     }
+     slot.bytes += part.message.length;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+index 18567b0..56a277b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+@@ -4,7 +4,7 @@ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
+ import { ActorDocumentBindingV1, documentBackboneEffectV1, encodeDocumentBackboneControlV1 } from "@semio-tech/framework/backbone/binding";
+ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, parseInboundDocumentBackboneMessage, decodeBackboneMessage } from "../../../../../🟦️";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { DOCUMENT_BACKBONE_BACKLOG_LIMITS } from "@semio-tech/framework-replication";
+ import { type DocumentBrowserActorChild, browserActorColdStatus, browserActorRecord, browserActorTurnResult, DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
+ import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
+ import { handleLocalMsg } from "../../♻️artifact-lifecycle/🟦️.ts";
+@@ -38,7 +38,7 @@ export class ReservationDocumentBackbone {
+           try { this.assertDocumentOwnerCurrent(); return true; } catch { return false; }
+         },
+         assertActive: () => this.assertDocumentOwnerCurrent(),
+-        limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages },
++        limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages },
+         send: payload => {
+           const kind = documentBackboneEffectV1(payload);
+           if (kind === "remote-ingest-receipt") return;
+@@ -134,7 +134,7 @@ export class ReservationDocumentBackbone {
+ 
+   retainBackboneBeforeBinding(bytes: Uint8Array): void {
+     const message = this.admitInboundBackbone(bytes);
+-    if (this.session.pendingBackboneBeforeBinding.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - this.session.pendingBackboneBeforeBindingBytes) throw new Error("actor-document-port.capacity");
++    if (this.session.pendingBackboneBeforeBinding.length >= DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - this.session.pendingBackboneBeforeBindingBytes) throw new Error("actor-document-port.capacity");
+     this.session.pendingBackboneBeforeBinding.push(message);
+     this.session.pendingBackboneBeforeBindingBytes += message.byteLength;
+   }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs
+index 204c436..9faf193 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs
+@@ -34,11 +34,11 @@ pub fn transition_refusal(refused: &[MutationEnvelope], reason: &str) -> Option<
+ 
+ /// 🕸️ `refused` followed by every envelope of `queued` that depends on one of them, directly or through another: an
+ /// undo, commit or supersession of a withdrawn operation, which the hub would refuse for good together with its batch.
+-pub fn withdrawal_closure(refused: &[MutationEnvelope], queued: &[MutationEnvelope]) -> Vec<MutationEnvelope> {
++pub fn withdrawal_closure<'a>(refused: &[MutationEnvelope], queued: impl IntoIterator<Item = &'a MutationEnvelope> + Clone) -> Vec<MutationEnvelope> {
+     let mut closure = refused.to_vec();
+     loop {
+         let before = closure.len();
+-        for envelope in queued {
++        for envelope in queued.clone() {
+             if closure.iter().all(|gone| gone.mutation_id != envelope.mutation_id) && envelope.dependencies.iter().any(|dependency| closure.iter().any(|gone| gone.mutation_id == *dependency)) {
+                 closure.push(envelope.clone());
+             }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+index d86211a..223fb5a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+@@ -125,7 +125,7 @@ pub(super) struct WasmActor {
+ impl WasmActor {
+     //#region 🔖️Status
+     pub fn status(&self) -> ArtifactSyncStatus {
+-        let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
++        let pending_mutations = self.pending_batches.values().map(Vec::len).sum::<usize>() + self.document_backbone_retention.waiting_operations();
+         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
+         ArtifactSyncStatus { persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None }
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+index 98d7102..289f086 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+@@ -87,6 +87,7 @@ impl WasmActor {
+                 }
+                 self.server_frontier = Some(frontier);
+                 self.finish_catchup_if_ready().await;
++                self.resume_document_backbone().await;
+             }
+             ServerFrame::Ack { batch_id, stages, frontier } => {
+                 if self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
+@@ -169,6 +170,7 @@ impl WasmActor {
+                 }
+             }
+         }
++        self.resume_document_backbone().await;
+         self.emit_status_if_changed();
+     }
+ 
+@@ -193,7 +195,7 @@ impl WasmActor {
+ 
+     /// 🪞️ Mirrors the native actor's `withdraw_refused`; a browser actor persists no log of its own.
+     pub async fn withdraw_refused(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
+-        let refused = withdrawal_closure(refused, &self.outbox);
++        let refused = withdrawal_closure(refused, self.document_backbone_retention.unsent_batches(&self.outbox).flatten());
+         let ids: Vec<String> = refused.iter().map(|envelope| envelope.mutation_id.0.clone()).collect();
+         if ids.is_empty() {
+             return None;
+@@ -202,6 +204,7 @@ impl WasmActor {
+             self.applied_op_ids.remove(id);
+         }
+         self.outbox.retain(|envelope| !ids.contains(&envelope.mutation_id.0));
++        self.document_backbone_retention.withdraw(&ids);
+         let _ = self.deliver_retraction(ids).await;
+         transition_refusal(&refused, reason)
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+index 58b9b32..1ee4eb8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+@@ -82,11 +82,15 @@ impl WasmActor {
+                         return;
+                     }
+                 };
+-                if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
++                let waits = self.document_backbone_retention.must_wait(message.len());
++                let admitted = if waits { self.document_backbone_retention.wait(message.len(), envelopes.clone()) } else { self.document_backbone_retention.retain(message.len(), &envelopes) };
++                if let Err(refusal) = admitted {
+                     self.reject_document_backbone(refusal);
+                     return;
+                 }
+-                if self.hub_space_id.is_some() {
++                if waits {
++                    self.emit_status_if_changed();
++                } else if self.hub_space_id.is_some() {
+                     self.relay_operations(&envelopes).await;
+                 } else {
+                     self.document_backbone_retention.release(&envelopes);
+@@ -107,6 +111,16 @@ impl WasmActor {
+         }
+     }
+ 
++    /// ▶️ Mirrors the native actor's `resume_document_backbone` — see its doc comment.
++    pub(super) async fn resume_document_backbone(&mut self) {
++        while let Some(resumed) = self.document_backbone_retention.resume() {
++            match resumed {
++                Ok(envelopes) => self.relay_operations(&envelopes).await,
++                Err(refusal) => self.reject_document_backbone(refusal),
++            }
++        }
++    }
++
+     pub fn reject_document_backbone(&mut self, outcome: CommandAckOutcome) {
+         let batch_id = self.next_local_rejection_batch_id;
+         self.next_local_rejection_batch_id = self.next_local_rejection_batch_id.wrapping_sub(1);
+@@ -130,12 +144,14 @@ impl WasmActor {
+         }
+     }
+ 
++    /// 🚿️ Mirrors the native actor's `flush_outbox` — see its doc comment.
+     pub async fn flush_outbox(&mut self) {
+-        if self.outbox.is_empty() || self.socket.is_none() {
++        if self.socket.is_none() {
+             return;
+         }
+         let envelopes = std::mem::take(&mut self.outbox);
+         self.relay_operations(&envelopes).await;
++        self.resume_document_backbone().await;
+     }
+     //#endregion 🔖️Relay
+ 
+@@ -179,8 +195,8 @@ impl WasmActor {
+             return;
+         }
+         self.server_frontier = Some(canonical_pair_baseline(&baseline));
+-        if !self.outbox.is_empty() {
+-            let _ = self.events.send(ArtifactEvent::RemoteMutations { envelopes: self.outbox.clone() });
++        for batch in self.document_backbone_retention.unsent_batches(&self.outbox) {
++            let _ = self.events.send(ArtifactEvent::RemoteMutations { envelopes: batch.to_vec() });
+         }
+         self.artifact_rebootstrap_required = false;
+     }
+@@ -261,7 +277,14 @@ impl WasmActor {
+         self.server_frontier = Some(pending.baseline_frontier);
+         self.pending_resume_token = Some(pending.resume_token);
+         self.required_tail_frontier = Some(pending.required_tail_frontier);
+-        if !self.outbox.is_empty() && self.remote.push(BackboneMessage::from_envelopes(&self.outbox)).await.is_err() {
++        let mut replayed = Ok(());
++        for batch in self.document_backbone_retention.unsent_batches(&self.outbox) {
++            replayed = self.remote.push(BackboneMessage::from_envelopes(batch)).await;
++            if replayed.is_err() {
++                break;
++            }
++        }
++        if replayed.is_err() {
+             let _ = self.events.send(ArtifactEvent::Conflict(MutationMessage {
+                 level: semio_framework_diagnostic::Severity::Error,
+                 code: semio_framework_diagnostic::FaultCode::new("artifactBootstrapLocalReplay"),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+index 04fc04f..c0d02cc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+@@ -151,9 +151,11 @@ impl ArtifactActor {
+             return;
+         }
+         let known = &self.known_op_ids;
+-        self.outbox.retain(|envelope| !known.contains(&envelope.mutation_id.0));
+-        if !self.outbox.is_empty() {
+-            self.emit(ArtifactEvent::RemoteMutations { envelopes: self.outbox.clone() });
++        let (committed, unsent) = std::mem::take(&mut self.outbox).into_iter().partition::<Vec<_>, _>(|envelope| known.contains(&envelope.mutation_id.0));
++        self.document_backbone_retention.release(&committed);
++        self.outbox = unsent;
++        for batch in self.document_backbone_retention.unsent_batches(&self.outbox) {
++            self.emit(ArtifactEvent::RemoteMutations { envelopes: batch.to_vec() });
+         }
+         self.artifact_rebootstrap_required = false;
+         self.reconnect_at = None;
+@@ -194,7 +196,6 @@ impl ArtifactActor {
+         }
+         if self.closing {
+             self.operation_cancel.cancel_now();
+-            self.document_backbone_retention.clear();
+             if let Some(mut pending) = self.artifact_bootstrap.take() {
+                 pending.assembler.abort();
+             }
+@@ -205,7 +206,7 @@ impl ArtifactActor {
+                 Ok(true) | Err(_) => return ArtifactDrive::MoreWork,
+                 Ok(false) => {}
+             }
+-            if !self.outbox.is_empty() && self.semio_hub.is_some() {
++            if self.document_backbone_retention.unsent_batches(&self.outbox).next().is_some() && self.semio_hub.is_some() {
+                 let deadline = *self.close_drain_deadline.get_or_insert_with(|| Instant::now() + ARTIFACT_CLOSE_OUTBOX_DRAIN);
+                 if Instant::now() < deadline {
+                     self.advance_blobs().await;
+@@ -237,6 +238,7 @@ impl ArtifactActor {
+                     }));
+                 }
+             }
++            self.document_backbone_retention.clear();
+             self.connect_future = None;
+             return ArtifactDrive::Terminal;
+         }
+@@ -414,12 +416,16 @@ impl ArtifactActor {
+                 if !self.admit_authored_images(&envelopes).await {
+                     return false;
+                 }
+-                if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
++                let waits = self.document_backbone_retention.must_wait(message.len());
++                let admitted = if waits { self.document_backbone_retention.wait(message.len(), envelopes.clone()) } else { self.document_backbone_retention.retain(message.len(), &envelopes) };
++                if let Err(refusal) = admitted {
+                     self.reject_document_backbone(refusal);
+                     return false;
+                 }
+                 self.persist_operations(&envelopes).await;
+-                if self.hub_space_id.is_some() {
++                if waits {
++                    self.emit_status_if_changed().await;
++                } else if self.hub_space_id.is_some() {
+                     self.relay_operations_to_hub(&envelopes).await;
+                 } else {
+                     self.document_backbone_retention.release(&envelopes);
+@@ -459,6 +465,16 @@ impl ArtifactActor {
+         }
+     }
+ 
++    /// ▶️ Relays the document batches that waited for the hub's answers, as far as those made room.
++    pub(super) async fn resume_document_backbone(&mut self) {
++        while let Some(resumed) = self.document_backbone_retention.resume() {
++            match resumed {
++                Ok(envelopes) => self.relay_operations_to_hub(&envelopes).await,
++                Err(refusal) => self.reject_document_backbone(refusal),
++            }
++        }
++    }
++
+     pub fn reject_document_backbone(&mut self, outcome: CommandAckOutcome) {
+         let batch_id = self.next_local_rejection_batch_id;
+         self.next_local_rejection_batch_id = self.next_local_rejection_batch_id.wrapping_sub(1);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
+index 8e1d43d..e516832 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
+@@ -303,7 +303,7 @@ impl ArtifactActor {
+             self.last_written_hash = Some(hash);
+             let _ = self.deliver_remote_operations(appended).await;
+         } else if !lost.is_empty() {
+-            if !self.pending_batches.is_empty() || !self.outbox.is_empty() {
++            if !self.pending_batches.is_empty() || self.document_backbone_retention.unsent_batches(&self.outbox).next().is_some() {
+                 self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "externalDivergence", "external history diverged while local operations are pending"));
+             } else {
+                 self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Warning, "externalHistoryReplaced", "the folder no longer holds operations this document had acknowledged; the document is reloaded from the folder"));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+index d98c758..147d099 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+@@ -87,6 +87,7 @@ impl ArtifactActor {
+                 }
+                 self.server_frontier = Some(frontier);
+                 self.finish_catchup_if_ready().await;
++                self.resume_document_backbone().await;
+             }
+             ServerFrame::Ack { batch_id, stages, frontier } => {
+                 if self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
+@@ -167,6 +168,7 @@ impl ArtifactActor {
+                 }
+             }
+         }
++        self.resume_document_backbone().await;
+         self.emit_status_if_changed().await;
+     }
+ 
+@@ -174,7 +176,7 @@ impl ArtifactActor {
+     /// store drop them and replay what remains. Answers the typed refusal of the history transitions among them
+     /// ([`transition_refusal`]).
+     pub async fn withdraw_refused(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
+-        let refused = withdrawal_closure(refused, &self.outbox);
++        let refused = withdrawal_closure(refused, self.document_backbone_retention.unsent_batches(&self.outbox).flatten());
+         let ids: Vec<String> = refused.iter().map(|envelope| envelope.mutation_id.0.clone()).collect();
+         if ids.is_empty() {
+             return None;
+@@ -184,6 +186,7 @@ impl ArtifactActor {
+             self.applied_op_ids.remove(id);
+         }
+         self.outbox.retain(|envelope| !ids.contains(&envelope.mutation_id.0));
++        self.document_backbone_retention.withdraw(&ids);
+         let _ = self.deliver_retraction(ids).await;
+         transition_refusal(&refused, reason)
+     }
+@@ -289,7 +292,7 @@ impl ArtifactActor {
+ 
+     /// 🚫️async: E1 pure sync body — see `emit` above; same `&self`-across-await mechanism.
+     pub fn status(&self) -> ArtifactSyncStatus {
+-        let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
++        let pending_mutations = self.pending_batches.values().map(Vec::len).sum::<usize>() + self.document_backbone_retention.waiting_operations();
+         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
+         let folder_acknowledged = self.folder.is_some() && !self.folder_overflow && self.folder_write_failures == 0 && self.unsaved.is_none() && self.last_written_hash.is_some();
+         let hub_acknowledged = self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty() && !self.folder_overflow && self.folder_write_failures == 0 && self.unsaved.is_none();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+index 7c69514..2987f40 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+@@ -73,12 +73,14 @@ impl ArtifactActor {
+         self.emit(ArtifactEvent::RebootstrapRequired { control });
+     }
+ 
++    /// 🚿️ Sends the outbox and then what waits behind it, as far as there is room.
+     pub async fn flush_outbox(&mut self) {
+-        if self.outbox.is_empty() || self.semio_hub.is_none() {
++        if self.semio_hub.is_none() {
+             return;
+         }
+         let envelopes = std::mem::take(&mut self.outbox);
+         self.relay_operations_to_hub(&envelopes).await;
++        self.resume_document_backbone().await;
+     }
+ 
+     pub async fn finish_catchup_if_ready(&mut self) {
+@@ -351,7 +353,7 @@ impl ArtifactActor {
+         self.server_frontier = Some(pending.baseline_frontier);
+         self.pending_resume_token = Some(pending.resume_token);
+         self.required_tail_frontier = Some(pending.required_tail_frontier);
+-        if !self.outbox.is_empty() && self.replay_local_outbox_after_bootstrap().await.is_err() {
++        if self.document_backbone_retention.unsent_batches(&self.outbox).next().is_some() && self.replay_local_outbox_after_bootstrap().await.is_err() {
+             self.emit(ArtifactEvent::Conflict(MutationMessage {
+                 level: semio_framework_diagnostic::Severity::Error,
+                 code: semio_framework_diagnostic::FaultCode::new("artifactBootstrapLocalReplay"),
+@@ -373,7 +375,10 @@ impl ArtifactActor {
+         if std::mem::take(&mut self.fail_bootstrap_local_replay_once) {
+             return Err(semio_os_vcs::VcsError::Backbone("injected bootstrap local replay failure".into()));
+         }
+-        self.remote.push(BackboneMessage::from_envelopes(&self.outbox)).await
++        for batch in self.document_backbone_retention.unsent_batches(&self.outbox) {
++            self.remote.push(BackboneMessage::from_envelopes(batch)).await?;
++        }
++        Ok(())
+     }
+ 
+     #[cfg(any(test, feature = "testing"))]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs
+index 2260e46..f613a1f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs
+@@ -121,6 +121,81 @@ async fn a_refused_supersession_is_retracted_as_a_typed_refusal() {
+     assert_eq!((outbox, rebootstrap), (Vec::<String>::new(), false), "the refused batch is never requeued and nothing rebuilds");
+ }
+ 
++/// 🚦️ The batches that wait for the hub's answers share the fate of the outbox: they count as pending, a refusal withdraws those
++/// that depend on the refused operation, an answer sends the others, and a reseed hands them back to the guest.
++#[cfg(not(target_arch = "wasm32"))]
++#[tokio::test]
++async fn waiting_batches_share_the_fate_of_the_outbox() {
++    let (bootstrap, pair) = demo_artifact_bootstrap(true).await;
++    let baseline = bootstrap.baseline_frontier.clone();
++    let (_backbone, remote) = ChannelBackbone::pair("native-waiting-test").await;
++    let (_, receiver) = artifact_mailbox_pair();
++    let (events, mut event_rx) = broadcast::channel(1024);
++    let mut actor = native_actor::ArtifactActor::new(
++        test_pool(),
++        ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Hub { base_url: "http://hub.local".into(), space_id: "space-waiting".into(), surface: None }], watch_external: false, actor: "waiting-test".into() },
++        remote,
++        receiver,
++        events,
++        Arc::new(std::sync::RwLock::new(None)),
++        Arc::new(std::sync::RwLock::new(None)),
++        None,
++        semio_framework_async::CancelToken::root_now(),
++    )
++    .await;
++    let receipt = "hub.v1.dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
++    let mut socket = connect(&mut actor, receipt).await;
++    assert!(matches!(receive_frame(&mut socket).await, ClientFrame::SocketHelloV1 { .. }));
++    actor.inject_hub_frame(ServerFrame::Session { actor: receipt.into(), color: 3 }).await;
++    let batch = |id: &str, dependencies: &[&str]| {
++        let mut envelope = document_backbone_envelope(id, "demo");
++        envelope.dependencies = dependencies.iter().map(|id| MutationId((*id).into())).collect();
++        ArtifactActorMsg::DocumentBackbone { message: document_backbone_message(&[envelope]) }
++    };
++    let capacity = semio_os_store_backbone::BACKBONE_CHANNEL_MAXIMUM_MESSAGES;
++    let mut first = None;
++    for index in 0..capacity {
++        actor.handle_test_cmd(batch(&format!("edit-{index}"), &[])).await;
++        let ClientFrame::Commands { batch_id, .. } = receive_frame(&mut socket).await else { panic!("a batch within the capacity is sent") };
++        first.get_or_insert(batch_id);
++    }
++    actor.handle_test_cmd(batch("dependent", &["edit-0"])).await;
++    actor.handle_test_cmd(batch("independent", &[])).await;
++    let mut pending = 0;
++    while let Ok(event) = event_rx.try_recv() {
++        if let ArtifactEvent::Status(status) = event {
++            pending = status.pending_mutations;
++        }
++    }
++    assert_eq!(pending, capacity + 2, "what waits is pending");
++
++    let refusal = ApplyOutcome::Rejected { reason: "refused".into(), messages: Vec::new() };
++    actor.inject_hub_frame(ServerFrame::Ack { batch_id: first.expect("a first batch"), stages: vec![AckStage::Applied { outcome: Box::new(refusal) }], frontier: baseline.clone() }).await;
++    let mut retracted = Vec::new();
++    while let Ok(event) = event_rx.try_recv() {
++        let ArtifactEvent::DocumentBackbone { message } = event else { continue };
++        if let BackboneMessage::Retract { mutation_ids } = decode_hot_backbone_message_exact(&message).expect("canonical backbone message") {
++            retracted.extend(mutation_ids);
++        }
++    }
++    assert_eq!(retracted, ["edit-0", "dependent"], "the refusal takes its waiting dependent with it");
++    let ClientFrame::Commands { envelopes, .. } = receive_frame(&mut socket).await else { panic!("the answer makes room") };
++    assert_eq!(envelopes.iter().map(|envelope| envelope.mutation_id.0.as_str()).collect::<Vec<_>>(), ["independent"]);
++
++    actor.handle_test_cmd(batch("late", &[])).await;
++    let control = semio_os_spr::RebootstrapRequired { space_id: "space-waiting".into(), document_id: "demo".into(), checkpoint_id: [0x22; 32], descriptor_hash: [0x11; 32], baseline_frontier: baseline.clone() };
++    actor.inject_hub_frame(ServerFrame::RebootstrapRequired { control }).await;
++    let baseline_frontier = semio_os_directory::ArtifactFrontier { document_id: "demo".into(), head_edit_ordinal: baseline.head_edit_ordinal, head_edit_id: baseline.head_edit_id.clone(), last_commit_seq: baseline.last_commit_seq, chain_hash: semio_os_directory::ArtifactHash(baseline.chain_hash) };
++    actor.handle_test_cmd(ArtifactActorMsg::Reseed { pack: pair.pack.clone(), spr: pair.spr.clone(), baseline: baseline_frontier }).await;
++    let mut replayed = Vec::new();
++    while let Ok(event) = event_rx.try_recv() {
++        if let ArtifactEvent::RemoteMutations { envelopes } = event {
++            replayed.extend(envelopes.into_iter().map(|envelope| envelope.mutation_id.0));
++        }
++    }
++    assert_eq!((replayed.len(), replayed.last().map(String::as_str)), (capacity + 1, Some("late")), "the guest gets the waiting batch back too");
++}
++
+ /// 🫙️ Every case of the folder-archive-presence corpus an append-only folder log can stage (its folder never returns to
+ /// absent after holding an archive), through the native actor over a real folder: the bootstrap read of an empty folder
+ /// announces `DocumentArchiveAbsent` exactly once, no later read does, and an archive whose bytes the folder is known to hold
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/📮️mailbox-and-backbone-envelope-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/📮️mailbox-and-backbone-envelope-laws/🦀️.rs
+index 0e3ccd6..f797968 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/📮️mailbox-and-backbone-envelope-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/📮️mailbox-and-backbone-envelope-laws/🦀️.rs
+@@ -105,6 +105,30 @@ fn document_backbone_mailbox_and_retention_are_exact_bounded_and_terminal() {
+     assert_eq!((retention.bytes, retention.messages, retention.entries.len()), (0, 0, 0));
+ }
+ 
++/// ⏳️ Batches past the pending capacity wait in order until the hub answered the ones before them, and none is lost.
++#[test]
++fn document_backbone_batches_past_the_capacity_wait_in_order() {
++    let batch = |name: &str| vec![document_backbone_envelope(name, "document-a")];
++    let large = 900_000;
++    let mut retention = DocumentBackboneRetentionV1::default();
++    assert!(!retention.must_wait(large));
++    retention.retain(large, &batch("part-0")).expect("the first part is retained");
++    assert!(retention.must_wait(large) && !retention.must_wait(1));
++    retention.wait(large, batch("part-1")).expect("the second part waits");
++    assert!(retention.must_wait(1), "a small batch never overtakes a waiting one");
++    retention.wait(1, batch("undo")).expect("the undo waits behind it");
++    assert!(retention.resume().is_none(), "nothing leaves before an answer");
++    retention.release(&batch("part-0"));
++    for expected in ["part-1", "undo"] {
++        let resumed = retention.resume().expect("room was made").expect("it is retained");
++        assert_eq!(resumed[0].mutation_id.0, expected);
++    }
++    assert!(retention.resume().is_none());
++    assert_eq!((retention.bytes, retention.messages), (large + 1, 2));
++    while retention.wait(large, batch("more")).is_ok() {}
++    assert_eq!(retention.waiting.len(), (semio_os_spr::DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES - large - 1) / large, "the parts of a large import fit the backlog");
++}
++
+ #[cfg(not(target_arch = "wasm32"))]
+ #[test]
+ fn artifact_mailbox_wake_storm_coalesces_until_fifo_becomes_empty() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+index 98c3f6f..47605af 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+@@ -15,9 +15,54 @@ pub struct DocumentBackboneRetentionV1 {
+     pub entries: std::collections::HashMap<String, (usize, usize)>,
+     pub bytes: usize,
+     pub messages: usize,
++    /// ⏳️ The batches that wait, in order, until the hub answered enough of the retained ones.
++    pub waiting: std::collections::VecDeque<(usize, Vec<MutationEnvelope>)>,
+ }
+ 
+ impl DocumentBackboneRetentionV1 {
++    /// ⏳️ Whether a batch of `message_bytes` has to wait: earlier ones wait already, or the retained ones leave no room for it.
++    pub fn must_wait(&self, message_bytes: usize) -> bool {
++        !self.waiting.is_empty() || message_bytes <= BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES && (self.messages >= BACKBONE_CHANNEL_MAXIMUM_MESSAGES || self.bytes.saturating_add(message_bytes) > BACKBONE_CHANNEL_MAXIMUM_BYTES)
++    }
++
++    /// 📥️ Queues a batch behind the ones that wait, refused once the retained and the waiting ones together fill the backlog.
++    pub fn wait(&mut self, message_bytes: usize, envelopes: Vec<MutationEnvelope>) -> Result<(), CommandAckOutcome> {
++        let bytes = self.waiting.iter().map(|(bytes, _)| bytes).sum::<usize>().saturating_add(self.bytes).saturating_add(message_bytes);
++        if self.messages + self.waiting.len() >= semio_os_spr::DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES || bytes > semio_os_spr::DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES {
++            return Err(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneCapacity, "document backbone pending capacity", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), bytes: Some(message_bytes as u64), limit: Some(semio_os_spr::DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES as u64) }));
++        }
++        self.waiting.push_back((message_bytes, envelopes));
++        Ok(())
++    }
++
++    /// ▶️ Retains the next waiting batch the answered ones made room for and hands it out to be relayed, or to be refused.
++    pub fn resume(&mut self) -> Option<Result<Vec<MutationEnvelope>, CommandAckOutcome>> {
++        let (message_bytes, _) = self.waiting.front()?;
++        if self.messages > 0 && (self.messages >= BACKBONE_CHANNEL_MAXIMUM_MESSAGES || self.bytes.saturating_add(*message_bytes) > BACKBONE_CHANNEL_MAXIMUM_BYTES) {
++            return None;
++        }
++        let (message_bytes, envelopes) = self.waiting.pop_front()?;
++        Some(self.retain(message_bytes, &envelopes).map(|()| envelopes))
++    }
++
++    /// 📤️ Every batch the hub has not been sent: `outbox` first, then the waiting ones, in their order.
++    pub fn unsent_batches<'a>(&'a self, outbox: &'a [MutationEnvelope]) -> impl Iterator<Item = &'a [MutationEnvelope]> + Clone + 'a {
++        (!outbox.is_empty()).then_some(outbox).into_iter().chain(self.waiting.iter().map(|(_, envelopes)| envelopes.as_slice()))
++    }
++
++    /// 🔢️ How many operations wait.
++    pub fn waiting_operations(&self) -> usize {
++        self.waiting.iter().map(|(_, envelopes)| envelopes.len()).sum()
++    }
++
++    /// 🔙️ Drops the withdrawn operations `ids` from the waiting batches.
++    pub fn withdraw(&mut self, ids: &[String]) {
++        self.waiting.retain_mut(|(_, envelopes)| {
++            envelopes.retain(|envelope| !ids.contains(&envelope.mutation_id.0));
++            !envelopes.is_empty()
++        });
++    }
++
+     pub fn retain(&mut self, message_bytes: usize, envelopes: &[MutationEnvelope]) -> Result<(), CommandAckOutcome> {
+         if envelopes.is_empty() {
+             return Ok(());
+@@ -54,6 +99,7 @@ impl DocumentBackboneRetentionV1 {
+     }
+ 
+     pub fn clear(&mut self) {
++        self.waiting.clear();
+         self.entries.clear();
+         self.bytes = 0;
+         self.messages = 0;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+index aa6a278..c68bae2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -59,8 +59,8 @@ pub use protocol::io::{DiffBinary, DiffCodec, DiffText, OpBinary, OpText};
+ pub use crate::format::{FrameCursor, RecordFrame, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions};
+ pub use crate::format::retained::RetainedSprLimits;
+ pub use crate::history::{
+-    decode_history, decode_history_observed, encode_history, frontier_delta, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryLog, HistoryMessage, HistoryOpMeta,
+-    HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, REC_COMPOSITION, REC_TRANSITION,
++    decode_history, decode_history_observed, encode_history, encode_history_sealed, frontier_delta, history_head, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryHead, HistoryLog, HistoryMessage, HistoryOpMeta,
++    HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, REC_COMPOSITION, REC_HEAD, REC_TRANSITION,
+ };
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use crate::io::{compact, recover_file, CompactOptions, HistoryFile, KeepSnapshots, ResumeState, TailFollower};
+@@ -71,7 +71,7 @@ pub use crate::wire::{ProtocolLimits, RecordHasher, SignatureVerifier, Signer};
+ pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_CUT_BYTES};
+ pub use crate::causal::{
+     frontier_delta as runtime_frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_ids_for_edit, mutation_id_for_edit_operation, CausalPayload, ArtifactDiff, FrontierComparison as RuntimeFrontierComparison, FrontierSummary as RuntimeFrontierSummary, InsertResult,
+-    InverseMutation, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES,
++    InverseMutation, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BACKLOG_MAXIMUM_MESSAGES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES,
+ };
+ pub use crate::causal::transition::{
+     HistoryTransitionEvents, HistoryTransitionWireCursor, HistoryTransitionBorrowedIdentity, HistoryTransitionCommitView, HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView, HistoryFoldControl, HistoryFoldJob, HistoryFoldJobStep, fold_history_for_controlled, decode_history_transition_controlled, decode_history_envelope_controlled, copy_history_trunk, copy_history_text, copy_history_text_parts, copy_history_bytes, copy_history_payload, history_envelope_id_controlled,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+index 81f7bcb..99511ee 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -12,7 +12,7 @@ import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
+ import { parseDirectorySpaceListEntryV1 } from "@semio-tech/framework/directory-client";
+ import { parseDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, directoryCommandRequestJson } from "@semio-tech/framework/directory/io/text";
+ import { hubDeviceInstanceIdV1 } from "@semio-tech/framework/directory/sign-in";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
++import { DOCUMENT_BACKBONE_BACKLOG_LIMITS } from "@semio-tech/framework/replication";
+ import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+ import { programHistoryKeyV1, withProgramEntriesV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { EMPTY_LOCAL_CATALOG_V1 } from "../../🗂️local-catalog/🟦️.ts";
+@@ -170,7 +170,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
+     try {
+       if (!(message instanceof Uint8Array) || message.length === 0 || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) throw new Error("document-backbone.invalid-message");
+       if (entry.port === null) {
+-        if (entry.pending.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - entry.pendingBytes) {
++        if (entry.pending.length >= DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages || message.length > DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - entry.pendingBytes) {
+           return;
+         }
+         sourceIngestionRef.current.queued(entry, () => beginDocumentSourceWork(runtimeKey, entry));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+index 9562351..6549a3b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -29,7 +29,7 @@ import {
+   decodeMergeReportFromWire,
+   faultDisplayMessage
+ } from "@semio-tech/framework/app-channel";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
++import { DOCUMENT_BACKBONE_BACKLOG_LIMITS } from "@semio-tech/framework/replication";
+ import { DEFAULT_UI_DOCUMENT_LIMITS } from "../../📃️UiDocumentStore/🟦️.tsx";
+ import { activationReasonForAppId, type AppDefinition } from "@semio-tech/framework";
+ import { descriptorPackageAssets, descriptorPackageComponents, fetchDescriptorManifest } from "@semio-tech/framework";
+@@ -539,7 +539,7 @@ function createDocumentPortBinder(scope: PluginHandleScope, instances: ReturnTyp
+     const binding = new ActorDocumentBindingV1({ ...identity, actorId, activationGeneration: activation.activationGeneration, instanceId }, bindingGeneration, {
+       current,
+       assertActive: () => activation.assertActive(),
+-      limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages },
++      limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumMessages },
+       send,
+       takeControlOutbound: () => controlOutbound.splice(0),
+       exchange: async command => {
+diff --git a/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts b/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+index 432009b..bbcd9be 100644
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+@@ -11,7 +11,7 @@ type Vitest = NonNullable<ImportMeta["vitest"]>;
+ export async function registerDocumentBackboneBatchTests(vitest: Vitest, dependencies: BackboneWorkerTestDependencies, source: TestSource): Promise<void> {
+   const { beforeEach, describe, expect, it, vi } = vitest;
+   const { resetWorkerLaw, installVerifiedDocumentBackbonePair, exactDocumentBackboneMessage } = workerLawFakesV1(vitest, dependencies, source);
+-  const { testSeams, encodeBackboneMessage, encodeDocumentBackboneEnvelopeBatchExact, encodePackValue, openArtifact, artifactState, handleHubFrame, handleTsRequest, decodeClientFrame, closeArtifact, DOCUMENT_BACKBONE_RETENTION_LIMITS, handleAck, parseDocumentExecutionTargetLeaseFieldsV1, sameLeaseFieldsV1, HUB_RECONNECT_MAX_MS } = dependencies;
++  const { testSeams, encodeBackboneMessage, encodeDocumentBackboneEnvelopeBatchExact, encodePackValue, openArtifact, artifactState, handleHubFrame, handleTsRequest, decodeClientFrame, closeArtifact, DOCUMENT_BACKBONE_BACKLOG_LIMITS, handleAck, parseDocumentExecutionTargetLeaseFieldsV1, sameLeaseFieldsV1, HUB_RECONNECT_MAX_MS } = dependencies;
+   //#region 🔖️OfflineResilienceTests
+   describe("backbone-worker offline resilience", () => {
+ 
+@@ -152,18 +152,19 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
+         const state = artifactState(documentId, "space-1")!;
+         installVerifiedDocumentBackbonePair(state);
+         await handleHubFrame(state, { Session: { actor, color: 1 } });
+-        const targets = [262_144, 262_144, 262_144, 262_143] as const;
++        const targets = Array.from({ length: 32 }, (_, index) => (index === 31 ? 262_143 : 262_144));
+         targets.forEach((target, index) => handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: messageOfSize(`edit-${index}`, target) } }));
+-        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1);
+-        expect(state.pendingDocumentBackboneMessages).toBe(4);
++        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - 1);
++        expect(state.pendingDocumentBackboneMessages).toBe(targets.length);
++        expect(state.pendingBatches.size, "one batch is in flight, the others wait").toBe(1);
+         const refused = messageOfSize("edit-refused", 128);
+         handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: refused } });
+-        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1);
+-        expect(outcomes.at(-1)).toMatchObject({ kind: "event", event: { kind: "commandOutcome", outcome: { kind: "rejected", code: "local.backbone-capacity", reason: "document backbone pending capacity", messages: [], detail: { envelopes: 1, limit: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes } } } });
++        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - 1);
++        expect(outcomes.at(-1)).toMatchObject({ kind: "event", event: { kind: "commandOutcome", outcome: { kind: "rejected", code: "local.backbone-capacity", reason: "document backbone pending capacity", messages: [], detail: { envelopes: 1, limit: DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes } } } });
+         await handleAck(state, 0, [{ Applied: { outcome: "Accepted" } }]);
+-        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1 - targets[0]);
++        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - 1 - targets[0]);
+         handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: refused } });
+-        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1 - targets[0] + refused.byteLength);
++        expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_BACKLOG_LIMITS.maximumBytes - 1 - targets[0] + refused.byteLength);
+         closeArtifact(documentId, "space-1", state.openClientInstanceId);
+         expect(state.pendingDocumentBackboneBytes).toBe(0);
+         expect(state.pendingDocumentBackboneMessages).toBe(0);

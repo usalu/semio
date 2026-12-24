@@ -88,6 +88,7 @@ fn tangent_joint(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &B
 /// * a vertex with exactly ONE blended edge keeps its two unblended edges, shortened to where the
 ///   tangency curves cross the third (cap) face's plane, and that cap face gains the blend's end
 ///   curve as a new boundary edge;
+/// * a vertex with TWO blended edges either joins them tangentially or ends both in a mitre ([`mitre_corner`]);
 /// * a vertex with ALL THREE edges blended loses its three edges entirely: each face's two tangency
 ///   curves meet at one point and the three end curves bound a corner patch — a sphere octant for a
 ///   fillet (the ball resting in the corner touches all three faces, so those three points share
@@ -105,16 +106,20 @@ pub(super) fn build_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], p
     }
     let (star_edges, star_faces) = vertex_star(body, vertex, solid_faces);
     if star_edges.len() != 3 || star_faces.len() != 3 {
-        return Err(KernelError::Operation(format!("blend: vertex {vertex} is not trihedral ({} edges, {} faces) — no exact corner exists", star_edges.len(), star_faces.len())));
+        return Err(BlendReason::CornerCrowded.into());
+    }
+    let sense = patches[&incident[0]].sense();
+    if incident.iter().any(|edge| patches[edge].sense() != sense) {
+        return Err(BlendReason::CornerMixed.into());
     }
     match incident.len() {
         1 => {
             let patch = &patches[&incident[0]];
             let cap = *star_faces.iter().find(|f| **f != patch.faces[0] && **f != patch.faces[1]).ok_or_else(|| KernelError::Operation("blend: no cap face at a partially blended vertex".into()))?;
-            let (cap_point, cap_normal) = face_plane(body, cap)?;
+            let (cap_point, cap_normal) = face_plane(body, cap).map_err(|_| KernelError::from(BlendReason::FaceCurved))?;
             for i in 0..2 {
                 let Curve3::Line { origin, dir } = patch.tangency(i) else {
-                    return Err(KernelError::Operation("blend: a partially blended vertex needs straight tangency curves".into()));
+                    return Err(BlendReason::EdgeCurved.into());
                 };
                 let point = line_plane_point(origin, dir, cap_point, cap_normal).ok_or_else(|| KernelError::Operation("blend: the tangency curve runs parallel to its own cap face".into()))?;
                 corner.runs.insert((patch.edge, patch.faces[i]), tangency_param(patch, i, point)?);
@@ -124,8 +129,10 @@ pub(super) fn build_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], p
             corner.corner_edges = vec![patch.edge];
         }
         3 => {
-            if let Some(compound) = three_radii_corner(body, vertex, incident, patches)? {
-                return Ok(compound);
+            if sense > 0.0 {
+                if let Some(compound) = three_radii_corner(body, vertex, incident, patches)? {
+                    return Ok(compound);
+                }
             }
             let mut normals: BTreeMap<FaceId, Vec3> = BTreeMap::new();
             let vertex_position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
@@ -149,7 +156,7 @@ pub(super) fn build_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], p
                 corner.points.insert(face, point);
             }
             corner.corner_edges = incident.to_vec();
-            if let Some(canal) = canal_corner(incident, patches, &corner.points, &normals)? {
+            if let Some(canal) = if sense > 0.0 { canal_corner(incident, patches, &corner.points, &normals)? } else { None } {
                 corner.corner_surface = Some(canal.surface);
                 corner.trims = canal.trims;
             } else {
@@ -161,19 +168,103 @@ pub(super) fn build_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], p
                         return Err(KernelError::Operation("blend: a corner patch needs its neighbours trimmed at one common station".into()));
                     }
                 }
-                corner.corner_surface = Some(corner_surface(&corner.points, &normals, spec)?);
+                corner.corner_surface = Some(corner_surface(&corner.points, &normals, spec, sense)?);
             }
         }
-        count => return tangent_joint_or_refuse(body, vertex, incident, patches, count),
+        2 => {
+            return match tangent_joint(body, vertex, incident, patches)? {
+                Some(joint) => Ok(joint),
+                None => mitre_corner(body, vertex, incident, patches, (&star_edges, &star_faces), spec),
+            }
+        }
+        _ => return Err(BlendReason::CornerCrowded.into()),
     }
     Ok(corner)
 }
 
-/// 🚫️ The [`tangent_joint`] of two blended edges; every other count below three has no exact corner.
+/// 📐️ The corner where two blended edges of one sense meet and the third stays: the third is shortened to the one
+/// point both patches reach on it, and the patches end in one common curve through that point and the point on
+/// their shared face, a plane ellipse for two equal cylinders and a straight line for two chamfer planes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn tangent_joint_or_refuse(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, count: usize) -> Result<Corner, KernelError> {
-    let joint = if count == 2 { tangent_joint(body, vertex, incident, patches)? } else { None };
-    joint.ok_or_else(|| KernelError::Operation(format!("blend: vertex {vertex} has {count} of its 3 edges blended — an exact corner needs either one or all")))
+fn mitre_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, (star_edges, star_faces): (&BTreeSet<EdgeId>, &BTreeSet<FaceId>), spec: BlendSpec) -> Result<Corner, KernelError> {
+    let line = |curve: Curve3| match curve {
+        Curve3::Line { origin, dir } => Ok((origin, dir)),
+        _ => Err(KernelError::from(BlendReason::EdgeCurved)),
+    };
+    let position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+    let third = star_edges.iter().find(|edge| !incident.contains(edge)).and_then(|edge| body.edges.get(*edge)).and_then(|edge| body.curves3.get(edge.curve)).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: incident.to_vec(), trims: BTreeMap::new(), compound: None };
+    let mut shared = None;
+    for &face in star_faces {
+        let owners: Vec<(EdgeId, usize)> = incident.iter().filter_map(|edge| patches[edge].faces.iter().position(|held| *held == face).map(|side| (*edge, side))).collect();
+        let mut lines = owners.iter().map(|(edge, side)| line(patches[edge].tangency(*side))).collect::<Result<Vec<_>, _>>()?;
+        match owners.len() {
+            1 => lines.push(line(third.clone())?),
+            2 => shared = Some(face),
+            _ => return Err(BlendReason::CornerCrowded.into()),
+        }
+        let &[(a, da), (b, db)] = lines.as_slice() else { return Err(BlendReason::CornerSkewed.into()) };
+        let point = line_line_point(a, da, b, db).ok_or(BlendReason::CornerSkewed)?;
+        for (edge, side) in &owners {
+            corner.runs.insert((*edge, face), tangency_param(&patches[edge], *side, point)?);
+        }
+        corner.points.insert(face, point);
+    }
+    let top = shared.ok_or(BlendReason::CornerCrowded)?;
+    let sides: Vec<FaceId> = star_faces.iter().copied().filter(|face| *face != top).collect();
+    let (at, other) = (corner.points[&sides[0]], corner.points[&sides[1]]);
+    if at.distance(other) > WELD {
+        return Err(BlendReason::CornerUnequal.into());
+    }
+    corner.points.insert(sides[1], at);
+    let first = &patches[&incident[0]];
+    let (from, to) = (corner.points[&first.faces[0]], corner.points[&first.faces[1]]);
+    let curve = match spec.fillet_radius() {
+        Some(radius) => {
+            let center = corner.points[&top] - outward_normal_at(body, top, position)? * (first.sense() * radius);
+            let normal = unit((corner.points[&top] - center).cross(at - center), "mitre plane")?;
+            mitre_ellipse(first, center, normal)?
+        }
+        None => Curve3::Line { origin: from, dir: to - from },
+    };
+    for edge in incident {
+        let along = corner.points[&patches[edge].faces[0]].distance(from) <= WELD;
+        corner.trims.insert(*edge, if along { curve.clone() } else { reversed_end(&curve) });
+    }
+    Ok(corner)
+}
+
+/// 🎨️ The ellipse a plane cuts out of a cylindrical patch, as a rational quadratic Bézier from `faces[0]`'s tangency
+/// ruling to `faces[1]`'s: all rulings are parallel, so sliding along them into the plane moves the arc's own control net.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn mitre_ellipse(patch: &Patch, plane_point: Pnt3, plane_normal: Vec3) -> Result<Curve3, KernelError> {
+    let Surface::Cylinder { frame, radius } = &patch.surface else {
+        return Err(BlendReason::CornerSkewed.into());
+    };
+    let (u0, u1) = (patch.cross[0], patch.cross[1]);
+    let (half, mid) = (0.5 * (u1 - u0), 0.5 * (u0 + u1));
+    let along = frame.z.dot(plane_normal);
+    if !(half.abs() > 0.0 && half.abs() < FRAC_PI_2) || along.abs() <= DIR_EPS {
+        return Err(BlendReason::CornerSkewed.into());
+    }
+    let cos_half = half.cos();
+    let net = [(u0.cos(), u0.sin(), 1.0), (mid.cos() / cos_half, mid.sin() / cos_half, cos_half), (u1.cos(), u1.sin(), 1.0)];
+    let controls = net.iter().map(|&(x, y, _)| {
+        let base = frame.origin + frame.x * (radius * x) + frame.y * (radius * y);
+        base + frame.z * ((plane_point - base).dot(plane_normal) / along)
+    });
+    let knots = KnotVector::new(vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0], 2, 3).ok_or_else(|| KernelError::Operation("blend: conic knot vector".into()))?;
+    Ok(Curve3::Nurbs { knots, controls: controls.collect(), weights: net.iter().map(|&(_, _, weight)| weight).collect() })
+}
+
+/// 🔁️ A mitre curve over `(0, 1)` walked the other way.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn reversed_end(curve: &Curve3) -> Curve3 {
+    match curve {
+        Curve3::Line { origin, dir } => Curve3::Line { origin: *origin + *dir, dir: -*dir },
+        Curve3::Nurbs { knots, controls, weights } => Curve3::Nurbs { knots: knots.clone(), controls: controls.iter().rev().copied().collect(), weights: weights.iter().rev().copied().collect() },
+        other => other.clone(),
+    }
 }
 
 /// 🎨️ The corner patch closing a fully blended trihedral vertex: a sphere of the fillet's own
@@ -181,9 +272,10 @@ fn tangent_joint_or_refuse(body: &Body, vertex: VertexId, incident: &[EdgeId], p
 /// that same centre and radius, is a GREAT circle on it), or the plane through the three chamfer
 /// corner points. The sphere's frame is pinned with `z` on a face normal perpendicular to the other
 /// two, which puts that face's corner at the pole and makes all three boundaries iso-lines: one
-/// equator and two meridians.
+/// equator and two meridians. In an inward corner (`sense` −1) the ball lies outside the solid, so
+/// every direction from its centre is reversed.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn corner_surface(points: &BTreeMap<FaceId, Pnt3>, normals: &BTreeMap<FaceId, Vec3>, spec: BlendSpec) -> Result<Surface, KernelError> {
+pub(super) fn corner_surface(points: &BTreeMap<FaceId, Pnt3>, normals: &BTreeMap<FaceId, Vec3>, spec: BlendSpec, sense: f64) -> Result<Surface, KernelError> {
     if matches!(spec, BlendSpec::VariableFillet(..)) {
         return ball_surface(points, normals);
     }
@@ -192,25 +284,25 @@ pub(super) fn corner_surface(points: &BTreeMap<FaceId, Pnt3>, normals: &BTreeMap
         Some(r) => {
             for rotation in 0..3 {
                 let (a, b, c) = (faces[rotation], faces[(rotation + 1) % 3], faces[(rotation + 2) % 3]);
-                let (na, nb, nc) = (normals[&a], normals[&b], normals[&c]);
+                let (na, nb, nc) = (normals[&a] * sense, normals[&b] * sense, normals[&c] * sense);
                 if na.dot(nb).abs() > DIR_EPS || na.dot(nc).abs() > DIR_EPS {
                     continue;
                 }
                 let center = points[&a] - na * r;
                 for face in &faces {
-                    if (center + normals[face] * r).distance(points[face]) > 1e-7 {
+                    if (center + normals[face] * (sense * r)).distance(points[face]) > 1e-7 {
                         return Err(KernelError::Operation("blend: the three corner points do not share one rolling-ball centre".into()));
                     }
                 }
                 return Ok(Surface::Sphere { frame: Frame3 { origin: center, x: nb, y: na.cross(nb), z: na }, radius: r });
             }
-            Err(KernelError::Operation("blend: a spherical corner needs one face normal perpendicular to the other two".into()))
+            Err(BlendReason::CornerSkewed.into())
         }
         None => {
             let (p0, p1, p2) = (points[&faces[0]], points[&faces[1]], points[&faces[2]]);
             let normal = unit((p1 - p0).cross(p2 - p0), "chamfer corner normal")?;
             let outward = normals.values().fold(Vec3::ZERO, |acc, n| acc + *n);
-            let normal = if normal.dot(outward) >= 0.0 { normal } else { -normal };
+            let normal = if normal.dot(outward) * sense >= 0.0 { normal } else { -normal };
             Ok(Surface::Plane { frame: Frame3::from_normal(p0, normal).ok_or_else(|| KernelError::Operation("blend: degenerate chamfer corner plane".into()))? })
         }
     }

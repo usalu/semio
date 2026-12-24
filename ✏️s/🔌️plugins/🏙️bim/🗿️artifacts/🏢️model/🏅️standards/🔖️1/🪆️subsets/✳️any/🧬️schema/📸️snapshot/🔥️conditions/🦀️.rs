@@ -55,6 +55,9 @@ pub fn conditions_problem(conditions: &SpaceConditions) -> Option<Problem> {
     if !non_negative(conditions.ventilation_rate) {
         return Some(("ventilation_rate", "A ventilation rate is a finite flow per square metre, zero or more."));
     }
+    if !non_negative(conditions.air_change_rate) {
+        return Some(("air_change_rate", "An air change rate is a finite number of air changes per hour, zero or more."));
+    }
     if !non_negative(conditions.lighting_power_density) {
         return Some(("lighting_power_density", "A lighting power density is a finite power per square metre, zero or more."));
     }
@@ -68,12 +71,15 @@ fn u_value_ok(value: Option<f64>) -> bool {
     value.is_none_or(|value| value.is_finite() && value > 0.0 && value <= MAX_U_VALUE)
 }
 
-fn glazing_problem(u_value: Option<f64>, g_value: Option<f64>, frame_fraction: Option<f64>) -> Option<Problem> {
+fn glazing_problem(u_value: Option<f64>, g_value: Option<f64>, visible_transmittance: Option<f64>, frame_fraction: Option<f64>) -> Option<Problem> {
     if !u_value_ok(u_value) {
         return Some(("u_value", "A thermal transmittance is a positive number up to 10 watts per square metre and kelvin."));
     }
     if g_value.is_some_and(|value| !(value.is_finite() && (0.0..=1.0).contains(&value))) {
         return Some(("g_value", "A solar energy transmittance is a number from 0 to 1."));
+    }
+    if visible_transmittance.is_some_and(|value| !(value.is_finite() && (0.0..=1.0).contains(&value))) {
+        return Some(("visible_transmittance", "A visible light transmittance is a number from 0 to 1."));
     }
     if frame_fraction.is_some_and(|value| !(value.is_finite() && (0.0..1.0).contains(&value))) {
         return Some(("frame_fraction", "A frame fraction is a number from 0 up to, not including, 1."));
@@ -83,12 +89,12 @@ fn glazing_problem(u_value: Option<f64>, g_value: Option<f64>, frame_fraction: O
 
 /// 🩺️ Why the thermal data of a window type cannot be written, `None` when they can.
 pub fn window_thermal_problem(window: &WindowType) -> Option<Problem> {
-    glazing_problem(window.u_value, window.g_value, window.frame_fraction)
+    glazing_problem(window.u_value, window.g_value, window.visible_transmittance, window.frame_fraction)
 }
 
 /// 🩺️ Why the thermal data of a curtain wall type cannot be written, `None` when they can.
 pub fn curtain_thermal_problem(curtain: &CurtainWallType) -> Option<Problem> {
-    glazing_problem(curtain.u_value, curtain.g_value, curtain.frame_fraction)
+    glazing_problem(curtain.u_value, curtain.g_value, curtain.visible_transmittance, curtain.frame_fraction)
 }
 
 /// 🩺️ Why the thermal data of a door type cannot be written, `None` when they can.

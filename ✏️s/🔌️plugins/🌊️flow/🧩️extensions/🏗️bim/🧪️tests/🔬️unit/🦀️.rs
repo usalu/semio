@@ -64,6 +64,14 @@ fn input_of(case: &Json, outputs: &Outputs) -> Dictionary {
     entries(case.get("input")).into_iter().fold(Dictionary::new(), |input, (key, value)| input.insert(key, wired(value, outputs)))
 }
 
+/// 💉️ The declared defaults of the unconnected inputs, filled in as the evaluator does before it asks an operator.
+fn with_defaults(registry: &Registry, operator: &str, input: Dictionary) -> Dictionary {
+    registry.operator_info(operator).unwrap().inputs.iter().fold(input, |input, channel| match channel.default.as_ref().filter(|_| input.get(&channel.name).is_none()) {
+        Some(default) => input.insert(channel.name.clone(), default.clone()),
+        None => input,
+    })
+}
+
 fn lookup<'a>(output: &'a Dictionary, path: &str) -> Option<&'a Value> {
     let mut segments = path.split('.');
     let first = output.get(segments.next()?)?;
@@ -91,10 +99,12 @@ async fn shared_cases_hold() {
         let name = text_at(&case, "name");
         let mut outputs = Outputs::new();
         for step in case.get("steps").and_then(Json::as_array).into_iter().flatten() {
-            let output = registry.dispatch_cold(text_at(step, "operator"), input_of(step, &outputs)).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let operator = text_at(step, "operator");
+            let output = registry.dispatch_cold(operator, with_defaults(&registry, operator, input_of(step, &outputs))).unwrap_or_else(|error| panic!("{name}: {error}"));
             outputs.insert(text_at(step, "as").to_string(), output);
         }
-        let result = registry.dispatch_cold(text_at(&case, "operator"), input_of(&case, &outputs));
+        let operator = text_at(&case, "operator");
+        let result = registry.dispatch_cold(operator, with_defaults(&registry, operator, input_of(&case, &outputs)));
         match case.get("refusal").and_then(Json::as_str) {
             Some(refusal) => assert_eq!(result.map(|_| ()).map_err(|error| error.to_string()), Err(format!("invalid input: {refusal}")), "{name}"),
             None => {
@@ -188,7 +198,7 @@ async fn extension_bundle_extends_flow_and_evaluates() {
     assert_eq!(installed.topic_contributions[0].topic, "flow.extension");
     let input_json = r#"{"length":{"$schema":"number","value":4}}"#.to_string();
     let req =
-        semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("operatorId".to_string(), semio_framework_pack_json::Value::from("bim.element.wall")), ("inputJson".to_string(), semio_framework_pack_json::Value::from(input_json)), ("nodeHash".to_string(), semio_framework_pack_json::Value::from(1_i64))]));
+        semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("neuronId".to_string(), semio_framework_pack_json::Value::from("wall")), ("operatorId".to_string(), semio_framework_pack_json::Value::from("bim.element.wall")), ("inputJson".to_string(), semio_framework_pack_json::Value::from(input_json)), ("nodeHash".to_string(), semio_framework_pack_json::Value::from(1_i64))]));
     let out_bytes = (0..65_536).find_map(|_| {
         let step = original_caller.host_turn(|cx| semio_framework_async::poll::resolve_ready(extension_invoke("evaluate", req.as_bytes(), cx)).map_err(Into::into)).unwrap();
         assert!(step.refusal.is_none(), "evaluate refused: {:?}", step.refusal);
@@ -219,11 +229,12 @@ fn every_shared_case_is_the_same_direct_and_retained() {
         let mut outputs = Outputs::new();
         for step in case.get("steps").and_then(Json::as_array).into_iter().flatten() {
             let operator = text_at(step, "operator");
-            job_driver::assert_direct_equals_retained(&registry, &mut caller, operator, || input_of(step, &outputs));
-            let output = registry.dispatch_cold(operator, input_of(step, &outputs)).unwrap();
+            job_driver::assert_direct_equals_retained(&registry, &mut caller, operator, || with_defaults(&registry, operator, input_of(step, &outputs)));
+            let output = registry.dispatch_cold(operator, with_defaults(&registry, operator, input_of(step, &outputs))).unwrap();
             outputs.insert(text_at(step, "as").to_string(), output);
         }
-        job_driver::assert_direct_equals_retained(&registry, &mut caller, text_at(&case, "operator"), || input_of(&case, &outputs));
+        let operator = text_at(&case, "operator");
+        job_driver::assert_direct_equals_retained(&registry, &mut caller, operator, || with_defaults(&registry, operator, input_of(&case, &outputs)));
     }
     caller.retire_host().unwrap();
 }
@@ -240,9 +251,11 @@ fn a_growing_operator_reports_progress_over_many_steps() {
     let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
     let mut job = job_driver::admit(&registry, "bim.structure.grid", large_grid()).unwrap().expect("a job");
     let driven = job_driver::drive(job.as_mut(), &mut caller);
+    let reached = job.progress();
+    let remaining = caller.host_turn(|cx| Ok(cx.retained_grant())).unwrap();
     job_driver::close(job.as_mut());
     assert!(driven.steps > 20, "only {} steps", driven.steps);
-    let output = driven.output.unwrap();
+    let output = driven.output.unwrap_or_else(|failure| panic!("{failure} in {} after {} units, remaining {remaining:?}", reached.phase, reached.units_done));
     assert!(lookup(&output, "labels.2499.value").is_some());
     caller.retire_host().unwrap();
 }

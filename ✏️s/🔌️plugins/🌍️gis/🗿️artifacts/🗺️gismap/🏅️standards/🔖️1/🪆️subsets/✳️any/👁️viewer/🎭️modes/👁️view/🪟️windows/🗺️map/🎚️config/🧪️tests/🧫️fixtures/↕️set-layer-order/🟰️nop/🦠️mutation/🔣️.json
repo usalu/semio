@@ -1,0 +1,8 @@
+{
+  "kind": "set-layer-order",
+  "order": [
+    "routes",
+    "regions",
+    "positions"
+  ]
+}

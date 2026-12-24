@@ -45,6 +45,7 @@ pub(super) struct LinkedWeather {
     hasher: semio_framework_hash::Sha256,
     pub(super) digest: Option<[u8; 32]>,
     closed: bool,
+    diagnosis: Option<super::EnergySimulationRunReason>,
 }
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
@@ -54,14 +55,23 @@ fn paid(cx: &mut StepContext<'_>, bytes: usize, born: usize) -> Result<(), Origi
 
 impl LinkedWeather {
     pub(super) fn new(receiver: SharedRequestReceiver, port: ToolRunJobPort) -> Self {
-        Self { receiver: Some(receiver), decoder: None, header_binding:None,row_binding:None,row_close:None, owned: ManuallyDrop::new(Owned { wire: None, fault: None, epw: None, record:None,header:None,rows:Vec::new(),row_source:None,row:None, weather: None, port: Some(port) }), closing: None, phase: 0, units:0, position: 0, hasher: semio_framework_hash::Sha256::new(), digest: None, closed: false }
+        Self { receiver: Some(receiver), decoder: None, header_binding:None,row_binding:None,row_close:None, owned: ManuallyDrop::new(Owned { wire: None, fault: None, epw: None, record:None,header:None,rows:Vec::new(),row_source:None,row:None, weather: None, port: Some(port) }), closing: None, phase: 0, units:0, position: 0, hasher: semio_framework_hash::Sha256::new(), digest: None, closed: false, diagnosis: None }
     }
+
+    /// 📚️ A built-in source whose canonical pack is already in hand takes the same hashing, decoding and projection stages.
+    pub(super) fn captured(wire: Vec<u8>, port: ToolRunJobPort) -> Self {
+        Self { receiver: None, decoder: None, header_binding:None,row_binding:None,row_close:None, owned: ManuallyDrop::new(Owned { wire: Some(wire), fault: None, epw: None, record:None,header:None,rows:Vec::new(),row_source:None,row:None, weather: None, port: Some(port) }), closing: None, phase: 1, units:0, position: 0, hasher: semio_framework_hash::Sha256::new(), digest: None, closed: false, diagnosis: None }
+    }
+
+    /// 🩺️ The localized reason of a refused source, once it has one.
+    pub(super) fn diagnosis(&self) -> Option<super::EnergySimulationRunReason> { self.diagnosis }
 
     pub(super) fn progress(&self)->(u64,u64){(if self.phase>=2{self.owned.wire.as_ref().map_or(0,|bytes|bytes.len())as u64}else if self.phase==1{self.position as u64}else{0},if self.phase>=6{self.owned.weather.as_ref().map_or(self.position,|weather|weather.records.len())as u64}else{0})}
 
     pub(super) fn step(&mut self, cx: &mut StepContext<'_>, output: &mut Option<WeatherData>) -> Result<bool, OriginalTurnFailure> {
         let before=cx.retained_progress().copied_items;
         let result=self.step_one(cx,output);
+        if result.is_err()&&self.diagnosis.is_none(){self.diagnosis=match self.phase{0=>Some(super::EnergySimulationRunReason::WeatherUnresolved),2..=5|10..=13=>Some(super::EnergySimulationRunReason::WeatherUnreadable),_=>None};}
         self.units=self.units.saturating_add((cx.retained_progress().copied_items-before)as u64);
         result
     }

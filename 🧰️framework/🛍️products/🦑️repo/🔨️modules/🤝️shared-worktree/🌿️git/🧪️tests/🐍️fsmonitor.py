@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""🐍️ Independent oracle of the fsmonitor bound (`../🟦️.ts`: `fsmonitorPidsV1`, `fsmonitorWorktreeV1`, `boundFsmonitorV1`). It shares no code with the TypeScript and reads the same language-agnostic fixture.
-usage: 🐍️fsmonitor.py <🧯️fsmonitor.json>    prints `pids:<id>:<json>`, `socket:<id>:<json>`, `dirs:<id>:<json>` and `bound:<id>:<json>` per vector
+"""🐍️ Independent oracle of the fsmonitor bound (`../🟦️.ts`: `fsmonitorPidsV1`, `fsmonitorWorktreeV1`, `boundFsmonitorV1`, `keepFsmonitorBoundV1`). It shares no code with the TypeScript and reads the same language-agnostic fixture.
+usage: 🐍️fsmonitor.py <🧯️fsmonitor.json>    prints `pids:<id>:<json>`, `socket:<id>:<json>`, `dirs:<id>:<json>`, `bound:<id>:<json>` and `keeping:<id>:<json>` (the lines the keeper says) per vector
 Python 3.9 compatible."""
 import json,os,re,sys
 
@@ -31,6 +31,17 @@ def dirs(text):
         if block["fd"] is not None and block["fd"].isdigit() and block["type"]=="DIR" and block.get("name","").startswith("/"): return block["name"]
     return None
 
+def keeping(vector,schema):
+    limit=schema["definitions"]["Fsmonitor"]["const"]["maximumBytes"]
+    texts=schema["definitions"]["Texts"]["const"]
+    if vector["platform"] not in ("darwin","win32"): return []
+    said=[]
+    for size in vector["checks"]:
+        if size is None or size<=limit: continue
+        key="stopped" if vector["stops"] else "kept"
+        said.append(" / ".join(texts[language][key].format(pid=7,megabytes=int(size/1048576+0.5),maximum=limit//1048576) for language in ("en","de")))
+    return said
+
 def bound(vector):
     own=os.path.normpath(vector["worktree"])
     for daemon in vector["daemons"]:
@@ -46,4 +57,6 @@ if __name__=="__main__":
     out+=["socket:%s:%s"%(v["id"],json.dumps(socket(v["text"]),ensure_ascii=False)) for v in data["sockets"]]
     out+=["dirs:%s:%s"%(v["id"],json.dumps(dirs(v["text"]),ensure_ascii=False)) for v in data["dirs"]]
     out+=["bound:%s:%s"%(v["id"],json.dumps(bound(v),sort_keys=True)) for v in data["bounds"]]
+    schema=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","🧯️fsmonitor","🧬️schema","🔣️.json"),encoding="utf8"))
+    out+=["keeping:%s:%s"%(v["id"],json.dumps(keeping(v,schema),ensure_ascii=False)) for v in data["keepings"]]
     sys.stdout.buffer.write(("\n".join(out)+"\n").encode("utf8"))

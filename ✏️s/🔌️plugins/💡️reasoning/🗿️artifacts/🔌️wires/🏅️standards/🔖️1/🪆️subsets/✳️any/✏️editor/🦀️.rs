@@ -6,6 +6,8 @@ use crate::editor::wires::commands::add_node;
 use crate::editor::wires::commands::add_relationship;
 use crate::editor::wires::commands::delete_selection;
 use crate::editor::wires::commands::set_active_example;
+use crate::editor::wires::commands::graph_files::{WIRES_GRAPH_FILE_BYTES, WIRES_GRAPH_FILE_RAW_BYTES};
+use crate::editor::wires::commands::{export_graph, import_graph, import_graph_request};
 use crate::editor::wires::commands::{canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, node_graph_viewport};
 use crate::editor::wires::modes::edit;
 use crate::editor::wires::modes::edit::tools::reorganize;
@@ -169,6 +171,9 @@ pub fn wires_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
                 ("wires.relationship.self", LocalizedLabel::native("A node cannot be related to itself.", "Ein Knoten kann nicht mit sich selbst verbunden werden.")),
                 ("wires.selection.empty", LocalizedLabel::native("Select a node or relationship to delete.", "Einen Knoten oder eine Beziehung zum Löschen auswählen.")),
                 ("wires.action.unhandled", LocalizedLabel::native("This action is not available in the wires editor.", "Diese Aktion ist im Leitungseditor nicht verfügbar.")),
+                ("wires.exchange.format", LocalizedLabel::native("This file format is not supported here. Use JSON, text or GraphML to import.", "Dieses Dateiformat wird hier nicht unterstützt. Zum Importieren JSON, Text oder GraphML verwenden.")),
+                ("wires.exchange.unreadable", LocalizedLabel::native("The file is not a graph this editor can read.", "Die Datei ist kein Graph, den dieser Editor lesen kann.")),
+                ("wires.exchange.unwritable", LocalizedLabel::native("The board cannot be written in this format.", "Das Brett kann in diesem Format nicht geschrieben werden.")),
                 ("wires.child.projection", LocalizedLabel::native("The wires document's board child could not be restored.", "Das Brett-Kind des Leitungsdokuments konnte nicht wiederhergestellt werden.")),
             ]
         })
@@ -192,6 +197,9 @@ semio_plugin::app_commands! {
         "canvasPointerDown" as "pointer-down" => canvas_pointer_down::CanvasPointerDown,
         "canvasPointerUp" as "pointer-up" => canvas_pointer_up::CanvasPointerUp,
         "nodeGraphViewport" as "node-graph-viewport" => node_graph_viewport::NodeGraphViewport,
+        "exportGraph" as "export-graph" => export_graph::ExportGraph,
+        "importGraphRequest" as "import-graph-request" => import_graph_request::ImportGraphRequest,
+        "importGraph" as "import-graph" => import_graph::ImportGraph,
     }
 }
 //#endregion 🔖️Commands
@@ -206,7 +214,12 @@ pub struct ReasoningWiresPlayApp;
 /// refuses anything not classified `Migrated`, and `Migrated` in turn only survives the guest's
 /// `interactive-job.catalog-incomplete` boot check when this list, the publication contracts and the
 /// `bounded_first_step_tool_proofs!` row below name the same ids.
-pub const WIRES_RETAINED_TOOL_IDS: &[&str] = &["setActiveExample", "addNode", "addRelationship", "deleteSelection", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "nodeGraphViewport"];
+pub const WIRES_RETAINED_TOOL_IDS: &[&str] = &["setActiveExample", "addNode", "addRelationship", "deleteSelection", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "nodeGraphViewport", "exportGraph", "importGraphRequest"];
+/// 📥️ The verb whose payload is a whole file, run by its own factory under a larger wire ceiling.
+pub const WIRES_IMPORT_TOOL_IDS: &[&str] = &["importGraph"];
+/// 📏️ The wire ceiling of `importGraph`: the file payload, its name and the Pack framing.
+pub const WIRES_IMPORT_RAW_BYTES: usize = WIRES_GRAPH_FILE_BYTES + WIRES_RETAINED_RAW_BYTES;
+pub const WIRES_IMPORT_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importGraph", lanes: &[ArtifactToolPublicationLane::Child] }];
 const WIRES_RETAINED_PAYLOAD_SCHEMA: &str = "reasoning.wires.tool-command.v1";
 pub const WIRES_RETAINED_RAW_BYTES: usize = 8_192;
 pub const WIRES_RETAINED_WORK_ITEMS: usize = 1_048_576;
@@ -219,15 +232,31 @@ pub const WIRES_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "canvasPointerMove", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "canvasPointerUp", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "exportGraph", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importGraphRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
 
 fn wires_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(WIRES_RETAINED_RAW_BYTES, 16, WIRES_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
 }
 
+fn wires_import_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(WIRES_IMPORT_RAW_BYTES, 16, WIRES_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+}
+
+fn wires_command_maximum_raw_bytes(command: &WiresCommand) -> usize {
+    match command {
+        WiresCommand::ImportGraph(_) => WIRES_IMPORT_RAW_BYTES,
+        _ => WIRES_RETAINED_RAW_BYTES,
+    }
+}
+
 fn wires_retained_extent(command: &WiresCommand, _snapshot: &WiresSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
     match command {
         WiresCommand::SetActiveExample(_) | WiresCommand::AddNode(_) | WiresCommand::AddRelationship(_) | WiresCommand::DeleteSelection(_) => Some(1),
+        WiresCommand::ImportGraphRequest(_) => Some(1),
+        WiresCommand::ExportGraph(payload) if payload.format.len() <= 64 => Some(1),
+        WiresCommand::ImportGraph(payload) if payload.name.len() <= 1_024 && payload.payload.len() <= WIRES_GRAPH_FILE_BYTES => Some(1),
         WiresCommand::CanvasPointerUp(_) => Some(WIRES_RETAINED_WORK_ITEMS),
         WiresCommand::CanvasPointerDown(payload) if payload.id.as_ref().is_none_or(|id| id.len() <= 1_024) && payload.x.is_finite() && payload.y.is_finite() => Some(WIRES_RETAINED_WORK_ITEMS),
         WiresCommand::CanvasPointerMove(payload) if payload.is_finite() => Some(1),
@@ -276,10 +305,13 @@ fn wires_command_from_action(action: &str, args: Option<&semio_framework_value::
         "nodeGraphViewport" => Ok(WiresCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport {
             viewport: semio_os_kernel::Viewport2d { x: number(&["x"]), y: number(&["y"]), zoom: if lookup(&["zoom"]).is_some() { number(&["zoom"]) } else { 1.0 } },
         })),
+        "exportGraph" => Ok(WiresCommand::ExportGraph(export_graph::ExportGraph { format: text(&["format", "value"], "json") })),
+        "importGraphRequest" => Ok(WiresCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {})),
+        "importGraph" => Ok(WiresCommand::ImportGraph(import_graph::ImportGraph { name: text(&["name", "filename"], ""), payload: text(&["payload", "contents"], "") })),
         other => Err(Fault::new(
             semio_plugin::FaultOrigin::App,
             semio_plugin::FaultCode::new("wires.action.unhandled"),
-            format!("action '{other}' is not one of this app's declared verbs (setActiveExample/addNode/addRelationship/deleteSelection/canvasPointer*/nodeGraphViewport)"),
+            format!("action '{other}' is not one of this app's declared verbs (setActiveExample/addNode/addRelationship/deleteSelection/canvasPointer*/nodeGraphViewport/exportGraph/importGraphRequest/importGraph)"),
         )),
     }
 }
@@ -301,6 +333,8 @@ fn wires_retained_document_reduce(
     match command {
         WiresCommand::DeleteSelection(payload) => delete_selection::apply_with_state(payload, &doc, interaction),
         WiresCommand::AddRelationship(payload) => add_relationship::apply_with_state(payload, &doc, interaction),
+        WiresCommand::ExportGraph(payload) => export_graph::handle_in_view(payload, &doc, context.and_then(|context| context.view_state.as_deref())),
+        WiresCommand::ImportGraph(payload) => import_graph::handle_in_view(payload, &doc, context.and_then(|context| context.view_state.as_deref())),
         _ => command.dispatch(&doc, &ConfigView { snapshot: config, window: None }),
     }
 }
@@ -524,7 +558,58 @@ impl ArtifactOwnedToolJobFactory for WiresRetainedCommandJobFactory {
 }
 //#endregion 🧵️RetainedCommands
 
+/// 📥️ The retained factory of `importGraph`.
+pub struct WiresImportJobFactory {
+    keys: Vec<ToolFactoryKey>,
+}
+
+impl WiresImportJobFactory {
+    fn new(controller_id: &str) -> Self {
+        Self { keys: WIRES_IMPORT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl ToolJobFactory for WiresImportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<ReasoningWiresPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<ReasoningWiresPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        WIRES_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        wires_import_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: WIRES_IMPORT_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl ArtifactOwnedToolJobFactory for WiresImportJobFactory {
+    type Owner = EditorApp<ReasoningWiresPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = WIRES_IMPORT_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = crate::MINDMAP_WIRES_SCHEMA;
+
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = WIRES_IMPORT_PUBLICATION_CONTRACTS;
+}
+
 impl ArtifactEditor for ReasoningWiresPlayApp {
+    /// 📥️ A graph file arrives as one base64 payload.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importGraph" { WIRES_GRAPH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<WiresCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, wires_command_maximum_raw_bytes))
+    }
+
     /// 🧩️ The roster the composed `s.stdio.semio` `content` child opens through. A `NoMembers` editor
     /// cannot materialise the child `genesis_child_pack` derives, so every whole-document load
     /// (`setActiveExample` → `Effect::LoadDocument`) failed its archive closure.
@@ -583,25 +668,31 @@ impl ArtifactEditor for ReasoningWiresPlayApp {
         registry.register::<edit::windows::canvas::config::WiresCanvasWindowConfigOwner>()
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<ReasoningWiresPlayApp>,
-        owner_file: "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.reasoning.wires@1/*#editor",
-        artifact_schema: "reasoning.wires.identity.snapshot",
-        factory: "WiresRetainedCommandJobFactory",
-        factory_type: WiresRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(8_192, 16, 1_048_576, 16_384, 7_500),
-        tools: ["setActiveExample", "addNode", "addRelationship", "deleteSelection", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "nodeGraphViewport"]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| {
+            semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<EditorApp<ReasoningWiresPlayApp>>(
+                "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+                "s.reasoning.wires@1/*#editor",
+                factory,
+                tool,
+                "reasoning.wires.identity.snapshot",
+                contract,
+            )
+        };
+        let mut proofs: Vec<_> = WIRES_RETAINED_TOOL_IDS.iter().map(|tool| proof("WiresRetainedCommandJobFactory", *tool, wires_retained_contract()).with_factory_type::<EditorApp<ReasoningWiresPlayApp>, WiresRetainedCommandJobFactory>()).collect();
+        proofs.extend(WIRES_IMPORT_TOOL_IDS.iter().map(|tool| proof("WiresImportJobFactory", *tool, wires_import_contract()).with_factory_type::<EditorApp<ReasoningWiresPlayApp>, WiresImportJobFactory>()));
+        proofs
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(WiresRetainedCommandJobFactory::new(&controller))
+        registry.register(WiresRetainedCommandJobFactory::new(&controller))?;
+        registry.register(WiresImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !WIRES_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if !WIRES_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) && !WIRES_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
@@ -610,8 +701,9 @@ impl ArtifactEditor for ReasoningWiresPlayApp {
         if wires_retained_extent(&original.command, &original.snapshot, &original.interaction_state).is_none() {
             return Err(Fault::from("wires-command-payload-too-large").into());
         }
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, WiresCommand::command_id, WIRES_RETAINED_RAW_BYTES, WIRES_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match *request.command {
-            WiresCommand::SetActiveExample(_) | WiresCommand::AddNode(_) | WiresCommand::AddRelationship(_) | WiresCommand::DeleteSelection(_) => {
+        let maximum_raw_bytes = wires_command_maximum_raw_bytes(&original.command);
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, WiresCommand::command_id, maximum_raw_bytes, WIRES_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match *request.command {
+            WiresCommand::SetActiveExample(_) | WiresCommand::AddNode(_) | WiresCommand::AddRelationship(_) | WiresCommand::DeleteSelection(_) | WiresCommand::ExportGraph(_) | WiresCommand::ImportGraphRequest(_) | WiresCommand::ImportGraph(_) => {
                 Box::new(semio_plugin::retained_command::BoundedArtifactCommandWork::new(request.command.command_id(), wires_retained_document_reduce, wires_retained_extent))
             }
             _ => Box::new(WiresWindowDragWork { tool_id: request.command.command_id(), node_ids: None, node_cursor: 0, visited: 0, consumed: false }),
@@ -671,6 +763,8 @@ impl ArtifactEditor for ReasoningWiresPlayApp {
         match command {
             WiresCommand::DeleteSelection(payload) => delete_selection::apply(payload, doc, cfg, interaction),
             WiresCommand::AddRelationship(payload) => add_relationship::apply(payload, doc, interaction),
+            WiresCommand::ExportGraph(payload) => export_graph::handle_in_view(payload, doc, view_state),
+            WiresCommand::ImportGraph(payload) => import_graph::handle_in_view(payload, doc, view_state),
             WiresCommand::NodeGraphViewport(payload) => {
                 let view = view_state.ok_or_else(|| Fault::from("wires-canvas-window-context-required"))?;
                 let mut emit = Emit::default();
@@ -776,6 +870,17 @@ pub fn create_wires_app() -> semio_plugin::AppDefinition {
         )
         .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
         .action_destructive("deleteSelection")
+        .command(semio_plugin::CommandDefinition::new("exportGraph", LocalizedLabel::native("Export Graph…", "Graph exportieren…"), "transfer", "download", semio_plugin::ActionKind::Shell))
+        .command_args("exportGraph", vec![
+                semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_stdio_exchange_graph::GraphFormat::ALL.into_iter().map(|format| semio_plugin::ActionArgOption::new(format.id(), LocalizedLabel::native(format.label(semio_s_artifact_stdio_exchange_graph::Language::En), format.label(semio_s_artifact_stdio_exchange_graph::Language::De)))).collect()).required().default_value(&"json"),
+            ])
+        .command(semio_plugin::CommandDefinition::new("importGraphRequest", LocalizedLabel::native("Import Graph…", "Graph importieren…"), "transfer", "upload", semio_plugin::ActionKind::Shell))
+        .command(semio_plugin::CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+        .command_args("importGraph", semio_plugin::ActionArgDef::file_drop(&[".json", ".txt", ".graphml", ".xml"], WIRES_GRAPH_FILE_RAW_BYTES))
+        .action_destructive("importGraph")
+        .action_interactive_job("exportGraph", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importGraphRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importGraph", InteractiveJobClassification::Migrated)
         .action_with(semio_plugin::ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt"), semio_plugin::ActionKind::View, "mouse-pointer"))
         .action_audience("canvasPointerMove", semio_plugin::CapabilityAudience::Input)
         .action_with(semio_plugin::ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), semio_plugin::ActionKind::View, "mouse-pointer"))
@@ -808,6 +913,9 @@ pub fn create_wires_app() -> semio_plugin::AppDefinition {
         .action_describe("addNode", LocalizedLabel::native("Adds a new node of the given kind (identity by default) to the reasoning board and selects it.", "Fügt dem Denkbrett einen neuen Knoten der angegebenen Art (standardmäßig Identität) hinzu und wählt ihn aus."))
         .action_describe("addRelationship", LocalizedLabel::native("Connects the node sourceId to the node targetId (or the first two selected nodes) with a new relationship edge of the given kind (owns by default) and selects it; unknown or missing nodes are refused by name.", "Verbindet den Knoten sourceId mit dem Knoten targetId (oder die ersten beiden ausgewählten Knoten) durch eine neue Beziehungskante der angegebenen Art (standardmäßig besitzt) und wählt sie aus; unbekannte oder fehlende Knoten werden namentlich abgelehnt."))
         .action_describe("deleteSelection", LocalizedLabel::native("Deletes every currently selected node and relationship from the reasoning board; with nothing selected it is refused.", "Löscht alle aktuell ausgewählten Knoten und Beziehungen vom Denkbrett; ohne Auswahl wird es abgelehnt."))
+        .action_describe("exportGraph", LocalizedLabel::native("Writes the board as a graph file in the chosen format to a download; JSON, text and GraphML hold the whole document.", "Schreibt das Brett als Graphdatei im gewählten Format in einen Download; JSON, Text und GraphML enthalten das ganze Dokument."))
+        .action_describe("importGraphRequest", LocalizedLabel::native("Opens the host's file picker for a graph file whose graph then replaces the board.", "Öffnet die Dateiauswahl des Hosts für eine Graphdatei, deren Graph dann das Brett ersetzt."))
+        .action_describe("importGraph", LocalizedLabel::native("Replaces the board with the graph of an imported JSON, text or GraphML file, as one undoable edit.", "Ersetzt das Brett durch den Graphen einer importierten JSON-, Text- oder GraphML-Datei, als eine rückgängig machbare Änderung."))
         .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
         .build_definition()
 }
@@ -848,8 +956,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: MINDMAP_WIRES_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.json".into()],
+        export_stdio_kinds: crate::WIRES_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: crate::WIRES_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

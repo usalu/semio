@@ -7,7 +7,7 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use std::collections::{BTreeMap, BTreeSet};
 type Result<T> = std::result::Result<T, ValueError>;
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost,AnchorEnd,AreaMeasure,ClashRef,ClassificationItem,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementClass,EndJoin,ExprPoint,ExprPoint3,FamilyCategory,HostSide,Infill,IsoSize,IssuePriority,IssueStatus,Layer,LayerFunction,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,Phase,Point2,Point3,Profile,PropertyKind,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleSeverity,ScheduleCategory,ScheduleField,ScheduleKey,ScheduleOp,SectionBox,Slope,SolidAxis,StairFlight,StairStringer,StringerKind,Swing,TagCategory,TemplateTarget,Terminator,Turn,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{TableFrame,AnnotationHost,AnchorEnd,AreaMeasure,ClashRef,ClassificationItem,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementClass,EndJoin,ExprPoint,ExprPoint3,FamilyCategory,HostSide,Infill,IsoSize,IssuePriority,IssueStatus,Layer,LayerFunction,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,Phase,Point2,Point3,Profile,PropertyKind,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleSeverity,ScheduleCategory,ScheduleField,ScheduleKey,ScheduleOp,SectionBox,Slope,SolidAxis,StairFlight,StairStringer,StringerKind,Swing,TagCategory,TemplateTarget,Terminator,Turn,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
 pub struct Cells<'a>{values:[Cell<'a>;64],len:usize}
 impl<'a>Cells<'a>{
  pub fn new()->Self{Self{values:[Cell::Null;64],len:0}}
@@ -85,7 +85,7 @@ scalar_record!(Vertex;point:Point2,bulge:f64);scalar_record!(Slope;direction:f64
 scalar_record!(StairStringer;kind:StringerKind,width:f64,depth:f64);
 scalar_record!(Layer;material:String,thickness:f64,function:LayerFunction);
 scalar_record!(ExprPoint;x:String,y:String);scalar_record!(ExprPoint3;x:String,y:String,z:String);
-scalar_record!(ViewPlane;start:Point2,end:Point2);scalar_record!(ViewCrop;min:Point2,max:Point2);
+scalar_record!(ViewPlane;start:Point2,end:Point2);scalar_record!(ViewCrop;min:Point2,max:Point2);scalar_record!(TableFrame;width:f64,height:f64,columns:u32,text_size:f64,continues:Option<String>);
 scalar_record!(ViewCamera;target:Point2,target_height:f64,azimuth:f64,pitch:f64,distance:f64);
 scalar_record!(RailingHost;element:String,side:HostSide,edge:u32,inset:f64);
 scalar_record!(ClassificationItem;code:String,title:String,parent:Option<String>);

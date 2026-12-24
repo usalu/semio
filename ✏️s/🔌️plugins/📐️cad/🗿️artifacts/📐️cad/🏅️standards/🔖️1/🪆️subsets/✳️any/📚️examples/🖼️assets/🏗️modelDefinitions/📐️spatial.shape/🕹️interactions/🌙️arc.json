@@ -789,6 +789,7 @@
       },
       {
         "name": "start_of_arc",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -892,6 +893,7 @@
       },
       {
         "name": "arc_end_point",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -962,6 +964,7 @@
       },
       {
         "name": "arc_tangent_direction",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1032,6 +1035,7 @@
       },
       {
         "name": "end_point_or_angle",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1253,12 +1257,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the center. C: center, P: start, end, through, T: tangent arc, M: next",
-                "de": "Mittelpunkt anklicken. C: Mitte, P: Start, Ende, Durchgang, T: Tangentialbogen, M: weiter"
+                "en": "Click or drag from the center",
+                "de": "Ab dem Mittelpunkt klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the center. C: center, P: start, end, through, T: tangent arc, M: next",
-                "de": "Mittelpunkt anklicken. C: Mitte, P: Start, Ende, Durchgang, T: Tangentialbogen, M: weiter"
+                "en": "Click or drag from the center",
+                "de": "Ab dem Mittelpunkt klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -1307,8 +1311,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the start point, or type the radius (N) first", "de": "Startpunkt anklicken oder zuerst den Radius (N) eingeben"},
-              "reuse": {"en": "Click the start point, or type the radius (N) first", "de": "Startpunkt anklicken oder zuerst den Radius (N) eingeben"}
+              "native": {
+                "en": "Click the start point or type the radius",
+                "de": "Startpunkt anklicken oder Radius eingeben"
+              },
+              "reuse": {
+                "en": "Click the start point or type the radius",
+                "de": "Startpunkt anklicken oder Radius eingeben"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1444,8 +1454,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the end point of the arc", "de": "Endpunkt des Bogens anklicken"},
-              "reuse": {"en": "Click the end point of the arc", "de": "Endpunkt des Bogens anklicken"}
+              "native": {
+                "en": "Click or drag to the end point of the arc. Alt: no snap",
+                "de": "Endpunkt des Bogens anklicken oder dorthin ziehen. Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Click or drag to the end point of the arc. Alt: no snap",
+                "de": "Endpunkt des Bogens anklicken oder dorthin ziehen. Alt: ohne Fang"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1489,8 +1505,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click a point in the tangent direction at the start", "de": "Punkt in Tangentenrichtung am Start anklicken"},
-              "reuse": {"en": "Click a point in the tangent direction at the start", "de": "Punkt in Tangentenrichtung am Start anklicken"}
+              "native": {
+                "en": "Click a point in the tangent direction at the start",
+                "de": "Punkt in Tangentenrichtung am Start anklicken"
+              },
+              "reuse": {
+                "en": "Click a point in the tangent direction at the start",
+                "de": "Punkt in Tangentenrichtung am Start anklicken"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1547,12 +1569,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the end point (counter-clockwise), or type the angle (A); negative turns clockwise",
-                "de": "Endpunkt anklicken (gegen den Uhrzeigersinn) oder Winkel eingeben (A); negativ dreht im Uhrzeigersinn"
+                "en": "Click the end point or type the angle",
+                "de": "Endpunkt anklicken oder Winkel eingeben"
               },
               "reuse": {
-                "en": "Click the end point (counter-clockwise), or type the angle (A); negative turns clockwise",
-                "de": "Endpunkt anklicken (gegen den Uhrzeigersinn) oder Winkel eingeben (A); negativ dreht im Uhrzeigersinn"
+                "en": "Click the end point or type the angle",
+                "de": "Endpunkt anklicken oder Winkel eingeben"
               }
             },
             "position": {

@@ -45,7 +45,7 @@ fn a_dimension_carries_its_measured_total_and_an_unresolved_one_draws_nothing_an
     assert!((totals[0] - 8.0).abs() < 1e-9);
     let parallel = rows(&document, "IFCANNOTATION").into_iter().find(|(_, args)| string(args, 2).as_deref() == Some("Parallel faces")).expect("written").1;
     assert!(parallel[6].as_ref_id().is_none(), "no anchor geometry, no representation");
-    assert!(notes.iter().any(|note| note.contains("dim-parallel")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.subject == "dim-parallel" || note.args.iter().any(|arg| arg == "dim-parallel")), "{notes:?}");
 }
 
 #[test]

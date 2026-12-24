@@ -1,0 +1,114 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "image"
+      },
+      "into": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "into": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "image"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "audio"
+      }
+    }
+  ],
+  "invalidEntries": [
+    {
+      "from": {
+        "artifactKind": "s.gis.gisterrain",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "image"
+      },
+      "fidelity": "Perfect",
+      "sniffs": false
+    }
+  ],
+  "mismatches": [
+    {
+      "index": 0,
+      "field": "fidelity",
+      "value": "Exact"
+    },
+    {
+      "index": 2,
+      "field": "sniffs",
+      "value": true
+    }
+  ]
+}

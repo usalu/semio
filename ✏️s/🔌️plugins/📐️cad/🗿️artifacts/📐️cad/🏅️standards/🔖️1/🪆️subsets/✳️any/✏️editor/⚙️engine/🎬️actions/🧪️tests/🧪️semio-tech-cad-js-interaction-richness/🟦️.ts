@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
+import { UNBUILT_ACTIONS } from "../../🏃️action-execution/🟦️.ts";
 import { NURBSCurve } from "three/examples/jsm/curves/NURBSCurve.js";
 import { ConvexHull } from "three/examples/jsm/math/ConvexHull.js";
 import { evalExpr, isExpr, type Expr, type ExprEnv } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
@@ -19,9 +20,11 @@ import { measuredTargets } from "../../../🗿️artifact/🏃️interaction-run
 import { construct, type ConstructAction } from "../../../🗿️artifact/🏃️interaction-runtime/🏗️construct/🟦️.ts";
 import { createInteractionRuntime } from "../../../🗿️artifact/🏃️interaction-runtime/🟦️.ts";
 import { applyObjectChanges, DocumentHistory } from "../../../🗿️artifact/📨️interaction-model/🟦️.ts";
+import { pickedTarget, solidModel, solidOf } from "../🧪️semio-tech-cad-js-edge-blends/🟦️.ts";
 import { boxElement, objectElement, attachSceneIndex, buildSceneIndex, sceneElements, setSceneGrid, solidVertices, type SceneElement } from "../../🎰️interaction-state/🧲️scene-index/🟦️.ts";
 import { chainCurves, distinctWires } from "../../🎰️interaction-state/〰️wires/🟦️.ts";
 import { applyEffectAsync, offeredEntryRows } from "../../🎰️interaction-state/🟦️.ts";
+import { pointerPayload, type Pointer } from "../../🎰️interaction-state/🤏️pointer/🟦️.ts";
 import { boxPartCorners, boxPartVolume, roundPartAxis, formatMarker, parseBoxParts, dimensionOffset, formatDisplayText, formatQuantity, triangulateOutline, type BoxPart, type DisplayModel, type DisplayValue } from "../../🖼️display-model/🟦️.ts";
 import type { ActionsTestDependencies } from "../../🎒️test-dependencies/🟦️.ts";
 import type { Vec3 } from "@semio-tech/framework/3d";
@@ -61,7 +64,8 @@ export async function registerRichnessTests(vitest: NonNullable<ImportMeta["vite
   const modelOf = (objects: readonly Row[]): Model => {
     const model = new Model();
     for (const o of objects) {
-      if (o.points) continue;
+      if (o.solid) solidModel(o.id, solidOf(o.solid), model);
+      if (o.points || o.solid) continue;
       const built = construct("construct.parts", { parts: [{ origin: o.origin, extent: o.extent, yaw: o.yaw ?? 0 }], typology: o.typology, attributes: {} }, model, M);
       applyModelDiff(model, built.diff);
       const made = built.objects[0]!.after!;
@@ -485,8 +489,11 @@ export async function registerRichnessTests(vitest: NonNullable<ImportMeta["vite
         const runtime = createInteractionRuntime(specOf(row.tool), { kernel: figureKernel, previewKernel: M, mode: "fast", document: { model, nodes: [] } });
         await runtime.send({ kind: "start" });
         for (const [kind, argument] of row.events as [string, unknown?][]) {
-          if (kind === "selection.changed") await runtime.send({ kind, targets: (argument as string[]).map((id) => targetOf(model, id)) });
-          else if (kind.startsWith("pointer.")) await runtime.send({ kind, point: argument as Vec3 });
+          if (kind === "selection.changed") await runtime.send({ kind, targets: (argument as (string | Row)[]).map((pick) => (typeof pick === "string" ? targetOf(model, pick) : { ...pickedTarget(model, pick), editable: true })) });
+          else if (kind === "result") runtime.setResult({ value: argument as Row });
+          else if (kind === "press") await runtime.press(argument as Pointer);
+          else if (kind === "release") await runtime.release(argument as Pointer);
+          else if (kind.startsWith("pointer.")) await runtime.send({ kind, ...pointerPayload(Array.isArray(argument) ? { point: argument as unknown as Vec3 } : (argument as Pointer)) });
           else if (typeof argument === "object" && argument !== null && "until" in argument) {
             for (let sent = 0; sent < 10 && runtime.getSnapshot().state !== argument.until; sent++) await runtime.send({ kind });
             expect(runtime.getSnapshot().state, `${kind} until ${String(argument.until)}`).toBe(argument.until);
@@ -496,6 +503,13 @@ export async function registerRichnessTests(vitest: NonNullable<ImportMeta["vite
         const items = snapshot.display.items as readonly Row[];
         const figure = (name: string): unknown => {
           if (name === "state") return snapshot.state;
+          if (name.startsWith("commit:")) {
+            const spec = specOf(row.tool);
+            const expression = spec.commit.operation.params![name.slice("commit:".length)]!;
+            const value = evalExpr(expression, { context: snapshot.context, preview: M, definitions: interactionDefinitions(spec) });
+            const owner = (id: string) => Object.values(model.objects).find((object) => Object.values(object.primitives ?? {}).map(String).includes(id))?.id ?? id;
+            return Array.isArray(value) ? value.map((entry) => owner(typeof entry === "string" ? entry : ((entry as Row).id as string))).join(",") : value;
+          }
           const [kind, id] = name.includes(":") ? name.split(":") : ["row", name];
           if (kind === "row") return items.flatMap((item) => item.params?.rows ?? []).find((entry: Row) => entry.id === id)?.value;
           const params = items.find((item) => item.id === id)?.params;
@@ -505,7 +519,8 @@ export async function registerRichnessTests(vitest: NonNullable<ImportMeta["vite
         };
         for (const [name, expected] of Object.entries(row.figures as Record<string, unknown>)) {
           const [value, tolerance] = expected as [unknown, number];
-          if (typeof value !== "number") expect(figure(name) ?? null, name).toBe(value);
+          if (name === "state" && value === "committed" && specOf(row.tool).commit.operation.action in UNBUILT_ACTIONS) expect(snapshot.lastResponse?.errors.map((error) => error.code), name).toEqual(["interaction.commitRefused"]);
+          else if (typeof value !== "number") expect(figure(name) ?? null, name).toEqual(value);
           else {
             expect(typeof figure(name), name).toBe("number");
             expect(Math.abs((figure(name) as number) - value), `${name}: ${figure(name)} vs ${value}`).toBeLessThanOrEqual(tolerance);

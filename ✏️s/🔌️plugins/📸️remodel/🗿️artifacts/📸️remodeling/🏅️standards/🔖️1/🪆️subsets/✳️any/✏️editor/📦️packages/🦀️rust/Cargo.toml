@@ -38,6 +38,7 @@ semio-s-artifact-remodel-remodeling-cmd-ingest = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-workflow = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
+semio-s-artifact-remodel-remodeling-io = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-modes = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }

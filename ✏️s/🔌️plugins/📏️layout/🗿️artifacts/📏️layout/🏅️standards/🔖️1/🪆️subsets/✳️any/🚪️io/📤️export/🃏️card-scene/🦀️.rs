@@ -251,10 +251,9 @@ fn refusal(doc: &LayoutSnapshot, card: &DisplayCard) -> Option<CardIssue> {
         let mut original = card.clone();
         original.use_original(&link.hash);
         let [_, _, width, height, _] = original.bounds;
-        host::shared(|cache| cache.peek(&original.kind, &original.content, original.asset_hash, [width, height]))
+        host::shared(|cache| cache.refusal(&original.kind, &original.content, original.asset_hash, [width, height]))
     });
-    let finished = original.or_else(|| finish(card))?;
-    finished.issues.first().filter(|_| finished.refused).cloned()
+    original.unwrap_or_else(|| finish(card).and_then(|finished| finished.issues.first().filter(|_| finished.refused).cloned()))
 }
 
 /// 💬️ The issue of the refused card frame `id`.

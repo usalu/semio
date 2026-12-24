@@ -1,6 +1,7 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
 /** 🕹️ The React side of the move, free transform and crop tools: handles, pointer and keyboard, the local preview and the one
  * command a commit dispatches. */
+import { unlessHeld } from "../../📏️view-aids/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../../⚛️react-port/🟦️.ts";
 import { useTranslation, sharedBorderlessBoxProps, SharedBorderRow } from "@semio-tech/ui-react";
 import { invert } from "../../../../../../../../../🔨️modules/🔲️pixels/🔁️resample/🟦️.ts";
@@ -301,11 +302,12 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     if (!active || active.pointerId !== event.pointerId || !screen) return;
     const world = apply(invert2d(screen)!, screenPoint(event));
     const modifiers = { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey, alt: event.altKey };
-    if ("crop" in active) { change({ crop: cropDrag(active.start, active.crop, active.from, world, modifiers.shift, snap) }); return; }
+    const aim = unlessHeld(snap, modifiers.ctrl);
+    if ("crop" in active) { change({ crop: cropDrag(active.start, active.crop, active.from, world, modifiers.shift, aim) }); return; }
     const subject = subjects[0], inverse = subject && invert2d(subject.world);
     if (!subject || !inverse) return;
     const to = apply(inverse, world);
-    const snapped: Snap = point => apply(inverse, snap(apply(subject.world, point)));
+    const snapped: Snap = point => apply(inverse, aim(apply(subject.world, point)));
     if (tool === "transformMove") {
       const [dx, dy] = moveDelta(active.from, to, modifiers.shift, corners(subject.frame, subject.frame.placement)[0], snapped);
       change({ state: { delta: [1, 0, 0, 1, dx, dy], pivot: active.start.pivot } });

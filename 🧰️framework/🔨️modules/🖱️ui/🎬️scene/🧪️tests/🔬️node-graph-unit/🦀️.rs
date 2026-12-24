@@ -15,7 +15,7 @@ fn node_graph_hover_port_id_round_trips_as_camel_case_and_omits_when_none() {
     let bare = NodeGraphHover { edge_id: None, node_id: Some("combine".into()), port_id: None, port_ids: Vec::new(), hover_source_window_id: None };
     let bare_value = serde_json::to_value(&bare).expect("serialize");
     assert!(bare_value.get("portId").is_none());
-    let edge=NodeGraphHover{node_id:None,port_id:None,edge_id:Some("wire-1".into()), hover_source_window_id: None };
+    let edge=NodeGraphHover{node_id:None,port_id:None,port_ids:Default::default(),edge_id:Some("wire-1".into()), hover_source_window_id: None };
     let wire=serde_json::to_value(&edge).unwrap();
     assert_eq!(wire,serde_json::json!({"edgeId":"wire-1"}));
     assert_eq!(NodeGraphHover::from_value(edge.to_value()).unwrap(),edge);
@@ -129,4 +129,22 @@ fn node_graph_lanes_pin_the_neutral_contract_and_restore_oversized_documents() {
     assert!(!restored.merge_lane("framework.scene.nodeGraph.nodes", "[truncated".into()));
     assert!(!restored.merge_lane("framework.scene.world3d.meshes", "[]".into()));
     assert_eq!(restored, scene);
+}
+
+#[test]
+fn marks_round_trip_through_every_codec_and_are_omitted_when_empty() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️node-graph-marks/🔣️.json")).unwrap();
+    let scene: NodeGraphScene = serde_json::from_value(fixture["scene"].clone()).unwrap();
+    assert_eq!(serde_json::to_value(&scene).unwrap()["marks"], fixture["scene"]["marks"]);
+    assert_eq!(NodeGraphScene::from_value(scene.to_value()).unwrap(), scene);
+    assert_eq!(NodeGraphScene::decode_pack(&scene.encode_pack().unwrap()).unwrap(), scene);
+    let bare = NodeGraphScene::base(Vec::new(), Vec::new(), Viewport2d::default());
+    assert!(serde_json::to_value(&bare).unwrap().get("marks").is_none());
+    assert!(bare.to_value().get("marks").is_none());
+    assert_eq!(NodeGraphScene::from_value(bare.to_value()).unwrap(), bare);
+    let (_, lanes) = bare.split_lanes();
+    assert!(lanes.iter().all(|lane| lane.key != NodeGraphSceneLane::Marks.body_key()));
+    let tones: Vec<&str> = NodeGraphMarkTone::ALL.iter().map(|tone| tone.code()).collect();
+    assert_eq!(serde_json::to_value(&tones).unwrap(), fixture["tones"]);
+    assert!(NodeGraphMarkTone::ALL.windows(2).all(|pair| pair[0] < pair[1]));
 }

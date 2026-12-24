@@ -1,0 +1,617 @@
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+index cd25046..bfffc0b 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs
+@@ -1,11 +1,15 @@
+-//! 💠️ Polygon triangulation with holes: hole bridging (Eberly) followed by ear clipping.
++//! 💠️ Polygon triangulation with holes: hole bridging followed by ear clipping. Every decision takes the exact sign of [`turn`](turn::turn).
+ //!
+ //! Deterministic, exact on the input vertices (no Steiner points): every triangle corner is an input vertex, so the triangle areas sum to the polygon area minus the hole areas.
+ //! Collinear boundary vertices are kept (a vertex lying on a boundary edge splits the adjacent triangle), so the boundary of the triangulation equals the input rings vertex for vertex; this keeps developed curved faces crack-free.
+ //! Rings may come in either orientation; the outer ring is normalised to counter-clockwise and holes to clockwise internally. Output triangles are counter-clockwise.
+ 
++#[path = "⚖️turn/🦀️.rs"]
++mod turn;
++
+ use crate::vector::cross;
+ use crate::Point;
++use turn::turn;
+ 
+ /// 🔺️ Vertices (outer ring followed by every hole, in input order) and triangle index triples into them.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -57,7 +61,7 @@ impl Nodes {
+ }
+ 
+ fn in_triangle(a: Point, b: Point, c: Point, p: Point) -> bool {
+-    cross2(a, b, p) >= 0.0 && cross2(b, c, p) >= 0.0 && cross2(c, a, p) >= 0.0
++    turn(a, b, p) >= 0.0 && turn(b, c, p) >= 0.0 && turn(c, a, p) >= 0.0
+ }
+ 
+ fn cycle_nodes(nodes: &Nodes, head: usize) -> Vec<usize> {
+@@ -70,14 +74,12 @@ fn cycle_nodes(nodes: &Nodes, head: usize) -> Vec<usize> {
+     out
+ }
+ 
+-fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, hole: usize) {
++/// 🔦️ The corner of `ring` that Eberly's ray from `mp` to the right finds.
++fn ray_bridge(points: &[Point], nodes: &Nodes, ring: &[usize], mp: Point) -> Option<usize> {
+     let at = |nodes: &Nodes, node: usize| points[nodes.index[node]];
+-    let m = cycle_nodes(nodes, hole).into_iter().fold(hole, |best, node| if at(nodes, node).x > at(nodes, best).x { node } else { best });
+-    let mp = at(nodes, m);
+-    let ring = cycle_nodes(nodes, outer);
+     let mut best_x = f64::INFINITY;
+     let mut candidate = None;
+-    for &e in &ring {
++    for &e in ring {
+         let (a, b) = (at(nodes, e), at(nodes, nodes.next[e]));
+         if a.y <= mp.y && mp.y <= b.y && a.y != b.y {
+             let x = a.x + (mp.y - a.y) / (b.y - a.y) * (b.x - a.x);
+@@ -87,32 +89,64 @@ fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, hole: usize) {
+             }
+         }
+     }
+-    let Some(mut bridge) = candidate else { return };
++    let mut bridge = candidate?;
+     let target = at(nodes, bridge);
+     let intersection = Point::new(best_x, mp.y);
+     if target.x != intersection.x || target.y != intersection.y {
+         let (t1, t2) = if target.y < mp.y { (target, intersection) } else { (intersection, target) };
+         let mut best = (f64::INFINITY, f64::INFINITY);
+-        for &node in &ring {
++        for &node in ring {
+             let q = at(nodes, node);
+             if q.x < mp.x || !in_triangle(mp, t1, t2, q) || node == bridge {
+                 continue;
+             }
+             let (p, n) = (at(nodes, nodes.prev[node]), at(nodes, nodes.next[node]));
+             let reach = ((q.y - mp.y).abs().atan2(q.x - mp.x), (q.x - mp.x).powi(2) + (q.y - mp.y).powi(2));
+-            if cross2(p, q, n) < 0.0 && reach < best {
++            if turn(p, q, n) < 0.0 && reach < best {
+                 bridge = node;
+                 best = reach;
+             }
+         }
+     }
+     let here = at(nodes, bridge);
+-    let sees = |node: usize| {
+-        let (p, q, n) = (at(nodes, nodes.prev[node]), at(nodes, node), at(nodes, nodes.next[node]));
+-        let (into, out) = (cross2(p, q, mp) > 0.0, cross2(q, n, mp) > 0.0);
+-        q.x == here.x && q.y == here.y && if cross2(p, q, n) > 0.0 { into && out } else { into || out }
+-    };
+-    let bridge = ring.iter().copied().find(|&node| sees(node)).unwrap_or(bridge);
++    ring.iter().copied().find(|&node| at(nodes, node).x == here.x && at(nodes, node).y == here.y && sees(points, nodes, node, mp)).or(Some(bridge))
++}
++
++/// 👁️ Whether the corner at `node` of its ring opens towards `p`.
++fn sees(points: &[Point], nodes: &Nodes, node: usize, p: Point) -> bool {
++    let [before, at, after] = [nodes.prev[node], node, nodes.next[node]].map(|node| points[nodes.index[node]]);
++    let (into, out) = (turn(before, at, p) > 0.0, turn(at, after, p) > 0.0);
++    if turn(before, at, after) > 0.0 { into && out } else { into || out }
++}
++
++/// 🚧️ Whether the edge from `a` to `b` stands between `m` and `q`; an edge that only ends at one of them does not.
++fn blocks(m: Point, q: Point, a: Point, b: Point) -> bool {
++    let same = |u: Point, v: Point| u.x == v.x && u.y == v.y;
++    let between = |p: Point| turn(m, q, p) == 0.0 && p.x >= m.x.min(q.x) && p.x <= m.x.max(q.x) && p.y >= m.y.min(q.y) && p.y <= m.y.max(q.y) && !same(p, m) && !same(p, q);
++    if between(a) || between(b) {
++        return true;
++    }
++    if [a, b].into_iter().any(|p| same(p, m) || same(p, q)) {
++        return false;
++    }
++    let apart = |u: f64, v: f64| u > 0.0 && v < 0.0 || u < 0.0 && v > 0.0;
++    let (from, to) = (turn(a, b, m), turn(a, b, q));
++    apart(turn(m, q, a), turn(m, q, b)) && (apart(from, to) || from == 0.0 || to == 0.0)
++}
++
++/// 🌉️ Joins the first ring of `waiting` to the ring of `outer` from its rightmost corner to the nearest corner it sees past every edge, those of the waiting rings included. A ring that touches another may see none; the ray to the right then decides.
++fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, waiting: &[(f64, usize)]) {
++    let Some(&(_, hole)) = waiting.first() else { return };
++    let held: &Nodes = nodes;
++    let at = |node: usize| points[held.index[node]];
++    let m = cycle_nodes(held, hole).into_iter().fold(hole, |best, node| if at(node).x > at(best).x { node } else { best });
++    let mp = at(m);
++    let ring = cycle_nodes(held, outer);
++    let edges: Vec<(Point, Point)> = std::iter::once(outer).chain(waiting.iter().map(|row| row.1)).flat_map(|head| cycle_nodes(held, head)).map(|node| (at(node), at(held.next[node]))).collect();
++    let mut near: Vec<(f64, usize)> = ring.iter().map(|&node| ((at(node).x - mp.x).powi(2) + (at(node).y - mp.y).powi(2), node)).filter(|row| row.0 > 0.0).collect();
++    near.sort_by(|a, b| a.0.total_cmp(&b.0));
++    let seen = near.into_iter().map(|row| row.1).find(|&node| sees(points, held, node, mp) && !edges.iter().any(|&(a, b)| blocks(mp, at(node), a, b)));
++    let Some(bridge) = seen.or_else(|| ray_bridge(points, held, &ring, mp)) else { return };
+     let v2 = nodes.duplicate(bridge);
+     let m2 = nodes.duplicate(m);
+     let (bridge_next, m_prev) = (nodes.next[bridge], nodes.prev[m]);
+@@ -129,7 +163,7 @@ fn bridge_hole(points: &[Point], nodes: &mut Nodes, outer: usize, hole: usize) {
+ fn is_ear(points: &[Point], nodes: &Nodes, ear: usize) -> bool {
+     let (p, n) = (nodes.prev[ear], nodes.next[ear]);
+     let (a, b, c) = (points[nodes.index[p]], points[nodes.index[ear]], points[nodes.index[n]]);
+-    if cross2(a, b, c) <= 0.0 {
++    if turn(a, b, c) <= 0.0 {
+         return false;
+     }
+     let mut cursor = nodes.next[n];
+@@ -138,7 +172,7 @@ fn is_ear(points: &[Point], nodes: &Nodes, ear: usize) -> bool {
+         let corner = |x: Point| x.x == q.x && x.y == q.y;
+         if !corner(a) && !corner(b) && !corner(c) && in_triangle(a, b, c, q) {
+             let (qp, qn) = (points[nodes.index[nodes.prev[cursor]]], points[nodes.index[nodes.next[cursor]]]);
+-            if cross2(qp, q, qn) <= 0.0 {
++            if turn(qp, q, qn) <= 0.0 {
+                 return false;
+             }
+         }
+@@ -185,8 +219,8 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
+         }
+     }
+     hole_heads.sort_by(|a, b| b.0.total_cmp(&a.0));
+-    for (_, head) in hole_heads {
+-        bridge_hole(&points, &mut nodes, outer_head, head);
++    for first in 0..hole_heads.len() {
++        bridge_hole(&points, &mut nodes, outer_head, &hole_heads[first..]);
+     }
+     let mut size = cycle_nodes(&nodes, outer_head).len();
+     let mut cursor = outer_head;
+@@ -195,7 +229,7 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
+     let triangle = |nodes: &Nodes, node: usize| [nodes.index[nodes.prev[node]] as u32, nodes.index[node] as u32, nodes.index[nodes.next[node]] as u32];
+     while size > 3 {
+         let (a, b, c) = (points[nodes.index[nodes.prev[cursor]]], points[nodes.index[cursor]], points[nodes.index[nodes.next[cursor]]]);
+-        if cross2(a, b, c) == 0.0 {
++        if turn(a, b, c) == 0.0 {
+             removed.push([nodes.index[nodes.prev[cursor]], nodes.index[cursor], nodes.index[nodes.next[cursor]]]);
+             cursor = unlink(&mut nodes, cursor);
+             size -= 1;
+@@ -209,7 +243,7 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
+             cursor = nodes.next[cursor];
+             idle += 1;
+             if idle > size {
+-                let convex = cycle_nodes(&nodes, cursor).into_iter().find(|&c| cross2(points[nodes.index[nodes.prev[c]]], points[nodes.index[c]], points[nodes.index[nodes.next[c]]]) > 0.0);
++                let convex = cycle_nodes(&nodes, cursor).into_iter().find(|&c| turn(points[nodes.index[nodes.prev[c]]], points[nodes.index[c]], points[nodes.index[nodes.next[c]]]) > 0.0);
+                 let Some(c) = convex else { break };
+                 result.triangles.push(triangle(&nodes, c));
+                 cursor = unlink(&mut nodes, c);
+@@ -220,7 +254,7 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
+     }
+     if size == 3 {
+         let (a, b, c) = (points[nodes.index[nodes.prev[cursor]]], points[nodes.index[cursor]], points[nodes.index[nodes.next[cursor]]]);
+-        if cross2(a, b, c) > 0.0 {
++        if turn(a, b, c) > 0.0 {
+             result.triangles.push(triangle(&nodes, cursor));
+         }
+     }
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/⚖️turn/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/⚖️turn/🦀️.rs
+new file mode 100644
+index 0000000..1b38c2a
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/⚖️turn/🦀️.rs
+@@ -0,0 +1,34 @@
++//! ⚖️ On which side of a line a point lies, never with the wrong sign: the plain product decides when its rounding cannot matter, else six exact products are summed without loss.
++//!
++//! @see https://www.cs.cmu.edu/~quake/robust.html — Shewchuk, adaptive precision predicates.
++
++use crate::Point;
++
++const FILTER: f64 = 3.330_669_073_875_471_6e-16;
++
++fn two_sum(a: f64, b: f64) -> (f64, f64) {
++    let sum = a + b;
++    let shift = sum - a;
++    (sum, (a - (sum - shift)) + (b - shift))
++}
++
++/// ⚖️ Positive when `a`, `b`, `c` turn left, negative when they turn right, zero only when they lie exactly on one line. Only the sign is exact.
++pub(super) fn turn(a: Point, b: Point, c: Point) -> f64 {
++    let (left, right) = ((a.x - c.x) * (b.y - c.y), (a.y - c.y) * (b.x - c.x));
++    if (left - right).abs() > FILTER * (left.abs() + right.abs()) {
++        return left - right;
++    }
++    let mut terms = [0.0; 12];
++    let factors = [(a.x, b.y), (-a.x, c.y), (-c.x, b.y), (-a.y, b.x), (a.y, c.x), (c.y, b.x)];
++    for (k, (x, y)) in factors.into_iter().enumerate() {
++        let product = x * y;
++        for (at, term) in [(2 * k, x.mul_add(y, -product)), (2 * k + 1, product)] {
++            let mut sum = term;
++            for held in &mut terms[..at] {
++                (sum, *held) = two_sum(sum, *held);
++            }
++            terms[at] = sum;
++        }
++    }
++    terms.into_iter().rev().find(|term| *term != 0.0).unwrap_or(0.0)
++}
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+index d51f6bc..0930e75 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+@@ -74,6 +74,46 @@ fn plates_with_unequal_holes_keep_their_exact_area() {
+     }
+ }
+ 
++#[test]
++fn turned_plates_with_aligned_holes_keep_their_exact_area() {
++    let mut rng = Lcg(0x9E6C63D0876A9A47);
++    let degrees = [15.0_f64, 30.0, 45.0, 60.0, 22.5, 7.0, 90.0, 135.0, 1.0, 225.0];
++    for case in 0..1500 {
++        let angle = if case % 2 == 0 { degrees[case / 2 % degrees.len()].to_radians() } else { rng.next() * std::f64::consts::TAU };
++        let (sine, cosine) = angle.sin_cos();
++        let turned = |x: usize, y: usize, w: usize, h: usize| -> Vec<Point> {
++            [(x, y), (x + w, y), (x + w, y + h), (x, y + h)].into_iter().map(|(x, y)| (x as f64, y as f64)).map(|(x, y)| Point::new(cosine * x - sine * y, sine * x + cosine * y)).collect()
++        };
++        let mut cells: Vec<[usize; 4]> = Vec::new();
++        for _ in 0..12 {
++            let [x, y, w, h] = [1 + (rng.next() * 8.0) as usize, 1 + (rng.next() * 6.0) as usize, 1 + (rng.next() * 2.0) as usize, 1 + (rng.next() * 3.0) as usize];
++            if x + w < 10 && y + h < 8 && cells.iter().all(|c| x > c[0] + c[2] || x + w < c[0] || y > c[1] + c[3] || y + h < c[1]) {
++                cells.push([x, y, w, h]);
++            }
++        }
++        let holes: Vec<Vec<Point>> = cells.iter().map(|c| turned(c[0], c[1], c[2], c[3])).collect();
++        let outer = turned(0, 0, 10, 8);
++        let result = triangulate(&outer, &holes);
++        let expected = 80.0 - cells.iter().map(|c| (c[2] * c[3]) as f64).sum::<f64>();
++        assert!((result.area() - expected).abs() < 1e-9 * expected, "turned plate {case}: {} instead of {expected}", result.area());
++    }
++}
++
++#[test]
++fn the_side_of_a_line_is_never_wrong() {
++    let mut rng = Lcg(0xD1B54A32D192ED03);
++    for _ in 0..2000 {
++        let (k, n) = ((rng.next() * 1e6).floor(), 1.0 + (rng.next() * 1e6).floor());
++        let step = Point::new((rng.next() * 1e6).floor(), 1.0 + (rng.next() * 1e6).floor());
++        let start = Point::new((rng.next() * 1e9).floor(), (rng.next() * 1e9).floor());
++        let along = |count: f64| Point::new(start.x + count * step.x, start.y + count * step.y);
++        let (a, b, c) = (along(0.0), along(n), along(k));
++        assert_eq!(turn::turn(a, b, c), 0.0);
++        assert!(turn::turn(a, b, Point::new(c.x - 1.0, c.y)) > 0.0);
++        assert!(turn::turn(a, b, Point::new(c.x + 1.0, c.y)) < 0.0);
++    }
++}
++
+ #[test]
+ fn degenerate_inputs_produce_no_triangles() {
+     assert!(triangulate(&[], &[]).triangles.is_empty());
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json b/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
+index 520a89d..8d4233c 100644
+--- a/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
++++ b/🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🔺️triangulation/🔣️.json
+@@ -800,5 +800,343 @@
+   ],
+   "area": 72.0,
+   "triangles": 20
++ },
++ {
++  "name": "plate with four aligned holes",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    10.0,
++    0.0
++   ],
++   [
++    10.0,
++    8.0
++   ],
++   [
++    0.0,
++    8.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     7.0,
++     4.0
++    ],
++    [
++     8.0,
++     4.0
++    ],
++    [
++     8.0,
++     7.0
++    ],
++    [
++     7.0,
++     7.0
++    ]
++   ],
++   [
++    [
++     5.0,
++     3.0
++    ],
++    [
++     6.0,
++     3.0
++    ],
++    [
++     6.0,
++     6.0
++    ],
++    [
++     5.0,
++     6.0
++    ]
++   ],
++   [
++    [
++     2.0,
++     1.0
++    ],
++    [
++     4.0,
++     1.0
++    ],
++    [
++     4.0,
++     2.0
++    ],
++    [
++     2.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     2.0,
++     4.0
++    ],
++    [
++     3.0,
++     4.0
++    ],
++    [
++     3.0,
++     7.0
++    ],
++    [
++     2.0,
++     7.0
++    ]
++   ]
++  ],
++  "area": 69.0,
++  "triangles": 26
++ },
++ {
++  "name": "plate with a grid of holes",
++  "outer": [
++   [
++    0.0,
++    0.0
++   ],
++   [
++    9.0,
++    0.0
++   ],
++   [
++    9.0,
++    7.0
++   ],
++   [
++    0.0,
++    7.0
++   ]
++  ],
++  "holes": [
++   [
++    [
++     1.0,
++     1.0
++    ],
++    [
++     2.0,
++     1.0
++    ],
++    [
++     2.0,
++     2.0
++    ],
++    [
++     1.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     1.0,
++     3.0
++    ],
++    [
++     2.0,
++     3.0
++    ],
++    [
++     2.0,
++     4.0
++    ],
++    [
++     1.0,
++     4.0
++    ]
++   ],
++   [
++    [
++     1.0,
++     5.0
++    ],
++    [
++     2.0,
++     5.0
++    ],
++    [
++     2.0,
++     6.0
++    ],
++    [
++     1.0,
++     6.0
++    ]
++   ],
++   [
++    [
++     3.0,
++     1.0
++    ],
++    [
++     4.0,
++     1.0
++    ],
++    [
++     4.0,
++     2.0
++    ],
++    [
++     3.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     3.0,
++     3.0
++    ],
++    [
++     4.0,
++     3.0
++    ],
++    [
++     4.0,
++     4.0
++    ],
++    [
++     3.0,
++     4.0
++    ]
++   ],
++   [
++    [
++     3.0,
++     5.0
++    ],
++    [
++     4.0,
++     5.0
++    ],
++    [
++     4.0,
++     6.0
++    ],
++    [
++     3.0,
++     6.0
++    ]
++   ],
++   [
++    [
++     5.0,
++     1.0
++    ],
++    [
++     6.0,
++     1.0
++    ],
++    [
++     6.0,
++     2.0
++    ],
++    [
++     5.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     5.0,
++     3.0
++    ],
++    [
++     6.0,
++     3.0
++    ],
++    [
++     6.0,
++     4.0
++    ],
++    [
++     5.0,
++     4.0
++    ]
++   ],
++   [
++    [
++     5.0,
++     5.0
++    ],
++    [
++     6.0,
++     5.0
++    ],
++    [
++     6.0,
++     6.0
++    ],
++    [
++     5.0,
++     6.0
++    ]
++   ],
++   [
++    [
++     7.0,
++     1.0
++    ],
++    [
++     8.0,
++     1.0
++    ],
++    [
++     8.0,
++     2.0
++    ],
++    [
++     7.0,
++     2.0
++    ]
++   ],
++   [
++    [
++     7.0,
++     3.0
++    ],
++    [
++     8.0,
++     3.0
++    ],
++    [
++     8.0,
++     4.0
++    ],
++    [
++     7.0,
++     4.0
++    ]
++   ],
++   [
++    [
++     7.0,
++     5.0
++    ],
++    [
++     8.0,
++     5.0
++    ],
++    [
++     8.0,
++     6.0
++    ],
++    [
++     7.0,
++     6.0
++    ]
++   ]
++  ],
++  "area": 51.0,
++  "triangles": 74
+  }
+ ]

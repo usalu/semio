@@ -1,0 +1,9 @@
+{
+  "mutation": "createLayer",
+  "layer": {
+    "id": "layer-1",
+    "name": "Walls",
+    "hidden": false,
+    "locked": false
+  }
+}

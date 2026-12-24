@@ -256,7 +256,7 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[
             .build();
     };
     let heading = format!("{} {}", (row.label)(labels).as_str(), if ids.len() > 1 { format!("× {}", ids.len()) } else { (row.name)(snapshot, ids[0]).unwrap_or_default() });
-    let authored = ui_node_list(fields_of(row).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
+    let authored = ui_node_list(fields_of(row).filter(|field| ids.iter().any(|id| (field.read)(snapshot, id).is_some())).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
     let mut builder = builder.section(format!("{ROOT}.authored"), Some(ui_label(&heading)?), true, authored)?;
     let inferred = inferred_rows(snapshot, inference, row, &ids, labels, checking);
     if !inferred.is_empty() {

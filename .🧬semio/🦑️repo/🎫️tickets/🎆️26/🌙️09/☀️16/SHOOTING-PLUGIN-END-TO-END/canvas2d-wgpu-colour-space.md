@@ -1,13 +1,29 @@
-# Canvas2d WGPU: document colours against the web canvas
+# Canvas2d colour space: WGPU against the web canvas and SVG/PNG
 
-## Findings (2026-12-23)
+## Result
+| Finding | State |
+| --- | --- |
+| 1 opaque document colours were shown lighter (200/100/50 as 229/168/124) | fixed (`canvas_document_color`, `canvas_color_channels`) |
+| 2 gradients mixed in linear light | fixed (`canvas_gradient_color_at` mixes in sRGB, converts once) |
+| 3 layer/group blend modes | were already correct (scopes); per-fill blend is `None` in production |
+| 4 translucent paint blended in linear light (half black over white 188, web 128) | fixed with a paint space per draw layer |
 
-1. `canvas_color_channels` (`🖌️canvas2d/🪣️packet-image-and-blend`) puts document sRGB channels unchanged into the linear `Rgba`. The surface view is sRGB, so they are encoded a second time: 200/100/50 paints as 229/168/124.
-2. Gradients mix through `canvas_mix_rgba` on those values. After fix 1 the stops must still mix in sRGB (mix the channels, then convert once).
-3. Blend modes of layers and groups go through `🫥️scopes`, which composite in premultiplied sRGB and are correct. The per-fill `canvas_apply_blend_mode` receives `None` at every production call site (`render_canvas_scene_node`, `render_canvas_shape_fill`); only tests exercise it.
-4. Translucent paint inside one layer is blended by fixed-function alpha blending on an sRGB target, so in linear space. A web canvas blends in sRGB: half-transparent black over white is 128 there and 188 here. This is true of all UI pipelines, not only of Canvas2d, and no colour conversion at the draw boundary removes it.
+## Fix 4
+- `DrawList::begin_srgb_paint` / `end_srgb_paint`; `DrawLayer.space: PaintSpace` (`Linear` default, `Srgb`).
+- sRGB layers are painted through the non-sRGB view of the same target by pipelines whose shader entry `fs_srgb` writes encoded values. No extra texture and no extra pass.
+- Sized scopes opened in sRGB paint keep premultiplied sRGB texels and are composited by `fs_composite_srgb`.
+- Opened by `render_canvas_2d` and around the finished SVG preview raster in `render_icon_render`. Interface chrome is unchanged.
+- Limits: a raster quad is still filtered in linear light; 2D surfaces that do not go through `render_canvas_2d` keep linear blending; an unsized `begin_group_alpha` group still composites in linear light.
 
-## Size
+## Shooting PNG export and preview
+- Both take the request of `shooting_icon_render_request_json` (`editor/commands/export`, `editor/modes/edit/windows/icon`) and both run `IconSvgExport`, so camera and fit are the same.
+- PNG composites background, surfaces and vectors in sRGB, as an SVG viewer does. With default shaded fill the surfaces come from the GPU world pass, the preview's from the SVG fills: pixel equality of those surfaces is not proven.
+- The `photos:out` media port is a third path (`shooting_scene_svg` then `rasterize_svg_to_png_base64`).
 
-- Fixes 1 and 2: one shared conversion in `canvas_color_channels` / `canvas_gradient_color_at`, callers unchanged (theme colours are already linear and do not pass through it), plus a fixture for opaque solid and two-stop gradient. About half an hour.
-- Fix 4: the 2D canvas content has to be painted with sRGB-space blending (a non-sRGB view holding encoded values, with a second set of UI/vector/raster pipelines, or one scope per translucent paint, which costs a pass each). Renderer-wide work, well over an hour.
+## Checks
+- `repo ... capacity run --memory=300 -- repo ... cargo --store=shared --configuration=prototype -- test -p semio-ui-wgpu-render --lib paint_space`: 2 passed, including a GPU readback on this Mac (fixture `draw/tests/paint-space`, quads and vector triangles, with and without a scope).
+- `bun test draw/tests/🟦️.ts -t "paint spaces"` (`@napi-rs/canvas` and three.js confirm the fixture values): 1 pass, 24 expects.
+- Fleet `test-file Canvas2dHost/tests/colour-space/🟦️.ts` (`@napi-rs/canvas`, fixes 1 and 2): 4 pass.
+- Not run: the Rust test `document_colours_show_as_on_the_web_canvas` (`semio-renderer-wgpu-scene-ink-tests`); the other `semio-ui-wgpu-render` lib tests; the `semio-ui-draw-contract` tests. Fleet `cargo check .` found no worker with 6144 MB.
+- Not compiled: `semio-renderer-wgpu-scene-canvas2d` and `semio-renderer-wgpu-icon-host` with the `begin_srgb_paint` calls (stopped to leave memory to the Shooting build).
+- The three calls in `canvas2d/shape-fills-and-render` were overwritten once by another writer (Dec 23, 23:11) and applied again; check they are still there before the wider run: `grep -n srgb_paint` must show three lines.

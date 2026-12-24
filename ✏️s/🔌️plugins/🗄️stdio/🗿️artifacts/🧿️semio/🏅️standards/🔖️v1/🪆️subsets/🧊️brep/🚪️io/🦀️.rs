@@ -113,6 +113,15 @@ pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
 
+//#region 🧾️Encoding
+/// 🧾️ A standard file format a boundary representation is read from and written as through this subset's own leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SemioBrepFormat {
+    Step,
+    Dwg,
+}
+//#endregion 🧾️Encoding
+
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 

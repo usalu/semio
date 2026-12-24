@@ -17,9 +17,14 @@ impl std::fmt::Write for WorldComponentTarget {
 
 impl WorldComponentTarget {
     pub fn new(interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, entry: &WorldInteractionObjectSlot, kind: WorldComponentKind, group: u32) -> Result<Self, semio_ui_action::BoundedActionFault> {
+        Self::of_object(entry.id.as_str(), interaction_state, scene_state, entry, kind, group)
+    }
+
+    /// 🪪️ The address of one component of the instance `entry` under the id `object` its document knows it by.
+    pub fn of_object(object: &str, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, entry: &WorldInteractionObjectSlot, kind: WorldComponentKind, group: u32) -> Result<Self, semio_ui_action::BoundedActionFault> {
         use std::fmt::Write;
         let mut target = Self { bytes: [0; WORLD_COMPONENT_TARGET_BYTE_CAPACITY], len: 0 };
-        write!(target, "{}.{}.{}", entry.id.as_str(), kind.as_str(), group).map_err(|_| semio_ui_action::BoundedActionFault::StringCredits)?;
+        write!(target, "{}.{}.{}", object, kind.as_str(), group).map_err(|_| semio_ui_action::BoundedActionFault::StringCredits)?;
         if let Some(source) = entry.component_source {
             let admitted = entry.mesh.and_then(|mesh| interaction_state.interaction_meshes.resolve(mesh)).ok_or(semio_ui_action::BoundedActionFault::Structure)?;
             let mesh = scene_state.meshes.get(admitted.id.as_str()).ok_or(semio_ui_action::BoundedActionFault::Structure)?;

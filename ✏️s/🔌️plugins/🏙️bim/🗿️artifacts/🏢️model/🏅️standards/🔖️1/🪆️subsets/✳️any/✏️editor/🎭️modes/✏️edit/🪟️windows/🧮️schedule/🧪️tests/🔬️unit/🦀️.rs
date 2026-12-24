@@ -10,7 +10,7 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::bim_window_action;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::{RowKind, ScheduleCell};
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, ScheduleField, ScheduleKey, ScheduleOp};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, ScheduleField, ScheduleGroup, ScheduleKey, ScheduleOp};
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Schedule;
 #[allow(unused_imports)]
@@ -121,13 +121,13 @@ async fn the_finish_schedule_shows_the_surface_and_the_material_name_of_every_fi
 async fn the_window_renders_the_list_the_table_and_the_editor_in_both_languages() {
     let (snapshot, inference) = house();
     for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
-        assert!(render(&snapshot, &inference, &config("", false), labels, locale, false).is_ok(), "the list");
-        assert!(render(&snapshot, &inference, &config("sch-room", false), labels, locale, false).is_ok(), "the table");
-        assert!(render(&snapshot, &inference, &config("sch-finish", true), labels, locale, false).is_ok(), "the definition editor");
-        assert!(render(&snapshot, &inference, &config("sch-vanished", false), labels, locale, false).is_ok(), "an unknown schedule falls back to the list");
+        assert!(render(&snapshot, &inference, &config("", false), &[], labels, locale, false).is_ok(), "the list");
+        assert!(render(&snapshot, &inference, &config("sch-room", false), &[], labels, locale, false).is_ok(), "the table");
+        assert!(render(&snapshot, &inference, &config("sch-finish", true), &[], labels, locale, false).is_ok(), "the definition editor");
+        assert!(render(&snapshot, &inference, &config("sch-vanished", false), &[], labels, locale, false).is_ok(), "an unknown schedule falls back to the list");
     }
     assert!(matches!(definition().surface_kind, SurfaceKind::Table));
-    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok());
+    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -148,7 +148,7 @@ async fn a_row_is_picked_under_the_kind_of_the_elements_it_stands_for_and_never_
     assert_eq!(kind("material"), None, "a material take-off stands for library entries, which the elements domain does not hold");
     assert_eq!(row_kind(&snapshot, &inference, "sch-nothing"), None);
     for key in ["wall", "room", "material"] {
-        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok(), "{key} renders with or without a pick kind");
+        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &[], &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok(), "{key} renders with or without a pick kind");
     }
 }
 
@@ -170,5 +170,45 @@ async fn a_cell_of_a_settable_field_is_an_input_and_every_other_cell_is_text() {
         let (_, rows) = table_parts(&snapshot, &snapshot.schedules["sch-cells"], &inference, "sch-cells", &BimLabels::NATIVE_EN, false);
         let first = json(rows.first().expect("an item row"));
         assert_eq!(first.contains(case["action"].as_str().unwrap_or("setField")), case["action"].is_string(), "{case}: {first}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_schedule_kind_has_one_cell_per_header_under_it_also_with_a_removed_column_sorting_and_grouping() {
+    let (mut snapshot, _) = house();
+    for key in PRESETS {
+        for variant in ["removed", "sorted", "grouped", "collapsed"] {
+            let mut schedule = preset(key, key).expect("the preset exists");
+            match variant {
+                "removed" => {
+                    schedule.columns.remove(0);
+                }
+                "sorted" => schedule.sort.iter_mut().for_each(|sort| sort.descending = !sort.descending),
+                _ => {
+                    schedule.group = vec![ScheduleGroup { key: schedule.columns[0].key.clone() }];
+                    schedule.itemize = variant == "grouped";
+                }
+            }
+            snapshot.schedules.cold_insert(format!("sch-{key}-{variant}"), schedule);
+        }
+    }
+    let inference = ModelInference::infer(&snapshot).expect("infers");
+    for (id, schedule) in snapshot.schedules.iter() {
+        let count = schedule.columns.len();
+        let (columns, rows) = table_parts(&snapshot, schedule, &inference, id, &BimLabels::NATIVE_EN, false);
+        assert_eq!(columns.len(), count, "{id}: one header per column");
+        for (index, column) in columns.iter().enumerate() {
+            assert!(json(column).contains(&format!("\"id\":\"c{index}\"")), "{id}: header {index} reads field c{index}");
+        }
+        for row in &rows {
+            let row = json(row);
+            for index in 0..count {
+                assert!(row.contains(&format!("\"c{index}\":")), "{id}: the row has a cell under header {index}: {row}");
+            }
+            assert!(!row.contains(&format!("\"c{count}\":")), "{id}: the row has no cell without a header: {row}");
+        }
+        let table = &inference.schedules[id.as_str()];
+        assert_eq!(table.keys, schedule.columns.iter().map(|column| column.key.clone()).collect::<Vec<_>>(), "{id}: the fields are in header order");
+        assert!(table.rows.iter().all(|row| row.cells.len() == count), "{id}: the CSV export and the sheet read one cell per column");
     }
 }

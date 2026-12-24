@@ -42,6 +42,15 @@ export async function sweepSpoolsV1(environment:Environment,yielding:boolean,sco
  return Object.freeze({roots,waiting,started,skipped,forgotten});
 }
 
+/** 🤝️ Ends the change groups and guard holds of this checkout whose owner is gone or whose time is over, so a held file is freed although its guard died. A failure never stops the sweeps.
+ * @see ../../../../../🤝️shared-worktree/🧩️change-group/🟦️.ts `recoverGroupsV1` */
+export async function recoverHoldsV1(context:Pick<RemoteExecutionSidecarContextV1,"root"|"write">):Promise<void>{
+ try{
+  const {recoverGroupsV1}=await import("../../../../../🤝️shared-worktree/🧩️change-group/🟦️.ts");
+  for(const row of recoverGroupsV1(context.root))context.write(`change group ${row.group} ${row.action} / Änderungsgruppe ${row.group} ${row.action==="finished"?"beendet":"zurückgenommen"}`);
+ }catch(error){context.write(`change group recovery failed: ${(error as Error).message} / Wiederherstellung der Änderungsgruppen fehlgeschlagen: ${(error as Error).message}`);}
+}
+
 /** 📮️ Runs the spool role of this machine until the signal aborts: every `uploader.sweepMilliseconds` it sweeps the registered spools ({@link sweepSpoolsV1}), so every unit a build compiled reaches the fleet cache although the build ended, the upload worker died or the machine restarted while the cache was down. Started by the build agent as a child with a closure of its own. */
 export async function runSpool(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=FLEET_POLICY_V1.uploader;
@@ -53,6 +62,7 @@ export async function runSpool(context:RemoteExecutionSidecarContextV1):Promise<
    const sweep=await sweepSpoolsV1(context.environment,yielding,{workspace:context.root,signal:context.signal});
    if(sweep.started>0||sweep.forgotten>0)context.write(`unit spool: ${sweep.waiting} unit(s) wait in ${sweep.roots} cache root(s), ${sweep.started} upload worker(s) started, ${sweep.forgotten} registration(s) forgotten / Einheiten-Warteschlange: ${sweep.waiting} Einheit(en) warten in ${sweep.roots} Cache-Wurzel(n), ${sweep.started} Upload-Worker gestartet, ${sweep.forgotten} Registrierung(en) vergessen`);
   }catch(error){context.write(`unit spool sweep failed: ${String((error as Error)?.message??error)} / Sweep der Einheiten-Warteschlange fehlgeschlagen: ${String((error as Error)?.message??error)}`);}
+  await recoverHoldsV1(context);
   await sleep(policy.sweepMilliseconds,context.signal);
  }
 }

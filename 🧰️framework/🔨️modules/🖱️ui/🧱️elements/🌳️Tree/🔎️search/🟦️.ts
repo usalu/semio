@@ -1,5 +1,6 @@
 /** 🔎️ Filtering of tree data: matching rows stay with their ancestors, a matching container keeps its rows, and every
  * kept container is opened. A tree that materialises only a window of its rows cannot be filtered here — its host does. */
+import type { ReactNode } from "react";
 import type { TreeDataItem, TreeDataSection } from "../📋️data/🟦️.ts";
 
 /** 🔢️ The row count from which a tree offers its own search box. */
@@ -16,8 +17,15 @@ export function treeSearchText(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
+/** 🔤️ The words a rendered label shows: its text, and that of the elements nested in it. */
+function nodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join(" ");
+  return typeof node === "object" && node !== null && "props" in node ? nodeText((node.props as { readonly children?: ReactNode }).children) : "";
+}
+
 function rowText(row: TreeDataItem): string {
-  return treeSearchText([typeof row.label === "string" || typeof row.label === "number" ? String(row.label) : (row.ariaLabel ?? ""), typeof row.description === "string" ? row.description : ""].join(" "));
+  return treeSearchText([nodeText(row.label), row.ariaLabel ?? "", nodeText(row.description)].join(" "));
 }
 
 export function treeRowCount(sections: readonly TreeDataSection[]): number {

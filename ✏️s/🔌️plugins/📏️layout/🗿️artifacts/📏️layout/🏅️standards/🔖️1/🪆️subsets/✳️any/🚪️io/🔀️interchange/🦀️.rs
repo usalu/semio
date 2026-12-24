@@ -1,9 +1,9 @@
 //! 🔀️ Layout interchange owns semantic mapping; canonical stdio codecs own file syntax.
 use semio_s_artifact_layout_layout_model::{snapshot::LayoutSnapshot, Frame, GridSettings, Layer, LayoutBounds, LayoutRect, Page, PageColumns, PageMargins, Spread, TextStory, LAYOUT_DOCUMENT_SCHEMA};
-#[path = "📕️pdf/🦀️.rs"] mod pdf;
+#[path = "📕️pdf/🦀️.rs"] pub(crate) mod pdf;
 pub use pdf::PDF_LAYOUT_TEXT_TAG;
-#[path = "📐️step/🦀️.rs"] mod step;
-#[path = "📦️idml/🦀️.rs"] mod idml;
+#[path = "📐️step/🦀️.rs"] pub(crate) mod step;
+#[path = "📦️idml/🦀️.rs"] pub(crate) mod idml;
 #[path = "🗜️package/🦀️.rs"] mod package;
 
 /// 📦️ Cold syntax analysis retains every drawing source beside an unpublished parent draft.
@@ -62,17 +62,14 @@ fn admit_document(doc: &LayoutSnapshot) -> Result<(), String> {
 pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<LayoutImportSourcePlan>, String> {
     if bytes.len() > MAX_INTERCHANGE_BYTES { return Err("layout.interchange.byte-limit".into()); }
     checkpoint(control, 0, bytes.len())?;
-    if matches!(format,"svg"|"dxf"|"dwg"){let value=crate::layout_import_sources_from_format(format,bytes,name,control)?;checkpoint(control,bytes.len(),bytes.len())?;return Ok(InterchangeResult{value,fidelity:"external-source-plan",diagnostics:vec![diagnostic("layout.import.preparation-required","Original external drawing source requires genuine target identity and retained parser/mapping preparation before publication.")]})}
+    if matches!(format,"svg"|"dxf"|"dwg"){use crate::import::deserializers::artifacts as leaves;let value=match format{"svg"=>leaves::svg::v1_1::any::analyze_source(bytes,name,control),"dxf"=>leaves::dxf::v_r12::any::analyze_source(bytes,name,control),_=>leaves::dwg::v_ac1024::any::analyze_source(bytes,name,control)}?;checkpoint(control,bytes.len(),bytes.len())?;return Ok(InterchangeResult{value,fidelity:"external-source-plan",diagnostics:vec![diagnostic("layout.import.preparation-required","Original external drawing source requires genuine target identity and retained parser/mapping preparation before publication.")]})}
     let mut drawing_sources=Vec::new();
+    use crate::import::deserializers::artifacts as leaves;
     let result = match format {
-        "pdf" => pdf::import(bytes, name, control,&mut drawing_sources),
-        "step" | "stp" => step::import(bytes, name, control,&mut drawing_sources),
-        "idml" => idml::import(bytes, name, control),
-        "json" => {
-            let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
-            let value = crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_text(text).map_err(|error| error.to_string())?;
-            Ok(InterchangeResult { value, fidelity: "native", diagnostics: Vec::new() })
-        },
+        "pdf" => leaves::pdf::v1_7::any::import(bytes, name, control,&mut drawing_sources),
+        "step" | "stp" => leaves::step::v_ap214::any::import(bytes, name, control,&mut drawing_sources),
+        "idml" => leaves::idml::v8_0::any::import(bytes, name, control),
+        "json" => leaves::json::v_rfc8259::any::import(bytes),
         "zip" => package::import(bytes, control),
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
@@ -80,12 +77,22 @@ pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut Int
     checkpoint(control, bytes.len(), bytes.len())?;
     Ok(InterchangeResult{value:LayoutImportSourcePlan::Document{document:result.value,drawing_sources},fidelity:result.fidelity,diagnostics:result.diagnostics})
 }
+/// 🖍️ A page drawing written in `format`; the writer's own adjustments follow the trace warning.
+pub(crate) fn projection(doc: &LayoutSnapshot, format: &str) -> Result<InterchangeResult<Vec<u8>>, String> {
+    let written = crate::layout_snapshot_to_format_reporting(doc, format, &Default::default())?;
+    let mut diagnostics = vec![loss("layout.export.trace", None)];
+    diagnostics.extend(written.notices.into_iter().map(|notice| InterchangeDiagnostic { code: notice.code.as_str().into(), message: notice.text.en, subject: None }));
+    Ok(InterchangeResult { value: written.value, fidelity: "projection", diagnostics })
+}
 /// ⚠️ Everything an export of `doc` to `format` shows differently or leaves out, one entry per link or card frame.
 pub fn export_losses(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagnostic> {
     use semio_s_artifact_layout_layout_model::snapshot::page_projection::{linked_picture, placeholder_links};
     let mut losses = crate::card_scene::card_diagnostics(doc, format);
     if matches!(format, "svg" | "png" | "dxf" | "dwg" | "step" | "stp") {
         losses.extend(placeholder_links(doc).iter().map(|link| loss("layout.export.image-placeholder", Some(link))));
+    }
+    if matches!(format, "svg" | "png" | "dxf" | "dwg") {
+        losses.extend(doc.pages.iter().filter(|page| page.layers.len() > 1).map(|page| loss("layout.export.layers-flattened", Some(&page.id))));
     }
     if matches!(format, "dxf" | "dwg" | "step" | "stp") {
         let shown = |id: &str| doc.parent_pages.iter().flat_map(|parent| &parent.frames).chain(doc.pages.iter().flat_map(|page| &page.frames)).any(|frame| matches!(frame, semio_s_artifact_layout_layout_model::Frame::Image { link_id, .. } if link_id == id));
@@ -96,12 +103,16 @@ pub fn export_losses(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagn
 pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
     admit_document(doc)?;
     checkpoint(control, 0, doc.pages.len())?;
+    use crate::export::serializers::artifacts as leaves;
     let mut result = match format {
-        "pdf" => pdf::export(doc, control),
-        "step" | "stp" => step::export(doc, control),
-        "idml" => idml::export(doc, control),
-        "json" => Ok(InterchangeResult { value: semio_framework_pack_json::to_json_string(doc).into_bytes(), fidelity: "native", diagnostics: Vec::new() }),
-        "svg" | "dxf" | "dwg" | "png" => Ok(InterchangeResult { value: crate::layout_snapshot_to_format(doc, format)?, fidelity: "projection", diagnostics: vec![loss("layout.export.trace", None)] }),
+        "pdf" => leaves::pdf::v1_7::any::export(doc, control),
+        "step" | "stp" => leaves::step::v_ap214::any::export(doc, control),
+        "idml" => leaves::idml::v8_0::any::export(doc, control),
+        "json" => leaves::json::v_rfc8259::any::export(doc),
+        "svg" => leaves::svg::v1_1::any::export(doc),
+        "png" => leaves::png::v1_2::any::export(doc),
+        "dxf" => leaves::dxf::v_r12::any::export(doc),
+        "dwg" => leaves::dwg::v_ac1024::any::export(doc),
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
     result.diagnostics.extend(export_losses(doc, format));
@@ -116,4 +127,11 @@ pub use export_session::{InterchangeExportAdvance,InterchangeExportSession};
 #[path="🪆️drawing/🦀️.rs"]
 mod drawing;
 pub use drawing::{lift_vector_scene,DrawingBirthPreparation};
+
+#[path="🗣️sentences/🦀️.rs"]
+pub mod sentences;
+
+#[path="📥️publish/🦀️.rs"]
+mod publish;
+pub use publish::{import_for_publication,ImportedDocument,ImportedDrawing};
 

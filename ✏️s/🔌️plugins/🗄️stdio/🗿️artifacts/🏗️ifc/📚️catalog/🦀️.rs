@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap,BTreeSet};
 #[path="📦️pack/🦀️.rs"]mod pack;
 pub use pack::{decode_catalog_pack,embedded_catalog,CatalogPackError};
-#[cfg(test)]#[path="📦️pack/🧪️tests/🦀️.rs"]pub mod pack_law;
+#[cfg(test)]#[path="📦️pack/🧪️tests/🦀️.rs"]mod pack_tests;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct IfcTypeExpression {
     pub kind: String,

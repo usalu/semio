@@ -21,6 +21,7 @@ png = []
 dwg = ["dep:semio-s-artifact-stdio-dwg-geometry", "dep:semio-s-artifact-stdio-dwg-snapshot", "dep:semio-s-artifact-stdio-dwg-write"]
 
 [dependencies]
+semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -46,6 +47,8 @@ semio-s-artifact-stdio-stl = { workspace = true }
 
 [dev-dependencies]
 dxf = "0.6"
+semio-s-artifact-stdio-semio-brep-export = { workspace = true }
+semio-s-artifact-stdio-semio-brep-import = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }

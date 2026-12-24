@@ -210,5 +210,6 @@ export interface SetTypeThermalData {
   id: string;
   u_value?: Record<string, unknown>;
   g_value?: Record<string, unknown>;
+  visible_transmittance?: Record<string, unknown>;
   frame_fraction?: Record<string, unknown>;
 }

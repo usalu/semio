@@ -23,7 +23,7 @@ it("WGPU restores the role successor before retiring the document owner", () => 
   expect(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1]!))).toBe(true);
   expect(body.slice(offsets[2], offsets[3])).toMatch(/load_app_document_archive[^\n]+\{\s*program\.destroy_app\(instance_id\);\s*return Err/u);
   expect(body).not.toContain("announce_session_example");
-  const startup = readFileSync(new URL("🧩️session-and-topology/🦀️.rs", shell), "utf8");
+  const startup = readFileSync(new URL("../🚰️frame-pumps/🥾️boot/🦀️.rs", shell), "utf8");
   expect(startup).toContain("self.announce_session_example().await?");
   expect(startup).toContain('action: "setActiveExample"');
 });

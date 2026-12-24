@@ -24,7 +24,7 @@ fn terrain() -> GisTerrainSnapshot {
     terrain
 }
 
-/// 🔮️ The third-party `gltf` reader (test-only) loads the export and reads its surface back.
+/// 🔮️ The third-party `gltf` reader (test-only) loads the export and reads its surface back in true metres, y up.
 #[test]
 fn gltf_export_is_read_by_the_gltf_crate() {
     let expected = elevation_fixture();
@@ -35,16 +35,20 @@ fn gltf_export_is_read_by_the_gltf_crate() {
     let positions: Vec<[f32; 3]> = reader.read_positions().expect("positions").collect();
     let indices: Vec<u32> = reader.read_indices().expect("indices").into_u32().collect();
     assert_eq!((positions.len(), indices.len()), (expected.vertex_count, 3 * expected.triangle_count));
+    let factor = expected.exaggeration as f32;
     let range = positions.iter().fold([f32::INFINITY, f32::NEG_INFINITY], |[min, max], vertex| {
-        [min.min(vertex[2]), max.max(vertex[2])]
+        [min.min(vertex[1]), max.max(vertex[1])]
     });
-    assert_eq!(range, expected.elevation_range_meters);
-    for expected in [expected.south_west_meters, expected.north_east_meters] {
-        assert!(positions.iter().any(|position| position.iter().zip(expected).all(|(actual, expected)| (actual - expected).abs() < 0.01)), "{expected:?}");
+    for (actual, drawn) in range.iter().zip(expected.elevation_range_meters) {
+        assert!((actual - drawn / factor).abs() < 0.01, "{actual} against {drawn}");
+    }
+    for [east, north, up] in [expected.south_west_meters, expected.north_east_meters] {
+        let written = [east, up / factor, -north];
+        assert!(positions.iter().any(|position| position.iter().zip(written).all(|(actual, expected)| (actual - expected).abs() < 0.01)), "{written:?}");
     }
     for face in indices.chunks_exact(3) {
         let [a, b, c] = [positions[face[0] as usize], positions[face[1] as usize], positions[face[2] as usize]];
-        assert!((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.0);
+        assert!((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0.0);
     }
 }
 

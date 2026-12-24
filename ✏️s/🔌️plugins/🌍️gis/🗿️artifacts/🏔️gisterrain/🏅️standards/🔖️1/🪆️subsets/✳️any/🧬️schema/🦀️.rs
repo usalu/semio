@@ -9,6 +9,13 @@ use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio kinds a terrain reads, the one list io, the artifact kind and the editor share.
+pub const GISTERRAIN_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"];
+/// 📤️ The stdio kinds a terrain writes.
+pub const GISTERRAIN_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️Artifact
 /// 🧬️ GIS terrain document artifact state.
 #[derive(Clone, Debug, PartialEq, ArtifactSchema, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]

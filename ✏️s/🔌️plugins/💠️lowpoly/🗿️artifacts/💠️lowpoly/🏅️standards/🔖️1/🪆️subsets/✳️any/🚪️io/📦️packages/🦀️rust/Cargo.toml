@@ -17,6 +17,8 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-ui-locale = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-async = { workspace = true }
 semio-framework-schema-state = { workspace = true }
 semio-framework-3d = { workspace = true }
 semio-framework-deflate = { workspace = true }
@@ -34,6 +36,7 @@ semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-s-artifact-stdio-dwg-write = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-las = { workspace = true }
@@ -42,6 +45,7 @@ semio-s-artifact-stdio-ply = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-import = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-framework-pixels = { workspace = true }
@@ -49,6 +53,9 @@ semio-s-artifact-stdio-zip = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+dxf = "0.6"
+las = "0.11"
+png = "0.18.1"
 semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 gltf = { workspace = true, features = ["import", "utils", "names"] }

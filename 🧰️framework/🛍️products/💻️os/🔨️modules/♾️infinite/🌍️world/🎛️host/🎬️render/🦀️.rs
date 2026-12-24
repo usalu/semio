@@ -252,6 +252,7 @@ pub fn render_world_3d(
     append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, theme, &camera, inner, &mut line_vertices);
     append_engagement_preview_lines(&state.scene, theme, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
     append_pick_target_hover_lines(&state.selection, theme, &camera, inner, &mut line_vertices);
+    append_tool_pick_lines(&state.selection, &state.interaction, &state.scene, &state.overlay, theme, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
     for attraction in &state.scene.attractions {
         let Some(from) = attraction.from else { continue };
         let Some(to) = attraction.to else { continue };
@@ -443,6 +444,11 @@ pub fn render_world_3d(
             }
             ctx.draw.pop_scissor();
         }
+    }
+    if let Some(refusal) = state.selection.tool_pick.refusal_text(state.session.modelling_locale) {
+        ctx.draw.push_scissor(inner);
+        paint_world3d_tool_refusal(ctx, inner, &refusal);
+        ctx.draw.pop_scissor();
     }
     paint_world3d_terrain_stroke_preview(ctx, state, &view_proj.to_cols_array(), inner);
     ctx.draw.push_scissor(inner);

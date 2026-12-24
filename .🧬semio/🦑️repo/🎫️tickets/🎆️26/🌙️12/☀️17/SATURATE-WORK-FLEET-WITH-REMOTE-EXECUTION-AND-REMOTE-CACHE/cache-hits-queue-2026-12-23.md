@@ -42,3 +42,36 @@ Stage folders are in `~/.local/share/semio/` (mine in `cache-hits/`, disk sessio
 - Bundle D also: `disk-stage/hub-store-reclaim` with `install-keep` (--rebase if moved; no type check yet) [disk]; `remote-access-stage` + `binary-rollout-stage` together, tell remote-access when both are live.
 - Root `Cargo.lock` on live: `4fc580a155` (22:58) [native].
 - Last bundle (after E): `statusbar-dashboard-stage` (13 files, no Rust, quick check 0 errors); do not reinstall the status bar app, `worker-status` stays held; reply only if refused [statusbar].
+- 23:32 evening group LIVE, rollback `stage-evening-20261223T223215-7a8798` (57 files). Rust slot given to recovery; next landing waits for its "done".
+- Next landing ready: `cache-hits/stage-speed` (23 files: gates side by side, stage quickcheck, verdict setup, known reds; built with `cache-hits-merge-json.py`, quick check 0 errors). Command: `cache-hits-land-beside.sh`, nothing else heavy on the hub; record peak memory and seconds per gate.
+- Rust slot done 23:4x: `pack-check-resume-stage` compiles, 10/10, may join the Rust bundle with held-diagnosis; `history-paths-port-stage` has 16 failing engine tests, do not land (baseline run open).
+- 00:45 bundle A first run refused (nothing applied): `fleet-status` test "storage reader" cannot pass in a landing overlay on this hub (overlay symlinks `.cache/b/g/fixed.dmg`, reader rejects links), and three nested build-suite-law cases hit deadlines while suite-law and tests ran side by side. `guard-status` (also declares finding `guard-alarm` without a seeded case, hidden by a live red) and `agent-mesh` (select that test) taken out; need the overlay defect fixed first. Side-by-side figures: typecheck 207 s alone, suite-law and tests together 128 s / 804 s, lowest 10.4 GB free.
+
+## State 24 December 01:50 (stopped after bundle A, waiting for the coordinator's word)
+
+### Live tonight (rollback id)
+- Evening group, 57 files, no Rust: `stage-evening-20261223T223215-7a8798`
+- Speed (gates side by side, stage quickcheck, verdict setup, known reds): `stage-speed-20261223T231436-a432a1`
+- `suite-law` never overlaps another gate (policy, 1 file): `stage-suite-law-alone-20261224T002842-1e90d1`
+- Bundle A, 72 files (held puts, held-stage probe, promotion cause, missing-half guard, change groups, cache memory bound, fsmonitor bound and tests, snapshot base home): `stage-bundle-a-20261224T004819-3585e8`
+
+### Gate times of bundle A
+typecheck 79 s, suite-law 126 s, tests 655 s, 18 minutes in all. First side-by-side runs: typecheck ran alone (181-207 s), suite-law beside tests, lowest free memory 9.9 GB; suite-law failed twice on nested 2 s deadlines there.
+
+### Sent back or held
+- `agent-mesh-stage` (and stages 2, 3, held): selects the `fleet-status` tests, which cannot pass in a landing overlay on this hub.
+- `guard-status-stage`: same test, and it declares finding `guard-alarm` without a seeded case (hidden because the test is already red on live).
+- `health-refused`, `why-not-ready-held`, `held-diagnosis`, `pack-check-resume`: wait for a Rust bundle (Rust never mixes with TypeScript).
+- `history-paths-port-stage`: 16 engine tests fail, do not land.
+- `cache-listen`, `mesh-decode`, `stage-landdryrun`: type errors, not fixed.
+
+### Open
+- Defect to fix first: the landing overlay links `.cache/b/g/fixed.dmg` as a symlink and the storage reader refuses links, so no stage that selects the `fleet-status` tests can land from this hub.
+- Flaky reruns under side by side are not run alone.
+- Run the 1104 affected test files of the evening landing on the fleet (not done).
+- Queue not started: bundles B, D, E and the status bar stage, as listed above.
+
+- 24 Dec 03:20: change guard budget landed alone on coordinator order: `change-guard-budget-stage-20261224T022041-0b7382` [change-groups]. Effect on g1-m21 not measured.
+- 24 Dec 04:25: held-stage cargo probe fix landed alone: `probe-nodeps-stage-20261224T032518-0a06c1` [worker-recovery].
+- 24 Dec 04:55: storage reader test landed: `storage-reader-stage-20261224T035546-65ad68`.
+- 24 Dec 05:47: agent mesh + mesh notice (19 files, `cache-hits/stage-agent-mesh`) landed: `stage-agent-mesh-20261224T044746-973aaa`. `guard-status` left out: no test case for its `guard-alarm` finding. `agent-mesh-keyed/start/held` must not land [agent-mesh].

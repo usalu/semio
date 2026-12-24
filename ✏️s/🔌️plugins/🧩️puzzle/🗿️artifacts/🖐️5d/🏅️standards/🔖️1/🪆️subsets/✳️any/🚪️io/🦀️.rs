@@ -2,10 +2,10 @@
 pub(crate) use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::puzzle5d_json;
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt", "stdio.zip"]
+    crate::standards::v1::subsets::any::schema::snapshot::PUZZLE5D_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.png", "stdio.txt", "stdio.zip"]
+    crate::standards::v1::subsets::any::schema::snapshot::PUZZLE5D_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -16,6 +16,7 @@ pub mod derived_composition {
     const DIALECT: Dialect = Dialect { artifact_kind: "s.puzzle.puzzle5d", standard: StandardId("1"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEP_GLTF: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
     const DEP_ZIP: Dialect = Dialect { artifact_kind: "s.stdio.zip", standard: StandardId("2.0"), subset: SubsetId("*") };
 
     pub struct Puzzle5dComposerComposition;
@@ -25,7 +26,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT, DEP_ZIP]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_ZIP, DEP_GLTF]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -65,6 +66,15 @@ pub mod derived_composition {
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    }
+                }
+                if source.dialect == DEP_GLTF {
+                    let bytes: Vec<u8> = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                        AnalyzeSource::Binary(b) => b.to_vec(),
+                    };
+                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::gltf::v2_0::any::deserialize_bytes(&bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Low, diagnostics: Vec::new() });
                     }
                 }
             }

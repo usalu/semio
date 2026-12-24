@@ -3,7 +3,229 @@
 use super::*;
 
 //#region ShellInput
+/// ⏳️ How long an unfolded Search pane may take to present its line before the pending focus is given up.
+const ACTION_LINE_FOCUS_SETTLE_MS: f64 = 1000.0;
+
+/// 📨️ `descriptor` carrying `text` as its `value` argument.
+pub fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> ActionDescriptor {
+    let mut args = descriptor.args.as_ref().map(dsl_value_as_json).and_then(|value| value.as_object().cloned()).unwrap_or_default();
+    args.insert("value".to_string(), serde_json::Value::String(text));
+    descriptor.args = Some(DslValue::from(serde_json::Value::Object(args)));
+    descriptor
+}
+
+/// ⌨️ A window's published action line: its accessible address, whether its retained node holds focus, and the text it shows.
+pub struct ActionLine {
+    pub target: ui_render::AccessibilityTarget,
+    pub focused: bool,
+    pub text: String,
+}
+
 impl<'ctx> PointerCtx<'ctx> {
+    /// 🔎️ The action line `window_id`'s visible Search pane publishes; `None` while the pane is folded or the line is disabled.
+    pub fn action_line(&self, window_id: &str) -> Option<ActionLine> {
+        let input = self.windows.window_engagements.get(window_id)?.input.as_ref().filter(|input| !input.disabled.unwrap_or(false))?;
+        let key = format!("{}/{}", window_search_surface_id(window_id), window_search_line_control_id(input));
+        let state = std::cell::RefCell::new((false, String::new()));
+        let target = semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target(|nodes| {
+            let index = nodes.iter().position(|node| node.key == key)?;
+            *state.borrow_mut() = (nodes[index].focused, nodes[index].value_text.clone().unwrap_or_default());
+            Some(index)
+        })?;
+        let (focused, text) = state.into_inner();
+        Some(ActionLine { target, focused, text })
+    }
+
+    /// 🧹️ Queues the release of the draft the shell holds for `window_id`'s submitted action line, behind every draft change still
+    /// queued, so a guest without `onChange` does not get the old text shown again.
+    pub fn release_engagement_draft(&mut self, window_id: &str, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+        let bytes = ["framework", "releaseEngagementInput", "window", window_id].iter().map(|text| text.len()).sum();
+        input
+            .publish_action("framework", "releaseEngagementInput", bytes, |builder, _| {
+                builder.begin_object(None)?;
+                builder.string(Some("window"), window_id)?;
+                builder.end_container()
+            })
+            .map_err(|fault| format!("engagement draft release refused: {fault:?}"))?;
+        self.settle.owe_settle();
+        Ok(())
+    }
+
+    /// ✏️ What the shell owes retained `commands`: a submitted action line releases its draft, and a pressed engagement option puts
+    /// the keyboard into its window's line, by [`engagement_option_focuses_line`]. A line that kept focus from an earlier press is blurred first, so it opens on the published value.
+    pub async fn follow_engagement_commands(&mut self, commands: &[semio_ui_wgpu_events::UiCommand], input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+        for command in commands {
+            let semio_ui_wgpu_events::UiCommand::App { window_id: surface, intent } = command else { continue };
+            let submitted = window_pane_owner(surface).filter(|owner| intent.trigger == ui_contract::Trigger::Submit && window_search_surface_id(owner) == *surface);
+            if let Some(window_id) = submitted {
+                self.release_engagement_draft(window_id, input)?;
+            }
+        }
+        let pressed = commands.iter().find_map(|command| {
+            let semio_ui_wgpu_events::UiCommand::App { window_id: surface, intent } = command else { return None };
+            let window_id = window_pane_owner(surface).filter(|owner| window_actions_surface_id(owner) == *surface)?;
+            let option_id = intent.address.node_key.strip_prefix(surface.as_str())?.strip_prefix('/')?;
+            engagement_option_focuses_line(self.windows.window_engagements.get(window_id)?, option_id).then(|| window_id.to_string())
+        });
+        let Some(window_id) = pressed else { return Ok(()) };
+        if self.windows.window_search_folded(&window_id) {
+            return self.reveal_action_line(&window_id);
+        }
+        let Some(line) = self.action_line(&window_id) else { return Ok(()) };
+        self.commit_focused_input(input).await?;
+        if line.focused {
+            let target = &line.target;
+            if let Some(commands) = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_accessibility_event(&target.window_id, target.window_generation, target.node_id, &target.node_key, semio_ui_wgpu_events::AccessibilityUiEvent::Blur, input) {
+                self.chrome.chrome_build.note_content_focus_commands(&commands);
+            }
+        }
+        let Some(line) = self.action_line(&window_id) else { return Ok(()) };
+        if self.input.focus_retained_accessibility_target(&line.target, input, self.chrome) {
+            self.chrome.chrome_build.clear_sibling_pane_focus(&line.target.window_id);
+            self.dock.dock.sync_active_window(&window_id);
+            self.windows.active_window_id = Some(window_id);
+        }
+        Ok(())
+    }
+
+    /// 🙋️ Unfolds `window_id`'s Search pane and leaves the focus pending until its line is presented.
+    fn reveal_action_line(&mut self, window_id: &str) -> Result<(), String> {
+        let Some(input) = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.input.as_ref()) else { return Ok(()) };
+        let key = format!("{}/{}", window_search_surface_id(window_id), window_search_line_control_id(input));
+        self.dock.toggle_window_pane_chip(window_id, WindowPaneChip::Search, self.surfaces, self.docs, self.windows, self.prefs.locale_id == "de")?;
+        self.as_window_actions().republish_window_action_panes()?;
+        self.input.pending_action_line_focus = Some((key, chrome_now_ms() + ACTION_LINE_FOCUS_SETTLE_MS));
+        self.settle.owe_settle();
+        Ok(())
+    }
+
+    /// ✍️ Replaces the text of a published action line exactly as typing would, so the program hears it through `onChange`.
+    pub fn set_action_line_text(&mut self, line: &ActionLine, text: String, input: &mut InputState<ActionDescriptor>) {
+        let target = &line.target;
+        if let Some(commands) = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_accessibility_event(&target.window_id, target.window_generation, target.node_id, &target.node_key, semio_ui_wgpu_events::AccessibilityUiEvent::Value(text), input) {
+            self.chrome.chrome_build.note_content_focus_commands(&commands);
+        }
+        self.settle.owe_settle();
+    }
+
+    /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
+    fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
+        let possibles = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.possible_engagements.as_deref()).unwrap_or(&[]);
+        let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
+        let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
+        let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
+        (open, highlighted, matches)
+    }
+
+    /// ✅️ Picks the highlighted suggestion and empties the line, as React's `selectPossible`.
+    async fn activate_suggestion(&mut self, window_id: &str, line: &ActionLine, action: Option<ActionDescriptor>, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+        self.set_action_line_text(line, String::new(), input);
+        self.release_engagement_draft(window_id, input)?;
+        if let Some(action) = action {
+            self.as_actions().dispatch_action(action).await?;
+        }
+        self.commands.search_possibles_open.remove(window_id);
+        self.commands.search_highlight.remove(window_id);
+        self.as_window_actions().republish_window_action_panes()
+    }
+
+    /// ⌨️ One key of the focused action line, in React's `Search` `onKeyDown` order: Escape closes the list and then clears the
+    /// text, Tab completes, the arrows move the highlighted suggestion, Enter picks it, and every other key is the field's own.
+    pub async fn handle_action_line_key(&mut self, window_id: &str, line: &ActionLine, draft: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
+        use semio_ui_wgpu_input::KeyAction;
+        let (open, highlighted, matches) = self.line_suggestions(window_id, draft);
+        match action {
+            KeyAction::Escape if open => {
+                self.commands.search_possibles_open.remove(window_id);
+                self.as_window_actions().republish_window_action_panes()?;
+                return Ok(true);
+            }
+            KeyAction::Escape if !draft.is_empty() => {
+                self.set_action_line_text(line, String::new(), input);
+                return Ok(true);
+            }
+            KeyAction::Tab if !open => {
+                if let Some(completed) = search_inline_completion(draft, &matches.iter().collect::<Vec<_>>(), highlighted) {
+                    self.set_action_line_text(line, completed, input);
+                    return Ok(true);
+                }
+            }
+            KeyAction::ArrowUp | KeyAction::ArrowDown if !matches.is_empty() => {
+                let step = if *action == KeyAction::ArrowUp { matches.len() - 1 } else { 1 };
+                self.commands.search_highlight.insert(window_id.to_string(), (highlighted + step) % matches.len());
+                if open {
+                    self.as_window_actions().republish_window_action_panes()?;
+                }
+                self.settle.owe_settle();
+                return Ok(true);
+            }
+            KeyAction::Enter if search_activates_possible(draft, open, matches.len()) => {
+                self.activate_suggestion(window_id, line, matches[highlighted].action.clone(), input).await?;
+                return Ok(true);
+            }
+            _ => {}
+        }
+        let Some(event) = ui_event_from_key_action(action, modifiers, false) else { return Ok(false) };
+        let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&window_search_surface_id(window_id), event, input);
+        self.chrome.chrome_build.note_content_focus_commands(&commands);
+        self.follow_engagement_commands(&commands, input).await?;
+        self.settle.owe_settle();
+        Ok(true)
+    }
+
+    /// ␣️ Offers a pressed Space to the keyboard focus before it becomes the canvas pan hold. `true` when a text field took it;
+    /// with the viewport or window chrome focused the active window's action line confirms (React's `routeWindowSearchSpace`:
+    /// repeat-last when idle, submit otherwise) and Space stays held.
+    pub async fn handle_space_press(&mut self, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
+        use semio_renderer_wgpu_ui_engine::retained_ui_engine::{RetainedNodeFocusKind, retained_node_focus_identity, retained_node_is_renaming, retained_node_is_tree_row};
+        if modifiers.ctrl || modifiers.meta || modifiers.alt || input.focused_id.is_some() || self.input.overlay_state != OverlayState::None || self.input.context_menu.is_some() || self.sync.sync_card_kind.is_some() || self.dock.dock_drag.is_some() || self.chrome.chrome_build.dialog_open() {
+            return Ok(false);
+        }
+        let active = self.windows.active_window_id.clone();
+        if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+            if retained_node_is_renaming(&surface, node) || retained_node_focus_identity(&surface, node).is_some_and(|(_, kind)| kind == RetainedNodeFocusKind::Input) {
+                let mut event = semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() };
+                if let Some(window_id) = active.as_deref().filter(|window_id| window_search_surface_id(window_id) == surface) {
+                    if let Some(line) = self.action_line(window_id).filter(|line| line.focused) {
+                        let engagement = self.windows.window_engagements.get(window_id);
+                        let session = engagement.is_some_and(|engagement| engagement.session_active.unwrap_or(false));
+                        let keyed = session && engagement.is_some_and(|engagement| semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[])));
+                        let (open, highlighted, matches) = self.line_suggestions(window_id, &line.text);
+                        if (!keyed || open) && search_activates_possible(&line.text, open, matches.len()) {
+                            self.activate_suggestion(window_id, &line, matches[highlighted].action.clone(), input).await?;
+                            return Ok(true);
+                        }
+                        if !line.text.trim().is_empty() && search_space_confirms_line(&line.text, session, keyed) {
+                            event = semio_ui_wgpu_events::UiEvent::KeyDown { key: "Enter".into(), modifiers: Default::default() };
+                        }
+                    }
+                }
+                let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
+                self.chrome.chrome_build.note_content_focus_commands(&commands);
+                self.follow_engagement_commands(&commands, input).await?;
+                self.settle.owe_settle();
+                return Ok(true);
+            }
+            if retained_node_is_tree_row(&surface, node) {
+                return Ok(false);
+            }
+        }
+        if modifiers.repeat {
+            return Ok(false);
+        }
+        let Some(window_id) = active else { return Ok(false) };
+        let Some(engagement) = self.windows.window_engagements.get(&window_id) else { return Ok(false) };
+        let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else { return Ok(false) };
+        let draft = self.windows.engagement_inputs.get(&window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
+        let descriptor = if draft.trim().is_empty() && !engagement.session_active.unwrap_or(false) { line.on_repeat_last.clone() } else { line.on_submit.clone().map(|descriptor| with_line_value(descriptor, draft.trim().to_string())) };
+        if let Some(descriptor) = descriptor {
+            self.as_actions().dispatch_action(descriptor).await?;
+            self.release_engagement_draft(&window_id, input)?;
+            self.settle.owe_settle();
+        }
+        Ok(false)
+    }
+
     pub fn canvas_edit_allowed(&self, window_id: &str) -> bool {
         let Some(session) = self.docs.session.as_ref() else { return false };
         let Some(kind_id) = self.dock.live_window_kind_id(session, window_id) else { return false };
@@ -32,6 +254,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.dock.dock.sync_active_window(&owner);
                 self.windows.active_window_id = Some(owner);
             }
+            self.follow_engagement_commands(&commands, input).await?;
             return Ok(true);
         }
         if target.window_generation != self.chrome.presented_chrome_accessibility_generation {
@@ -391,6 +614,7 @@ impl<'ctx> PointerCtx<'ctx> {
             };
             let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_presented_ui_pointer_event(window_id, pointer_id, event, input);
             self.chrome.chrome_build.note_content_focus_commands(&commands);
+            self.follow_engagement_commands(&commands, input).await?;
         } else if !down {
             if let Some(mut action) = action {
                 scope_action_to_window(&mut action, window_id);

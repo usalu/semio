@@ -19,7 +19,7 @@ pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
 pub use semio_s_artifact_dag_dag_inferences::{DAG_DOCUMENT_SCHEMA, DagScene, dag_scene_of_content, genesis_dag_child_pack};
-pub use semio_s_artifact_dag_dag_schema::{DAG_DIALECT, create_edge_leaf, dag_child_emit, dag_scene, dag_scene_from_children, delete_edge_leaf, drag_nodes_leaf};
+pub use semio_s_artifact_dag_dag_schema::{DAG_DIALECT, create_edge_leaf, create_node_leaf, dag_child_emit, dag_scene, dag_scene_from_children, delete_edge_leaf, drag_nodes_leaf};
 pub use semio_s_artifact_dag_dag_document_behavior_tests::{dag_child_restore_projection};
 pub use crate::editor::dag::artifact_items_9::{artifact_kind};
 

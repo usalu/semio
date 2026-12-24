@@ -29,6 +29,21 @@ fn an_ifc_file_opens_saves_as_ifc4_and_opens_again() {
 }
 
 #[test]
+fn every_storey_of_an_opened_file_has_a_floor_plan_also_after_saving_it() {
+    for case in fixture()["files"].as_array().expect("files") {
+        let file = case["file"].as_str().expect("file");
+        let opened = decode(&read(file)).expect(file);
+        let again = decode(&encode(&opened).expect(file)).expect(file);
+        for model in [&opened, &again] {
+            assert_eq!(Some(model.storeys.len() as u64), case["storeys"].as_u64(), "{file}");
+            for storey in model.storeys.keys() {
+                assert!(model.views.values().any(|view| view.kind.is_plan() && view.storey.as_ref() == Some(storey)), "{file} {storey}");
+            }
+        }
+    }
+}
+
+#[test]
 fn what_the_import_leaves_out_is_reported_as_an_issue() {
     let report = &fixture()["report"];
     let opened = decode(&read(report["file"].as_str().expect("file"))).expect("the file opens");

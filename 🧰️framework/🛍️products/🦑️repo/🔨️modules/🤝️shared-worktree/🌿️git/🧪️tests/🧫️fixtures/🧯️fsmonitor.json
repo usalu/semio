@@ -150,6 +150,13 @@
    }
   }
  ],
+ "keepings": [
+  {"id": "darwin-grows-past-the-bound", "platform": "darwin", "checks": [41943040, 1522532352, 4194304, 281018368], "stops": true, "lines": [1, 3]},
+  {"id": "at-the-bound-stays", "platform": "darwin", "checks": [268435456], "stops": true, "lines": []},
+  {"id": "git-refuses-the-stop", "platform": "win32", "checks": [1522532352], "stops": false, "lines": [0]},
+  {"id": "unmeasured", "platform": "darwin", "checks": [null, 1522532352], "stops": true, "lines": [1]},
+  {"id": "linux-runs-no-daemon", "platform": "linux", "checks": [1522532352], "stops": true, "lines": []}
+ ],
  "dirs": [
   {
    "id": "worktree-first",

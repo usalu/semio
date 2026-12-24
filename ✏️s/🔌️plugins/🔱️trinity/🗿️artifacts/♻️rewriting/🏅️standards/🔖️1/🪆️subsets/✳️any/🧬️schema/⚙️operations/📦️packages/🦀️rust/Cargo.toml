@@ -51,6 +51,7 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-exchange-graph = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-graph = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
@@ -66,6 +67,7 @@ semio-s-artifact-trinity-rewriting-schema = { path = "../../../📦️packages/�
 testkit = ["semio-s-artifact-trinity-rewriting-model/testkit", "semio-s-artifact-trinity-rewriting-layout/testkit", "semio-s-artifact-trinity-rewriting-inferences/testkit", "semio-s-artifact-trinity-rewriting-schema/testkit", "semio-s-artifact-trinity-rewriting-mut-any/testkit"]
 
 [dev-dependencies]
+quick-xml = "0.42"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-async-macros = { workspace = true }
@@ -77,5 +79,6 @@ semio-s-artifact-trinity-rewriting-layout = { path = "../../../🌳️typed/🗂
 semio-s-artifact-trinity-rewriting-model = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-trinity-rewriting-mut-any = { path = "../../../🧬️mutations/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-trinity-rewriting-schema = { path = "../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-trinity-port-graph-rewriting = { path = "../../../../../../../../🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }

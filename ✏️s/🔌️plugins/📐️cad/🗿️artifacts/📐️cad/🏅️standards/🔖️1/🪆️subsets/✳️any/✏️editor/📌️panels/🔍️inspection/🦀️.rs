@@ -2,9 +2,16 @@
 //! (object multi-selection, a primitive slot, a reference overlay, a node), or a schema summary.
 
 use semio_s_artifact_cad_cad_picking as picking;
-use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::CadLabels};
+use semio_s_artifact_cad_cad_modes::annotations::{annotation_caption, annotation_kind_label};
+use semio_s_artifact_cad_cad_interaction::{parameters, value_title};
+use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::layer_name, editor::cad::terminology::material_name, editor::cad::terminology::CadLabels};
 use semio_s_artifact_cad_cad_kit::{cad_pane_suffix, ui_label, ui_value_map, ui_value_text, CadPlayView};
-use semio_s_artifact_cad_cad_model::geometry::CadObject;
+use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadObject};
+use semio_s_artifact_cad_cad_model::snapshot::{CadLayer, CAD_MATERIALS};
+use semio_plugin::plugin_app_close_prelude::{Buildable, HasBase, HasChildren, InputKind};
+use semio_plugin::Trigger;
+use semio_plugin::UiText;
+use semio_ui_contract as ui;
 use semio_s_artifact_cad_cad_inferences::object_scale_json;
 use semio_s_artifact_cad_cad_model::{snapshot::CadNode, snapshot::CadPaneId};
 use semio_plugin::tree_item;
@@ -69,6 +76,102 @@ fn vec4(value: [f64; 4]) -> String {
     format!("{}, {}, {}, {}", value[0], value[1], value[2], value[3])
 }
 
+/// 🎨️ What a colour input shows while nothing sets a colour.
+const UNSET_COLOR: &str = "#8da0af";
+/// 🚫️ The picker value that clears an assignment.
+const NONE: &str = "none";
+
+fn control_error() -> semio_plugin::PluginAssemblyError {
+    semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "cad inspector control admission failed")
+}
+
+fn text(value: &str) -> UiAssemblyResult<UiText> {
+    UiText::try_from_str(value).ok_or_else(control_error)
+}
+
+/// 🔗️ `builder` dispatching `action` with `args` when its value changes; the host merges that value under `value`.
+fn bound<B: HasBase>(builder: B, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<B> {
+    let (action, args) = semio_s_artifact_cad_cad_kit::cad_action(action, Some(ui_value_map(args)?))?;
+    match args {
+        Some(args) => builder.try_on_with(Trigger::Change, action, args).map_err(|_| control_error()),
+        None => builder.try_on(Trigger::Change, action).map_err(|_| control_error()),
+    }
+}
+
+/// 🧾️ One labelled row holding `control`, which takes the row label as its accessible name.
+fn control_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, mut control: BuiltNode) -> UiAssemblyResult<()> {
+    let label = ui_label(label)?;
+    control.accessibility.label = Some(label.clone());
+    let row = ui::tree_item(label).try_id(format!("{ROOT}.{id}")).map_err(|_| control_error())?.try_child(control).map_err(|_| control_error())?.try_build().map_err(|_| control_error());
+    push(fields, row)
+}
+
+fn input_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, kind: InputKind, value: &str, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
+    let control = ui::input(kind).value(text(value)?).commit(text("blur")?).try_id(format!("{ROOT}.{id}.input")).map_err(|_| control_error())?;
+    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
+    control_row(fields, id, label, control)
+}
+
+fn select_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, value: &str, options: Vec<(String, String)>, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
+    let mut control = ui::select(text(value)?).try_id(format!("{ROOT}.{id}.select")).map_err(|_| control_error())?;
+    for (option, option_label) in options {
+        control = control.try_item(text(&option)?, ui_label(option_label)?).map_err(|_| control_error())?;
+    }
+    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
+    control_row(fields, id, label, control)
+}
+
+fn action_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
+    let action = semio_s_artifact_cad_cad_kit::cad_action(action, Some(ui_value_map(args)?))?;
+    push(fields, tree_item_with_action(format!("{ROOT}.{id}"), ui_label(label)?, None, action))
+}
+
+fn material_options(labels: &CadLabels) -> Vec<(String, String)> {
+    std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(CAD_MATERIALS.iter().map(|material| (material.id.to_string(), material_name(material, labels).to_string()))).collect()
+}
+
+/// 🎨️ The layer, node, colour and material pickers of the selected objects, showing what the first one records and, for the colour, what it is shown in; each edit reaches every selected object through `patchSelection`.
+fn object_styling_fields(envelope: &CadPlayView, labels: &CadLabels, object: &CadObject) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+    let mut fields = UiFixedList::default();
+    let field = |name: &str| -> UiAssemblyResult<Vec<(&'static str, UiValue)>> { Ok(vec![("field", ui_value_text(name)?)]) };
+    let unassigned = || (NONE.to_string(), labels.unassigned.as_str().to_string());
+    let layers = std::iter::once(unassigned()).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+    select_row(&mut fields, "object.layer", labels.layer.as_str(), object.styling.layer.as_deref().unwrap_or(NONE), layers, "patchSelection", field("layer")?)?;
+    let nodes = std::iter::once(unassigned()).chain(envelope.document.nodes.iter().map(|node| (node.id.clone(), node_name(node, labels)))).collect();
+    select_row(&mut fields, "object.node", labels.node.as_str(), object.styling.node.as_deref().unwrap_or(NONE), nodes, "patchSelection", field("node")?)?;
+    let shown = cad_presented_objects(std::slice::from_ref(object), &envelope.document.layers).pop().and_then(|shown| shown.styling.color);
+    input_row(&mut fields, "object.color", labels.color.as_str(), InputKind::Color, shown.as_deref().unwrap_or(UNSET_COLOR), "patchSelection", field("color")?)?;
+    if object.styling.color.is_some() {
+        action_row(&mut fields, "object.color.inherit", labels.inherit_color.as_str(), "patchSelection", vec![("field", ui_value_text("color")?), ("value", ui_value_text(NONE)?)])?;
+    }
+    select_row(&mut fields, "object.material", labels.material.as_str(), object.styling.material.as_deref().unwrap_or(NONE), material_options(labels), "patchSelection", field("material")?)?;
+    Ok(fields)
+}
+
+/// 🗂️ The layer picked in the artifact panel (`CadPlayRuntime::selected_node_ids` names it): its name, colour, material, flags and place in the layer order.
+fn selected_layer_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<UiAssemblyResult<BuiltNode>> {
+    let first = envelope.runtime.selected_node_ids.first()?;
+    let layer: &CadLayer = envelope.document.layers.iter().find(|layer| &layer.id == first)?;
+    let build = || -> UiAssemblyResult<BuiltNode> {
+        let mut fields = UiFixedList::default();
+        let id = || -> UiAssemblyResult<(&'static str, UiValue)> { Ok(("layerId", ui_value_text(&layer.id)?)) };
+        input_row(&mut fields, "layer.name", labels.name.as_str(), InputKind::Text, &layer_name(layer, labels), "renameLayer", vec![id()?])?;
+        input_row(&mut fields, "layer.color", labels.color.as_str(), InputKind::Color, layer.color.as_deref().unwrap_or(UNSET_COLOR), "setLayerColor", vec![id()?])?;
+        if layer.color.is_some() {
+            action_row(&mut fields, "layer.color.clear", labels.inherit_color.as_str(), "setLayerColor", vec![id()?, ("value", ui_value_text(NONE)?)])?;
+        }
+        select_row(&mut fields, "layer.material", labels.material.as_str(), layer.material.as_deref().unwrap_or(NONE), material_options(labels), "setLayerMaterial", vec![id()?])?;
+        action_row(&mut fields, "layer.hidden", if layer.hidden { labels.show.as_str() } else { labels.hide.as_str() }, "setLayerHidden", vec![("hidden", semio_s_artifact_cad_cad_kit::ui_value_bool(!layer.hidden)), id()?])?;
+        action_row(&mut fields, "layer.locked", if layer.locked { labels.unlock.as_str() } else { labels.lock.as_str() }, "setLayerLocked", vec![id()?, ("locked", semio_s_artifact_cad_cad_kit::ui_value_bool(!layer.locked))])?;
+        action_row(&mut fields, "layer.up", labels.move_up.as_str(), "moveLayer", vec![id()?, ("offset", UiValue::Number(-1.0))])?;
+        action_row(&mut fields, "layer.down", labels.move_down.as_str(), "moveLayer", vec![id()?, ("offset", UiValue::Number(1.0))])?;
+        action_row(&mut fields, "layer.assign", labels.assign_selection.as_str(), "patchSelection", vec![("field", ui_value_text("layer")?), ("value", ui_value_text(&layer.id)?)])?;
+        action_row(&mut fields, "layer.delete", labels.delete.as_str(), "deleteLayer", vec![id()?])?;
+        PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.layer"), Some(ui_label(labels.layer.as_str())?), true, fields)?.build()
+    };
+    Some(build())
+}
+
 /// 🔎️ Every selected object across the four panes, with the pane it lives in — the `"cad"` domain's
 /// object ids are unique across panes, so the first pane owning an id is its home.
 pub(crate) fn selected_objects(envelope: &CadPlayView) -> Vec<(CadPaneId, CadObject)> {
@@ -82,6 +185,18 @@ pub(crate) fn selected_objects(envelope: &CadPlayView) -> Vec<(CadPaneId, CadObj
         }
     }
     selected
+}
+
+/// 🎛️ One number row per parameter of a parametric object, each edit one reshaping of it.
+fn parameter_fields(envelope: &CadPlayView, pane: CadPaneId, object: &CadObject) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+    let mut fields = UiFixedList::default();
+    let computed = object.solid_handle.as_ref().is_some_and(|handle| envelope.panes.pane(pane).geometry(pane).is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
+    let Some((terminology, locale)) = envelope.axes else { return Ok(fields) };
+    for (key, value) in parameters(object, envelope.shapes.get(&object.id).map(String::as_str), computed) {
+        let name = value_title(&format!("set.{key}"), terminology, locale);
+        input_row(&mut fields, &format!("object.shape.{key}"), &name, InputKind::Number, &value.to_string(), "patchSelection", vec![("field", ui_value_text(&format!("shape.{key}"))?)])?;
+    }
+    Ok(fields)
 }
 
 /// 🔍️ The selected object's field group (the first selected object carries the fields, the ids row
@@ -103,10 +218,15 @@ fn selected_object_section(envelope: &CadPlayView, labels: &CadLabels, windows: 
         read_only(&mut fields, "object.hidden", labels.hidden.as_str(), !object.visible)?;
         read_only(&mut fields, "object.locked", labels.locked.as_str(), object.locked)?;
         let title = if selected.len() == 1 { labels.object.as_str().to_string() } else { format!("{} {}", selected.len(), labels.objects.as_str()) };
-        PanelTreeBuilder::new(ROOT)?
+        let shape = parameter_fields(envelope, *pane, object)?;
+        let mut panel = PanelTreeBuilder::new(ROOT)?
             .window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), true, &ids, |id| read_only_row(&format!("ids.{id}"), labels.id.as_str(), id))?
             .section(format!("{ROOT}.object"), Some(ui_label(&title)?), true, fields)?
-            .build()
+            .section(format!("{ROOT}.styling"), Some(ui_label(labels.layer.as_str())?), true, object_styling_fields(envelope, labels, object)?)?;
+        if !shape.is_empty() {
+            panel = panel.section(format!("{ROOT}.parameters"), Some(ui_label(typology_label(&object.typology, labels))?), true, shape)?;
+        }
+        panel.build()
     };
     Some(build())
 }
@@ -156,6 +276,44 @@ fn selected_reference_section(envelope: &CadPlayView, labels: &CadLabels) -> Opt
     Some(build())
 }
 
+/// 🗒️ The selected dimension or note: its text (empty shows the measured value), where it stands and its deletion.
+fn selected_annotation_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<UiAssemblyResult<BuiltNode>> {
+    let first = envelope.runtime.selected_node_ids.first()?;
+    let annotation = envelope.document.annotations.iter().find(|row| &row.id == first)?;
+    let build = || -> UiAssemblyResult<BuiltNode> {
+        let mut fields = UiFixedList::default();
+        let id = || -> UiAssemblyResult<(&'static str, UiValue)> { Ok(("annotationId", ui_value_text(&annotation.id)?)) };
+        let locale = envelope.axes.map_or(semio_ui_locale::Locale::En, |(_, locale)| locale);
+        read_only(&mut fields, "annotation.measured", labels.annotation_measured.as_str(), annotation_caption(envelope, &semio_s_artifact_cad_cad_model::snapshot::CadAnnotation { text: String::new(), ..annotation.clone() }, locale))?;
+        input_row(&mut fields, "annotation.text", labels.annotation_text.as_str(), InputKind::Text, &annotation.text, "patchAnnotation", vec![id()?, ("field", ui_value_text("text")?)])?;
+        for (axis, field, label) in [(0, "offset.x", labels.annotation_offset_x), (1, "offset.y", labels.annotation_offset_y), (2, "offset.z", labels.annotation_offset_z)] {
+            input_row(&mut fields, &format!("annotation.{field}"), label.as_str(), InputKind::Number, &annotation.offset[axis].to_string(), "patchAnnotation", vec![id()?, ("field", ui_value_text(field)?)])?;
+        }
+        let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+        select_row(&mut fields, "annotation.layer", labels.layer.as_str(), if annotation.layer.is_empty() { NONE } else { &annotation.layer }, layers, "patchAnnotation", vec![id()?, ("field", ui_value_text("layer")?)])?;
+        action_row(&mut fields, "annotation.delete", labels.remove_entry.as_str(), "deleteAnnotation", vec![id()?])?;
+        PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.annotation"), Some(ui_label(annotation_kind_label(&annotation.kind, labels))?), true, fields)?.build()
+    };
+    Some(build())
+}
+
+/// 📐️ The selected construction plane: its name, origin and deletion.
+fn selected_plane_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<UiAssemblyResult<BuiltNode>> {
+    let first = envelope.runtime.selected_node_ids.first()?;
+    let plane = envelope.document.construction_planes.iter().find(|row| &row.id == first)?;
+    let build = || -> UiAssemblyResult<BuiltNode> {
+        let mut fields = UiFixedList::default();
+        let id = || -> UiAssemblyResult<(&'static str, UiValue)> { Ok(("planeId", ui_value_text(&plane.id)?)) };
+        input_row(&mut fields, "plane.label", labels.plane_label.as_str(), InputKind::Text, &plane.label, "renameConstructionPlane", vec![id()?])?;
+        read_only(&mut fields, "plane.origin", labels.plane_origin.as_str(), vec3(plane.origin))?;
+        let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+        select_row(&mut fields, "plane.layer", labels.layer.as_str(), if plane.layer.is_empty() { NONE } else { &plane.layer }, layers, "renameConstructionPlane", vec![("field", ui_value_text("layer")?), id()?])?;
+        action_row(&mut fields, "plane.delete", labels.remove_entry.as_str(), "deleteConstructionPlane", vec![id()?])?;
+        PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.plane"), Some(ui_label(labels.construction_plane.as_str())?), true, fields)?.build()
+    };
+    Some(build())
+}
+
 /// 🌿️ The document-tree node selection (`CadPlayRuntime::selected_node_ids`): read-only rows.
 fn selected_node_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<UiAssemblyResult<BuiltNode>> {
     let first = envelope.runtime.selected_node_ids.first()?;
@@ -164,6 +322,9 @@ fn selected_node_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<U
         let mut fields = UiFixedList::default();
         read_only(&mut fields, "node.id", labels.id.as_str(), &node.id)?;
         read_only(&mut fields, "node.label", labels.label.as_str(), &node_name(node, labels))?;
+        let members: Vec<String> = CadPaneId::all().into_iter().flat_map(|pane| envelope.panes.pane(pane).objects.iter().filter(|object| object.styling.node.as_ref() == Some(&node.id)).map(|object| object_name(object, envelope.axes))).collect();
+        read_only(&mut fields, "node.members", labels.members.as_str(), members.join(", "))?;
+        action_row(&mut fields, "node.assign", labels.assign_selection.as_str(), "patchSelection", vec![("field", ui_value_text("node")?), ("value", ui_value_text(&node.id)?)])?;
         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.node"), Some(ui_label(labels.node.as_str())?), true, fields)?.build()
     };
     Some(build())
@@ -219,16 +380,22 @@ fn push_geometry_census(fields: &mut UiFixedList<BuiltNode>, envelope: &CadPlayV
 }
 
 pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active_utility: Option<&str>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
+    if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
         return section;
     }
     let objects = CadPaneId::all().into_iter().map(|pane| envelope.panes.pane(pane).objects.len()).sum::<usize>();
     let mut rows = UiFixedList::default();
+    push(&mut rows, tree_item("cad-play-inspector.empty", ui_label(labels.select_to_edit.as_str())?))?;
     push(&mut rows, tree_item("cad-play-inspector.schema", ui_label(format!("{}: {}", labels.schema.as_str(), envelope.document.schema))?))?;
     push(&mut rows, tree_item("cad-play-inspector.utility", ui_label(format!("{}: {}", labels.utility.as_str(), active_utility.unwrap_or(labels.none_placeholder.as_str())))?))?;
     push(&mut rows, tree_item("cad-play-inspector.objects", ui_label(format!("{}: {objects}", labels.objects.as_str()))?))?;
     push_geometry_census(&mut rows, envelope, labels)?;
-    PanelTreeBuilder::new("cad-play-inspector")?.section("cad-play-inspector.summary", Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, rows)?.build()
+    let mut layer_rows = UiFixedList::default();
+    action_row(&mut layer_rows, "layers.add", labels.add_layer.as_str(), "addLayer", Vec::new())?;
+    PanelTreeBuilder::new("cad-play-inspector")?
+        .section("cad-play-inspector.summary", Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, rows)?
+        .section("cad-play-inspector.layers", Some(ui_label(labels.layers.as_str())?), true, layer_rows)?
+        .build()
 }
 
 //#endregion 🔖️Render

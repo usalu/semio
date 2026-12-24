@@ -35,6 +35,55 @@ pub fn environment_scene_material(environment: &WorldEnvironmentRecord) -> Scene
     SceneMaterial3d { metalness: material.metalness.unwrap_or(0.0) as f32, roughness: material.roughness.unwrap_or(1.0) as f32, emissive, emissive_intensity: if emissive == [0.0; 3] { 0.0 } else { material.emissive_intensity.unwrap_or(1.0) as f32 } }
 }
 
+/// 🌞️ Resolves React's ambient plus configured-sun branch into one backend-neutral pass record.
+pub fn environment_scene_lighting(environment: &WorldEnvironmentRecord) -> SceneLighting3d {
+    let ambient = environment.ambient.as_ref();
+    let sun = environment.sun.as_ref();
+    let ambient_rgba = parse_color(ambient.and_then(|light| light.color.as_deref()).unwrap_or("#ffffff"));
+    let sun_rgba = parse_color(sun.and_then(|light| light.color.as_deref()).unwrap_or("#ffffff"));
+    SceneLighting3d {
+        ambient_color: ambient_rgba[..3].try_into().expect("fixed rgba prefix"),
+        ambient_intensity: ambient.and_then(|light| light.intensity).unwrap_or(1.15) as f32,
+        sun_color: sun_rgba[..3].try_into().expect("fixed rgba prefix"),
+        sun_intensity: sun.and_then(|light| light.intensity).unwrap_or(0.85) as f32,
+        sun_enabled: sun.and_then(|light| light.enabled) == Some(true),
+    }
+}
+
+pub fn environment_authored_material(environment: &WorldEnvironmentRecord) -> Option<SceneAuthoredMaterial3d> {
+    let material = environment.material.as_ref()?;
+    let color = parse_color(material.color.as_deref()?);
+    let scene = environment_scene_material(environment);
+    Some(SceneAuthoredMaterial3d {
+        base_color: color,
+        emissive: [scene.emissive[0] * scene.emissive_intensity, scene.emissive[1] * scene.emissive_intensity, scene.emissive[2] * scene.emissive_intensity],
+        metalness: scene.metalness,
+        roughness: scene.roughness,
+        alpha: if color[3] < 1.0 { SceneMaterialAlpha3d::Blend } else { SceneMaterialAlpha3d::Opaque },
+        alpha_cutoff: 0.5,
+        double_sided: false,
+        preserve_vertex_color: false,
+        base_color_texture: None,
+        texture_sampler: Default::default(),
+        metallic_roughness_texture:None,normal_texture:None,occlusion_texture:None,emissive_texture:None,additional_texture_samplers:[Default::default();4],
+    normal_scale:[1.0;2],occlusion_strength:1.0,})
+}
+
+/// 🖼️ Resolves the canvas clear color from `environment.background`, falling back to the ambient
+/// theme clear color when absent or `"transparent"` (mirrors `isTransparentWorldBackground`).
+pub fn environment_clear_color(environment: &WorldEnvironmentRecord, theme_clear: Rgba) -> Rgba {
+    environment_explicit_clear_color(environment).unwrap_or(theme_clear)
+}
+
+pub fn environment_explicit_clear_color(environment: &WorldEnvironmentRecord) -> Option<Rgba> {
+    let background = environment.background.as_deref()?;
+    if background.eq_ignore_ascii_case("transparent") {
+        return None;
+    }
+    let [r, g, b, a] = parse_color(background);
+    Some(Rgba::new(r, g, b, a))
+}
+
 pub fn environment_outline_color(environment: &WorldEnvironmentRecord, theme: &semio_ui_theme::Theme) -> Option<[f32; 4]> {
     match environment.material.as_ref().and_then(|material| material.stroke.as_deref()).map(str::trim) {
         Some(stroke) if stroke.eq_ignore_ascii_case("none") || stroke.eq_ignore_ascii_case("transparent") => None,

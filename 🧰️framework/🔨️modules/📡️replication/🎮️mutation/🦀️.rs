@@ -40,6 +40,18 @@ pub trait Mutation<P>: Sized + Sync + semio_framework_value::ToValue + semio_fra
     /// 🌿️ This value's own direct mutation leaf descriptor.
     fn descriptor(&self) -> &'static MutationLeafDescriptor;
 
+    /// 🎯️ The one target of many this mutation writes, for a kind that writes per target.
+    fn overtaking_target(&self) -> Option<&str> {
+        None
+    }
+
+    /// 🗝️ What this mutation writes, its kind and target: a published newer mutation of an equal key makes an older unpublished one obsolete.
+    fn overtaking_key(&self) -> u64 {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        std::hash::Hash::hash(&(self.descriptor().semantic_kind, self.overtaking_target()), &mut hasher);
+        std::hash::Hasher::finish(&hasher)
+    }
+
     /// 🧊️ Explicit cold disposal of one owned operation, for the same reason [`MutationDiff::retire_cold`]
     /// exists: a row that carries a domain value with a fail-closed root cannot be dropped.
     fn retire_cold(self)

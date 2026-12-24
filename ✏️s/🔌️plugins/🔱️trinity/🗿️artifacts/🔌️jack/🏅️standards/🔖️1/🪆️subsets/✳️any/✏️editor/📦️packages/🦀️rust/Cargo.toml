@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 semio-os-store-mutation-report = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
@@ -47,6 +48,10 @@ semio-framework-schema-state = { path = "../../../../../../../../../../../../�
 semio-framework-tool-run = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-exchange-graph = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-base = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-graph-snapshot = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-value-model = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-trinity-jack-model = { path = "../../../../../../../🔨️modules/⚠️errors/📦️packages/🦀️rust" }
@@ -64,6 +69,7 @@ serde_json = { workspace = true }
 testkit = ["semio-s-artifact-trinity-jack-model/testkit", "semio-s-artifact-trinity-jack-window-config/testkit", "semio-s-artifact-trinity-jack-inferences/testkit", "semio-s-artifact-trinity-jack-language-service/testkit", "semio-s-artifact-trinity-jack-schema/testkit", "semio-s-artifact-trinity-jack-executor/testkit", "semio-s-artifact-trinity-jack-results-window/testkit", "semio-s-artifact-trinity-jack-transient/testkit"]
 
 [dev-dependencies]
+quick-xml = "0.42"
 semio-framework-async-macros = { workspace = true }
 semio-framework-graph-layout-run = { workspace = true, features = ["testing"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

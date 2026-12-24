@@ -213,6 +213,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️p
 [workspace.dependencies.semio-s-artifact-block-3d-editor-terminology]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-plugin-block-exchange]
+path = "../../🔨️modules/🔀️exchange/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-plugin-block-hubs]
 path = "../../🌉️hubs/📦️packages/🦀️rust"
 

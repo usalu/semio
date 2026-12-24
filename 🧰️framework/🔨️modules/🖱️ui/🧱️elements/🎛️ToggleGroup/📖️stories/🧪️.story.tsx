@@ -11,6 +11,12 @@
 import { Action, ToggleGroup } from "@semio-tech/ui-react";
 import { createIconComponent } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "toggle-group-default": "Alignment", "toggle-group-multiple": "Formatting" } },
+  de: { translation: { "toggle-group-default": "Ausrichtung", "toggle-group-multiple": "Formatierung" } },
+});
 
 // 🔷️#region 🧩️ToggleGroup
 const Box = createIconComponent("box");

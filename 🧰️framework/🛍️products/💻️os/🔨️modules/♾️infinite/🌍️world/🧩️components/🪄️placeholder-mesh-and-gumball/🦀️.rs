@@ -771,7 +771,7 @@ impl<'a> WorldComponentAddress<'a> {
         Some(Self { object, group: group.parse().ok()?, field, source })
     }
 
-    pub(crate) fn matches_source(&self, scene_state: &WorldSceneState, source: Option<ComponentSource3d>, mesh_id: &str) -> bool {
+    pub fn matches_source(&self, scene_state: &WorldSceneState, source: Option<ComponentSource3d>, mesh_id: &str) -> bool {
         match (self.source, source) {
             (None, None) => true,
             (Some((expected, label)), Some(actual)) if expected == actual => scene_state.meshes.get(mesh_id).is_some_and(|mesh| mesh.component_label(self.field, self.group).ok().flatten() == Some(label)),

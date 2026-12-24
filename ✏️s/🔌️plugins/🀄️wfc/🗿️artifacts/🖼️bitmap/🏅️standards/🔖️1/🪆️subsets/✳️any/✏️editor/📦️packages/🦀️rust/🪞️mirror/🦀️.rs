@@ -153,6 +153,8 @@ pub mod editor {
         pub use semio_s_artifact_wfc_bitmap_transient::editor::bitmap::transient;
         #[path = "."]
         pub mod commands {
+            #[path = "../../../🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "."]
             pub mod set_active_example {
                 pub use semio_s_artifact_wfc_bitmap_tests_shrinks_output_pin::editor::bitmap::commands::set_active_example::*;

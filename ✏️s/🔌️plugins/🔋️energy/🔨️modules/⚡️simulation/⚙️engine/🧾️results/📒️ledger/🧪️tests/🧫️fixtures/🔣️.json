@@ -1,0 +1,244 @@
+{
+ "start": [
+  2026,
+  1,
+  31
+ ],
+ "hours": 48,
+ "zones": [
+  {
+   "id": 1,
+   "name": "Office",
+   "floorAreaM2": 48.0,
+   "multiplier": 2,
+   "ideal": true,
+   "heatingW": {
+    "base": 1000,
+    "step": 10
+   },
+   "coolingW": {
+    "base": 0,
+    "step": 25
+   },
+   "airC": {
+    "base": 18,
+    "step": 0.25
+   },
+   "radiantC": {
+    "base": 18,
+    "step": 0.25
+   },
+   "unmetHeatingFrom": 40,
+   "equipmentHeatShare": 0,
+   "lightingW": {
+    "base": 200,
+    "step": 2
+   },
+   "equipmentW": {
+    "base": 150,
+    "step": 0
+   },
+   "fanW": {
+    "base": 30,
+    "step": 0
+   }
+  },
+  {
+   "id": 2,
+   "name": "Lager Süd",
+   "floorAreaM2": 20.0,
+   "multiplier": 1,
+   "ideal": false,
+   "heatingW": {
+    "base": 800,
+    "step": -5
+   },
+   "coolingW": {
+    "base": 100,
+    "step": 1
+   },
+   "airC": {
+    "base": 34,
+    "step": -0.5
+   },
+   "radiantC": {
+    "base": 30,
+    "step": -0.5
+   },
+   "unmetHeatingFrom": 48,
+   "equipmentHeatShare": 1,
+   "lightingW": {
+    "base": 40,
+    "step": 1
+   },
+   "equipmentW": {
+    "base": 0,
+    "step": 0
+   },
+   "fanW": {
+    "base": 0,
+    "step": 0
+   }
+  }
+ ],
+ "expected": {
+  "floorAreaM2": 116.0,
+  "consumedKwh": 76.8,
+  "idealLoadKwh": 174.96,
+  "siteKwh": 251.76,
+  "sourceKwh": 434.712,
+  "euiKwhM2": 2.1703448275862067,
+  "meters": [
+   {
+    "carrier": "electricity",
+    "use": "fans",
+    "monthlyKwh": [
+     1.44,
+     1.44,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "carrier": "electricity",
+    "use": "heating",
+    "monthlyKwh": [
+     17.82,
+     14.94,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "carrier": "electricity",
+    "use": "interiorEquipment",
+    "monthlyKwh": [
+     7.2,
+     7.2,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "carrier": "electricity",
+    "use": "interiorLighting",
+    "monthlyKwh": [
+     11.94,
+     14.82,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "carrier": "idealCooling",
+    "use": "cooling",
+    "monthlyKwh": [
+     13.8,
+     42.6,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "carrier": "idealHeating",
+    "use": "heating",
+    "monthlyKwh": [
+     53.52,
+     65.04,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "zones": [
+   {
+    "heatingKwh": 59.28,
+    "minimumC": 18.0,
+    "maximumC": 29.75,
+    "unmetHeatingHours": 8,
+    "heatingPeak": {
+     "watts": 1470.0,
+     "hour": 47
+    },
+    "dailyAirC": [
+     20.875,
+     26.875
+    ]
+   },
+   {
+    "heatingKwh": 32.76,
+    "minimumC": 10.5,
+    "maximumC": 34.0,
+    "unmetHeatingHours": 0,
+    "heatingPeak": {
+     "watts": 800.0,
+     "hour": 0
+    },
+    "dailyAirC": [
+     28.25,
+     16.25
+    ]
+   }
+  ],
+  "heatingLoadPeak": {
+   "watts": 3505.0,
+   "hour": 47
+  },
+  "coolingLoadPeak": {
+   "watts": 2497.0,
+   "hour": 47
+  },
+  "electricityPeak": {
+   "watts": 1600.0,
+   "hour": 0
+  }
+ }
+}

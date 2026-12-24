@@ -27,6 +27,7 @@ semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
 semio-s-artifact-remodel-remodeling-engine = { workspace = true }
 semio-s-artifact-remodel-remodeling-examples = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
+semio-s-artifact-remodel-remodeling-io = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-modes = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-calib = { workspace = true }

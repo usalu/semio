@@ -37,8 +37,27 @@ type CadWorldDislocateOptions {
   rotateEnabled: Boolean!
 }
 
+type CadWorldView {
+  displayMode: String!
+  pickFilter: String!
+  sectionAxis: String!
+  sectionOffset: Float!
+  sectionMinimum: Float!
+  sectionMaximum: Float!
+  sectionFlipped: Boolean!
+  isolationHiddenIds: [String!]!
+  snapsOff: [String!]!
+  gridStep: Float!
+  frameCount: Int!
+  frameBasis: Int!
+  frameMinimum: [Float!]!
+  frameMaximum: [Float!]!
+}
+
 type CadWorldWindowConfig {
   camera: CadWorldCamera!
   sun: CadWorldSun!
   dislocateOptions: CadWorldDislocateOptions!
+  view: CadWorldView!
+  activePlaneId: String
 }

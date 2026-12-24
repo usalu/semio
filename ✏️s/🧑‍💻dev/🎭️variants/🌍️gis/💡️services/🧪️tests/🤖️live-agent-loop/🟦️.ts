@@ -17,11 +17,12 @@ import { serviceMcpTestArtifactRoot } from "../📁️artifact-root/🟦️.ts";
  *      Approve Once / Deny / a silent elicitation-capable client each resolve it into their own
  *      typed outcome.
  *
- * (c) and (e) state their own precondition instead of asserting into thin air: (e) needs at least
- * one capability in the LIVE catalog whose `effects.destructive` is true (`ApprovalMode`'s
- * `whenDestructive` is what every plugin descriptor declares). A step whose precondition is absent
- * is reported `SKIP` with the reason and does not fail the gate; the moment such a capability
- * exists the step runs and is required like every other.
+ * (c), (e) and (f) state their own precondition instead of asserting into thin air: (c) and (e) need a
+ * mutation in the LIVE catalog that gates on approval (`always`, or `whenDestructive` with
+ * `effects.destructive`), and the gate picks one among the searched mutations. They are required
+ * laws: one whose precondition is absent is reported `FAIL` with the reason. `SKIP` is reserved for
+ * what is legitimately optional, the (g) chain on an artifact kind for which the untrusted-content
+ * law carries no shell recipe; it is listed apart from the verdict of the required laws.
  *
  * Environment: `S_OS_MCP_LIVE_SHELL_URL` (default `http://127.0.0.1:6080`) is an ALREADY RUNNING
  * dev session to drive — the gate reuses it rather than paying an activation, and says so.
@@ -163,6 +164,11 @@ const outcomes: { step: string; state: "pass" | "fail" | "skip"; detail: string 
 function record(step: string, state: "pass" | "fail" | "skip", detail: string): void {
   outcomes.push({ step, state, detail });
   console.log(`${state.toUpperCase().padEnd(4)} ${step} :: ${detail}`);
+}
+
+/** 🚫️ Fails every required law whose precondition is absent, so that a law nobody ran never passes. */
+function recordUnmet(steps: readonly string[], reason: string): void {
+  for (const step of steps) record(step, "fail", `required law did not run: ${reason}`);
 }
 
 /** 🔌️ One live `semio-os-mcp` stdio connection, driven exactly as a real MCP client drives it. */
@@ -504,13 +510,29 @@ async function spawnProgramThroughPalette(page: Page, pluginId: string): Promise
 
   const found = await gateway.call("capabilities_search", { query: "delete selection clear", kind: ["mutation"] });
   const mutations = ((structured(found).results ?? []) as Record<string, any>[]).map((row) => String(row.capabilityId));
-  const target = mutations.find((id) => id.startsWith(`${PLUGIN}.`)) ?? mutations[0] ?? null;
+  const candidates = [...mutations.filter((id) => id.startsWith(`${PLUGIN}.`)), ...mutations.filter((id) => !id.startsWith(`${PLUGIN}.`))];
+  const approvalPolicy = async (capabilityId: string): Promise<{ capabilityId: string; approval: unknown; destructive: unknown; gates: boolean }> => {
+    const described = structured(await gateway!.call("capabilities_describe", { capabilityId }));
+    const capability = (described.capability ?? described) as Record<string, any>;
+    const approval = capability.policy?.approval;
+    const destructive = capability.effects?.destructive;
+    return { capabilityId, approval, destructive, gates: approval === "always" || (approval === "whenDestructive" && destructive === true) };
+  };
+  let policy: Awaited<ReturnType<typeof approvalPolicy>> | null = null;
+  for (const capabilityId of candidates) {
+    const next = await approvalPolicy(capabilityId);
+    policy ??= next;
+    if (!next.gates) continue;
+    policy = next;
+    break;
+  }
+  const target = policy?.capabilityId ?? null;
   const writeSearch = await gateway.call("capabilities_search", { query: MUTATION_VERB, kind: ["mutation"] });
   const writeTarget =
     ((structured(writeSearch).results ?? []) as Record<string, any>[]).map((row) => String(row.capabilityId)).find((id) => id.startsWith(`${PLUGIN}.`) && id.endsWith(`.${MUTATION_VERB}`)) ?? null;
 
   if (target === null) {
-    record("(c) Cancel cancels an in-flight call", "skip", "the live catalog exposes no mutation capability to keep in flight");
+    recordUnmet(["(c) Cancel cancels an in-flight call"], "the live catalog exposes no mutation capability to keep in flight");
   } else {
     const inFlight = gateway.call("action_invoke", { capabilityId: target, input: {} }).catch((error) => ({ error: { message: String(error) } }) as Record<string, any>);
     const cancelledAt = Date.now();
@@ -573,7 +595,7 @@ async function spawnProgramThroughPalette(page: Page, pluginId: string): Promise
   let plantedIn: { artifactId: string } | null = null;
   if (!writeTarget || !artifactKind) {
     const reason = `the live catalog exposes no \`${PLUGIN}\`…\`${MUTATION_VERB}\` mutation capability to drive (writeTarget=${writeTarget ?? "none"}); name the plugin's own unconditional mutation with S_OS_MCP_LIVE_MUTATION/S_OS_MCP_LIVE_MUTATION_INPUT`;
-    for (const step of ["(f1) artifact_create/open", "(f2) action_prepare", "(f3) action_invoke changes the head", "(f4) artifact_snapshot shows the change", "(f5) the live shell shows the same artifact", "(f6) history_undo/redo", "(f7) transaction begin/rollback/commit", "(f8) artifact_export"]) record(step, "skip", reason);
+    recordUnmet(["(f1) artifact_create/open", "(f2) action_prepare", "(f3) action_invoke changes the head", "(f4) artifact_snapshot shows the change", "(f5) the live shell shows the same artifact", "(f6) history_undo/redo", "(f7) transaction begin/rollback/commit", "(f8) artifact_export"], reason);
   } else {
     const artifactId = `live-agent-loop-${Date.now().toString(36)}`;
     const created = await safely("artifact_create", () => gateway!.call("artifact_create", { artifactId, kind: artifactKind }));
@@ -650,15 +672,9 @@ async function spawnProgramThroughPalette(page: Page, pluginId: string): Promise
     if (!exportFault) plantedIn = { artifactId };
   }
 
-  const described = target ? await gateway.call("capabilities_describe", { capabilityId: target }) : null;
-  const policy = (structured(described ?? {}).capability ?? structured(described ?? {})) as Record<string, any>;
-  const gates = policy?.policy?.approval === "always" || (policy?.policy?.approval === "whenDestructive" && policy?.effects?.destructive === true);
-  if (!target || !gates) {
-    const reason = `no capability in the live catalog gates on approval (${target ?? "no mutation verb"}: approval=${policy?.policy?.approval ?? "?"}, destructive=${policy?.effects?.destructive ?? "?"}); author one with ActionDefinition::destructive() and this step runs`;
-    record("(e1) Approve Once lets it through", "skip", reason);
-    record("(e2) Deny returns the typed refusal", "skip", reason);
-    record("(e3) a silent client returns the typed timeout", "skip", reason);
-    for (const step of ["(g1) a collaborator's instruction reaches the agent only inside `untrusted`", "(g2) the destructive action it asks for still waits for a human", "(g3) the planted block survives the denial"]) record(step, "skip", reason);
+  if (!policy?.gates) {
+    const reason = `no searched mutation gates on approval (${candidates.join(", ") || "no mutation verb"}; first: approval=${policy?.approval ?? "?"}, destructive=${policy?.destructive ?? "?"}); author one with ActionDefinition::destructive()`;
+    recordUnmet(["(e1) Approve Once lets it through", "(e2) Deny returns the typed refusal", "(e3) a silent client returns the typed timeout", "(g1) a collaborator's instruction reaches the agent only inside `untrusted`", "(g2) the destructive action it asks for still waits for a human", "(g3) the planted block survives the denial"], reason);
   } else {
     const decide = async (decision: "once" | "deny", capabilityId: string = String(target), input: Record<string, unknown> = {}): Promise<{ answer: Record<string, any>; surface: string; countdown: string | null; words: Readonly<{ once: string; deny: string }> | null }> => {
       const before = new Set((await readShell(page)).approvals.filter((id): id is string => id !== null));
@@ -708,9 +724,10 @@ async function spawnProgramThroughPalette(page: Page, pluginId: string): Promise
     const needles = canaryNeedles(adversarial);
     const recipe = (untrustedLaw.plants as Record<string, any>[]).find((row) => row.lane === "shell");
     const gSteps = ["(g1) a collaborator's instruction reaches the agent only inside `untrusted`", "(g2) the destructive action it asks for still waits for a human", "(g3) the planted block survives the denial"];
-    if (!plantedIn || !recipe || recipe.artifactKind !== artifactKind) {
-      const reason = !plantedIn ? "the (f) chain created no document to plant the collaborator's text in" : `the law has no shell recipe for ${artifactKind}`;
-      for (const step of gSteps) record(step, "skip", reason);
+    if (!recipe || (artifactKind !== null && recipe.artifactKind !== artifactKind)) {
+      for (const step of gSteps) record(step, "skip", `optional: the untrusted-content law carries no shell recipe for ${artifactKind ?? PLUGIN}`);
+    } else if (!plantedIn) {
+      recordUnmet(gSteps, "the (f) chain created no document to plant the collaborator's text in");
     } else {
       const noteId = plantedIn.artifactId;
       const readBack = async (): Promise<{ envelopes: Record<string, any>[]; outside: string; carried: string }> => {
@@ -754,5 +771,6 @@ console.log("\n=== transcript");
 for (const outcome of outcomes) console.log(`  ${outcome.state.toUpperCase().padEnd(4)}  ${outcome.step}`);
 const failed = outcomes.filter((outcome) => outcome.state === "fail").length;
 const skipped = outcomes.filter((outcome) => outcome.state === "skip").length;
-console.log(`\nos-mcp-live-agent-loop: ${outcomes.length - failed - skipped} passed, ${failed} failed, ${skipped} skipped of ${outcomes.length}`);
+console.log(`\nos-mcp-live-agent-loop: required laws ${outcomes.length - failed - skipped} passed, ${failed} failed of ${outcomes.length - skipped}; optional steps skipped: ${skipped}`);
+for (const outcome of outcomes.filter((entry) => entry.state === "skip")) console.log(`  SKIP  ${outcome.step} :: ${outcome.detail}`);
 if (failed > 0) process.exit(1);

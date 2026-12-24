@@ -24,11 +24,14 @@ static RETAINED_LIMITS: std::sync::LazyLock<&'static str> = std::sync::LazyLock:
 
 fn geojson_fixture() -> &'static str { fixture_text!("../../🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/🔣️.geojson") }
 
+/// 🔺️ A one-triangle OBJ as the data URL a picker hands over.
+const MESH_DATA_URL: &str = "data:model/obj;base64,diAwIDAgMQp2IDEwIDAgMgp2IDAgMTAgMwpmIDEgMiAzCg==";
+
 //#region 🔖️CommandSurface
 /// 🎯️ One value per `app_commands!` row, in row order.
 fn every_command() -> Vec<Gis3dCommand> {
     use artifact::editor::gis3d::commands::{
-        edit_elevation, elevation_source::{clear_elevation_source, create_elevation_grid}, geojson, import_elevation,
+        edit_elevation, elevation_source::{clear_elevation_source, create_elevation_grid}, geojson, import_elevation, media,
         overlays::{add_overlay_position, clear_overlays, edit_overlay_shape, move_overlay_position, remove_overlay_feature},
     };
     vec![
@@ -57,6 +60,9 @@ fn every_command() -> Vec<Gis3dCommand> {
         Gis3dCommand::ConfigureTerrainBrush(configure_terrain_brush::ConfigureTerrainBrush { radius: 7, elevation_step_millimetres: 31, smooth_strength: 65 }),
         Gis3dCommand::ConfigureTerrainDisplay(artifact::editor::gis3d::commands::view::configure_terrain_display::ConfigureTerrainDisplay { mode: Some("slope".into()), ramp: Some("viridis".into()), sun_azimuth_degrees: Some(135), sun_altitude_degrees: Some(30) }),
         Gis3dCommand::FitTerrainView(artifact::editor::gis3d::commands::view::fit_terrain_view::FitTerrainView {}),
+        Gis3dCommand::ImportTerrain(media::ImportTerrain {}),
+        Gis3dCommand::ImportTerrainFile(media::ImportTerrainFile { name: "surface.obj".into(), payload: MESH_DATA_URL.into() }),
+        Gis3dCommand::ExportTerrainFile(media::ExportTerrainFile { format: "glb".into() }),
     ]
 }
 
@@ -71,6 +77,7 @@ const WIRE_KEYWORDS: &[&str] = &[
     "grade-terrain-region",
     "import-geojson", "import-geojson-file", "export-geojson",
     "generate-terrain-contours", "configure-terrain-brush", "configure-terrain-display", "fit-terrain-view",
+    "import-terrain", "import-terrain-file", "export-terrain-file",
 ];
 
 #[semio_framework_async_macros::async_test]
@@ -82,7 +89,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
     assert!(ids.contains(&"importElevationGridFile") && ids.contains(&"importGeoJsonFile"));
-    let common_factory = ids.into_iter().filter(|id| !matches!(*id, "importElevationGridFile" | "importGeoJsonFile" | "exportGeoJson")).collect::<Vec<_>>();
+    let common_factory = ids.into_iter().filter(|id| !matches!(*id, "importElevationGridFile" | "importGeoJsonFile" | "exportGeoJson" | "exportElevationGrid" | "importTerrainFile" | "exportTerrainFile")).collect::<Vec<_>>();
     assert_eq!(common_factory, GIS3D_RETAINED_TOOL_IDS, "every common retained command has a fixture");
 }
 
@@ -101,7 +108,7 @@ async fn every_command_round_trips_text_and_binary_under_its_declared_wire_keywo
 async fn command_from_action_covers_every_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Gis3dPlayApp>>(|| {
         let mut app = gis3d_app_manifest_for_tests();
-        for (id, fixture) in [("importElevationGridFile", ascii_grid_fixture()), ("importGeoJsonFile", geojson_fixture())] {
+        for (id, fixture) in [("importElevationGridFile", ascii_grid_fixture()), ("importGeoJsonFile", geojson_fixture()), ("importTerrainFile", MESH_DATA_URL)] {
             let callback = app.definition.commands.iter_mut().find(|command| command.id == id).expect("native picker callback");
             callback.args.push(semio_plugin::ActionArgDef::text("payload", LocalizedLabel::native("File", "Datei")).default_value(&fixture));
         }

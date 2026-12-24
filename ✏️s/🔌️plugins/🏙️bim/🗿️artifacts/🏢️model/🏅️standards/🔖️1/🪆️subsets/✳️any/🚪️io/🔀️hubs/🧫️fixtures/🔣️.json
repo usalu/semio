@@ -1,0 +1,27 @@
+{
+  "note": "Asymmetric building in metres, z up: site elevation 1, building origin (10, 20) turned a quarter turn, elevation 0.5; a wall on the upper storey and a column on the ground storey.",
+  "model": {
+    "sites": { "site-1": { "name": "Plot", "latitude": 46.9, "longitude": 7.4, "elevation": 1, "true_north": 0, "boundary": [] } },
+    "buildings": { "bldg-1": { "site": "site-1", "name": "House", "origin": { "x": 10, "y": 20 }, "rotation": 1.5707963267948966, "elevation": 0.5 } },
+    "storeys": {
+      "st-0": { "building": "bldg-1", "name": "Ground", "level": 0, "height": 3 },
+      "st-1": { "building": "bldg-1", "name": "Upper", "level": 1, "height": 2.5 }
+    },
+    "materials": { "m-brick": { "name": "Brick", "category": "Masonry", "color": { "r": 0.5, "g": 0.25, "b": 0.125 }, "density": 1800, "conductivity": 0.8, "specific_heat": 900 } },
+    "wall_types": { "wt-1": { "name": "Brick 20", "layers": [{ "material": "m-brick", "thickness": 0.2, "function": "Structure" }] } },
+    "walls": { "w-1": { "storey": "st-1", "wall_type": "wt-1", "axis": { "Line": { "start": { "x": 0, "y": 0 }, "end": { "x": 4, "y": 0 } } }, "location": "Center", "base_offset": 0, "top": { "StoreyTop": { "offset": 0 } }, "phase": "New", "name": "North wall" } },
+    "column_types": { "ct-1": { "name": "Post", "profile": { "Rectangle": { "width": 0.2, "depth": 0.2 } }, "material": "m-brick" } },
+    "columns": { "c-1": { "storey": "st-0", "column_type": "ct-1", "position": { "x": 2, "y": 1 }, "rotation": 0, "base_offset": 0, "top": { "StoreyTop": { "offset": 0 } }, "name": "Post A", "phase": "New" } },
+    "properties": { "w-1": { "Pset_WallCommon": { "IsExternal": { "Boolean": { "value": true } }, "ThermalTransmittance": { "Real": { "value": 0.18 } }, "FireRating": { "Text": { "value": "REI60" } } } } }
+  },
+  "spatial": {
+    "site-1": { "parent": null, "translation": [0, 0, 1] },
+    "bldg-1": { "parent": "site-1", "translation": [10, 20, 1.5] },
+    "st-0": { "parent": "bldg-1", "translation": [10, 20, 1.5] },
+    "st-1": { "parent": "bldg-1", "translation": [10, 20, 4.5] }
+  },
+  "elements": {
+    "c-1": { "class": "Column", "storey": "st-0", "translation": [9, 22, 1.5], "bounds": [[8.9, 21.9, 1.5], [9.1, 22.1, 4.5]] },
+    "w-1": { "class": "Wall", "storey": "st-1", "translation": [10, 20, 4.5], "bounds": [[9.9, 20, 4.5], [10.1, 24, 7]] }
+  }
+}

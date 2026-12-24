@@ -6,6 +6,7 @@ import type { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import type { SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import type { SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { collectTargetVertices } from "../../../🎬️actions/🧲️selection-targets/🟦️.ts";
+import { pickRecord } from "../../../🎬️actions/🎰️interaction-state/🎨️edge-blend/🧊️scene-solids/🟦️.ts";
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
@@ -61,16 +62,17 @@ function bounds(model: Model, target: SelectionTarget): { readonly min?: Vec3; r
   return { min: corner(Math.min), max: corner(Math.max) };
 }
 
-/** 📏️ The targets with `min`, `max`, `point`, `length`, `area`, `volume`, `start`, `end`, `direction` and, for closed planar wires, `normal` where defined; solids and faces that are not one flat straight outline are measured by the kernel. */
+/** 📏️ The targets with `owner` and `ownerKind` of picked vertices, edges and faces, and `min`, `max`, `point`, `length`, `area`, `volume`, `start`, `end`, `direction` and, for closed planar wires, `normal` where defined; solids and faces that are not one flat straight outline are measured by the kernel. */
 export async function measuredTargets(model: Model, targets: readonly SelectionTarget[], kernel: SpatialKernel): Promise<readonly SelectionTarget[]> {
   return Promise.all(
     targets.map(async (target) => {
-      if (target.kind === "face" && kernel.faceArea && Object.prototype.hasOwnProperty.call(model.faces, target.id) && measures(model, target).area === undefined) return { ...target, ...bounds(model, target), area: await kernel.faceArea(target.id as FaceRef, model) };
+      const picked = target.kind === "vertex" || target.kind === "edge" || target.kind === "face" ? pickRecord(model, target.id) : {};
+      if (target.kind === "face" && kernel.faceArea && Object.prototype.hasOwnProperty.call(model.faces, target.id) && measures(model, target).area === undefined) return { ...target, ...picked, ...bounds(model, target), area: await kernel.faceArea(target.id as FaceRef, model) };
       if (target.kind === "solid" && kernel.solidVolume && Object.prototype.hasOwnProperty.call(model.solids, target.id)) {
         await kernel.syncSolidsFromModel?.(model);
         return { ...target, ...bounds(model, target), volume: await kernel.solidVolume(target.id as SolidRef) };
       }
-      return { ...target, ...bounds(model, target), ...measures(model, target) };
+      return { ...target, ...picked, ...bounds(model, target), ...measures(model, target) };
     }),
   );
 }

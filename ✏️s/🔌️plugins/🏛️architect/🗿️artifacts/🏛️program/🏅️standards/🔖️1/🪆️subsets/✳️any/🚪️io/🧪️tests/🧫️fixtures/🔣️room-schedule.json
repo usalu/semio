@@ -1,0 +1,91 @@
+{
+  "columns": [
+    "name",
+    "kind",
+    "code",
+    "level",
+    "area_min",
+    "area_target",
+    "area_unit",
+    "colour"
+  ],
+  "rows": [
+    [
+      "Reception",
+      "room",
+      "REC",
+      "L1",
+      "20.5",
+      "25.25",
+      "m2",
+      "blue"
+    ],
+    [
+      "Yard",
+      null,
+      null,
+      null,
+      null,
+      "310",
+      "ft2",
+      null
+    ]
+  ],
+  "expected": {
+    "names": [
+      "Reception",
+      "Yard"
+    ],
+    "kinds": [
+      "room",
+      "other"
+    ],
+    "areaMin": [
+      20.5,
+      null
+    ],
+    "areaTarget": [
+      25.25,
+      310.0
+    ],
+    "areaUnit": [
+      "m2",
+      "ft2"
+    ],
+    "diagnostics": [
+      "architect.program.table.column-ignored",
+      "architect.program.table.kind-missing",
+      "architect.program.table.registers-missing"
+    ]
+  },
+  "refused": [
+    {
+      "columns": [
+        "code"
+      ],
+      "row": [
+        "REC"
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "area_target"
+      ],
+      "row": [
+        "Reception",
+        "twenty"
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "kind"
+      ],
+      "row": [
+        "Reception",
+        "cupboard"
+      ]
+    }
+  ]
+}

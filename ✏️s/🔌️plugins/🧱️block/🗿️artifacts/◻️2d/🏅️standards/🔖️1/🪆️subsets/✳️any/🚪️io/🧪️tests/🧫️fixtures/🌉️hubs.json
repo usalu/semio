@@ -1,0 +1,110 @@
+{
+  "snapshot": {
+    "schema": "block.2d",
+    "nodeKind": {
+      "id": "tile",
+      "name": "Tile",
+      "label": "Concrete tile"
+    },
+    "presentation": {
+      "shape": "rectangle",
+      "width": 4.0,
+      "height": 2.0,
+      "color": "#00ff00"
+    },
+    "handleKinds": [
+      {
+        "id": "door",
+        "name": "Door",
+        "label": "Door port",
+        "color": "#ff0000",
+        "defaultWireKind": "wire"
+      },
+      {
+        "id": "window",
+        "name": "Window",
+        "label": "Window port",
+        "color": "#0000ff",
+        "defaultWireKind": "wire"
+      }
+    ],
+    "handles": [
+      {
+        "id": "east",
+        "handleKind": "door",
+        "angle": 0.0,
+        "radius": 2.0
+      },
+      {
+        "id": "south",
+        "handleKind": "window",
+        "angle": 1.5707963267948966,
+        "radius": 1.0
+      }
+    ],
+    "compatibility": [
+      {
+        "id": "c0",
+        "source": "door",
+        "target": "window",
+        "bidirectional": true
+      }
+    ]
+  },
+  "expected": {
+    "canvas": [
+      4.2,
+      2.1
+    ],
+    "marks": {
+      "block.port|door|east": [
+        4.1,
+        1.05
+      ],
+      "block.port|window|south": [
+        2.1,
+        2.05
+      ]
+    },
+    "columns": [
+      "id",
+      "kind",
+      "kindName",
+      "kindLabel",
+      "kindColor",
+      "linkKind",
+      "label",
+      "angle",
+      "distance"
+    ],
+    "graphNodes": [
+      "tile",
+      "handle-kind/door",
+      "handle-kind/window"
+    ],
+    "graphEdges": [
+      [
+        "c0",
+        "handle-kind/door",
+        "handle-kind/window"
+      ]
+    ],
+    "kitTypes": [
+      [
+        "tile",
+        "Tile",
+        "node-kind"
+      ],
+      [
+        "door",
+        "Door",
+        "handle-kind"
+      ],
+      [
+        "window",
+        "Window",
+        "handle-kind"
+      ]
+    ]
+  }
+}

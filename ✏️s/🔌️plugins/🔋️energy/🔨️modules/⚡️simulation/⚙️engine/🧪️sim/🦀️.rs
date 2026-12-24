@@ -15,16 +15,18 @@ extern crate semio_s_plugin_energy_engine_units as units;
 extern crate semio_s_plugin_energy_engine_sim_retirement as retirement;
 extern crate semio_s_plugin_energy_engine_sim_wire as wire;
 
-use crate::retirement::{ENERGY_RUNG_DEMAND, energy_builder_close, energy_builder_demand, close_config_step, close_meter_table_step, close_model_step, close_results_step, close_sizing_step, close_string_step, close_string_vector_step, close_summaries_step, close_time_series_step, config_is_terminal_empty, energy_done, energy_grant_covers, energy_guarded, energy_idle, energy_one, energy_rung, energy_self_funded, energy_turn, model_is_terminal_empty, summaries_are_terminal_empty};
-use crate::wire::{ENERGY_WIRE_HEADER_BYTES, ENERGY_WIRE_QUEUE_SLOTS, EnergyCommitReservation, EnergyJobCursor, EnergyJobPreview, EnergyJobStage, EnergyNumericalBounds, EnergyNumericalCensus, EnergyNumericalDimension, EnergyPublicationChannels, EnergyQualityTier, EnergyWireBuild, EnergyWireIdentity, EnergyWireKind, EnergyWireLease, EnergyWirePacket, EnergyWireRejection, close_retained_packet, decode_preview_packet, end_use_code, energy_spend, energy_post, energy_wire_header, fuel_code, unit_code, weather_copy_target};
+use crate::retirement::{ENERGY_RUNG_DEMAND, energy_builder_close, energy_builder_demand, close_config_step, close_model_step, close_results_step, close_sizing_step, close_string_step, close_string_vector_step, close_summaries_step, close_time_series_step, config_is_terminal_empty, energy_done, energy_grant_covers, energy_guarded, energy_idle, energy_one, energy_rung, energy_self_funded, energy_turn, model_is_terminal_empty, summaries_are_terminal_empty};
+use crate::wire::{ENERGY_WIRE_HEADER_BYTES, ENERGY_WIRE_QUEUE_SLOTS, EnergyCommitReservation, EnergyJobCursor, EnergyJobPreview, EnergyJobStage, EnergyNumericalBounds, EnergyNumericalCensus, EnergyNumericalDimension, EnergyPublicationChannels, EnergyQualityTier, EnergyWireBuild, EnergyWireIdentity, EnergyWireKind, EnergyWireLease, EnergyWirePacket, EnergyWireRejection, close_retained_packet, decode_preview_packet, energy_spend, energy_post, energy_wire_header, unit_code, weather_copy_target};
 use crate::error::Error;
 use crate::kernel::{HourWeather, SimulationConfig, SimulationEnvironment, SimulationKernel, SimulationModel, SurfaceState, TimestepBuilder, TimestepWork, WindowState, ZoneState};
-use crate::meters::{EndUse, FuelType, Meter, MeterTable};
-use crate::metrics::{EmissionFactors, EnvironmentalMetrics, ResilienceMetrics, SourceEnergyFactors};
+use crate::meters::EndUse;
+use crate::metrics::ResilienceMetrics;
 use crate::model::{FixedTable, Model};
 use crate::output::{TimeSeries, TimeSeriesAppendError, TimeSeriesTable};
 use crate::precompute::{PrecomputeBuilder, PrecomputedModel};
 use crate::results::{Results, RunMetadata, SizingTables, SummaryRow, SummaryTables};
+use crate::results::ledger::{Approximation, Carrier, Flow, Ledger, LedgerFigures, LedgerPlan, ZoneHour};
+use crate::kernel::coverage::{coverage_findings, CoverageLevel};
 use crate::site::WeatherRecord;
 use crate::sizing::{SizingBuilder, SizingConfig};
 use crate::units::Unit;
@@ -89,10 +91,6 @@ pub mod testkit {
     pub fn aggregate_zone_stage_count() -> usize { super::P7C1_AGGREGATE_STAGES.len() }
     pub fn set_aggregate_zone_stage_index(job: &mut super::EnergyJob, index: usize) { job.aggregate_zone_work.as_mut().unwrap().stage = super::P7C1_AGGREGATE_STAGES[index]; }
     pub fn has_aggregate_zone(job: &super::EnergyJob) -> bool { job.aggregate_zone_work.is_some() }
-    pub fn aggregate_facility_stage_index(job: &super::EnergyJob) -> usize { super::P7C1_AGGREGATE_STAGES.iter().position(|stage| *stage == job.aggregate_facility_work.as_ref().unwrap().stage).unwrap() }
-    pub fn aggregate_facility_stage_count() -> usize { super::P7C1_AGGREGATE_STAGES.len() }
-    pub fn set_aggregate_facility_stage_index(job: &mut super::EnergyJob, index: usize) { job.aggregate_facility_work.as_mut().unwrap().stage = super::P7C1_AGGREGATE_STAGES[index]; }
-    pub fn has_aggregate_facility(job: &super::EnergyJob) -> bool { job.aggregate_facility_work.is_some() }
 
     pub fn configuration(job: &super::EnergyJob) -> &super::SimulationConfig { &job.config }
     pub fn validation_stage_index(job: &super::EnergyJob) -> usize { super::P7C1_VALIDATION_STAGES.iter().position(|stage| *stage == job.validation.stage).unwrap() }

@@ -1,0 +1,252 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "drawing"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "drawing"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "image"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "presentation"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.pdf",
+        "standard": "1.7",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.pdf",
+        "standard": "1.7",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.step",
+        "standard": "ap214",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.step",
+        "standard": "ap214",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.idml",
+        "standard": "8.0",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.idml",
+        "standard": "8.0",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.zip",
+        "standard": "2.0",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Semantic",
+      "sniffs": true
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "image"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "presentation"
+      },
+      "into": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.zip",
+        "standard": "2.0",
+        "subset": "*"
+      }
+    }
+  ]
+}

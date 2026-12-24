@@ -178,6 +178,27 @@ impl EditTextLayout {
     }
 }
 
+impl Node {
+    /// 🧹️ Hands a submitted search line back to its program: the field shows the published value and follows it until the next keystroke, as React's `releaseDraft`.
+    pub fn release_line(&mut self) {
+        let UiNode::Input(input) = &self.spec.0 else { return };
+        if input.on_submit.is_none() {
+            return;
+        }
+        let (text, caret) = (input.value.clone(), input.value.len());
+        self.state.edit = Some(EditState { text, caret, anchor: caret, composition: None, scroll_x: 0.0 });
+        self.state.submitted_edit = true;
+    }
+
+    /// 🪞️ Carries a republished value into a released search line; `before` is the spec the field showed until now.
+    pub fn follow_published_line(&mut self, before: &WidgetSpec) {
+        let (UiNode::Input(before), UiNode::Input(now)) = (&before.0, &self.spec.0) else { return };
+        if self.state.submitted_edit && before.value != now.value {
+            self.release_line();
+        }
+    }
+}
+
 /// 🎛️ Interactive per-node state that survives `reconcile::apply_tree` untouched (only `spec` is
 /// ever overwritten by reconciliation — see `reconcile::diff_and_update`), which is exactly the
 /// "focused buffer wins over a fresh incoming `value`" guarantee M5 `events` needs: as long as

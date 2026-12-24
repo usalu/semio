@@ -101,9 +101,9 @@ fn zip_and_quick_xml_read_the_word_paragraphs() {
     let mut inside = false;
     loop {
         match reader.read_event().expect("well formed") {
-            quick_xml::events::Event::Start(start) if start.name().as_ref() == b"w:t" => inside = true,
-            quick_xml::events::Event::End(end) if end.name().as_ref() == b"w:t" => inside = false,
-            quick_xml::events::Event::End(end) if end.name().as_ref() == b"w:p" => paragraphs.push(String::new()),
+            quick_xml::events::Event::Start(start) if start.name().as_ref() == "w:t" => inside = true,
+            quick_xml::events::Event::End(end) if end.name().as_ref() == "w:t" => inside = false,
+            quick_xml::events::Event::End(end) if end.name().as_ref() == "w:p" => paragraphs.push(String::new()),
             quick_xml::events::Event::Text(text) if inside => {
                 if let Some(paragraph) = paragraphs.last_mut() {
                     paragraph.push_str(&text.decode().expect("text"));

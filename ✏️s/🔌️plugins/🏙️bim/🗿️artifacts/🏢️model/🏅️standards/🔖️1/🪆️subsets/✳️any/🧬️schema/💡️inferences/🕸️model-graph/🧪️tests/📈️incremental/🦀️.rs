@@ -112,6 +112,22 @@ fn big_model(rows: usize, columns: usize, windows: usize) -> ModelSnapshot {
     snapshot
 }
 
+#[test]
+fn a_change_nobody_recorded_is_walked_by_the_rows_it_differs_in() {
+    let base = big_model(3, 3, 3);
+    let mut session = ModelInferenceSession::new();
+    session.sync(&base);
+    let mut changed = base.clone();
+    changed.walls.get_mut("h-001-001").expect("the wall").axis = line((4.0, 4.5), (8.0, 4.5));
+    let mut fewer = base.clone();
+    fewer.openings = Default::default();
+    for (what, snapshot) in [("a moved wall", &changed), ("its undo", &base), ("removed windows", &fewer), ("their undo", &base)] {
+        session.sync(snapshot);
+        assert!(session.report().carried > 0, "{what} carries what it did not touch: {:?}", session.report());
+        assert_eq!(session.inference(), &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference::infer(snapshot).expect("infers"), "{what} equals a fresh inference");
+    }
+}
+
 /// 🏁️ The release benchmark of the incremental update: one wall moved in a model of 511 walls and 64 windows. Run `cargo test --release -p semio-s-artifact-bim-model --lib -- --ignored --nocapture one_wall_move`.
 #[test]
 #[ignore = "release benchmark"]
@@ -922,6 +938,33 @@ mod demand {
             assert_eq!(full.expect("reads everything"), &fresh);
             assert!(session.open_progress().is_none());
         }
+    }
+
+    /// ✋️ An edit recorded while a run is open changes the held snapshot, so the rendered revision cannot be finished or read until a render has taken the edit in; a finished run holds the values of its revision and stays readable.
+    #[test]
+    fn an_edit_between_two_slices_makes_an_open_run_unreadable_until_the_next_render() {
+        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
+        let first = moved(&house, "w-g-cross", 0.0, 0.05);
+        let edited = protocol::apply_diff_cold(&first, &house).expect("applies");
+        let second = moved(&edited, "w-g-cross", 0.0, 0.05);
+        let again = protocol::apply_diff_cold(&second, &edited).expect("applies");
+        let shown = Demand::of(kinds::LAYOUTS);
+        let mut session = ModelInferenceSession::new();
+        session.try_sync_at(Some(revision(0)), &house).expect("settles");
+        session.record(first.clone());
+        session.try_toward(Some(revision(1)), &edited, &shown, usize::MAX).expect("renders");
+        session.record_rendered_revision(revision(1).0);
+        assert!(session.open_progress().is_some() && session.has_rendered_revision(revision(1).0));
+        session.record(second.clone());
+        assert!(!session.has_rendered_revision(revision(1).0), "a read would finish revision 1 over the edited model");
+        session.try_toward(Some(revision(2)), &again, &shown, usize::MAX).expect("renders");
+        session.record_rendered_revision(revision(2).0);
+        assert!(session.has_rendered_revision(revision(2).0));
+        drain(&mut session, revision(2), &again, &mut BTreeMap::new());
+        assert_eq!(session.inference(), &ModelInference::infer(&again).expect("infers"));
+        session.record(first);
+        assert!(session.has_rendered_revision(revision(2).0), "nothing is left to compute");
+        assert_eq!(session.inference(), &ModelInference::infer(&again).expect("infers"));
     }
 
     /// 🧮️ One dragged wall of the example house: the plan window computes at most the walls within two touches and what hangs on them; the background run computes the rest once.

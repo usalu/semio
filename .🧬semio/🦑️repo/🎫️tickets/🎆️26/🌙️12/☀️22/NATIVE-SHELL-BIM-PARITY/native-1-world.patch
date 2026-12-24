@@ -1,0 +1,1549 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
+index 898d57b..5366d03 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
+@@ -322,6 +322,16 @@ fn valid_world3d_camera_bounds(minimum: [f32; 3], maximum: [f32; 3]) -> bool {
+         && ((maximum[0] - minimum[0]).powi(2) + (maximum[1] - minimum[1]).powi(2) + (maximum[2] - minimum[2]).powi(2)).sqrt() > 0.0
+ }
+ 
++/// 📐️ The pose that frames a box from the current view direction; `zooms` also fits a parallel frustum to the viewport.
++pub fn world3d_fitted_orbit(orbit: &ui_scene::math::OrbitController, width: f32, height: f32, padding: f32, zooms: bool, minimum: [f32; 3], maximum: [f32; 3]) -> ui_scene::math::OrbitController {
++    let mut fitted = ui_scene::math::frame_orbit_to_bounds(orbit, minimum, maximum, width, height, padding);
++    if zooms {
++        let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f32>().sqrt() * 0.5;
++        fitted.zoom = ui_scene::math::world_projection_ortho_zoom(radius, radius, width, height, padding);
++    }
++    fitted
++}
++
+ /// 📐️ Applies one fit. A parallel camera that no projection pane may reframe is also zoomed to the viewport, like
+ /// React's `fitCameraFromBounds`.
+ pub fn apply_world3d_camera_fit(session_state: &mut WorldSessionState, camera_state: &mut WorldCameraState, scene_state: &mut WorldSceneState, key: u64, request: World3dCameraFitRequest, minimum: [f32; 3], maximum: [f32; 3]) -> World3dCameraFitStep {
+@@ -329,11 +339,8 @@ pub fn apply_world3d_camera_fit(session_state: &mut WorldSessionState, camera_st
+         camera_state.fit_bounds_cursor = None;
+         return World3dCameraFitStep::Idle;
+     }
+-    camera_state.orbit = ui_scene::math::frame_orbit_to_bounds(&camera_state.orbit, minimum, maximum, session_state.bounds.w, session_state.bounds.h, request.padding);
+-    if camera_state.projection_frame_policy == Viewport3dProjectionFramePolicy::PreserveCamera && camera_state.orbit.projection.is_parallel() {
+-        let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f32>().sqrt() * 0.5;
+-        camera_state.orbit.zoom = ui_scene::math::world_projection_ortho_zoom(radius, radius, session_state.bounds.w, session_state.bounds.h, request.padding);
+-    }
++    let zooms = camera_state.projection_frame_policy == Viewport3dProjectionFramePolicy::PreserveCamera && camera_state.orbit.projection.is_parallel();
++    camera_state.orbit = world3d_fitted_orbit(&camera_state.orbit, session_state.bounds.w, session_state.bounds.h, request.padding, zooms, minimum, maximum);
+     camera_state.fit_applied_key = Some(key);
+     camera_state.fit_bounds_cursor = None;
+     advance_world3d_view_revision(session_state, scene_state);
+@@ -399,6 +406,10 @@ pub struct World3dSceneSelectionRecord {
+     #[serde(default)]
+     pub engagement_on_selection: bool,
+     #[serde(default)]
++    pub engagement_gesture: bool,
++    #[serde(default)]
++    pub engagement_cycle: bool,
++    #[serde(default)]
+     pub method: Option<String>,
+     #[serde(default)]
+     pub ids: Vec<String>,
+@@ -839,11 +850,15 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
+         || selection_state.engagement_session_active != record.engagement_session_active
+         || selection_state.engagement_plane != record.engagement_plane.unwrap_or_default()
+         || selection_state.engagement_drag != record.engagement_drag
+-        || selection_state.engagement_on_selection != record.engagement_on_selection;
++        || selection_state.engagement_on_selection != record.engagement_on_selection
++        || selection_state.engagement_gesture != record.engagement_gesture
++        || selection_state.engagement_cycle != record.engagement_cycle;
+     selection_state.engagement_session_active = record.engagement_session_active;
+     selection_state.engagement_plane = record.engagement_plane.unwrap_or_default();
+     selection_state.engagement_drag = record.engagement_drag;
+     selection_state.engagement_on_selection = record.engagement_on_selection;
++    selection_state.engagement_gesture = record.engagement_gesture;
++    selection_state.engagement_cycle = record.engagement_cycle;
+     if let Some(method) = record.method {
+         selection_state.selection_method = method;
+     }
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎮️shell-requests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎮️shell-requests/🦀️.rs
+new file mode 100644
+index 0000000..4cbe256
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎮️shell-requests/🦀️.rs
+@@ -0,0 +1,111 @@
++//! 🎮️ What a shell asks of one composed World3d surface: zoom to fit and its flight, the pending camera, the context menu's selection and the claim on a touch press.
++
++use super::*;
++
++const WORLD3D_VIEW_FIT_MINIMUM_RADIUS: f32 = 0.5;
++
++/// 🔍️ Zooms to everything drawn, or to the selection: the camera keeps its view direction and flies there for 200 ms (at once under reduced motion), then publishes like a user move. `false` when there is nothing to frame.
++pub fn world3d_request_fit(state: &mut World3dState, selection_only: bool) -> bool {
++    let selected = selection_only.then(|| {
++        let mut ids = state.selection.selected_ids.clone();
++        ids.extend(state.scene.draws.iter().flat_map(|draw| draw.instances.iter().filter(|instance| instance.selected).map(|instance| instance.id.clone())));
++        ids
++    });
++    let (selection, interaction, scene) = (&state.selection, &state.interaction, &state.scene);
++    let instances = scene.draws.iter().flat_map(|draw| {
++        let mesh_bounds = scene.meshes.get(&draw.mesh_key).and_then(|mesh| mesh.aabb().ok());
++        draw.instances.iter().map(move |instance| World3dFitInstance {
++            id: &instance.id,
++            interaction_id: interaction.instance_interaction_ids.get(&instance.id).map(String::as_str),
++            provisional: selection.provisional_instance_ids.contains(&instance.id),
++            model: instance.model,
++            mesh_bounds,
++        })
++    });
++    let Some((mut minimum, mut maximum)) = world3d_fit_bounds(instances, selected.as_deref()) else { return false };
++    let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f32>().sqrt() * 0.5;
++    if radius < WORLD3D_VIEW_FIT_MINIMUM_RADIUS {
++        let half = WORLD3D_VIEW_FIT_MINIMUM_RADIUS / 3.0_f32.sqrt();
++        for axis in 0..3 {
++            let centre = (minimum[axis] + maximum[axis]) * 0.5;
++            (minimum[axis], maximum[axis]) = (centre - half, centre + half);
++        }
++    }
++    let to = world3d_fitted_orbit(&state.camera.orbit, state.session.bounds.w, state.session.bounds.h, ui_scene::math::WORLD_FRAME_BOUNDS_MARGIN, state.camera.orbit.projection.is_parallel(), minimum, maximum);
++    state.camera.camera_user_moved = true;
++    state.camera.fit_bounds_cursor = None;
++    state.camera.flight = Some(Box::new(World3dViewFlight { started_ms: world3d_now_ms(), from: state.camera.orbit.clone(), to }));
++    if state.camera.reduced_motion {
++        land_world3d_view_flight(state);
++    }
++    true
++}
++
++fn land_world3d_view_flight(state: &mut World3dState) {
++    let Some(flight) = state.camera.flight.take() else { return };
++    state.camera.orbit = flight.to;
++    publish_world3d_camera_as_moved(state);
++}
++
++fn publish_world3d_camera_as_moved(state: &mut World3dState) {
++    let sync = &mut state.camera.camera_sync;
++    sync.owed = true;
++    sync.navigating = false;
++    sync.start = None;
++    sync.commit.abandon();
++    advance_world3d_view_revision(&mut state.session, &mut state.scene);
++}
++
++/// 🛫️ Moves a running zoom-to-fit flight to the current time.
++pub(super) fn step_world3d_view_flight(state: &mut World3dState) -> Option<World3dCameraFitStep> {
++    let flight = state.camera.flight.as_ref()?;
++    let (orbit, arrived) = flight.pose(world3d_now_ms());
++    if arrived {
++        land_world3d_view_flight(state);
++        return Some(World3dCameraFitStep::Applied);
++    }
++    state.camera.orbit = orbit;
++    advance_world3d_view_revision(&mut state.session, &mut state.scene);
++    Some(World3dCameraFitStep::Pending)
++}
++
++/// ⏰️ Whether the surface owes frames for its camera: a flight in progress, or a resting camera the authority has not published yet.
++pub(super) fn world3d_camera_work_pending(state: &World3dState) -> bool {
++    state.camera.flight.is_some()
++        || (state.camera.camera_sync.owed
++            && !state.camera.camera_sync.commit.holds(world3d_now_ms())
++            && state.authority.interaction_authority.as_ref().is_some_and(|authority| !authority.closing && !authority.faulted))
++}
++
++/// 🚿️ The camera the guest has not received yet, to dispatch ahead of the next pointer press or key; see [`world3d_flush_camera_actions`].
++pub fn world3d_flush_camera(state: &mut World3dState) -> Vec<ActionDescriptor> {
++    world3d_flush_camera_actions(&state.session, &mut state.camera)
++}
++
++/// ⏳️ When, on the caller's clock `now_ms`, this surface's resting camera becomes due: the wake-up timer's next deadline.
++pub fn world3d_camera_commit_deadline_ms(state: &World3dState, now_ms: f64) -> Option<f64> {
++    world3d_camera_deadline_ms(&state.camera, now_ms)
++}
++
++/// 🖱️ Selects what a context menu opened by pointer points at; see [`world3d_context_pick_parts`].
++pub fn world3d_context_pick(state: &mut World3dState, x: f32, y: f32) -> Option<ActionDescriptor> {
++    world3d_context_pick_parts(&mut state.session, &state.camera, &mut state.selection, &state.interaction, &mut state.scene, x, y)
++}
++
++/// ☝️ Whether a finger landing at `(x, y)` is claimed: a plain left press there would draw, drag the selection or mark instead of orbiting.
++pub fn world3d_claims_touch(state: &World3dState, x: f32, y: f32) -> bool {
++    state.terrain.terrain_pointer_utility_active()
++        || !world3d_left_press_orbits(&state.session, &state.selection, &semio_ui_wgpu_input::PointerModifiers::default())
++        || (state.selection.engagement_session_active && world3d_press_hits_selection(&state.session, &state.camera, &state.selection, &state.interaction, &state.scene, x, y))
++}
++
++/// 🎛️ The camera side of a claimed gesture on this surface.
++pub fn world3d_claimed_view(state: &World3dState) -> World3dClaimedView {
++    let height = f64::from(state.session.bounds.h);
++    let projection = if state.camera.orbit.projection.is_parallel() {
++        OrbitProjection::Orthographic { frustum_height: height }
++    } else {
++        OrbitProjection::Perspective { fov_y_radians: f64::from(state.camera.orbit.fov_y) }
++    };
++    World3dClaimedView { projection, height, rotates: world3d_projection_rotates(state.camera.projection_spec) }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/📥️snapshot-and-input/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/📥️snapshot-and-input/🦀️.rs
+index 8931cb5..679b57e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/📥️snapshot-and-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/📥️snapshot-and-input/🦀️.rs
+@@ -582,4 +582,5 @@ pub fn world3d_cursor_work_pending(state: &World3dState) -> bool {
+         || state.bridge.scene_bridge_retired.is_some()
+         || (state.bridge.scene_bridge_selected && state.bridge.scene_bridge_lease.is_some_and(|lease| state.bridge.snapshot_lease != Some(lease)))
+         || world3d_camera_fit_work_pending(&state.camera, &state.scene)
++        || world3d_camera_work_pending(state)
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
+index 6faaf08..aba8656 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
+@@ -7,8 +7,12 @@ use super::*;
+ pub fn step_world3d_camera_fit(state: &mut World3dState) -> World3dCameraFitStep {
+     if state.retirement.dynamic_retirement.is_some() {
+         state.camera.fit_bounds_cursor = None;
++        state.camera.flight = None;
+         return World3dCameraFitStep::Idle;
+     }
++    if let Some(step) = step_world3d_view_flight(state) {
++        return step;
++    }
+     let Some(request) = state.camera.fit_request else { return World3dCameraFitStep::Idle };
+     let owner = World3dCameraFitOwner { revision: request.revision, camera_digest: state.camera.scene_camera_digest };
+     if state.camera.fit_owner != Some(owner) {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
+index 3cdc876..a4a83c1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
+@@ -5,21 +5,22 @@
+ #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+ 
+ use semio_os_infinite_world_model::{WorldMeshRefusal, WorldMeshRefusalReason, WORLD_DYNAMIC_MESH_CAPACITY, tool_run_trace, World3dBuildContext, World3dScalarFieldStatus, WORLD_INTERACTION_TOPOLOGY_BYTE_CAPACITY, world_reference_width, world_scene_raster_pool, WorldDrawRebuildDescriptor, WorldDynamicFault, WorldInteractionState, WorldReferenceRecord, WorldSessionState};
+-use semio_os_infinite_world_components::{world3d_transform_gumball_is_active, World3dCameraBoundsCursor, World3dCameraFitOwner, World3dPreparedStatus, World3dSnapshotApplyCursor, WorldCameraState, WorldFaceOverlayMeshCursor, WorldFaceOverlayMeshStep, WorldFaceOverlayPhase, WorldGumballState, WorldOverlayState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState, WorldTraceState};
+-use semio_os_infinite_world_cursors::{live_world3d_mesh_version, render_pick_viewport, world_merge_mode, world_pick_rect, WorldInteractionAuthorityStep};
++use semio_os_infinite_world_components::{world3d_fit_bounds, World3dFitInstance, World3dViewFlight, world3d_transform_gumball_is_active, World3dCameraBoundsCursor, World3dCameraFitOwner, World3dPreparedStatus, World3dSnapshotApplyCursor, WorldCameraState, WorldFaceOverlayMeshCursor, WorldFaceOverlayMeshStep, WorldFaceOverlayPhase, WorldGumballState, WorldOverlayState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState, WorldTraceState};
++use semio_os_infinite_world_cursors::{world3d_projection_rotates, World3dClaimedView, live_world3d_mesh_version, render_pick_viewport, world_merge_mode, world_pick_rect, WorldInteractionAuthorityStep};
+ use semio_os_infinite_world_scene::{apply_terrain_style_if_changed, CELEBRATE_CONIC_SPIN_SECONDS, environment_light_dir, environment_scene_material, GUMBALL_PLANE_MESH, instance_chunk_visible, mesh_style_paint, MeshStyleKind, offer_missing_mesh_fetches, parse_color, publish_world3d_mesh_lease, reserve_world3d_asset_request, resolve_mesh_style, retain_ensured_world_draws, retain_ensured_world_material_draws, retire_world_mesh, scene_lod, sync_mesh_pool, sync_world3d_brush_mesh_feedback, update_visible_chunks, world3d_scene_digest, world3d_style_paint, world_instance_style, WORLD_LOD_EPSILON, WorldAssetRequestKind, WorldAssetsState, WorldTerrainState};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ use semio_os_infinite_world_scene::{environment_scene_shadow, sort_world3d_translucent_material_draws, world3d_shadow_role, World3dShadowGeometry, World3dShadowProfile};
+-use semio_os_infinite_world_bridge::{advance_world3d_view_revision, append_component_overlays, append_component_vertex_spheres, append_engagement_preview_lines, append_gumball_geometry, append_pick_target_hover_lines, append_world_reference_outline, apply_world3d_camera_fit, apply_world3d_pick_filter, begin_world3d_draw_rebuild, close_world3d_draw_rebuild_step, component_mode_active, face_component_mode_active, orbit_camera_action, publish_world3d_scene_bridge_snapshot, reference_underlay_upload, scene_mesh_awaits_its_asset, stage_world3d_scene_bridge, step_world3d_mesh_close, step_world3d_scene_bridge_close, sync_world3d_projection_content_frame, sync_world3d_scene_document_lanes, sync_world3d_scene_fit, sync_world3d_scene_selection, VERTEX_MARKER_MESH, world3d_apply_scalar_field_colors, WORLD3D_BRIDGE_MESH_WRITES_PER_STEP, world3d_camera_fit_key, world3d_camera_fit_work_pending, world3d_draw_rebuild_admit_draw, world3d_draw_rebuild_admit_instance, world3d_draw_rebuild_admit_retained_instance, world3d_draw_rebuild_seal, world3d_draw_rebuild_terminal_is_empty, WORLD3D_RENDERED_OUTLINE_SCALE, world3d_scalar_field_fits, world3d_scene_bridge_has_pages, world3d_scene_instance_interactions_are_bounded, world3d_sub_element_paint_native, world3d_tone_rgba, World3dCameraFitStep, World3dSceneBridgePhase, World3dSceneBridgeStep, World3dSceneCameraRecord, World3dSceneInstanceEntry, World3dSceneMeshEntry, World3dSnapshotApplyStep, world_raster_upload, world_reference_plane_size, world_reference_raster_ready, world_reference_visual, WorldBridgeState, WorldMeshDigestCursor, WorldRetirementState};
++use semio_os_infinite_world_bridge::{world3d_fitted_orbit, advance_world3d_view_revision, append_component_overlays, append_component_vertex_spheres, append_engagement_preview_lines, append_gumball_geometry, append_pick_target_hover_lines, append_world_reference_outline, apply_world3d_camera_fit, apply_world3d_pick_filter, begin_world3d_draw_rebuild, close_world3d_draw_rebuild_step, component_mode_active, face_component_mode_active, orbit_camera_action, publish_world3d_scene_bridge_snapshot, reference_underlay_upload, scene_mesh_awaits_its_asset, stage_world3d_scene_bridge, step_world3d_mesh_close, step_world3d_scene_bridge_close, sync_world3d_projection_content_frame, sync_world3d_scene_document_lanes, sync_world3d_scene_fit, sync_world3d_scene_selection, VERTEX_MARKER_MESH, world3d_apply_scalar_field_colors, WORLD3D_BRIDGE_MESH_WRITES_PER_STEP, world3d_camera_fit_key, world3d_camera_fit_work_pending, world3d_draw_rebuild_admit_draw, world3d_draw_rebuild_admit_instance, world3d_draw_rebuild_admit_retained_instance, world3d_draw_rebuild_seal, world3d_draw_rebuild_terminal_is_empty, WORLD3D_RENDERED_OUTLINE_SCALE, world3d_scalar_field_fits, world3d_scene_bridge_has_pages, world3d_scene_instance_interactions_are_bounded, world3d_sub_element_paint_native, world3d_tone_rgba, World3dCameraFitStep, World3dSceneBridgePhase, World3dSceneBridgeStep, World3dSceneCameraRecord, World3dSceneInstanceEntry, World3dSceneMeshEntry, World3dSnapshotApplyStep, world_raster_upload, world_reference_plane_size, world_reference_raster_ready, world_reference_visual, WorldBridgeState, WorldMeshDigestCursor, WorldRetirementState};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_bridge::{gumball_commit_action, is_click_gesture, pick_gumball_handle_at, reset_gumball_preview};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ use semio_os_infinite_world_bridge::world3d_standard_material_for_mesh;
+-use semio_os_infinite_world_interaction::{append_box_wireframe, append_vortex_arrow_draws, begin_world_placeholder_mesh, brush_preview_mesh_id, declare_scene_mesh_layers, declare_scene_mesh_source, environment_authored_material, environment_clear_color, environment_explicit_clear_color, environment_scene_lighting, ghost_mesh_id, mark_world_dynamic_fault, preview_scale, retained_gumball_preview_model, pump_world_placeholder_mesh, step_world_placeholder_mesh_batch, sync_terrain, world_interaction_active_census, world_marquee_overlay_points, WorldAuthorityState};
++use semio_os_infinite_world_interaction::{world3d_camera_deadline_ms, world3d_context_pick_parts, world3d_flush_camera_actions, world3d_left_press_orbits, world3d_now_ms, world3d_press_hits_selection, append_box_wireframe, append_vortex_arrow_draws, begin_world_placeholder_mesh, brush_preview_mesh_id, declare_scene_mesh_layers, declare_scene_mesh_source, environment_authored_material, environment_clear_color, environment_explicit_clear_color, environment_scene_lighting, ghost_mesh_id, mark_world_dynamic_fault, preview_scale, retained_gumball_preview_model, pump_world_placeholder_mesh, step_world_placeholder_mesh_batch, sync_terrain, world_interaction_active_census, world_marquee_overlay_points, WorldAuthorityState};
+ use semio_os_infinite_world_handle_drag::WorldHandleBindings;
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_interaction::{marquee_select_action, pick_instance_at, pick_paint_hit, pick_select_action, pick_surface_at, pick_vortex_at, start_gumball_drag};
+ use semio_ui_declaration::layout::ActionDescriptor;
++use semio_framework::interaction::gesture::OrbitProjection;
+ use ui_scene::math::{Camera3d, camera_grid_fade_distance, CameraProjection3d, ComponentSource3d, Instance3d, LineVertex3d, lod_grid_step_world, marquee_is_crossing_from_path, Mat4, Mesh3dLease, OrbitController, quat_from_basis, SceneColorSource3d, SceneDraw3d, Vec3};
+ use semio_ui_wgpu_input::{HitKind, HitTarget, PointerModifiers};
+ use semio_ui_theme::geometry::Rect;
+@@ -290,6 +291,11 @@ pub use render::*;
+ mod snapshot_and_input;
+ pub use snapshot_and_input::*;
+ 
++#[path = "🎮️shell-requests/🦀️.rs"]
++mod shell_requests;
++pub use shell_requests::*;
++use shell_requests::{step_world3d_view_flight, world3d_camera_work_pending};
++
+ #[cfg(any(test, feature = "testkit"))]
+ #[path = "🧰️testkit/🦀️.rs"]
+ mod testkit;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs
+index ca421e7..27b74d7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs
+@@ -7,7 +7,10 @@ use semio_framework_test_fixtures::fixture_text;
+ use semio_os_infinite_world_scene::TerrainMeshOracleData;
+ use semio_os_infinite_world_bridge::world_navigation_snapshot;
+ use semio_os_infinite_world_interaction::{enqueue_world3d_event, store_mesh, world3d_hover_clear_is_owed, world3d_hover_is_published, world3d_interaction_front_generation, world3d_pointer_move_folds};
+-use semio_os_infinite_world_host::{step_world3d_interaction, World3dState};
++use semio_os_infinite_world_cursors::{world3d_claimed_touch_intents, World3dClaimedStep, World3dClaimedTouch};
++use semio_os_infinite_world_host::{step_world3d_interaction, world3d_camera_commit_deadline_ms, world3d_claimed_view, world3d_claims_touch, world3d_context_pick, world3d_cursor_work_pending, world3d_flush_camera, world3d_request_fit, World3dState};
++use semio_framework::interaction::gesture::PinchStep;
++use semio_ui_viewport::{Viewport3dOrthographicView, Viewport3dProjectionMode, Viewport3dProjectionOrientation, Viewport3dProjectionSpec};
+ use semio_ui_declaration::layout::ActionDescriptor;
+ use ui_scene::math::{CameraProjection3d, Instance3d, Mat4, mesh3d_allocate_step, mesh3d_begin, mesh3d_seal, mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec3, mesh3d_write_vec4, Mesh3dField, Mesh3dLease, Mesh3dSchema, Mesh3dWriteToken, SceneDraw3d};
+ use semio_ui_wgpu_input::PointerModifiers;
+@@ -104,6 +107,11 @@ fn journal_actions(state: &mut World3dState) -> Vec<ActionDescriptor> {
+     published
+ }
+ 
++/// ⏱️ Lets the quiet time of a wheel or pinch pass.
++fn rest_camera(state: &mut World3dState) {
++    state.camera.camera_sync.commit.quiet_until_ms = Some(0.0);
++}
++
+ fn enqueue(state: &mut World3dState, intent: WorldInteractionIntent) {
+     enqueue_world3d_event(&mut state.selection, &mut state.authority, intent).expect("the world interaction queue admits a probe intent");
+ }
+@@ -404,7 +412,10 @@ fn a_wheel_zoom_journals_exactly_the_reference_sequence() {
+     let modifiers = PointerModifiers::default();
+     enqueue(&mut state, WorldInteractionIntent::pointer_move(at[0], at[1], 0.0, 0.0, false, 0, &modifiers));
+     enqueue(&mut state, WorldInteractionIntent::wheel(at[0], at[1], delta, &modifiers));
+-    let published = journal(&mut state);
++    let mut published = journal(&mut state);
++    assert!(!published.iter().any(|action| action == "setCamera"), "🎡️ a wheel commits only once it rested");
++    rest_camera(&mut state);
++    published.extend(journal(&mut state));
+     assert_eq!(published, expected("zoom-wheel", "wgpu"));
+     assert_eq!(published, expected("zoom-wheel", "react")[..published.len()], "the wheel step is React's own sequence up to the trailing hover only a multi-instance scene can change");
+ }
+@@ -572,7 +583,10 @@ fn an_orthographic_pane_journals_the_same_sequences_with_a_live_zoom() {
+     let modifiers = PointerModifiers::default();
+     enqueue(&mut state, WorldInteractionIntent::pointer_move(at[0], at[1], 0.0, 0.0, false, 0, &modifiers));
+     enqueue(&mut state, WorldInteractionIntent::wheel(at[0], at[1], delta, &modifiers));
+-    assert_eq!(journal(&mut state), expected("zoom-wheel", "wgpu"));
++    let mut published = journal(&mut state);
++    rest_camera(&mut state);
++    published.extend(journal(&mut state));
++    assert_eq!(published, expected("zoom-wheel", "wgpu"));
+     assert_ne!(state.camera.orbit.zoom, 40.0, "a parallel wheel moves the frustum scale, which is the number its report carries");
+ 
+     let mut state = journey_state();
+@@ -856,3 +870,237 @@ fn guest_gumball_visibility_gates_the_native_primary_press() {
+         assert_eq!(entered_gumball_pick, visible);
+     }
+ }
++
++fn orthographic_top_surface() -> World3dState {
++    let mut state = journey_state();
++    state.session.surface_id = "process/workpiece".into();
++    state.session.window_instance_id = Some("window".into());
++    state.session.bounds = Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 };
++    state.session.pick_bounds = state.session.bounds;
++    state.session.set_window_utility(Some("cut"));
++    state.session.declared_action_ids = vec!["worldPointerDown".into(), "worldPointerMove".into(), "worldPointerUp".into()];
++    let camera = ui_scene::math::Camera3d { position: ui_scene::math::Vec3::new(0.0, 0.0, 2.0), target: ui_scene::math::Vec3::ZERO, up: ui_scene::math::Vec3::new(0.0, 1.0, 0.0), projection: CameraProjection3d::Orthographic, zoom: 50.0, ..Default::default() };
++    state.camera.orbit = ui_scene::math::OrbitController::from_camera(&camera);
++    state.camera.projection_spec = Viewport3dProjectionSpec { mode: Viewport3dProjectionMode::Orthographic {}, orientation: Viewport3dProjectionOrientation::Free {} };
++    state
++}
++
++fn select_lane(state: &mut World3dState, selection: &serde_json::Value) {
++    semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, &selection.to_string());
++}
++
++fn feed_claimed(state: &mut World3dState, steps: Vec<World3dClaimedStep>, modifiers: &PointerModifiers) -> Vec<ActionDescriptor> {
++    let view = world3d_claimed_view(state);
++    let mut published = Vec::new();
++    for step in steps {
++        for intent in world3d_claimed_touch_intents(step, view, modifiers) {
++            enqueue(state, intent);
++        }
++        published.extend(journal_actions(state));
++    }
++    published
++}
++
++/// 📐️ The rows the React host reads, on the same 100 px orthographic surface: what reaches the guest of a press, drag and release, of navigation chords, of a grazing ray, of the select tool and of a finger.
++#[test]
++fn the_engagement_gesture_rows_reach_the_guest_as_react_sends_them() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let rows: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/engagement-gesture.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let mut state = orthographic_top_surface();
++        state.scene.draws.get_mut(0).expect("draw").instances[0].id = row["instance"].as_str().unwrap_or("unpointed").into();
++        if row.get("instance").is_none() {
++            state.scene.draws.get_mut(0).expect("draw").instances.clear();
++        }
++        let mut selection = row["selection"].clone();
++        selection["engagementSessionActive"] = true.into();
++        select_lane(&mut state, &selection);
++        let (mut pressed, mut button, mut last) = (false, 0_i16, 0.0_f32);
++        let mut finger = World3dClaimedTouch::default();
++        let mut published = Vec::new();
++        for step in row["steps"].as_array().unwrap() {
++            let (kind, x, extra) = (step[0].as_str().unwrap(), step[1].as_f64().unwrap() as f32, &step[2]);
++            let modifiers = PointerModifiers { shift: extra["shiftKey"] == true, alt: extra["altKey"] == true, ..PointerModifiers::default() };
++            if extra["pointerType"] == "touch" {
++                let steps = match kind {
++                    "down" => {
++                        assert!(world3d_claims_touch(&state, x, 50.0), "{}: the armed tool claims the finger", row["id"]);
++                        finger.down(1, f64::from(x), 50.0)
++                    }
++                    "move" => finger.moved(1, f64::from(x), 50.0),
++                    "up" if extra["type"] == "pointercancel" => finger.cancel(),
++                    "up" => finger.up(1),
++                    other => panic!("unknown touch step {other}"),
++                };
++                published.extend(feed_claimed(&mut state, steps, &modifiers));
++                continue;
++            }
++            match kind {
++                "down" => {
++                    button = extra["button"].as_i64().unwrap_or(0) as i16;
++                    pressed = true;
++                    enqueue(&mut state, WorldInteractionIntent::pointer_button(x, 50.0, true, button, &modifiers));
++                }
++                "move" => enqueue(&mut state, WorldInteractionIntent::pointer_move(x, 50.0, x - last, 0.0, pressed, button, &modifiers)),
++                "up" => {
++                    pressed = false;
++                    enqueue(&mut state, WorldInteractionIntent::pointer_button(x, 50.0, false, button, &modifiers));
++                }
++                "settle" => {}
++                other => panic!("unknown step {other}"),
++            }
++            last = x;
++            published.extend(journal_actions(&mut state));
++        }
++        let events: Vec<_> = published.iter().filter(|action| action.action.starts_with("worldPointer")).collect();
++        let expected = row["events"].as_array().unwrap();
++        assert_eq!(events.len(), expected.len(), "{}: {:?}", row["id"], events.iter().map(|event| event.action.as_str()).collect::<Vec<_>>());
++        for (event, expected) in events.iter().zip(expected) {
++            let args = serde_json::to_value(event.args.as_ref().unwrap()).unwrap();
++            assert_eq!(event.action, expected[0].as_str().unwrap(), "{}", row["id"]);
++            assert!((args["position"][0].as_f64().unwrap() - expected[1].as_f64().unwrap()).abs() < 1e-3, "{}: {args}", row["id"]);
++            assert!((args["position"][2].as_f64().unwrap() - expected[2].as_f64().unwrap()).abs() < 1e-3, "{}: {args}", row["id"]);
++            assert!((args["unitsPerPixel"].as_f64().unwrap() - 0.02).abs() < 1e-3, "{}: {args}", row["id"]);
++            let held = ["shiftKey", "altKey"].into_iter().filter(|key| args[*key] == true).collect::<Vec<_>>().join(",");
++            assert_eq!(held, expected[3].as_str().unwrap(), "{}", row["id"]);
++        }
++    }
++}
++
++/// ✌️ React's `applyWorldOrbitClaimedTouch`: two fingers orbit by their drag at three's rate and zoom by their spread, three pan, and a projection that forbids rotation pans with two.
++#[test]
++fn claimed_fingers_orbit_zoom_and_pan() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let step = |scale: f64, pan_x: f64, pan_y: f64| PinchStep { scale, pan_x, pan_y, rotation: 0.0, centroid_x: 280.0, centroid_y: 180.0 };
++    let drive = |state: &mut World3dState, step: PinchStep, fingers: usize| feed_claimed(state, vec![World3dClaimedStep::Camera { step, fingers }], &PointerModifiers::default());
++
++    let mut state = journey_state();
++    let before = state.camera.orbit.clone();
++    drive(&mut state, step(1.0, 36.0, 0.0), 2);
++    assert!((before.yaw - state.camera.orbit.yaw - std::f32::consts::TAU * 36.0 / 360.0).abs() < 1e-4, "a tenth of the height turns a tenth of a circle");
++    assert_eq!(state.camera.orbit.target, before.target);
++
++    let mut state = journey_state();
++    let before = state.camera.orbit.clone();
++    drive(&mut state, step(2.0, 0.0, 0.0), 2);
++    assert!((state.camera.orbit.distance - before.distance / 2.0).abs() < 1e-4, "spreading halves the distance");
++
++    let mut state = journey_state();
++    let before = state.camera.orbit.clone();
++    drive(&mut state, step(2.0, 36.0, 0.0), 3);
++    assert_ne!(state.camera.orbit.target, before.target, "three fingers pan");
++    assert_eq!((state.camera.orbit.yaw, state.camera.orbit.distance), (before.yaw, before.distance));
++
++    let mut state = orthographic_top_surface();
++    state.camera.projection_spec.orientation = Viewport3dProjectionOrientation::Cardinal { view: Viewport3dOrthographicView::Plan };
++    let before = state.camera.orbit.clone();
++    drive(&mut state, step(1.0, 10.0, 0.0), 2);
++    assert_ne!(state.camera.orbit.target, before.target, "a plan view pans with two fingers");
++    assert_eq!(state.camera.orbit.yaw, before.yaw);
++}
++
++/// 🚫️ A second finger drops an unsent press and cancels a sent one; a held finger never sends it.
++#[test]
++fn a_claimed_press_is_withheld_until_the_finger_decided() {
++    let mut finger = World3dClaimedTouch::default();
++    assert!(finger.down(1, 10.0, 10.0).is_empty() && finger.moved(1, 14.0, 10.0).is_empty());
++    assert!(finger.down(2, 40.0, 10.0).is_empty(), "an unsent press is dropped");
++    assert!(finger.up(2).is_empty() && finger.up(1).is_empty());
++
++    assert!(finger.down(1, 10.0, 10.0).is_empty());
++    assert_eq!(finger.moved(1, 30.0, 10.0).len(), 2);
++    assert_eq!(finger.down(2, 40.0, 10.0), vec![World3dClaimedStep::Cancel]);
++    assert!(finger.up(1).is_empty() && finger.up(2).is_empty());
++
++    assert!(finger.down(1, 10.0, 10.0).is_empty());
++    assert!(finger.hold());
++    assert!(finger.moved(1, 90.0, 10.0).is_empty() && finger.up(1).is_empty(), "a held finger draws nothing");
++}
++
++/// ⏱️ A drag commits on its release, a wheel once it rested or ahead of the next press or key.
++#[test]
++fn the_camera_waits_for_rest_release_press_or_key() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let modifiers = PointerModifiers::default();
++    let shifted = PointerModifiers { shift: true, ..PointerModifiers::default() };
++    let at = point("aim");
++
++    let mut state = journey_state();
++    enqueue(&mut state, WorldInteractionIntent::pointer_button(at[0], at[1], true, 1, &shifted));
++    enqueue(&mut state, WorldInteractionIntent::pointer_move(at[0] + 40.0, at[1], 40.0, 0.0, true, 1, &shifted));
++    assert!(!journal(&mut state).iter().any(|action| action == "setCamera"), "a held drag costs no commit");
++    enqueue(&mut state, WorldInteractionIntent::pointer_button(at[0] + 40.0, at[1], false, 1, &shifted));
++    assert!(journal(&mut state).iter().any(|action| action == "setCamera"), "its release commits at once");
++
++    let mut state = journey_state();
++    enqueue(&mut state, WorldInteractionIntent::wheel(at[0], at[1], 100.0, &modifiers));
++    journal(&mut state);
++    assert!(world3d_camera_commit_deadline_ms(&state, 0.0).is_some_and(|due| (0.0..=120.0).contains(&due)), "the host is woken when the camera rested");
++    enqueue(&mut state, WorldInteractionIntent::pointer_button(at[0], at[1], true, 0, &modifiers));
++    let published = journal(&mut state);
++    assert_eq!(published[..2], ["noteWorldNavigation".to_string(), "setCamera".to_string()], "a press receives the pending camera first");
++    assert!(world3d_camera_commit_deadline_ms(&state, 0.0).is_none());
++
++    let mut state = journey_state();
++    enqueue(&mut state, WorldInteractionIntent::wheel(at[0], at[1], 100.0, &modifiers));
++    journal(&mut state);
++    let flushed: Vec<String> = world3d_flush_camera(&mut state).into_iter().map(|action| action.action).collect();
++    assert_eq!(flushed, ["noteWorldNavigation", "setCamera"], "a key receives the pending camera first");
++    assert!(world3d_flush_camera(&mut state).is_empty());
++}
++
++/// 🔍️ Zoom to fit frames the selection or everything, lands at once under reduced motion and reports like a user move.
++#[test]
++fn a_fit_frames_the_drawn_instances_and_reports_the_camera() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let mut state = journey_state();
++    assert!(!world3d_request_fit(&mut state, true), "nothing selected, nothing to frame");
++    state.scene.draws.get_mut(0).expect("draw").instances[0].model = Instance3d::model_from_trs([5.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0; 3]);
++    state.camera.reduced_motion = true;
++    assert!(world3d_request_fit(&mut state, false));
++    assert!((state.camera.orbit.target.x - 5.0).abs() < 1e-4 && state.camera.flight.is_none());
++    assert_eq!(journal(&mut state).first().map(String::as_str), Some("setCamera"));
++
++    state.camera.reduced_motion = false;
++    select_lane(&mut state, &serde_json::json!({ "ids": ["object"] }));
++    assert!(world3d_request_fit(&mut state, true));
++    assert!(state.camera.flight.is_some() && world3d_cursor_work_pending(&state), "a flight owes frames");
++}
++
++/// 🖱️ The rows of React's `world3dContextPickV1`: an unselected instance is selected before the menu, a selected one, empty space, a running gesture and a component selection keep the selection.
++#[test]
++fn a_context_menu_selects_only_an_unselected_instance() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let at = point("aim");
++    for (selection, point, picked) in [
++        (serde_json::json!({}), at, true),
++        (serde_json::json!({ "ids": ["object"] }), at, false),
++        (serde_json::json!({ "ids": ["slab"] }), [1.0, 1.0], false),
++        (serde_json::json!({ "engagementGesture": true }), at, false),
++        (serde_json::json!({ "componentIds": [1] }), at, false),
++    ] {
++        let mut state = journey_state();
++        select_lane(&mut state, &selection);
++        let before = state.selection.selected_ids.clone();
++        let action = world3d_context_pick(&mut state, point[0], point[1]);
++        assert_eq!(action.is_some(), picked, "{selection}");
++        match action {
++            Some(action) => {
++                assert_eq!(action.action, "interactionSelect");
++                assert_eq!(state.selection.selected_ids, ["object"]);
++            }
++            None => assert_eq!(state.selection.selected_ids, before, "{selection}"),
++        }
++    }
++}
++
++/// ⎋️ The gesture flags follow the selection lane and reset when it no longer names them.
++#[test]
++fn the_engagement_flags_follow_the_selection_lane() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let mut state = journey_state();
++    select_lane(&mut state, &serde_json::json!({ "engagementGesture": true, "engagementCycle": true }));
++    assert!(state.selection.engagement_gesture && state.selection.engagement_cycle);
++    select_lane(&mut state, &serde_json::json!({}));
++    assert!(!state.selection.engagement_gesture && !state.selection.engagement_cycle);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🔲️cursor-and-marquee-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🔲️cursor-and-marquee-laws/🦀️.rs
+index b943d2d..f3da2da 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🔲️cursor-and-marquee-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🔲️cursor-and-marquee-laws/🦀️.rs
+@@ -302,12 +302,11 @@ fn world_component_cursor_steps_one_topology_item_and_rejects_aba() {
+     assert!(cursor.close_step());
+ }
+ 
+-/// 🖱️📋️ **The right-gesture law.** The press publishes the one selection React's `onPointerMissed`
+-/// publishes for any button; the drag pans the camera locally (`resolveWorldOrbitRightMouseAction`)
+-/// and, like the release, publishes nothing: the menu is the shell's and the camera report is the
+-/// settle's.
++/// 🖱️📋️ **The right-gesture law.** A secondary press on empty space keeps the selection; the drag
++/// pans the camera locally and, like the release, publishes nothing: the menu is the shell's and the
++/// camera report is the settle's.
+ #[test]
+-fn a_right_gesture_publishes_only_its_press_selection_while_it_runs() {
++fn a_right_gesture_on_empty_space_publishes_nothing_while_it_runs() {
+     let _gate = semio_os_infinite_world_host::world_test_gate();
+     let mut state = World3dState::new("surface".into(), "controller".into());
+     state.session.interaction_revision = 4;
+@@ -341,7 +340,7 @@ fn a_right_gesture_publishes_only_its_press_selection_while_it_runs() {
+             assert!(turns < 64, "a bounded gesture answers in bounded turns: generation={generation}");
+         }
+     }
+-    assert_eq!(published, [(1, "interactionSelect".to_string())]);
++    assert_eq!(published, Vec::<(u64, String)>::new());
+     assert_ne!(state.camera.orbit.target, target);
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🕹️gumball-and-authority-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🕹️gumball-and-authority-laws/🦀️.rs
+index 40e362c..6df0eea 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🕹️gumball-and-authority-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🕹️gumball-and-authority-laws/🦀️.rs
+@@ -644,7 +644,8 @@ fn world_authority_retains_front_plan_across_output_saturation_and_retries_in_or
+     assert_ne!(state.camera.orbit.distance, original_distance);
+     assert!(take_actions(&mut input).is_empty(), "a navigation step publishes nothing");
+ 
+-    let settle = world3d_interaction_front_generation(&state.camera, &state.authority).expect("a drained queue still owes the settle");
++    state.camera.camera_sync.commit.quiet_until_ms = Some(0.0);
++    let settle = world3d_interaction_front_generation(&state.camera, &state.authority).expect("a rested camera still owes the settle");
+     let mut claims = Vec::new();
+     while let Ok(claim) = input.claim_action(1) {
+         claims.push(claim);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs
+index daed0bd..38bb01e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs
+@@ -4,7 +4,7 @@
+ 
+ pub use semio_os_infinite_world_model::{tool_run_trace, TOOL_RUN_TRACE_LANE_BYTES_MAX, World3dBuildContext, World3dBuildRejected, World3dEdgeLayer, World3dSourceLayers, World3dMeshAppearance, World3dMeshAsset, World3dPrimitiveMaterial, world_scene_raster_pool, WorldCancelReason, WorldCursorWakeAuthority, WorldCursorWakeToken, WorldDrawRebuildStep, WorldDynamicFault, WorldInteractionIntent, WorldInteractionPhase};
+ pub use semio_os_infinite_world_components::{decode_mesh_surface_image_bytes, set_world3d_declared_actions, world3d_offers_transform_gumball, world3d_tutorial_entity_geometry, world3d_tutorial_scene_point};
+-pub use semio_os_infinite_world_cursors::WorldInteractionAuthorityStep;
++pub use semio_os_infinite_world_cursors::{world3d_claimed_touch_intents, World3dClaimedStep, World3dClaimedTouch, World3dClaimedView, WorldInteractionAuthorityStep, WORLD_INTERACTION_DOMAIN_ID};
+ pub use semio_os_infinite_world_scene::{apply_world3d_terrain_tile_bytes, begin_world3d_asset_close, close_world3d_asset_step, collect_world3d_asset_bytes, decode_reference_image_bytes, DecodedReferenceImage, finish_world3d_asset, mark_world3d_asset_miss, publish_world3d_asset_mesh, reserve_world3d_asset_request, reserve_world3d_asset_response, retire_cancelled_world3d_asset_step, return_world3d_asset, seal_world3d_asset_response, step_world3d_brush_mesh_announce, step_world3d_source_layers_announce, step_world3d_terrain_retirement, take_next_completed_world3d_asset_step, take_next_world3d_asset, world3d_asset_cancellation_requested, world3d_asset_decode_pending, world3d_asset_url_missed, world3d_brush_mesh_announce_pending, world3d_reference_url_is_current, world3d_source_layers_announce_pending, WORLD_ASSET_REQUEST_CAPACITY, WORLD_ASSET_RESPONSE_BYTE_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES, WORLD_ASSET_RESPONSE_PAGE_CAPACITY, WorldAssetFault, WorldAssetFetchOwner, WorldAssetIoAuthority, WorldAssetMetadataId, WorldAssetRequestKind, WorldAssetRequestToken, WorldAssetResponsePage, WorldTerrainMeshPublicationStep};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ pub use semio_os_infinite_world_scene::World3dShadowProfile;
+@@ -13,6 +13,6 @@ pub use semio_os_infinite_world_bridge::{apply_world3d_initial_projection_seed,
+ #[cfg(not(all(target_arch="wasm32",target_env="p2")))]
+ pub use semio_os_infinite_world_bridge::{world3d_close_native_mesh_step, world3d_return_native_mesh_gpu_step};
+ pub use semio_os_infinite_world_interaction::{apply_decoded_reference_raster, enqueue_world3d_event, enqueue_world3d_events, step_world3d_draw_rebuild, step_world3d_terrain, world3d_cancel_owed, world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_clear_catalogue_drop_preview, world3d_context_menu_surface, world3d_hover_clear_is_owed, world3d_hover_is_published, world3d_interaction_front_generation, world3d_open_vortex_suggestions, WORLD3D_SUGGESTIONS_HOLD_MS, WORLD3D_SUGGESTIONS_HOLD_SLOP_PX, world3d_pending_camera_settle, world3d_update_catalogue_drop_preview};
+-pub use semio_os_infinite_world_host::{step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
++pub use semio_os_infinite_world_host::{world3d_camera_commit_deadline_ms, world3d_claimed_view, world3d_claims_touch, world3d_context_pick, world3d_flush_camera, world3d_request_fit, step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ pub use semio_os_infinite_world_host::render_world_3d;
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/⏱️camera-commit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/⏱️camera-commit/🦀️.rs
+new file mode 100644
+index 0000000..a3815fb
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/⏱️camera-commit/🦀️.rs
+@@ -0,0 +1,74 @@
++//! ⏱️ When a locally moving World3d camera reaches the guest: the Rust twin of `createCameraCommitV1` (`📐️Canvas2dHost/🟢️shared/🟦️.tsx`), on a clock the caller passes in.
++
++/// 🎥️ Quiet time (ms) after the last camera input that has no release of its own (wheel, pinch) before the camera is committed.
++pub const WORLD3D_CAMERA_SYNC_DEBOUNCE_MS: f64 = 120.0;
++
++/// 🕰️ The commit schedule of one surface. A method that answers `Some(urgent)` owes the guest the camera now; `urgent` means it must overtake nothing.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct WorldCameraCommit {
++    pub pressed: bool,
++    pub quiet_until_ms: Option<f64>,
++    due: bool,
++    queued: bool,
++}
++
++impl WorldCameraCommit {
++    /// 🎥️ The camera moved: commit it after the quiet time, or on release while the surface is pressed.
++    pub fn moved(&mut self, now_ms: f64) {
++        self.due = true;
++        self.quiet_until_ms = (!self.pressed).then_some(now_ms + WORLD3D_CAMERA_SYNC_DEBOUNCE_MS);
++    }
++
++    /// ⏳️ Whether a commit has to wait: the surface is pressed or the camera has not rested yet.
++    pub fn holds(&self, now_ms: f64) -> bool {
++        self.pressed || self.quiet_until_ms.is_some_and(|until| now_ms < until)
++    }
++
++    /// ⏰️ The clock moved to `now_ms`: commit a camera whose quiet time ran out.
++    pub fn elapse(&mut self, now_ms: f64) -> Option<bool> {
++        (self.due && !self.pressed && self.quiet_until_ms.is_some_and(|until| now_ms >= until)).then(|| self.send(false))
++    }
++
++    /// 🚿️ Commit whatever the guest has not received, now.
++    pub fn flush(&mut self) -> Option<bool> {
++        (self.due || self.queued).then(|| self.send(true))
++    }
++
++    /// 👇️ A pointer press anywhere receives the pending camera first; a press on the surface then holds commits.
++    pub fn press(&mut self, on_surface: bool) -> Option<bool> {
++        let owed = self.flush();
++        if on_surface {
++            self.pressed = true;
++            self.quiet_until_ms = None;
++        }
++        owed
++    }
++
++    /// 👆️ The press on the surface ended.
++    pub fn release(&mut self) -> Option<bool> {
++        if !std::mem::take(&mut self.pressed) {
++            return None;
++        }
++        self.flush()
++    }
++
++    /// 🌫️ The window lost focus: the press is gone and the camera is committed.
++    pub fn blur(&mut self) -> Option<bool> {
++        self.pressed = false;
++        self.flush()
++    }
++
++    /// 🗑️ Forgets the pending camera.
++    pub fn abandon(&mut self) {
++        self.due = false;
++        self.queued = false;
++        self.quiet_until_ms = None;
++    }
++
++    fn send(&mut self, urgent: bool) -> bool {
++        self.due = false;
++        self.queued = !urgent;
++        self.quiet_until_ms = None;
++        urgent
++    }
++}
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🔍️view-fit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🔍️view-fit/🦀️.rs
+new file mode 100644
+index 0000000..d92d0f2
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🔍️view-fit/🦀️.rs
+@@ -0,0 +1,67 @@
++//! 🔍️ Zoom to everything and to the selection: the bounds and the flight of the Rust twin of `🌐️World3dHost/🔍️view-fit`.
++
++use ui_scene::math::{Mat4, OrbitController, Vec3};
++
++/// ⏱️ How long the camera flies to a fit, in milliseconds.
++pub const WORLD3D_VIEW_FIT_MS: f64 = 200.0;
++
++/// 📦️ One instance a fit measures: its ids, its model matrix and its mesh's local box (an instance without vertices counts as its place).
++pub struct World3dFitInstance<'a> {
++    pub id: &'a str,
++    pub interaction_id: Option<&'a str>,
++    pub provisional: bool,
++    pub model: Mat4,
++    pub mesh_bounds: Option<([f32; 3], [f32; 3])>,
++}
++
++/// 📦️ The box around the instances named by `ids` (all of them when `None`); provisional instances never count.
++pub fn world3d_fit_bounds<'a>(instances: impl IntoIterator<Item = World3dFitInstance<'a>>, ids: Option<&[String]>) -> Option<([f32; 3], [f32; 3])> {
++    let named = |id: &str| ids.is_none_or(|ids| ids.iter().any(|candidate| candidate == id));
++    let mut minimum = [f32::INFINITY; 3];
++    let mut maximum = [f32::NEG_INFINITY; 3];
++    for instance in instances {
++        if instance.provisional || !(named(instance.id) || instance.interaction_id.is_some_and(named)) {
++            continue;
++        }
++        let (low, high) = instance.mesh_bounds.unwrap_or(([0.0; 3], [0.0; 3]));
++        for corner in 0..8 {
++            let point = instance.model.transform_point(Vec3::new(
++                if corner & 1 == 0 { low[0] } else { high[0] },
++                if corner & 2 == 0 { low[1] } else { high[1] },
++                if corner & 4 == 0 { low[2] } else { high[2] },
++            ));
++            for (axis, value) in [point.x, point.y, point.z].into_iter().enumerate() {
++                minimum[axis] = minimum[axis].min(value);
++                maximum[axis] = maximum[axis].max(value);
++            }
++        }
++    }
++    (0..3).all(|axis| minimum[axis] <= maximum[axis] && minimum[axis].is_finite() && maximum[axis].is_finite()).then_some((minimum, maximum))
++}
++
++/// 🛫️ The eased share of a flight that has run `elapsed_ms`; `1` at once under reduced motion.
++pub fn world3d_view_fit_share(elapsed_ms: f64, reduced_motion: bool) -> f64 {
++    let share = if reduced_motion { 1.0 } else { (elapsed_ms / WORLD3D_VIEW_FIT_MS).clamp(0.0, 1.0) };
++    share * share * (3.0 - 2.0 * share)
++}
++
++/// 🛫️ One camera flight to a fit: the view direction stays, target, distance and parallel zoom move.
++#[derive(Clone, Debug)]
++pub struct World3dViewFlight {
++    pub started_ms: f64,
++    pub from: OrbitController,
++    pub to: OrbitController,
++}
++
++impl World3dViewFlight {
++    /// 🎥️ The pose at `now_ms` and whether the flight arrived.
++    pub fn pose(&self, now_ms: f64) -> (OrbitController, bool) {
++        let share = world3d_view_fit_share(now_ms - self.started_ms, false) as f32;
++        if !(share < 1.0) {
++            return (self.to.clone(), true);
++        }
++        let mix = |from: f32, to: f32| from + (to - from) * share;
++        let target = Vec3::new(mix(self.from.target.x, self.to.target.x), mix(self.from.target.y, self.to.target.y), mix(self.from.target.z, self.to.target.z));
++        (OrbitController { target, distance: mix(self.from.distance, self.to.distance), zoom: mix(self.from.zoom, self.to.zoom), ..self.to.clone() }, false)
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
+index d224ba4..692690f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
+@@ -105,6 +105,12 @@ pub struct WorldCameraState {
+     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️boot-camera-framing-2026-09-15.md`).
+     pub camera_user_moved: bool,
+ 
++    /// 🛫️ The zoom-to-fit flight in progress.
++    pub flight: Option<Box<World3dViewFlight>>,
++
++    /// ♿️ The host's reduced-motion preference: a fit then lands at once.
++    pub reduced_motion: bool,
++
+     /// 🧭️ This pane's camera-report debt — see [`WorldCameraSync`].
+     pub camera_sync: WorldCameraSync,
+ }
+@@ -186,6 +192,12 @@ pub struct WorldSelectionState {
+ 
+     pub engagement_on_selection: bool,
+ 
++    /// ⎋️ A gesture of the armed tool runs: Escape and Backspace belong to it.
++    pub engagement_gesture: bool,
++
++    /// ⇥️ Tab has a target in the armed tool.
++    pub engagement_cycle: bool,
++
+     pub marquee_preview_ids: Vec<String>,
+ 
+     pub paint_stroke_active: bool,
+@@ -401,6 +413,8 @@ impl WorldCameraState {
+             projection_frame_owed: false,
+             projection_frame_policy: Viewport3dProjectionFramePolicy::Content,
+             camera_user_moved: false,
++            flight: None,
++            reduced_motion: false,
+             camera_sync: WorldCameraSync::default(),
+         }
+     }
+@@ -412,11 +426,6 @@ impl WorldSelectionState {
+         self.engagement_session_active && !self.engagement_on_selection
+     }
+ 
+-    /// 👆️ Whether the instance under the pointer is already selected.
+-    pub fn press_hits_selection(&self) -> bool {
+-        self.local_hover_id.as_ref().is_some_and(|id| self.selected_ids.contains(id))
+-    }
+-
+     /// 🪪️ Tracks pointer publication without turning a graph-projected group into pointer debt.
+     pub fn has_published_pointer_instance_hover(&self) -> bool {
+         self.pointer_instance_hover_published || (self.scene_hovered_ids.is_none() && self.local_hover_id.is_some())
+@@ -484,6 +493,8 @@ impl WorldSelectionState {
+             engagement_plane: WorldWorkingPlane::default(),
+             engagement_drag: false,
+             engagement_on_selection: false,
++            engagement_gesture: false,
++            engagement_cycle: false,
+             provisional_instance_ids: HashSet::new(),
+             highlighted_instance_ids: HashSet::new(),
+             disabled_instance_ids: HashSet::new(),
+@@ -640,6 +651,14 @@ pub use face_overlay_and_fit::*;
+ mod placeholder_mesh_and_gumball;
+ pub use placeholder_mesh_and_gumball::*;
+ 
++#[path = "⏱️camera-commit/🦀️.rs"]
++mod camera_commit;
++pub use camera_commit::*;
++
++#[path = "🔍️view-fit/🦀️.rs"]
++mod view_fit;
++pub use view_fit::*;
++
+ //#region 🧭️WorldCameraSync
+ /** 🧭️ A world pane's camera-report debt, and the parity contract behind it.
+  *
+@@ -661,12 +680,10 @@ pub use placeholder_mesh_and_gumball::*;
+  *   (`resolveWorldOrbitMouseButtonsIdle`: `LEFT: null`, `MIDDLE: PAN`, right → pan on Shift and
+  *   orbit on Alt) — so the left drag marquees and the camera never moves.
+  *
+- * ⏱️ `reportCamera`'s dispatch is TRAILING-DEBOUNCED (`CAMERA_SYNC_DEBOUNCE_MS`), so a whole drag or
+- * a whole wheel burst publishes ONE `setCamera`. This lane owes no timer to reproduce that: an
+- * interaction intent queue that has drained IS the settle point, so the debt is paid once the last
+- * intent of the gesture is answered, and a burst coalesces by construction. `noteWorldNavigation` is
+- * NOT debounced in React, so it is published first — the order the reference journals
+- * (`noteWorldNavigation` then `setCamera`).
++ * ⏱️ A whole drag or a whole wheel burst publishes ONE `setCamera`. The debt is paid once the intent
++ * queue has drained AND [`WorldCameraCommit`] no longer holds it: a drag holds it until its release,
++ * a wheel or pinch until the camera rested. `noteWorldNavigation` is published first — the order the
++ * reference journals (`noteWorldNavigation` then `setCamera`).
+  *
+  * 🩸️ Before this, a nav drag published one `setCamera` per pointer MOVE — eight per gesture on the
+  * parity probe's eight-sample drag — and a gesture that moved nothing published none at all; there
+@@ -684,6 +701,8 @@ pub struct WorldCameraSync {
+     pub hover_owed: bool,
+     /// 🖱️ The last point a pointer intent named on this surface, for that re-published hover.
+     pub at: Option<[f32; 2]>,
++    /// ⏱️ When the owed camera may be published.
++    pub commit: WorldCameraCommit,
+ }
+ 
+ /// 📸️ The subset of camera state [`classify_world_navigation_gestures`] diffs before/after a
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🧪️tests/🔬️unit/🦀️.rs
+index 756cf50..1df53ce 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧪️ components tests (🔬️unit): compiled against the `testkit` surface of the world crates.
+ 
+ use semio_os_infinite_world_model::{with_world_pump_effect, world_mesh_ownership_grant, world_scene_raster_pool};
+-use semio_os_infinite_world_components::{WorldMeshBuffers, WorldMeshInput, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep};
++use semio_os_infinite_world_components::{world3d_fit_bounds, world3d_view_fit_share, World3dFitInstance, WorldCameraCommit, WorldMeshBuffers, WorldMeshInput, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WORLD3D_CAMERA_SYNC_DEBOUNCE_MS, WORLD3D_VIEW_FIT_MS};
+ use semio_framework_test_fixtures::fixture_text;
+ use ui_scene::math::{mesh3d_begin_close, mesh3d_close_step, Mesh3dField, Mesh3dLease};
+ use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
+@@ -178,3 +178,98 @@ fn authored_inline_jpeg_surface_publishes_owned_role_rasters() {
+     close_oracle_mesh(lease);
+     assert!(cursor.terminal_is_empty());
+ }
++
++/// ⏱️ The camera commit schedule replays the rows its TypeScript twin reads.
++#[test]
++fn the_camera_commit_schedule_answers_the_shared_rows() {
++    let rows: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎥️camera-commit.json")).unwrap();
++    assert_eq!(WORLD3D_CAMERA_SYNC_DEBOUNCE_MS, 120.0);
++    for row in rows.as_array().unwrap() {
++        let mut commit = WorldCameraCommit::default();
++        let mut commits: Vec<(u64, bool)> = Vec::new();
++        let mut now = 0_u64;
++        for step in row["steps"].as_array().unwrap() {
++            let value = &step[1];
++            let owed = match step[0].as_str().unwrap() {
++                "move" => {
++                    commit.moved(now as f64);
++                    None
++                }
++                "wait" => {
++                    for _ in 0..value.as_u64().unwrap() {
++                        now += 1;
++                        if let Some(urgent) = commit.elapse(now as f64) {
++                            commits.push((now, urgent));
++                        }
++                    }
++                    None
++                }
++                "down" => commit.press(value == "surface"),
++                "up" => commit.release(),
++                "key" => (value != "repeat").then(|| commit.flush()).flatten(),
++                "blur" => commit.blur(),
++                "flush" => commit.flush(),
++                "abandon" => {
++                    commit.abandon();
++                    None
++                }
++                other => panic!("unknown step {other}"),
++            };
++            commits.extend(owed.map(|urgent| (now, urgent)));
++        }
++        let expected: Vec<(u64, bool)> = serde_json::from_value(row["commits"].clone()).unwrap();
++        assert_eq!(commits, expected, "{}", row["name"]);
++    }
++}
++
++/// 🔍️ The fit bounds of the shared rows, each checked against its vertices transformed one by one, and the flight's timing.
++#[test]
++fn the_view_fit_bounds_cover_the_shared_rows() {
++    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔍️view-fit.json")).unwrap();
++    let numbers = |value: &serde_json::Value| value.as_array().map(|array| array.iter().map(|entry| entry.as_f64().unwrap() as f32).collect::<Vec<_>>());
++    let vertices = |mesh: &serde_json::Value| {
++        fixture["meshes"].as_array().unwrap().iter().find(|row| &row["id"] == mesh).and_then(|row| numbers(&row["data"]["positions"])).unwrap_or_else(|| vec![0.0; 3])
++    };
++    let local = |mesh: &serde_json::Value| {
++        vertices(mesh).chunks_exact(3).fold(([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]), |(low, high), point| ([0, 1, 2].map(|axis| low[axis].min(point[axis])), [0, 1, 2].map(|axis| high[axis].max(point[axis]))))
++    };
++    let model = |instance: &serde_json::Value| {
++        let position = numbers(&instance["position"]).unwrap();
++        let rotation = numbers(&instance["rotation"]).unwrap_or_else(|| vec![0.0, 0.0, 0.0, 1.0]);
++        let scale = numbers(&instance["scale"]).unwrap_or_else(|| vec![1.0; 3]);
++        ui_scene::math::Instance3d::model_from_trs([position[0], position[1], position[2]], [rotation[0], rotation[1], rotation[2], rotation[3]], [scale[0], scale[1], scale[2]])
++    };
++    for case in fixture["cases"].as_array().unwrap() {
++        let ids: Option<Vec<String>> = serde_json::from_value(case["ids"].clone()).unwrap();
++        let instances = fixture["instances"].as_array().unwrap();
++        let bounds = world3d_fit_bounds(
++            instances.iter().map(|instance| World3dFitInstance {
++                id: instance["id"].as_str().unwrap(),
++                interaction_id: instance["interactionId"].as_str(),
++                provisional: instance["provisional"] == true,
++                model: model(instance),
++                mesh_bounds: instance["meshId"].is_string().then(|| local(&instance["meshId"])),
++            }),
++            ids.as_deref(),
++        );
++        let named = |instance: &&serde_json::Value| {
++            instance["provisional"] != true && ids.as_ref().is_none_or(|ids| ids.iter().any(|id| instance["id"] == id.as_str() || instance["interactionId"] == id.as_str()))
++        };
++        let mut expected: Option<([f32; 3], [f32; 3])> = None;
++        for instance in instances.iter().filter(named) {
++            for point in vertices(&instance["meshId"]).chunks_exact(3) {
++                let at = model(instance).transform_point(ui_scene::math::Vec3::new(point[0], point[1], point[2]));
++                let at = [at.x, at.y, at.z];
++                let (low, high) = expected.unwrap_or((at, at));
++                expected = Some(([0, 1, 2].map(|axis| low[axis].min(at[axis])), [0, 1, 2].map(|axis| high[axis].max(at[axis]))));
++            }
++        }
++        assert_eq!(bounds.is_some(), expected.is_some(), "{}", case["name"]);
++        if let (Some(bounds), Some(expected)) = (bounds, expected) {
++            for (actual, expected) in bounds.0.iter().chain(&bounds.1).zip(expected.0.iter().chain(&expected.1)) {
++                assert!((actual - expected).abs() < 1e-5, "{}: {actual} != {expected}", case["name"]);
++            }
++        }
++    }
++    assert_eq!([world3d_view_fit_share(0.0, false), world3d_view_fit_share(WORLD3D_VIEW_FIT_MS / 2.0, false), world3d_view_fit_share(WORLD3D_VIEW_FIT_MS * 3.0, false), world3d_view_fit_share(0.0, true)], [0.0, 0.5, 1.0, 1.0]);
++}
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/✌️claimed-touch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/✌️claimed-touch/🦀️.rs
+new file mode 100644
+index 0000000..10c1e77
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/✌️claimed-touch/🦀️.rs
+@@ -0,0 +1,152 @@
++//! ✌️ Fingers on a 3D view while the one-finger press is claimed by a tool or a selection drag: one finger draws, two orbit by their drag and zoom by their spread, three pan (React's `applyWorldOrbitClaimedTouch` and the engagement press of `useActiveUtilityState`).
++
++use super::*;
++use semio_framework::interaction::gesture::{pinch_navigation, GesturePointer, GestureRecognizer, GestureVerdict, OrbitProjection, PinchStep};
++use semio_ui_wgpu_input::PointerModifiers;
++
++/// 👆️ How far a claimed finger travels before its press is sent, in pixels.
++pub const WORLD3D_CLAIMED_PRESS_SLOP_PX: f64 = 4.0;
++
++const WORLD3D_ORBIT_RADIANS_PER_PIXEL: f64 = 0.01;
++
++/// 🧭️ What one contact of a claimed gesture stands for.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum World3dClaimedStep {
++    Press { x: f64, y: f64 },
++    Drag { x: f64, y: f64, dx: f64, dy: f64 },
++    Release { x: f64, y: f64 },
++    Cancel,
++    Camera { step: PinchStep, fingers: usize },
++    Tap { x: f64, y: f64 },
++}
++
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++enum ClaimedPress {
++    #[default]
++    Idle,
++    Held { id: u64, x0: f64, y0: f64, x: f64, y: f64 },
++    Sent { id: u64, x: f64, y: f64 },
++    Spent,
++}
++
++/// 🖐️ The claimed gesture of one surface. The press waits until the finger travelled or lifted, so a second finger, a held finger or a browser cancel never leaves a mark.
++#[derive(Clone, Debug, Default)]
++pub struct World3dClaimedTouch {
++    recognizer: GestureRecognizer,
++    press: ClaimedPress,
++}
++
++impl World3dClaimedTouch {
++    pub fn down(&mut self, id: u64, x: f64, y: f64) -> Vec<World3dClaimedStep> {
++        match (self.recognizer.down(GesturePointer { id, x, y }), self.press) {
++            (GestureVerdict::Single, ClaimedPress::Idle) => self.press = ClaimedPress::Held { id, x0: x, y0: y, x, y },
++            (GestureVerdict::PinchBegin(_), press) => {
++                self.press = ClaimedPress::Spent;
++                if matches!(press, ClaimedPress::Sent { .. }) {
++                    return vec![World3dClaimedStep::Cancel];
++                }
++            }
++            _ => {}
++        }
++        Vec::new()
++    }
++
++    pub fn moved(&mut self, id: u64, x: f64, y: f64) -> Vec<World3dClaimedStep> {
++        if let GestureVerdict::Pinch(step) = self.recognizer.move_to(GesturePointer { id, x, y }) {
++            return vec![World3dClaimedStep::Camera { step, fingers: self.recognizer.pointer_count() }];
++        }
++        match self.press {
++            ClaimedPress::Held { id: owner, x0, y0, .. } if owner == id => {
++                if (x - x0).hypot(y - y0) <= WORLD3D_CLAIMED_PRESS_SLOP_PX {
++                    self.press = ClaimedPress::Held { id, x0, y0, x, y };
++                    return Vec::new();
++                }
++                self.press = ClaimedPress::Sent { id, x, y };
++                vec![World3dClaimedStep::Press { x: x0, y: y0 }, World3dClaimedStep::Drag { x, y, dx: x - x0, dy: y - y0 }]
++            }
++            ClaimedPress::Sent { id: owner, x: previous_x, y: previous_y } if owner == id => {
++                self.press = ClaimedPress::Sent { id, x, y };
++                vec![World3dClaimedStep::Drag { x, y, dx: x - previous_x, dy: y - previous_y }]
++            }
++            _ => Vec::new(),
++        }
++    }
++
++    pub fn up(&mut self, id: u64) -> Vec<World3dClaimedStep> {
++        self.recognizer.up(id);
++        let steps = match self.press {
++            ClaimedPress::Held { id: owner, x0, y0, x, y } if owner == id => {
++                self.press = ClaimedPress::Idle;
++                vec![World3dClaimedStep::Press { x: x0, y: y0 }, World3dClaimedStep::Release { x, y }, World3dClaimedStep::Tap { x: x0, y: y0 }]
++            }
++            ClaimedPress::Sent { id: owner, x, y } if owner == id => {
++                self.press = ClaimedPress::Idle;
++                vec![World3dClaimedStep::Release { x, y }]
++            }
++            _ => Vec::new(),
++        };
++        if self.recognizer.pointer_count() == 0 {
++            self.press = ClaimedPress::Idle;
++        }
++        steps
++    }
++
++    /// 🛑️ The system took every contact back: a sent press is cancelled, an unsent one is forgotten.
++    pub fn cancel(&mut self) -> Vec<World3dClaimedStep> {
++        let sent = matches!(self.press, ClaimedPress::Sent { .. });
++        *self = Self::default();
++        if sent { vec![World3dClaimedStep::Cancel] } else { Vec::new() }
++    }
++
++    /// ⏱️ A finger held still long enough for the context menu: `true` when its press was still unsent, which it now stays; a stroke already on its way opens no menu.
++    pub fn hold(&mut self) -> bool {
++        let withheld = matches!(self.press, ClaimedPress::Held { .. });
++        if withheld {
++            self.press = ClaimedPress::Spent;
++        }
++        withheld
++    }
++
++    /// 🔒️ Whether any finger is down.
++    pub fn is_active(&self) -> bool {
++        self.recognizer.pointer_count() > 0
++    }
++}
++
++/// 🎛️ What the camera side of a claimed gesture depends on.
++#[derive(Clone, Copy, Debug)]
++pub struct World3dClaimedView {
++    pub projection: OrbitProjection,
++    pub height: f64,
++    pub rotates: bool,
++}
++
++/// 🕹️ The interaction intents one claimed step stands for, in the units of the mouse path; a tap is no intent.
++pub fn world3d_claimed_touch_intents(step: World3dClaimedStep, view: World3dClaimedView, modifiers: &PointerModifiers) -> Vec<WorldInteractionIntent> {
++    let keys = |shift: bool, alt: bool| PointerModifiers { shift, alt, ..modifiers.clone() };
++    match step {
++        World3dClaimedStep::Press { x, y } => vec![WorldInteractionIntent::pointer_button(x as f32, y as f32, true, 0, modifiers)],
++        World3dClaimedStep::Drag { x, y, dx, dy } => vec![WorldInteractionIntent::pointer_move(x as f32, y as f32, dx as f32, dy as f32, true, 0, modifiers)],
++        World3dClaimedStep::Release { x, y } => vec![WorldInteractionIntent::pointer_button(x as f32, y as f32, false, 0, modifiers)],
++        World3dClaimedStep::Cancel => vec![WorldInteractionIntent::cancel(WorldCancelReason::CaptureLost)],
++        World3dClaimedStep::Tap { .. } => Vec::new(),
++        World3dClaimedStep::Camera { step, fingers } => {
++            let (x, y) = (step.centroid_x as f32, step.centroid_y as f32);
++            let turns = fingers < 3 && view.rotates;
++            let navigation = pinch_navigation(PinchStep { scale: if fingers < 3 { step.scale } else { 1.0 }, ..step }, view.projection, view.height);
++            let mut intents = Vec::new();
++            if navigation.wheel != 0.0 {
++                intents.push(WorldInteractionIntent::wheel(x, y, navigation.wheel as f32, &keys(false, false)));
++            }
++            if turns && view.height > 0.0 {
++                let gain = std::f64::consts::TAU / view.height / WORLD3D_ORBIT_RADIANS_PER_PIXEL;
++                if step.pan_x != 0.0 || step.pan_y != 0.0 {
++                    intents.push(WorldInteractionIntent::pointer_move(x, y, (step.pan_x * gain) as f32, (step.pan_y * gain) as f32, true, 2, &keys(false, true)));
++                }
++            } else if navigation.pan_x != 0.0 || navigation.pan_y != 0.0 {
++                intents.push(WorldInteractionIntent::pointer_move(x, y, navigation.pan_x as f32, navigation.pan_y as f32, true, 2, &keys(true, false)));
++            }
++            intents
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🎯️ray-and-component-pick/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🎯️ray-and-component-pick/🦀️.rs
+index 5cdb6ac..5eeb308 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🎯️ray-and-component-pick/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🎯️ray-and-component-pick/🦀️.rs
+@@ -2,6 +2,37 @@
+ 
+ use super::*;
+ 
++/// ✅️ Whether the selection names this rendered instance, by its render id or by the topology target it stands for.
++pub fn world3d_instance_is_selected(selection_state: &WorldSelectionState, interaction_state: &WorldInteractionState, render_id: &str) -> bool {
++    let target = instance_interaction_id(interaction_state, render_id);
++    selection_state.selected_ids.iter().any(|id| id == render_id || id == target)
++}
++
++/// 🎯️ The instance drawn under `(x, y)`, answered at once: the same ray cursor as a queued pick, run to completion for a gesture whose answer cannot wait a frame (a press that must know whether it starts on the selection, a context menu).
++pub fn world3d_pick_instance_now(session_state: &WorldSessionState, camera_state: &WorldCameraState, selection_state: &WorldSelectionState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, x: f32, y: f32) -> Option<String> {
++    let mut cursor = WorldRayPickCursor::new(session_state, camera_state, 0, WorldRayPickPurpose::Context, x, y)?;
++    let mut sequence = 0;
++    let mut progress = Default::default();
++    let mut context = semio_framework_job::StepContext::new(
++        semio_framework_job::OperationId(1),
++        semio_framework_job::Generation(1),
++        semio_framework_job::StepBudget::new(u64::MAX, u64::MAX, Default::default()),
++        semio_framework_job::root_cancel_token(),
++        semio_framework_job::default_now_us,
++        &mut sequence,
++        &mut progress,
++    );
++    loop {
++        match cursor.step(session_state, selection_state, interaction_state, scene_state, 0, &mut context) {
++            WorldInteractionStep::Pending if !context.should_yield() => {}
++            WorldInteractionStep::Complete => break,
++            _ => return None,
++        }
++    }
++    let hit = cursor.best?;
++    Some(scene_state.draws.get(usize::from(hit.draw))?.instances.get(usize::from(hit.instance))?.id.clone())
++}
++
+ //#region 🧵️WorldInteractionTransaction
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum WorldInteractionAuthorityStep {
+@@ -16,6 +47,8 @@ pub enum WorldInteractionAuthorityStep {
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum WorldRayPickPurpose {
+     Instance,
++    /// 🖱️ The pick ahead of a context menu: only an instance that is not selected yet is selected; empty space and pick targets keep the selection.
++    Context,
+     Hover,
+     Paint,
+     Surface,
+@@ -188,7 +221,7 @@ impl WorldRayPickCursor {
+             context.consume_fuel(1);
+             return WorldInteractionStep::Pending;
+         };
+-        if schema.indices == 0 && matches!(self.purpose, WorldRayPickPurpose::Instance | WorldRayPickPurpose::Hover) {
++        if schema.indices == 0 && matches!(self.purpose, WorldRayPickPurpose::Instance | WorldRayPickPurpose::Context | WorldRayPickPurpose::Hover) {
+             let count = if schema.edges > 0 { schema.edges } else { schema.vertices };
+             if self.primitive >= count as usize {
+                 self.instance += 1;
+@@ -324,6 +357,9 @@ impl WorldRayPickCursor {
+         let instance = draw.instances.get(usize::from(hit.instance)).ok_or(WorldInteractionStep::Fault)?;
+         let target_id = instance_interaction_id(interaction_state, instance.id.as_str());
+         let target_granularity_id = instance_interaction_granularity_id(session_state, interaction_state, instance.id.as_str());
++        if self.purpose == WorldRayPickPurpose::Context && world3d_instance_is_selected(selection_state, interaction_state, &instance.id) {
++            return Ok(None);
++        }
+         let hover_targets = if self.purpose == WorldRayPickPurpose::Hover {
+             let bytes = session_state.controller_id.len() + session_state.surface_id.len() + target_id.len()
+                 + resolved_domain_id(session_state).len() + target_granularity_id.len();
+@@ -353,7 +389,7 @@ impl WorldRayPickCursor {
+                 strings: [Some(controller), Some(surface), Some(object), None, None, None, None, None],
+                 numbers: [hit.point.x as f64, hit.point.y as f64, hit.point.z as f64, hit.normal.x as f64, hit.normal.y as f64, hit.normal.z as f64, 0.0, 0.0, 0.0, 0.0],
+             },
+-            WorldRayPickPurpose::Instance => {
++            WorldRayPickPurpose::Instance | WorldRayPickPurpose::Context => {
+                 let domain = plan.push_string(resolved_domain_id(session_state)).ok_or(WorldInteractionStep::Fault)?;
+                 let granularity = plan.push_string(target_granularity_id).ok_or(WorldInteractionStep::Fault)?;
+                 let merge = plan.push_string(world_merge_wire_label(self.merge)).ok_or(WorldInteractionStep::Fault)?;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs
+index ee1c79b..52a212c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs
+@@ -4,13 +4,13 @@
+ 
+ #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+ 
+-use semio_os_infinite_world_model::{ROTATE_SELECTION_ACTION_ID, SCALE_SELECTION_ACTION_ID, TRANSLATE_SELECTION_ACTION_ID, WORLD_INTERACTION_BYTE_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MARQUEE_POINT_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_ray_score, WorldCancelReason, WorldFlatAction, WorldFlatActionKind, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionObjectRegistry, WorldInteractionObjectSlot, WorldInteractionObjectToken, WorldInteractionPlan, WorldInteractionSpan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldSessionState};
++use semio_os_infinite_world_model::{ROTATE_SELECTION_ACTION_ID, SCALE_SELECTION_ACTION_ID, TRANSLATE_SELECTION_ACTION_ID, WORLD_INTERACTION_BYTE_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MARQUEE_POINT_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_ray_score, WorldCancelReason, WorldFlatAction, WorldFlatActionKind, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionObjectRegistry, WorldInteractionObjectSlot, WorldInteractionObjectToken, WorldInteractionIntent, WorldInteractionPlan, WorldInteractionSpan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldSessionState};
+ use semio_os_infinite_world_components::{GumballHandle, world3d_declares_action, World3dSceneGumballConfigRecord, WORLD_COMPONENT_TARGET_BYTE_CAPACITY, world_mesh_component_id, world_mesh_triangle, world_mesh_vertex, WorldCameraState, WorldComponentAddress, WorldGumballState, WorldSceneState, WorldSelectionState, WorldWorkingPlane};
+ use semio_ui_declaration::layout::ActionDescriptor;
+ use ui_scene::math::{axis_rotate_angle, gumball_extent, gumball_eye, gumball_project_ray_onto_axis, interpolate_mesh_uv, Mat4, Mesh3dField, ray_aabb_slab, ray_plane_point, ray_segment_distance, Vec3};
+ use semio_ui_theme::geometry::Rect;
+ use semio_framework::{MergeMode, SelectionMethod};
+-use semio_ui_viewport::Viewport3dProjectionSpec;
++use semio_ui_viewport::{Viewport3dOrthographicView, Viewport3dProjectionMode, Viewport3dProjectionOrientation, Viewport3dProjectionSpec};
+ 
+ /// 🎛️ The gumball config THIS surface offers: the plugin-authored one when it published one,
+ /// otherwise the single-mode fallback for its `transformMode`.
+@@ -72,6 +72,15 @@ pub fn world3d_axis_plane_pick(session: &WorldSessionState, camera: &WorldCamera
+     position.iter().all(|coordinate| coordinate.is_finite()).then_some(position)
+ }
+ 
++/// 🔒️ Whether a projection lets the user rotate: oblique, one-point and the drafting plan view do not (React's `worldProjectionOrbitConstraints`).
++pub fn world3d_projection_rotates(spec: Viewport3dProjectionSpec) -> bool {
++    !matches!(
++        (spec.mode, spec.orientation),
++        (Viewport3dProjectionMode::Oblique { .. } | Viewport3dProjectionMode::OnePoint { .. }, _)
++            | (Viewport3dProjectionMode::Orthographic {}, Viewport3dProjectionOrientation::Cardinal { view: Viewport3dOrthographicView::Plan })
++    )
++}
++
+ /// 🚫️ The smallest |cosine| between pointer ray and plane normal that still yields a point; a flatter ray would land far away.
+ pub const WORKING_PLANE_MIN_INCIDENCE: f32 = 0.02;
+ 
+@@ -439,6 +448,10 @@ pub use marquee::*;
+ mod gumball_and_brush;
+ pub use gumball_and_brush::*;
+ 
++#[path = "✌️claimed-touch/🦀️.rs"]
++mod claimed_touch;
++pub use claimed_touch::*;
++
+ #[path = "🎯️ray-and-component-pick/🦀️.rs"]
+ mod ray_and_component_pick;
+ pub use ray_and_component_pick::*;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
+index 927fed6..c8a50d9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
+@@ -221,10 +221,12 @@ impl WorldInteractionAuthority {
+             }
+         }
+         let Some(intent) = self.queue.front().copied() else {
+-            if let Some(plan) = plan_world3d_camera_settle(session_state, camera_state, generation) {
+-                self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
+-                context.consume_fuel(1);
+-                return WorldInteractionAuthorityStep::Pending;
++            if !camera_state.camera_sync.commit.holds(world3d_now_ms()) {
++                if let Some(plan) = plan_world3d_camera_settle(session_state, camera_state, generation) {
++                    self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
++                    context.consume_fuel(1);
++                    return WorldInteractionAuthorityStep::Pending;
++                }
+             }
+             if selection_state.engaged_everywhere() {
+                 camera_state.camera_sync.hover_owed = false;
+@@ -250,6 +252,14 @@ impl WorldInteractionAuthority {
+             self.faulted = true;
+             return WorldInteractionAuthorityStep::Fault;
+         }
++        if intent.phase == WorldInteractionPhase::PointerButton && intent.down && camera_state.camera_sync.owed && !camera_state.camera_sync.commit.pressed {
++            if let Some(plan) = plan_world3d_camera_settle(session_state, camera_state, generation) {
++                self.flushing_camera = true;
++                self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
++                context.consume_fuel(1);
++                return WorldInteractionAuthorityStep::Pending;
++            }
++        }
+         if let Some(plan) = self.terrain_position_move(session_state, camera_state, terrain_state, &intent)
+             .or_else(|| self.terrain_stroke(session_state, camera_state, terrain_state, &intent))
+         {
+@@ -265,12 +275,27 @@ impl WorldInteractionAuthority {
+             if intent.phase == WorldInteractionPhase::PointerButton && !intent.down {
+                 camera_state.camera_sync.owed = true;
+             }
++            if intent.phase == WorldInteractionPhase::PointerButton {
++                if intent.down {
++                    camera_state.camera_sync.commit.press(true);
++                } else {
++                    camera_state.camera_sync.commit.release();
++                }
++            }
++            if matches!(intent.phase, WorldInteractionPhase::PointerButton | WorldInteractionPhase::Wheel) {
++                camera_state.flight = None;
++            }
+         }
+         if let Some(step) = self.step_handle_drag(session_state, camera_state, &intent, input, context) {
+             return step;
+         }
+         if intent.phase == WorldInteractionPhase::Cancel {
+             self.engagement_press = false;
++            self.left_orbit = false;
++            camera_state.camera_sync.commit.blur();
++            if let Some(marquee) = self.marquee.as_mut() {
++                marquee.retiring = true;
++            }
+             let reason = WorldCancelReason::from_button(intent.button);
+             if let Some((phase, motion)) = self.gumball.as_ref().and_then(|gesture| gesture.cancel(reason)) {
+                 let gesture = self.gumball.take().expect("cancelled live gumball gesture");
+@@ -392,7 +417,7 @@ impl WorldInteractionAuthority {
+         let everywhere = selection_state.engaged_everywhere();
+         let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
+         let orbit_press = button && intent.down && intent.alt;
+-        let starts = button && intent.down && !intent.alt && (everywhere || selection_state.engagement_session_active && !(intent.shift || intent.ctrl || intent.meta) && selection_state.press_hits_selection());
++        let starts = button && intent.down && !intent.alt && (everywhere || selection_state.engagement_session_active && !(intent.shift || intent.ctrl || intent.meta) && world3d_press_hits_selection(session_state, camera_state, selection_state, interaction_state, scene_state, intent.x, intent.y));
+         if !world3d_relocate_active(gumball_state) && !world3d_relocate_mode(session_state) && !self.left_orbit && !orbit_press && (everywhere || starts || self.engagement_press) {
+             let motion = intent.phase == WorldInteractionPhase::PointerMove && (!intent.down || intent.button == 0);
+             if button || motion {
+@@ -657,7 +682,9 @@ impl WorldInteractionAuthority {
+             WorldInteractionActive::Plan { mut plan, retirement } => {
+                 if let Some(outcome) = retirement {
+                     if plan.close_step() {
+-                        self.queue.retire_front(plan.generation);
++                        if !std::mem::take(&mut self.flushing_camera) {
++                            self.queue.retire_front(plan.generation);
++                        }
+                         return outcome;
+                     }
+                     self.active = Some(WorldInteractionActive::Plan { plan, retirement: Some(outcome) });
+@@ -670,6 +697,9 @@ impl WorldInteractionAuthority {
+                         WorldInteractionAuthorityStep::Pending
+                     }
+                     Ok(WorldInteractionStep::Complete) => {
++                        if std::mem::take(&mut self.flushing_camera) {
++                            return WorldInteractionAuthorityStep::Pending;
++                        }
+                         self.queue.retire_front(plan.generation);
+                         WorldInteractionAuthorityStep::Complete
+                     }
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🎥️commit-and-context/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🎥️commit-and-context/🦀️.rs
+new file mode 100644
+index 0000000..a078a13
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🎥️commit-and-context/🦀️.rs
+@@ -0,0 +1,69 @@
++//! 🎥️ What a shell asks of one surface between two frames: the pending camera ahead of a key or press, its wake-up time, and the selection a context menu is about.
++
++use super::*;
++use super::plan_and_publish::world_interaction_targets;
++
++/// ⏰️ The clock of the camera schedule in milliseconds; a host without a clock holds nothing back.
++pub fn world3d_now_ms() -> f64 {
++    semio_framework_job::default_now_us().map_or(f64::INFINITY, |now| now as f64 / 1_000.0)
++}
++
++/// 🚿️ The camera the guest has not received yet, as the actions to dispatch ahead of the next pointer press or key: the navigation note when a gesture moved it, then `setCamera`. Empty when nothing is owed.
++pub fn world3d_flush_camera_actions(session_state: &WorldSessionState, camera_state: &mut WorldCameraState) -> Vec<ActionDescriptor> {
++    if !camera_state.camera_sync.owed {
++        return Vec::new();
++    }
++    let gestures = camera_state.camera_sync.start.map(|start| classify_world_navigation_gestures(start, world_navigation_snapshot(camera_state))).unwrap_or([false; 3]);
++    let mut actions = Vec::new();
++    if gestures.iter().any(|moved| *moved) {
++        let names: Vec<String> = WORLD_NAVIGATION_GESTURE_IDS.iter().zip(gestures).filter(|(_, moved)| *moved).map(|(name, _)| name.to_string()).collect();
++        actions.push(ActionDescriptor { controller_id: session_state.controller_id.clone(), action: "noteWorldNavigation".into(), args: Some(semio_framework::dsl_value!({ "windowId": session_state.surface_id, "gestures": names })) });
++    }
++    actions.push(orbit_camera_action(session_state, camera_state));
++    let mut commit = camera_state.camera_sync.commit;
++    commit.abandon();
++    camera_state.camera_sync = WorldCameraSync { hover_owed: true, at: camera_state.camera_sync.at, commit, ..WorldCameraSync::default() };
++    actions
++}
++
++/// ⏳️ When, on the caller's clock `now_ms`, a resting camera becomes due, or `None` when nothing waits on the clock.
++pub fn world3d_camera_deadline_ms(camera_state: &WorldCameraState, now_ms: f64) -> Option<f64> {
++    let commit = camera_state.camera_sync.commit;
++    let until = commit.quiet_until_ms.filter(|until| camera_state.camera_sync.owed && !commit.pressed && until.is_finite())?;
++    Some(now_ms + (until - world3d_now_ms()).max(0.0))
++}
++
++/// 👆️ Whether the instance drawn under `(x, y)` is already selected: what decides that a press of the select tool belongs to the armed gesture, with no hover needed.
++pub fn world3d_press_hits_selection(session_state: &WorldSessionState, camera_state: &WorldCameraState, selection_state: &WorldSelectionState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, x: f32, y: f32) -> bool {
++    world3d_pick_instance_now(session_state, camera_state, selection_state, interaction_state, scene_state, x, y).is_some_and(|id| world3d_instance_is_selected(selection_state, interaction_state, &id))
++}
++
++/// 🖱️ Whether a context menu selects the instance it points at first: it does unless the instance is selected, a gesture runs or a component selection is held.
++pub fn world3d_context_selects(selected: bool, gesture_running: bool, component_selection: bool) -> bool {
++    !(selected || gesture_running || component_selection)
++}
++
++/// 🖱️ Points a context menu (secondary button, long press) at what is drawn under `(x, y)` and answers the `interactionSelect` to dispatch before it opens. An unselected instance becomes the selection at once; a selected one and empty space keep it. A menu opened from the keyboard must not call this.
++pub fn world3d_context_pick_parts(session_state: &mut WorldSessionState, camera_state: &WorldCameraState, selection_state: &mut WorldSelectionState, interaction_state: &WorldInteractionState, scene_state: &mut WorldSceneState, x: f32, y: f32) -> Option<ActionDescriptor> {
++    if !world_pick_rect(session_state).contains(x, y) {
++        return None;
++    }
++    let hit = world3d_pick_instance_now(session_state, camera_state, selection_state, interaction_state, scene_state, x, y);
++    selection_state.local_instance_hover = true;
++    selection_state.local_hover_id = hit.clone();
++    selection_state.local_hover_granularity_id = None;
++    selection_state.local_hover_targets = None;
++    let id = hit?;
++    if !world3d_context_selects(world3d_instance_is_selected(selection_state, interaction_state, &id), selection_state.engagement_gesture, !selection_state.component_ids.is_empty()) {
++        return None;
++    }
++    let targets = world_interaction_targets(Some(&session_state.surface_id), Some(instance_interaction_id(interaction_state, &id)), Some(instance_interaction_granularity_id(session_state, interaction_state, &id)), session_state.bound_domain_id.is_some()).ok()?;
++    let action = ActionDescriptor {
++        controller_id: session_state.controller_id.clone(),
++        action: "interactionSelect".into(),
++        args: Some(semio_framework::dsl_value!({ "domainId": resolved_domain_id(session_state), "targets": targets.as_str(), "merge": "replace", "method": "pick" })),
++    };
++    selection_state.selected_ids = vec![id];
++    advance_world3d_view_revision(session_state, scene_state);
++    Some(action)
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs
+index a9f2eaf..bffb7f4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs
+@@ -112,10 +112,14 @@ pub fn plan_world3d_wheel(session_state: &WorldSessionState, camera_state: &Worl
+     plan.push_action(action).then_some(plan)
+ }
+ 
+-/** 🖱️🎯️ The selection a NON-primary press publishes — the twin of React's own "a press selects,
+- * whatever the button".
++/** 🖱️🎯️ The selection a NON-primary press publishes.
+  *
+- * React reaches it through R3F, not through a handler of its own: `🌐️World3dHost/🟦️.tsx`'s
++ * 🖱️ A secondary press is the press a context menu opens on, so it follows React's
++ * `world3dContextPickV1` under every utility: the instance under it is selected when it is not yet,
++ * empty space and the selection stay, a running gesture and a component selection pick nothing, and
++ * an orbit or pan chord (Alt, Meta, Shift) is no menu press.
++ *
++ * The middle press keeps the select-lane pick. React reaches it through R3F, not through a handler of its own: `🌐️World3dHost/🟦️.tsx`'s
+  * `handlePointerDown` returns immediately for `event.button !== 0`, but the `<Canvas>`'s
+  * `onPointerMissed={handleEmptyClick}` is raised by R3F on a `pointerdown` that resolved no
+  * event-handling object — for ANY button — and `handleEmptyClick` publishes `interactionSelect` over
+@@ -132,11 +136,22 @@ pub fn plan_world3d_wheel(session_state: &WorldSessionState, camera_state: &Worl
+  * (component mode and the brush/vertex utilities own their own press verbs) and for a point this
+  * surface no longer covers, which retires the press as before. */
+ pub(super) fn plan_world3d_non_primary_press_pick(session_state: &WorldSessionState, camera_state: &WorldCameraState, selection_state: &WorldSelectionState, generation: u64, intent: &WorldInteractionIntent) -> Option<WorldInteractionActive> {
+-    if session_state.active_utility != "select" || component_mode_active(selection_state) || selection_state.granularity == "vertex" {
++    if component_mode_active(selection_state) || selection_state.granularity == "vertex" {
++        return None;
++    }
++    let secondary = intent.button == 2;
++    let refused = if secondary {
++        intent.shift || intent.alt || intent.meta || selection_state.engagement_gesture || !selection_state.component_ids.is_empty()
++            || (session_state.active_utility == "brush" && selection_state.hovered_vortex_id.is_some())
++    } else {
++        session_state.active_utility != "select"
++    };
++    if refused {
+         return None;
+     }
+-    WorldRayPickCursor::new(session_state, camera_state, generation, WorldRayPickPurpose::Instance, intent.x, intent.y).map(|mut cursor| {
+-        cursor.merge = world_merge_code(intent.shift, intent.ctrl, intent.meta);
++    let purpose = if secondary { WorldRayPickPurpose::Context } else { WorldRayPickPurpose::Instance };
++    WorldRayPickCursor::new(session_state, camera_state, generation, purpose, intent.x, intent.y).map(|mut cursor| {
++        cursor.merge = if secondary { 0 } else { world_merge_code(intent.shift, intent.ctrl, intent.meta) };
+         WorldInteractionActive::Pick { cursor, retirement: None }
+     })
+ }
+@@ -336,7 +351,9 @@ pub fn publish_world3d_plan_step(
+             builder.end_container()?;
+             builder.end_container()?;
+             reservation.publish_with(|| {
+-                camera_state.camera_sync = WorldCameraSync { hover_owed: true, at: camera_state.camera_sync.at, ..WorldCameraSync::default() };
++                let mut commit = camera_state.camera_sync.commit;
++                commit.abandon();
++                camera_state.camera_sync = WorldCameraSync { hover_owed: true, at: camera_state.camera_sync.at, commit, ..WorldCameraSync::default() };
+                 advance_world3d_view_revision(session_state, scene_state);
+             })?;
+         }
+@@ -356,6 +373,8 @@ pub fn publish_world3d_plan_step(
+             }
+             camera_state.camera_user_moved = true;
+             camera_state.camera_sync.owed = true;
++            camera_state.camera_sync.commit.moved(world3d_now_ms());
++            camera_state.flight = None;
+             advance_world3d_view_revision(session_state, scene_state);
+         }
+         WorldFlatActionKind::Navigation => {
+@@ -664,6 +683,8 @@ pub struct WorldInteractionAuthority {
+     pub(crate) terrain_press: Option<semio_os_infinite_world_model::WorldTerrainStroke>,
+     pub(crate) terrain_position_press: Option<TerrainPositionPress>,
+     pub(crate) engagement_press: bool,
++    /// 🚿️ The active plan is the pending camera sent ahead of the queued press, so it retires no intent.
++    pub(crate) flushing_camera: bool,
+     pub(crate) left_orbit: bool,
+     pub(crate) left_orbit_origin: [f32; 2],
+     pub(crate) left_orbit_moved: bool,
+@@ -680,7 +701,7 @@ pub struct WorldInteractionAuthority {
+ 
+ impl Default for WorldInteractionAuthority {
+     fn default() -> Self {
+-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_position_press: None, engagement_press: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
++        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_position_press: None, engagement_press: false, flushing_camera: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+     }
+ }
+ //#endregion 🧵️WorldInteractionTransaction
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs
+index 31a6c84..57b7000 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs
+@@ -10,11 +10,11 @@ use semio_os_infinite_world_model::world_test_mesh_query;
+ use semio_os_infinite_world_components::World3dRelocatePlane;
+ use semio_os_infinite_world_cursors::{plan_world3d_engagement_pointer, publish_world3d_engagement_pointer, world3d_axis_plane_pick, world3d_ground_plane_pick};
+ use semio_os_infinite_world_components::{GumballHandle, pick_targets_instance, TerrainTileMeshPayload, world3d_transform_gumball_is_active, World3dRelocateSession, world_component_preview_target, world_mesh_component_id, WorldCameraState, WorldCameraSync, WorldGumballState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState};
+-use semio_os_infinite_world_cursors::{selection_method_wire_str, CLICK_DRAG_THRESHOLD_PX, instance_interaction_granularity_id, instance_interaction_id, live_world3d_mesh_version, PICK_EDGE_SCREEN_PX, PICK_VERTEX_SCREEN_PX, pointer_in_pick_rect, render_pick_viewport, resolved_domain_id, WORLD_INTERACTION_DOMAIN_ID, WORLD_ITEM_GRANULARITY_ID, WORLD_ITEM_PATH_DELIMITER, world_merge_mode, world_pick_rect, world_hover_action_string_bytes, world_write_interaction_target, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldComponentPickPurpose, WorldGumballCommitJob, WorldGumballGesture, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldInteractionText, WorldMarqueeGesture, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldObjectPickPurpose, WorldRayPickCursor, WorldRayPickPurpose};
++use semio_os_infinite_world_cursors::{selection_method_wire_str, world3d_instance_is_selected, world3d_pick_instance_now, CLICK_DRAG_THRESHOLD_PX, instance_interaction_granularity_id, instance_interaction_id, live_world3d_mesh_version, PICK_EDGE_SCREEN_PX, PICK_VERTEX_SCREEN_PX, pointer_in_pick_rect, render_pick_viewport, resolved_domain_id, WORLD_INTERACTION_DOMAIN_ID, WORLD_ITEM_GRANULARITY_ID, WORLD_ITEM_PATH_DELIMITER, world_merge_mode, world_pick_rect, world_hover_action_string_bytes, world_write_interaction_target, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldComponentPickPurpose, WorldGumballCommitJob, WorldGumballGesture, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldInteractionText, WorldMarqueeGesture, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldObjectPickPurpose, WorldRayPickCursor, WorldRayPickPurpose};
+ use semio_os_infinite_world_scene::{begin_world_terrain_pending, decode_reference_image_bytes, DecodedReferenceImage, environment_scene_material, mesh_id_from_url, parse_color, publish_world3d_inline_asset, publish_world3d_mesh_lease, reserve_terrain_tile_fetch, retire_world_mesh, step_world3d_terrain_retirement, terrain_family_visible, terrain_tile_mesh_key, TerrainTileDraw, TerrainVisibleTileRow, world3d_reference_url_is_current, WorldAssetsState, WorldTerrainMeshProgress, WorldTerrainMeshPublicationStep, WorldTerrainMeshStep, WorldTerrainState};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ use semio_os_infinite_world_scene::WORLD_REFERENCE_TEXTURE_BYTES;
+-use semio_os_infinite_world_bridge::{advance_world3d_view_revision, classify_world_navigation_gestures, component_mode_active, DecodedMeshPaintImage, gumball_preview_in_place, mesh_face_id, reference_image_aspect, retain_world_blocked_owner, scene_mesh_awaits_its_asset, selection_centroid, world3d_camera_zoom, WORLD_NAVIGATION_GESTURE_IDS, world_navigation_snapshot, WorldInteractionActive, WorldInteractionRegistryBuildCursor, WorldRetirementState};
++use semio_os_infinite_world_bridge::{advance_world3d_view_revision, classify_world_navigation_gestures, component_mode_active, DecodedMeshPaintImage, gumball_preview_in_place, mesh_face_id, reference_image_aspect, retain_world_blocked_owner, scene_mesh_awaits_its_asset, selection_centroid, world3d_camera_zoom, WORLD_NAVIGATION_GESTURE_IDS, world_navigation_snapshot, orbit_camera_action, WorldInteractionActive, WorldInteractionRegistryBuildCursor, WorldRetirementState};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_bridge::{apply_gumball_preview, pointer_drag_distance, reset_gumball_preview};
+ use semio_ui_declaration::layout::ActionDescriptor;
+@@ -407,7 +407,8 @@ pub fn world3d_interaction_front_generation(camera_state: &WorldCameraState, aut
+     if let Some(intent) = authority.queue.front() {
+         return Some(intent.generation);
+     }
+-    let settle_owed = !authority.closing && (camera_state.camera_sync.owed || (camera_state.camera_sync.hover_owed && camera_state.camera_sync.at.is_some()));
++    let camera_due = camera_state.camera_sync.owed && !camera_state.camera_sync.commit.holds(world3d_now_ms());
++    let settle_owed = !authority.closing && (camera_due || (camera_state.camera_sync.hover_owed && camera_state.camera_sync.at.is_some()));
+     (authority.active.is_some() || settle_owed).then(|| authority.next_generation.wrapping_sub(1))
+ }
+ 
+@@ -512,6 +513,10 @@ pub use plan_and_publish::*;
+ mod handle_drag;
+ pub use handle_drag::*;
+ 
++#[path = "🎥️commit-and-context/🦀️.rs"]
++mod commit_and_context;
++pub use commit_and_context::*;
++
+ pub fn step_world3d_draw_rebuild(session_state: &mut WorldSessionState, authority_state: &mut WorldAuthorityState, scene_state: &mut WorldSceneState, context: &mut semio_framework_job::StepContext<'_>) -> WorldDrawRebuildStep {
+     if context.should_yield() {
+         return WorldDrawRebuildStep::Pending;

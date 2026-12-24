@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs
+@@ -261,7 +261,7 @@
+     let controller = fixture["surface"]["controllerId"].as_str().unwrap();
+     let body = Rect::new(17.0, 31.0, fixture["surface"]["width"].as_f64().unwrap() as f32, fixture["surface"]["height"].as_f64().unwrap() as f32);
+     let initial = &fixture["wheel"]["initialCamera"];
+-    let layers = serde_json::json!([{ "role": "meta", "utility": row["activeUtility"] }]).to_string();
++    let layers = serde_json::json!([{ "role": "meta", "utility": row["activeUtility"], "secondaryPresses": row["secondaryPresses"] }]).to_string();
+     let scene = semio_ui_scene_plane::Canvas2dScene::base(initial["x"].as_f64().unwrap(), initial["y"].as_f64().unwrap(), initial["zoom"].as_f64().unwrap(), layers);
+     let mut shell = host_test_shell();
+     install_editable_canvas_owner(&mut shell, surface);

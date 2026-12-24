@@ -1,0 +1,10 @@
+{
+  "schema": "semio.energy.bestest-acceptance/1",
+  "warmupDays": 30,
+  "annualHeatingRelative": 0.2,
+  "annualCoolingRelative": 0.1,
+  "peakRelative": 0.25,
+  "freeFloatK": 2.5,
+  "zoneTemperatureRmseK": 2.0,
+  "unreferencedCases": ["630", "650", "930", "950"]
+}

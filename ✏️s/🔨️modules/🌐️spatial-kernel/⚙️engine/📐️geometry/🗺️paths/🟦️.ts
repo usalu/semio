@@ -2,8 +2,8 @@
 import type { ModelEntityKind } from "../🟦️.ts";
 
 // #region 🗺️Paths
-/** 🧭️ Root object for segmented path reads (`context`, `event`, or action `params`). */
-export type PathRoot = "context" | "event" | "params";
+/** 🧭️ Root object for segmented path reads: `context`, `event`, action `params`, or the `result` a commit would build now (display only). */
+export type PathRoot = "context" | "event" | "params" | "result";
 
 /** 🧭️ One navigation step: object field or array index (no dynamic JSON keys). */
 export type PathSegment = { readonly kind: "field"; readonly name: string } | { readonly kind: "index"; readonly index: number };

@@ -12,9 +12,9 @@ import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.t
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 import { type UiLabel, uiDataLabel } from "../🎗️UiLabel/🟦️.tsx";
-import { CollapsedFieldDisplay } from "../✏️Input/🟦️.tsx";
+import { CollapsedFieldDisplay, collapsedFieldControlClassName } from "../✏️Input/🟦️.tsx";
 import { borderElementClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
-import { formControlResetClass, uiFormControlBrowserDefaultProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
+import { formControlResetClass, uiFormControlBrowserProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
 import { useIdLabel, useLabel, Label } from "../🏷️Label/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -107,46 +107,44 @@ function Textarea({ className, lazy, value: externalValue, onChange, onLazyChang
   const showCollapsedDisplay = !!showLabel && !isFocused;
   const useSingleRowPropertyEditor = isInPropertyValueColumn && !!showLabel;
 
-  const textareaEmptyOpacity = isInPropertyValueColumn && !displayValue && !isFocused ? 0.6 : 1;
 
   const textareaElement = (
-    <div ref={borderRef} data-slot="textarea-root" data-shared-border-frame="" data-shared-border-edges="top right bottom left" aria-disabled={props.disabled || undefined} data-detail-panel-control="fill" className={cn("relative flex min-w-0 w-full flex-1 items-stretch", rootClassName)} style={{ opacity: textareaEmptyOpacity, transition: "opacity 150ms", ...rootStyle }}>
-      {!showCollapsedDisplay ? (
-        <textarea
-          ref={textareaRef}
-          data-slot="textarea"
-          data-mixed={mixed ? "true" : undefined}
-          id={id}
-          className={cn(
-            `placeholder:text-muted-foreground text-element flex w-full border bg-transparent text-base ${borderElementClass} disabled:cursor-not-allowed disabled:opacity-50 md:text-sm`,
-            formControlResetClass,
-            "flex-1",
-            useSingleRowPropertyEditor ? "h-medium min-h-medium max-h-medium resize-none overflow-y-auto px-single py-single leading-normal" : "field-sizing-content min-h-huge px-tiny py-single",
-            className,
-          )}
-          rows={useSingleRowPropertyEditor ? 1 : rows}
-          value={textareaValue}
-          onChange={handleChange}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          placeholder={effectivePlaceholder}
-          {...uiFormControlBrowserDefaultProps}
-          {...props}
-        />
-      ) : (
+    <div ref={borderRef} data-slot="textarea-root" data-shared-border-frame="" data-shared-border-edges="top right bottom left" aria-disabled={props.disabled || undefined} data-detail-panel-control="fill" className={cn("relative flex min-w-0 w-full flex-1 items-stretch", rootClassName)} style={rootStyle}>
+      <textarea
+        ref={textareaRef}
+        data-slot="textarea"
+        data-mixed={mixed ? "true" : undefined}
+        id={id}
+        className={cn(
+          `placeholder:text-muted-foreground text-element flex w-full border bg-transparent text-base ${borderElementClass} disabled:cursor-not-allowed disabled:opacity-50 md:text-sm`,
+          formControlResetClass,
+          "flex-1",
+          useSingleRowPropertyEditor ? "field-sizing-content min-h-medium resize-none overflow-y-auto px-single py-single leading-normal" : "field-sizing-content min-h-huge px-tiny py-single",
+          className,
+          showCollapsedDisplay && collapsedFieldControlClassName,
+        )}
+        rows={useSingleRowPropertyEditor ? 1 : rows}
+        value={textareaValue}
+        onChange={handleChange}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        placeholder={effectivePlaceholder}
+        {...uiFormControlBrowserProps(props.autoComplete)}
+        {...props}
+      />
+      {showCollapsedDisplay ? (
         <CollapsedFieldDisplay
           allowStackedOverflow={true}
           className={className}
           disabled={props.disabled}
-          id={id}
           mixed={mixed}
-          onActivate={() => setIsFocused(true)}
+          onActivate={() => textareaRef.current?.focus()}
           placeholder={effectivePlaceholder}
           slot="textarea"
           value={mixed && !displayValue ? "" : displayValue}
         />
-      )}
+      ) : null}
     </div>
   );
 

@@ -4,7 +4,7 @@ import ManifoldModule from "manifold-3d";
 import polygonClipping from "polygon-clipping";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { expect, test } from "bun:test";
-import { SectionCut, clipSectionSegment, cutSection, hatchSection, sectionFrame, type SectionBody, type SectionPoint, type SectionPoint2, type SectionResult, type SectionTriangle } from "../🟦️.ts";
+import { SectionCut, clipSectionSegment, cutSection, hatchSection, sectionFrame, sectionPieces, type SectionBody, type SectionPoint, type SectionPoint2, type SectionResult, type SectionTriangle } from "../🟦️.ts";
 import { touchingSections, uniteSections } from "../../🧩️section-union/🟦️.ts";
 
 interface Part { box?: [number[], number[]]; triangles?: number[][][]; sphere?: [number, number, number]; body: number; flip?: boolean; omit?: string[] }
@@ -13,7 +13,8 @@ interface Case { name: string; mesh: Part[]; origin: [number, number, number]; n
 interface Union { name: string; members: { box: [number[], number[]]; look: string; body?: number }[]; origin: [number, number, number]; normal: [number, number, number]; groups: number[][]; areas: [number, number, number][] }
 interface Hatch { name: string; loops: [number, number][][]; spacing: number; degrees: number; bounds: [number, number, number, number]; count: number; length: number }
 
-const fixture: { cases: Case[]; hatches: Hatch[]; unions: Union[] } = JSON.parse(readFileSync(new URL("../../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🧫️fixtures/🔪️section-cut/🔣️.json", import.meta.url), "utf8"));
+interface Pieces { name: string; loops: [number, number][][]; pieces: { loops: number[]; width: number }[] }
+const fixture: { cases: Case[]; hatches: Hatch[]; pieces: Pieces[]; unions: Union[] } = JSON.parse(readFileSync(new URL("../../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🧫️fixtures/🔪️section-cut/🔣️.json", import.meta.url), "utf8"));
 
 const SIDES = { "-z": [0, 2, 3, 1], "+z": [4, 5, 7, 6], "-y": [0, 1, 5, 4], "+y": [2, 6, 7, 3], "-x": [0, 4, 6, 2], "+x": [1, 3, 7, 5] };
 
@@ -179,6 +180,21 @@ for (const example of fixture.hatches) {
     expect(total(segments.map(([a, b]) => length(a, b)))).toBeCloseTo(example.length, 4);
     const even = (point: SectionPoint2) => example.loops.filter((loop) => polygonClipping.intersection([loop], [[[point[0] - 1e-6, point[1] - 1e-6], [point[0] + 1e-6, point[1] - 1e-6], [point[0], point[1] + 1e-6]]]).length).length % 2 === 1;
     for (const [a, b] of segments) if (example.degrees !== 0) expect(even([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).toBe(true);
+  });
+}
+
+for (const example of fixture.pieces) {
+  test(`pieces ${example.name}`, () => {
+    const found = sectionPieces(example.loops);
+    expect(found.map((piece) => piece.loops)).toEqual(example.pieces.map((piece) => piece.loops));
+    found.forEach((piece, index) => {
+      const [first, ...rest] = piece.loops.map((ring) => [example.loops[ring]!]);
+      const length_ = total(piece.loops.flatMap((ring) => example.loops[ring]!.map((point, at, points) => length(point, points[(at + 1) % points.length]!))));
+      const area_ = total(polygonClipping.xor(first!, ...rest).map((polygon) => polygon.reduce((sum, ring, depth) => sum + (depth ? -1 : 1) * Math.abs(ring.reduce((twice, [x, y], at) => twice + x * ring[(at + 1) % ring.length]![1] - ring[(at + 1) % ring.length]![0] * y, 0)) / 2, 0)));
+      expect(piece.width).toBeCloseTo(example.pieces[index]!.width, 6);
+      const spare = length_ ** 2 - 16 * area_;
+      expect(piece.width).toBeCloseTo(spare >= 0 ? (length_ - Math.sqrt(spare)) / 4 : Math.sqrt(area_), 6);
+    });
   });
 }
 

@@ -57,11 +57,11 @@ fn part_of(x: &mut Export<'_>, solid: &ElementSolid, storey: semio_s_artifact_bi
 
 pub fn stair(x: &mut Export<'_>, id: &str, row: &Stair) {
     let Some(storey) = x.storeys.get(&row.storey).copied() else {
-        x.skip("stair", id, "its storey is missing");
+        x.skip("stair", id, "storey-missing");
         return;
     };
     let (Some(solid), Some(run)) = (x.solid(id), x.inferred.stair_runs.get(id)) else {
-        x.skip("stair", id, "its solid or run is not inferred");
+        x.skip("stair", id, "solid-or-run-missing");
         return;
     };
     let placement = x.ifc.place(Some(storey.placement), x.ifc.origin);
@@ -85,11 +85,11 @@ pub fn stair(x: &mut Export<'_>, id: &str, row: &Stair) {
 
 pub fn railing(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Railing) {
     let Some(storey) = x.storeys.get(&row.storey).copied() else {
-        x.skip("railing", id, "its storey is missing");
+        x.skip("railing", id, "storey-missing");
         return;
     };
     let Some(solid) = x.solid(id) else {
-        x.skip("railing", id, "its solid is not inferred");
+        x.skip("railing", id, "solid-missing");
         return;
     };
     let shape = brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |group, _| group.part != semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::parts::BALUSTER && group.part != semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::parts::INFILL));

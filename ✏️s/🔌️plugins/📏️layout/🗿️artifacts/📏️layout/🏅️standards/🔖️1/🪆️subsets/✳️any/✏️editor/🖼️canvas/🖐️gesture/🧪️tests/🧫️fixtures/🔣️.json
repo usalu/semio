@@ -1,0 +1,31 @@
+{
+  "page": { "width": 600, "height": 800 },
+  "frames": [
+    { "id": "a", "x": 100, "y": 100, "w": 60, "h": 40 },
+    { "id": "b", "x": 300, "y": 300, "w": 80, "h": 60 },
+    { "id": "pinned", "x": 100, "y": 500, "w": 60, "h": 40, "locked": true },
+    { "id": "rule", "x": 100, "y": 400, "w": 200, "h": 1 }
+  ],
+  "cases": [
+    { "name": "a handle is taken within a 24 px target", "selected": ["a"], "keys": ["free"], "events": [["press", 171, 151], ["drag", 181, 161], ["release", 181, 161]], "mutations": ["resize-frame", "move-frame"], "a": [100, 100, 70, 50] },
+    { "name": "a finger that trembles does not drag", "keys": ["touch", "free"], "events": [["press", 130, 120], ["drag", 137, 120], ["release", 137, 120]], "selects": ["a"] },
+    { "name": "a mouse drags after three pixels", "keys": ["free"], "events": [["press", 130, 120], ["drag", 137, 120], ["release", 137, 120]], "selects": ["a"], "mutations": ["drag-frames"], "a": [107, 100, 60, 40] },
+    { "name": "a thin frame is taken within the target", "keys": ["free"], "events": [["press", 200, 409], ["drag", 200, 429], ["release", 200, 429]], "selects": ["rule"], "mutations": ["drag-frames"], "rule": [100, 420, 200, 1] },
+    { "name": "a marquee over empty canvas takes what it touches", "events": [["press", 50, 50], ["drag", 320, 320], ["release", 320, 320]], "selects": ["a", "b"] },
+    { "name": "shift extends the selection", "selected": ["a"], "keys": ["shift"], "events": [["press", 260, 260], ["drag", 320, 320], ["release", 320, 320]], "selects": ["a", "b"] },
+    { "name": "a click on empty canvas clears", "selected": ["a"], "events": [["press", 260, 260], ["release", 260, 260]], "clears": true },
+    { "name": "escape drops the marquee", "events": [["press", 50, 50], ["drag", 320, 320], ["cancel", 320, 320]] },
+    { "name": "a drag moves the pressed frame", "keys": ["free"], "events": [["press", 130, 120], ["drag", 147, 131], ["release", 147, 131]], "selects": ["a"], "mutations": ["drag-frames"], "a": [117, 111, 60, 40] },
+    { "name": "a move snaps to another frame", "events": [["press", 130, 120], ["drag", 130, 317], ["release", 130, 317]], "selects": ["a"], "mutations": ["drag-frames"], "a": [100, 300, 60, 40] },
+    { "name": "a locked frame stays", "events": [["press", 130, 520], ["drag", 230, 520], ["release", 230, 520]], "selects": ["pinned"] },
+    { "name": "alt drag duplicates and keeps the source", "keys": ["alt", "free"], "events": [["press", 130, 120], ["drag", 230, 220], ["release", 230, 220]], "selects": ["a-copy"], "mutations": ["create-frame"], "a": [100, 100, 60, 40], "a-copy": [200, 200, 60, 40] },
+    { "name": "a corner handle resizes and keeps the opposite corner", "selected": ["a"], "keys": ["free"], "events": [["press", 160, 140], ["drag", 190, 150], ["release", 190, 150]], "mutations": ["resize-frame", "move-frame"], "a": [100, 100, 90, 50] },
+    { "name": "a left handle resizes leftwards", "selected": ["a"], "keys": ["free"], "events": [["press", 100, 120], ["drag", 80, 999], ["release", 80, 999]], "mutations": ["resize-frame", "move-frame"], "a": [80, 100, 80, 40] },
+    { "name": "two frames resize as one box", "selected": ["a", "b"], "keys": ["free"], "events": [["press", 380, 360], ["drag", 660, 620], ["release", 660, 620]], "mutations": ["scale-frames"], "a": [100, 100, 120, 80], "b": [500, 500, 160, 120] },
+    { "name": "a guide is pulled out of the top ruler", "ruler": "horizontal", "events": [["press", 200, 5], ["drag", 200, 222], ["release", 200, 222]], "mutations": ["set-page-guides"], "guides": [[0, 222, 600, 0]] },
+    { "name": "a guide snaps while dragging", "ruler": "vertical", "events": [["press", 5, 200], ["drag", 162, 200], ["release", 162, 200]], "mutations": ["set-page-guides"], "guides": [[160, 0, 0, 800]] },
+    { "name": "a guide is dragged to a new place", "guides": [[0, 222, 600, 0]], "keys": ["free"], "events": [["press", 500, 223], ["drag", 500, 250], ["release", 500, 250]], "mutations": ["set-page-guides"], "guidesAfter": [[0, 250, 600, 0]] },
+    { "name": "a finger takes a guide from 10 px away", "guides": [[0, 222, 600, 0]], "keys": ["touch", "free"], "events": [["press", 500, 232], ["drag", 500, 260], ["release", 500, 260]], "mutations": ["set-page-guides"], "guidesAfter": [[0, 260, 600, 0]] },
+    { "name": "a guide dragged off the page is deleted", "guides": [[0, 222, 600, 0]], "events": [["press", 500, 223], ["drag", 500, -30], ["release", 500, -30]], "mutations": ["set-page-guides"], "guidesAfter": [] }
+  ]
+}

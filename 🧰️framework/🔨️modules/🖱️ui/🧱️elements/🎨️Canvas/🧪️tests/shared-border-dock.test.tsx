@@ -1,4 +1,5 @@
 import * as React from "react";
+import { registerUiTranslationBundles } from "../../../🌐️i18n/🟦️.ts";
 import { readFileSync } from "node:fs";
 import Decimal from "decimal.js";
 import Ajv from "ajv";
@@ -18,6 +19,8 @@ import { Textarea } from "../../🔤️Textarea/🟦️.tsx";
 import { Stepper } from "../../🪜️Stepper/🟦️.tsx";
 import { Search } from "../../🔍️WindowSearch/🟦️.tsx";
 import { chromiumProvisioned, launchChromium } from "../../../🧪️tests/🌐️chromium-launch/🟦️";
+
+registerUiTranslationBundles({ en: { translation: { field: { input: "Input", textarea: "Textarea" } } }, de: { translation: { field: { input: "Eingabe", textarea: "Text" } } } });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

@@ -142,6 +142,16 @@ pub mod derived_composition {
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
+//#region 🧾️Encoding
+/// 🧾️ A standard file format a 2D CAD drawing is read from and written as through this subset's own leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SemioCadFormat {
+    Dxf,
+    Dwg,
+    Step,
+}
+//#endregion 🧾️Encoding
+
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 

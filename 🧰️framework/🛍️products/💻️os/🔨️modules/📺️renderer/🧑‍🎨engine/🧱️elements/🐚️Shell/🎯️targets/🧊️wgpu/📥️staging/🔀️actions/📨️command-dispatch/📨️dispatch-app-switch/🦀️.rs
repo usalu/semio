@@ -78,28 +78,6 @@ impl<'ctx> ActionsCtx<'ctx> {
         })
     }
 
-    /// 📋 Re-enters the exact app command after its native Clipboard request settles.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn resume_workspace_paste<'a>(
-        &'a mut self,
-        request: &'a mut semio_renderer_wgpu_shell_docs::WorkspacePasteRequest,
-    ) -> ShellTurn<'a, Result<(), String>> {
-        shell_turn(async move {
-            use semio_renderer_wgpu_ui_engine::retained_document_consumer::workspace_paste_surface_token;
-            if !request.start() { return Err("clipboard.dispatch-state".into()); }
-            let session = self.docs.command_session(&request.invocation().address.owner, Some(request.window_id()), &self.plugins)
-                .filter(|session| request.accepts_target(session.instance_id, workspace_paste_surface_token(request.window_id())))
-                .cloned()
-                .ok_or("clipboard.window-owner")?;
-            let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
-                .cloned().ok_or("command program missing")?;
-            let (wire, view) = request.prepare_wire(&self.docs)?;
-            let result = program.handle_command(session.instance_id, wire, view).await
-                .map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
-            self.apply_settled_session_command("paste", session, result).await
-        })
-    }
-
     /// 🧵️ A retained command keeps the exact session selected by its source document.
     pub fn dispatch_session_command<'a>(&'a mut self, invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession) -> ShellTurn<'a, Result<(), String>> {
         self.dispatch_session_command_with_view(invocation, session, None)
@@ -118,6 +96,11 @@ impl<'ctx> ActionsCtx<'ctx> {
             };
             let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == *owner_plugin_id).cloned().ok_or("command program missing")?;
             let mut live_view_state = view.unwrap_or_else(|| LiveViewState(self.as_session().live_view_state(&session)));
+            if live_view_state.window_id.is_none() {
+                if let Some(focused) = live_view_state.focused_window_id.clone().and_then(|window| live_view_state.for_window_instance(&window)) {
+                    live_view_state = LiveViewState(focused);
+                }
+            }
             let clipboard_owner = matches!(&invocation.address.owner, semio_framework::manifest::CommandOwnerAddress::App { plugin_id, app_id } if plugin_id == &session.plugin_id && app_id == &session.app.id)
                 && matches!(invocation.address.command_id.as_str(), "copy" | "cut" | "paste");
             if clipboard_owner {
@@ -165,7 +148,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         })
     }
 
-    async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
+    pub async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
         debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
         self.observe_invocation_history(result.history_patch.as_ref()).await;
         self.input.observe_interaction_output(&result.output);
@@ -382,26 +365,6 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
         self.docs.session = Some(ActiveSession { plugin_id: cfg.plugin_id.to_string(), instance_id, app, view_state: next_view_state });
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await
-    }
-
-    /// 👁️✏️ Opens the sibling surface of the OPEN document's dialect — the wgpu twin of React's
-    /// `switchToSessionRole` (`🧱️elements/🏛️ShellHost/🟦️.tsx`). A role the dialect does not declare,
-    /// the role already mounted, and a missing session or program refuse with the localized
-    /// `role-switch-unavailable` notice: nothing is created, retired or refreshed.
-    pub async fn switch_to_session_role(&mut self, requested: semio_framework::manifest::AppRole) -> Result<(), String> {
-        let Some(session) = self.docs.session.clone() else {
-            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
-            return Ok(());
-        };
-        let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned() else {
-            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
-            return Ok(());
-        };
-        let Some(target) = role_switch_target(&program.manifest.apps, &session.app.dialect, session.app.role, requested).cloned() else {
-            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
-            return Ok(());
-        };
-        self.run_session_app_switch(&program, target).await
     }
 
     /// 🔀️ Transfers the current document archive into a sibling app before retiring the source.

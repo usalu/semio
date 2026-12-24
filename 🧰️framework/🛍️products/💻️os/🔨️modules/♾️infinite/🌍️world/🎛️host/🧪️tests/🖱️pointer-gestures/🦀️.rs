@@ -7,7 +7,8 @@ use semio_framework_test_fixtures::fixture_text;
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_scene::TerrainMeshOracleData;
 use semio_os_infinite_world_bridge::{world3d_scene_instance_interactions_are_bounded, World3dDynamicRetirement, World3dSceneInstanceEntry};
-use semio_os_infinite_world_interaction::{INTERACTION_TARGETS_EMPTY, plan_world3d_camera_settle, plan_world3d_wheel, publish_world3d_plan_step, store_mesh, world3d_begin_relocate_drag, world3d_cancel_relocate_drag, world3d_end_relocate_drag, world3d_relocate_active, world3d_relocate_mode, world_merge_code};
+use semio_os_infinite_world_interaction::{INTERACTION_TARGETS_EMPTY, plan_world3d_camera_settle, plan_world3d_wheel, publish_world3d_plan_step, store_mesh, world_merge_code};
+use semio_os_infinite_world_bridge::{world3d_begin_relocate_drag, world3d_cancel_relocate_drag, world3d_end_relocate_drag, world3d_relocate_active, world3d_relocate_mode};
 use semio_os_infinite_world_host::World3dState;
 use semio_ui_declaration::layout::ActionDescriptor;
 use ui_scene::math::{Instance3d, Mat4, mesh3d_allocate_step, mesh3d_begin, mesh3d_seal, mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec3, mesh3d_write_vec4, Mesh3dField, Mesh3dLease, Mesh3dSchema, Mesh3dWriteToken, SceneDraw3d, Vec3};

@@ -37,10 +37,29 @@ export interface CadWorldDislocateOptions {
   rotateEnabled: boolean;
 }
 
+export interface CadWorldView {
+  displayMode: "shaded" | "shadedEdges" | "wireframe" | "xray";
+  pickFilter: "all" | "object" | "face" | "edge" | "vertex";
+  sectionAxis: "off" | "x" | "y" | "z";
+  sectionOffset: number;
+  sectionMinimum: number;
+  sectionMaximum: number;
+  sectionFlipped: boolean;
+  isolationHiddenIds: string[];
+  snapsOff: string[];
+  gridStep: number;
+  frameCount: number;
+  frameBasis: number;
+  frameMinimum: [number, number, number];
+  frameMaximum: [number, number, number];
+}
+
 export interface CadWorldWindowConfig {
   camera: CadWorldCamera;
   sun: CadWorldSun;
   dislocateOptions: CadWorldDislocateOptions;
+  view: CadWorldView;
+  activePlaneId?: string;
 }
 
 const exact = (value: unknown, at: string, keys: readonly string[]): Record<string, unknown> => {
@@ -82,8 +101,50 @@ const projection = (value: unknown, at: string): CadWorldProjection => {
   };
 };
 
+const count = (value: unknown, at: string): number => {
+  if (!Number.isInteger(value) || (value as number) < 0) throw new TypeError(`${at} must be a non-negative integer`);
+  return value as number;
+};
+
+const strings = (value: unknown, at: string): string[] => {
+  if (!Array.isArray(value)) throw new TypeError(`${at} must be a list`);
+  return value.map((entry, index) => string(entry, `${at}[${index}]`));
+};
+
+const choice = <T extends string>(value: unknown, at: string, values: readonly T[]): T => {
+  if (!values.includes(value as T)) throw new TypeError(`${at} must be one of ${values.join(", ")}`);
+  return value as T;
+};
+
+const oneOf = (value: unknown, at: string, values: readonly number[]): number => {
+  if (!values.includes(value as number)) throw new TypeError(`${at} must be one of ${values.join(", ")}`);
+  return value as number;
+};
+
+const view = (value: unknown, at: string): CadWorldView => {
+  const row = exact(value, at, ["displayMode", "pickFilter", "sectionAxis", "sectionOffset", "sectionMinimum", "sectionMaximum", "sectionFlipped", "isolationHiddenIds", "snapsOff", "gridStep", "frameCount", "frameBasis", "frameMinimum", "frameMaximum"]);
+  return {
+    displayMode: choice(row.displayMode, `${at}.displayMode`, ["shaded",  "shadedEdges",  "wireframe",  "xray"] as const),
+    pickFilter: choice(row.pickFilter, `${at}.pickFilter`, ["all",  "object",  "face",  "edge",  "vertex"] as const),
+    sectionAxis: choice(row.sectionAxis, `${at}.sectionAxis`, ["off",  "x",  "y",  "z"] as const),
+    sectionOffset: number(row.sectionOffset, `${at}.sectionOffset`),
+    sectionMinimum: number(row.sectionMinimum, `${at}.sectionMinimum`),
+    sectionMaximum: number(row.sectionMaximum, `${at}.sectionMaximum`),
+    sectionFlipped: bool(row.sectionFlipped, `${at}.sectionFlipped`),
+    isolationHiddenIds: strings(row.isolationHiddenIds, `${at}.isolationHiddenIds`),
+    snapsOff: strings(row.snapsOff, `${at}.snapsOff`),
+    gridStep: oneOf(row.gridStep, `${at}.gridStep`, [0.1, 0.25, 0.5, 1, 5]),
+    frameCount: count(row.frameCount, `${at}.frameCount`),
+    frameBasis: count(row.frameBasis, `${at}.frameBasis`),
+    frameMinimum: point(row.frameMinimum, `${at}.frameMinimum`),
+    frameMaximum: point(row.frameMaximum, `${at}.frameMaximum`),
+  };
+};
+
 export function parseCadWorldWindowConfig(value: unknown): CadWorldWindowConfig {
-  const row = exact(value, "$", ["camera", "sun", "dislocateOptions"]);
+  if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError("$ must be an object");
+  const { activePlaneId, ...rest } = value as Record<string, unknown>;
+  const row = exact(rest, "$", ["camera", "sun", "dislocateOptions", "view"]);
   const camera = exact(row.camera, "$.camera", ["position", "target", "zoom", "fov", "projection"]);
   const sun = exact(row.sun, "$.sun", ["enabled", "azimuth", "elevation", "intensity", "color"]);
   const options = exact(row.dislocateOptions, "$.dislocateOptions", ["moveEnabled", "rotateEnabled"]);
@@ -91,5 +152,7 @@ export function parseCadWorldWindowConfig(value: unknown): CadWorldWindowConfig 
     camera: { position: point(camera.position, "$.camera.position"), target: point(camera.target, "$.camera.target"), zoom: number(camera.zoom, "$.camera.zoom"), fov: number(camera.fov, "$.camera.fov"), projection: projection(camera.projection, "$.camera.projection") },
     sun: { enabled: bool(sun.enabled, "$.sun.enabled"), azimuth: number(sun.azimuth, "$.sun.azimuth"), elevation: number(sun.elevation, "$.sun.elevation"), intensity: number(sun.intensity, "$.sun.intensity"), color: string(sun.color, "$.sun.color") },
     dislocateOptions: { moveEnabled: bool(options.moveEnabled, "$.dislocateOptions.moveEnabled"), rotateEnabled: bool(options.rotateEnabled, "$.dislocateOptions.rotateEnabled") },
+    view: view(row.view, "$.view"),
+    ...(activePlaneId === undefined ? {} : { activePlaneId: string(activePlaneId, "$.activePlaneId") }),
   };
 }

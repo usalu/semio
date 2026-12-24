@@ -1,0 +1,34 @@
+{
+  "id": "grindelwald-hiking",
+  "label": {
+    "en": "Grindelwald Hiking Area",
+    "de": "Wandergebiet Grindelwald"
+  },
+  "icon": "file",
+  "counts": {
+    "positions": 10,
+    "routes": 5,
+    "regions": 3
+  },
+  "first": {
+    "positions": "p_grindelwald_station",
+    "routes": "t_first_bachalpsee",
+    "regions": "g_quiet_zone"
+  },
+  "contains": {
+    "g_quiet_zone": [
+      "p_bachalpsee"
+    ],
+    "g_bachalpsee": [],
+    "g_grindelwald_village": [
+      "p_grindelwald_station"
+    ]
+  },
+  "routeMetres": {
+    "t_first_bachalpsee": 2341.7,
+    "t_bachalpsee_faulhorn": 2280.4,
+    "t_scheidegg_first": 3685.3,
+    "t_pfingstegg_baeregg": 2489.5,
+    "t_panorama_trail": 3490.1
+  }
+}

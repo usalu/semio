@@ -200,6 +200,7 @@ export interface SetViewport {
   scale?: number;
   crop?: ViewCrop;
   label?: Record<string, unknown>;
+  table?: Record<string, unknown>;
 }
 
 export interface DeleteViewport {

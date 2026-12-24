@@ -119,11 +119,11 @@ export function placementScoreV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
  return (local+worker.running)/cores+(report.pressure==="warn"?1:0)+0.25*(report.load??0)/cores;
 }
 
-/** 🛟️ Whether a worker takes this action by what it serves. A worker that offers the recovery property of the remote-operation policy cannot run anything from its checkout: it takes an operation of a recovery capability and a plain action (a declared compiler or command format, `recovery.plain`, without any mark of work that runs from a checkout), whose inputs all come from the content store; any other worker takes any action. Pure.
+/** 🛟️ Whether a worker takes this action by what it serves. A worker that offers the recovery property of the remote-operation policy cannot run anything from its checkout: it takes an operation of a recovery capability and a plain action (a declared compiler or command format, `recovery.plain`, without any mark of work that runs from a checkout), whose inputs all come from the content store, and a job of a requester whose sealed group it holds (`recovery.implementation`); any other worker takes any action. Pure.
  * @see ../../🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json */
 export function placementServesV1(platform:readonly RemoteExecutionPropertyV1[],offered:readonly RemoteExecutionPropertyV1[]):boolean{
- const{property,value,capabilities,plain}=REMOTE_OPERATION_POLICY_V1.recovery,recovers:readonly string[]=capabilities,formats:readonly string[]=plain.values,sealed:readonly string[]=plain.sealed;
- return !offered.some(row=>row.name===property&&row.value===value)||platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1&&recovers.includes(row.value))||platform.some(row=>row.name===plain.property&&formats.includes(row.value))&&!platform.some(row=>sealed.includes(row.name));
+ const{property,value,capabilities,plain,implementation}=REMOTE_OPERATION_POLICY_V1.recovery,recovers:readonly string[]=capabilities,formats:readonly string[]=plain.values,sealed:readonly string[]=plain.sealed;
+ return !offered.some(row=>row.name===property&&row.value===value)||platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1&&recovers.includes(row.value))||platform.some(row=>row.name===plain.property&&formats.includes(row.value))&&!platform.some(row=>sealed.includes(row.name))||platform.some(row=>row.name===implementation&&offered.some(other=>other.name===implementation&&other.value===row.value));
 }
 
 /** 🤝️ Whether the worker may take the action by platform, by what it serves ({@link placementServesV1}), exclusion and requester (headroom is a separate question). */

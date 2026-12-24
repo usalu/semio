@@ -312,6 +312,7 @@ impl DrawList {
             retained_append: None,
             append_sequence: 0,
             overlay_route: 0,
+            srgb_paint: 0,
         }
     }
 

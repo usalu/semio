@@ -54,6 +54,7 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   if(args[0]==="schedule"){const {runHealthCliV1}=await import("../../🏥️compile-health/⌨️command/🟦️.ts");return runHealthCliV1(root,args,environment,write);}
   if(args[0]==="mesh"){const {runFleetMeshCliV1}=await import("../🕸️mesh/⌨️command/🟦️.ts");return runFleetMeshCliV1(args.slice(1),environment,write);}
   if(args[0]==="why-not-ready"){const {runFleetWhyNotReadyCliV1}=await import("../🩺️why-not-ready/⌨️command/🟦️.ts");return runFleetWhyNotReadyCliV1(root,args.slice(1),environment,write);}
+  if(args[0]==="agents"){const {runFleetAgentsCliV1}=await import("../../../../📮️agent-mesh/⌨️command/🟦️.ts");return runFleetAgentsCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="broken"){const {runBrokenCliV1}=await import("../../💥️broken/⌨️command/🟦️.ts");return runBrokenCliV1(root,args.slice(1),environment,write);}
   if(hostsRequestedV1(args)){const {runFleetHostsCliV1}=await import("../🖥️hosts/⌨️command/🟦️.ts");return runFleetHostsCliV1(root,args,environment,write,{...ports.now===undefined?{}:{now:ports.now},...ports.refuse===undefined?{}:{refuse:ports.refuse}});}
   if(args[0]==="hostname"){

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect, setSystemTime } from "bun:test";
 import { readFileSync, statSync, realpathSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, renameSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import { assetPathFromRequest, assetTransportUrl, parseAssetDeliveryAuthority, SEMIO_ASSET_DIRECTORY, SEMIO_ASSET_ROUTE } from "@semio-tech/assets/resolver/delivery";
@@ -22,6 +22,9 @@ import { gunzipSync } from "node:zlib";
 import { parseFontCatalog, fontCatalogSources, resolveFontSource, parseGoogleFontWoff2Map, resolveFontFaceUrl } from "../../../🔤️fonts/🟦️.ts";
 import { ownedServer, paletteCss, repoRoot, uiCss } from "../🧰️suite-build-server/🟦️.ts";
 import tileProxyFixture from "../../🧫️fixtures/🧪️tile-proxy-status.json";
+import tileLimits from "../../🧫️fixtures/🧪️tile-proxy-limits.json";
+import { TILE_PROXY_TRANSPORT_LIMITS_V1 } from "@semio-tech/assets/tile-proxy";
+import { publishedPageUrl, relocatePublishedRequestUrl } from "@semio-tech/assets/published-page";
 
 describe("scrollbar selector", () => {
   it("uses the hovered owner for the WebKit thumb", () => {
@@ -263,7 +266,9 @@ describe("tile proxy upstream responses", () => {
         expect(response.headers.get("Retry-After")).toBeNull();
         return { status: response.status, cacheControl: response.headers.get("Cache-Control"), body: await response.text() };
       };
-      for (const status of fixture.statuses) {
+      const epoch = Date.now();
+      for (const [index, status] of fixture.statuses.entries()) {
+        setSystemTime(new Date(epoch + index * fixture.advanceMs));
         upstreamStatus = status;
         expect(await ask()).toEqual({ status, cacheControl: status === 200 ? "no-cache" : "no-store", body: status === 200 ? fixture.tileBody : "" });
       }
@@ -271,6 +276,7 @@ describe("tile proxy upstream responses", () => {
       expect(await ask()).toEqual({ status: 200, cacheControl: "no-cache", body: fixture.tileBody });
       expect(upstreamRequests).toBe(fixture.statuses.length);
     } finally {
+      setSystemTime();
       for (const server of [proxy, upstream]) {
         if (!server?.listening) continue;
         await new Promise<void>((done, fail) => server.close((error) => error ? fail(error) : done()));
@@ -351,6 +357,154 @@ describe("tile proxy upstream responses", () => {
       rmSync(sandbox, { recursive: true, force: true });
     }
   }, 5000);
+});
+
+type TileUpstream = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse) => void;
+
+async function withTileProxy(spec: Readonly<{ maxZoom?: number }>, handle: TileUpstream, run: (ask: (tile: string, signal?: AbortSignal) => Promise<{ status: number; body: string }>, requests: string[]) => Promise<void>): Promise<void> {
+  const sandbox = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "tile-limits-"));
+  const requests: string[] = [];
+  const upstream = createServer((request, response) => { requests.push(request.url!.slice(1)); handle(request, response); }).listen(0, "127.0.0.1");
+  let proxy: ReturnType<typeof createServer> | undefined;
+  const port = async (server: ReturnType<typeof createServer>): Promise<number> => {
+    if (!server.listening) await once(server, "listening");
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing test server TCP address");
+    return address.port;
+  };
+  try {
+    let middleware: OwnedBuildMiddleware | undefined;
+    tileProxyVitePlugin(sandbox, { kind: "tile-proxy", route: "/tiles", cache: "cache", upstream: `http://127.0.0.1:${await port(upstream)}/{z}/{x}/{y}.png`, userAgent: "Fixture/1", ...spec })[0]!.configureServer!(ownedServer((value) => { middleware = value; }));
+    proxy = createServer((request, response) => middleware!(request, response, () => response.writeHead(418).end())).listen(0, "127.0.0.1");
+    const origin = `http://127.0.0.1:${await port(proxy)}`;
+    await run(async (tile, signal) => {
+      const response = await fetch(`${origin}/tiles/${tile}`, { signal });
+      return { status: response.status, body: await response.text() };
+    }, requests);
+  } finally {
+    setSystemTime();
+    for (const server of [proxy, upstream]) {
+      if (!server?.listening) continue;
+      server.closeAllConnections();
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+const answer = (status: number, headers: Record<string, string> = {}, body = "tile"): TileUpstream => (_request, response) => { response.writeHead(status, headers); response.end(body); };
+
+describe("tile proxy upstream limits", () => {
+  const epoch = Date.parse(tileLimits.epoch);
+  const at = (ms: number): void => { setSystemTime(new Date(epoch + ms)); };
+
+  it("rejects coordinates outside the zoom level and beyond the declared maximum before any upstream request", async () => {
+    await withTileProxy({ maxZoom: tileLimits.bounds.maxZoom }, answer(200), async (ask, requests) => {
+      for (const row of tileLimits.bounds.requests) expect((await ask(row.tile)).status, row.tile).toBe(row.admitted ? 200 : 404);
+      expect(requests).toEqual(tileLimits.bounds.requests.filter((row) => row.admitted).map((row) => row.tile));
+    });
+  });
+
+  it.each(tileLimits.negative)("remembers $name for a bounded time", async (row) => {
+    await withTileProxy({}, answer(row.upstream, {}, row.upstream === 200 ? "" : "tile"), async (ask, requests) => {
+      for (const [time, upstreamRequests] of [[0, 1], [row.heldMs - 1, 1], [row.heldMs + 1, 2]] as const) {
+        at(time);
+        expect((await ask("2/1/1.png")).status).toBe(row.status);
+        expect(requests.length).toBe(upstreamRequests);
+      }
+    });
+  });
+
+  it("keeps the failure memory bounded by forgetting the oldest entry", async () => {
+    const { LRUCache } = await import("lru-cache");
+    const oracle = new LRUCache<string, true>({ max: tileLimits.negativeEntries });
+    expect(TILE_PROXY_TRANSPORT_LIMITS_V1.negativeEntries).toBe(tileLimits.negativeEntries);
+    await withTileProxy({}, answer(404), async (ask, requests) => {
+      at(0);
+      const tiles = Array.from({ length: tileLimits.negativeEntries + 1 }, (_, index) => `13/${index}/0.png`);
+      for (const tile of tiles) { await ask(tile); oracle.set(tile, true); }
+      for (const tile of [tiles.at(-1)!, tiles[0]!]) {
+        const before = requests.length;
+        await ask(tile);
+        expect(requests.length - before, tile).toBe(oracle.has(tile) ? 0 : 1);
+      }
+    });
+  }, 60_000);
+
+  it.each(tileLimits.retryAfter)("holds the upstream back after $name", async (row) => {
+    let status = row.status;
+    const value = row.dateAfterSeconds === undefined ? row.seconds : new Date(epoch + row.dateAfterSeconds * 1000).toUTCString();
+    await withTileProxy({}, (request, response) => answer(status, status === 200 || value === undefined ? {} : { "Retry-After": value })(request, response), async (ask, requests) => {
+      at(0);
+      expect((await ask("2/0/0.png")).status).toBe(row.status);
+      status = 200;
+      at(row.heldMs - 1);
+      expect((await ask("2/1/0.png")).status).toBe(row.status);
+      expect(requests).toEqual(["2/0/0.png"]);
+      at(row.heldMs + 1);
+      expect((await ask("2/1/0.png")).status).toBe(200);
+      expect(requests).toEqual(["2/0/0.png", "2/1/0.png"]);
+    });
+  });
+
+  it("caps concurrent upstream requests and drops a cancelled tile from the queue", async () => {
+    const { tiles, limit, cancelled } = tileLimits.concurrency;
+    expect(TILE_PROXY_TRANSPORT_LIMITS_V1.upstreamConcurrency).toBe(limit);
+    const { default: pLimit } = await import("p-limit");
+    const oracle = pLimit(limit);
+    let running = 0, oraclePeak = 0;
+    await Promise.all(Array.from({ length: tiles }, () => oracle(async () => { oraclePeak = Math.max(oraclePeak, ++running); await Bun.sleep(1); running--; })));
+    const held: (() => void)[] = [];
+    let open = 0, peak = 0;
+    const events = new EventEmitter();
+    await withTileProxy({}, (_request, response) => {
+      peak = Math.max(peak, ++open);
+      held.push(() => { open--; response.end("tile"); });
+      events.emit("held");
+    }, async (ask, requests) => {
+      const deadline = AbortSignal.timeout(4000);
+      const clients = Array.from({ length: tiles }, () => new AbortController());
+      const pending: Promise<unknown>[] = [];
+      for (let index = 0; index < tiles; index++) {
+        pending.push(ask(`4/${index}/0.png`, AbortSignal.any([deadline, clients[index]!.signal])).catch((error: unknown) => error));
+        await Bun.sleep(10);
+      }
+      expect(requests.length).toBe(limit);
+      clients[cancelled]!.abort();
+      await pending[cancelled];
+      await Bun.sleep(20);
+      while (requests.length < tiles - 1) {
+        const next = once(events, "held", { signal: deadline });
+        held.shift()!();
+        await next;
+      }
+      for (const release of held.splice(0)) release();
+      const answers = await Promise.all(pending);
+      expect(answers.filter((_, index) => index !== cancelled)).toEqual(Array.from({ length: tiles - 1 }, () => ({ status: 200, body: "tile" })));
+      expect(requests).not.toContain(`4/${cancelled}/0.png`);
+      expect(peak).toBe(oraclePeak);
+    });
+  }, 10_000);
+});
+
+describe("tile proxy direct static delivery", () => {
+  it.each(tileLimits.direct.cases)("relocates $input", ({ input, output }) => {
+    expect(publishedPageUrl(input, {}, "/", tileLimits.direct.routes)).toBe(output);
+    if (input.startsWith("/") && !input.includes("{")) expect(relocatePublishedRequestUrl(`https://site.example${input}`, "https://site.example", {}, "/", tileLimits.direct.routes)).toBe(output.startsWith("/") ? `https://site.example${input}` : output);
+  });
+
+  it("tells a bundled build the direct route and copies no cached tile", () => {
+    const sandbox = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "tile-direct-"));
+    try {
+      const plugins = tileProxyVitePlugin(sandbox, { kind: "tile-proxy", route: "/osm", cache: "tiles", upstream: tileLimits.direct.upstream, userAgent: "Fixture/1", staticDelivery: "direct" }, "bundle");
+      expect(plugins.some((plugin) => plugin.closeBundle)).toBe(false);
+      const key = "import.meta.env.SEMIO_DIRECT_ROUTES";
+      const earlier = { "/other": "https://other.example/{z}/{x}/{y}.png" };
+      const patch = plugins.find((plugin) => plugin.config)!.config!({ define: { [key]: JSON.stringify(JSON.stringify(earlier)) } }, { command: "build", mode: "production" }) as { define: Record<string, string> };
+      expect(JSON.parse(JSON.parse(patch.define[key]!))).toEqual({ ...earlier, ...tileLimits.direct.routes });
+      expect(tileProxyVitePlugin(sandbox, { kind: "tile-proxy", route: "/osm", cache: "tiles", upstream: tileLimits.direct.upstream, userAgent: "Fixture/1", staticDelivery: "direct" }, "fetch").some((plugin) => plugin.config)).toBe(false);
+    } finally { rmSync(sandbox, { recursive: true, force: true }); }
+  });
 });
 
 describe("build output write authority", () => {

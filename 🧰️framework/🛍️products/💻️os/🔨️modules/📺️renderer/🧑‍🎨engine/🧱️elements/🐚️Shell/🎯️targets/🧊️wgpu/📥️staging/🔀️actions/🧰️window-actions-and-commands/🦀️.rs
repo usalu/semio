@@ -112,23 +112,6 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.dispatch_action(note).await
     }
 
-    /// 🕒️ `handle_shell_hit`'s generic seam into `shell_command_for_control`'s `(commandId, label)`
-    /// mapping — every discrete chrome-control arm that should log a history row calls this instead
-    /// of hand-rolling the same `host_controller_id`/`dispatch_action` boilerplate. A silent no-op for
-    /// any control id `shell_command_for_control` doesn't recognize, and without an active session
-    /// (nothing to log a shell command against). Not itself inside `dispatch_action`, so a plain
-    /// `.await` (no `Box::pin`) suffices here.
-    pub async fn note_control_command(&mut self, control_id: &str, detail: Option<Value>) -> Result<(), String> {
-        let Some((command_id, label)) = shell_command_for_control(control_id, self.prefs.locale_id == "de") else {
-            return Ok(());
-        };
-        let Some(controller_id) = self.docs.shell_command_controller_id(&self.plugins) else {
-            return Ok(());
-        };
-        let note = note_shell_command_action(&controller_id, command_id, &label, detail);
-        self.dispatch_action(note).await
-    }
-
     //#endregion ShellCommandHistory
 }
 

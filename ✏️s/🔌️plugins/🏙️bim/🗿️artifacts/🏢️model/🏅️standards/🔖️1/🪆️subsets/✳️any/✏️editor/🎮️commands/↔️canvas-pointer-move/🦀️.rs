@@ -18,7 +18,3 @@ canvas_pointer! {
 pub fn handle(payload: &CanvasPointerMove, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     run_trail(ctx, doc, &payload.raw(), &payload.samples)
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

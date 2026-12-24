@@ -76,7 +76,7 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         static ENTRIES: OnceLock<Vec<IoEntry>> = OnceLock::new();
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut rows = vec![
                     serializer_entry::<Grid2dSnapshot, export::json::v_rfc8259::any::Grid2dIntoJson>(WFC_GRID2D_DIALECT),
                     deserializer_entry::<Grid2dSnapshot, import::json::v_rfc8259::any::JsonIntoGrid2d>(WFC_GRID2D_DIALECT),
                     serializer_entry::<Grid2dSnapshot, export::txt::v_utf_8::any::Grid2dIntoTxt>(WFC_GRID2D_DIALECT),
@@ -86,7 +86,9 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<Grid2dSnapshot, export::pdf::v_1_4::any::Grid2dIntoPdf>(WFC_GRID2D_DIALECT),
                     serializer_entry::<Grid2dSnapshot, export::dxf::v_r12::any::Grid2dIntoDxf>(WFC_GRID2D_DIALECT),
                     serializer_entry::<Grid2dSnapshot, export::dwg::v_ac1024::any::Grid2dIntoDwg>(WFC_GRID2D_DIALECT),
-                ]
+                ];
+                rows.extend(hubs::entries());
+                rows
             })
             .as_slice()
     }
@@ -104,6 +106,9 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+#[path = "🌉️hubs/🦀️.rs"]
+pub mod hubs;
 
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;

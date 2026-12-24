@@ -68,3 +68,36 @@ The usage limit stopped us twice. This overrides earlier advice about parallel w
 - **Loss notices on job downloads** (written by io-media, not compiled yet): build the output with `ArtifactDownloadOutput::new(name, mime, enc, chunks)?.with_notices(vec_of_localized_strings)?`, language from `original.context.view_state.locale`, then `complete_download_original` as before. Struct literals need `notices`.
 - **Locks:** do not resend "manifests ready" for a workspace you already reported. New test libraries are being downloaded first; the coordinator messages you once when your locks are in place.
 - **"Network volume consent prompt":** seen so far only in runs from 21:47, when too many jobs were submitted at once. Report it only for a run started after 22:10, with its run id.
+- **After every Cargo.toml edit** run both, from the repository root: `python3 <this ticket>/duplicate-keys.py` (a table or key declared twice) and `python3 <ticket 26/09/16/SHOOTING-PLUGIN-END-TO-END>/dangling-crates.py` (missing crates). Check that an entry is not there yet before adding it. One broken manifest stops every lock refresh and other sessions' builds. Until the Shooting session reports its component built, change a manifest only when a compile error requires it.
+- **Overwritten files:** g1-m17 also edits `🚪️io` folders (adds `📇️routes` and `🔀️hubs`), and older versions from other machines have replaced some of our files. Before you build a package, run `python3 <this ticket>/merge-lost-edits.py 6` (dry run) and merge your own package's CONFLICT and large MERGE rows by hand. Keep the other machine's additions.
+- **Local builds:** always `repo capacity run --memory=1500 -- repo cargo …`: one wait instead of one per compiler unit. One build per session.
+- **"Function or file does not exist" in code you did not touch:** first check whether this Mac missed a newer published version: `python3 <this ticket>/catch-up.py 8` lists such files, `--apply` writes them. Files edited here are never overwritten. Run at 00:25: 46 files applied, including the two that broke `semio-os-io`.
+- **Energy:** g1-m18 and g1-m15 publish `⚡️idf` import, export and round-trip tests in `🔋️energy … 🚪️io` since 00:00. Merge with them, do not write a second version.
+
+## Added 2026-12-24, 01:05: locks are in place, how to build now
+- All plugin and stdio locks are refreshed, except: BIM model and the animate, shooting and note bridges (a last pass is coming), and the hub and root locks, held for the Shooting session's build. Do not change those two.
+- **Local builds only when the coordinator gave you a local turn.** Everyone else: one submission at a time through `fleet-when-fresh.sh`, in the background, then end your turn. "No such file" on a worker means your files have not replicated yet; submit again later.
+- After a manifest change, run both manifest checks and send "manifests ready: <workspaces>" once.
+- DWG has a third-party check: the crate `acadrust` 0.5 reads and writes DWG and DXF.
+- **Cause of the overwrites:** g1-server republishes old copies of about 200 files every hour (reported, blocker g1-m21-383). When a manifest of yours loses entries, run `python3 <this ticket>/repair-manifests.py`. Do not blame or revert another session's work.
+
+## Added 2026-12-24, 01:25: fleet only
+- **No Rust builds on this Mac** until the Shooting component is built. Stop queued ones. All tests go to the fleet.
+- **Why workers said "No such file" or could not name the crate of a test:** 347 of our new files were never published. They are going out now. Before you submit, check from the repository root that `python3 <this ticket>/publish-backlog.py` shows few "never published" files; with `--touch` it makes the replica look again.
+- `test-file` needs the test's `mod` line published too. If it still cannot name the crate, submit `cargo check <workspace>` and tell the coordinator.
+- **Do not run** `fast-forward-sources.py` or `place-missing-sources.py` from the Shooting ticket: the first set files back to old versions between 00:21 and 00:35 (being restored by its author). If you edited files after 00:21, check that your changes are still there.
+
+## Added 2026-12-24, 02:20: files that nothing mounts
+- `python3 <this ticket>/orphans.py <part of a path>` lists import/export files that no `#[path]` includes, so they never compile and tests stay silent about them. "`<file>` is a Rust module the crate(s) …" from `test-file` means the same.
+- Usual cause: g1-m17's version of `🚪️io/🦀️.rs` (with `📇️routes`, `🌉️hubs`, `🧿️semio` hub leaves) and ours replaced each other, and one set of mount lines was lost. Keep **both**: mount our leaves and theirs, and register both without duplicates.
+- **Done** now also requires: `orphans.py` lists nothing for your artifacts, except old files you name with a reason in `cells.md`.
+
+## Added 2026-12-24, 02:30: why the fleet refused, and what changed
+- `fleet-turns.py` now goes through g1-m16, m11, m15, m20, m10 and m07 instead of `any`, which kept choosing the absent g1-m13, and it retries refusals for 60 minutes. **Submit again once; do not ask for a local turn.** A submission started before 02:20 still runs the old helper: stop it and submit again.
+- Workers built from old manifests: this Mac had never noticed about 120 of our edits (semio's Cargo.toml among them). A background job now makes it publish them every seven minutes. "Cargo.lock cannot be refreshed: … serde" on a worker came from that.
+- `test-file` answers "is a Rust module the crate(s) …" or "Could not verify a Cargo test target" for a unit test file that the tool cannot trace to its crate. Submit the crate's own main test file that `repo test-file --dry-run -- <file>` accepts (it runs the whole library's tests), or `cargo check <workspace>`.
+- First proof: vcs table import and export passed on the fleet (CSV and XLSX round trips and TSV export, each checked with a third-party reader).
+
+## Added 2026-12-24, 03:08: fleet helper picks free machines
+- `fleet-turns.py` now reads the live fleet view, prefers free machines and skips those that refused in the last ten minutes. Three submissions can look at once.
+- If your submission ended with exit 143 at about 03:09, the coordinator stopped it because it ran the old helper. Start the same command again.

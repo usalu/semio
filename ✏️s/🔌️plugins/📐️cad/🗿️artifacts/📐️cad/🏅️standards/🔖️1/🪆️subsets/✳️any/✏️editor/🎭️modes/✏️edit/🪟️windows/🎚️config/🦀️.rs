@@ -7,7 +7,7 @@ use semio_s_artifact_cad_cad_transient::CadWorldWindowTransient;
 use semio_plugin::{ConfigView, Fault, ViewModel};
 use std::collections::HashMap;
 
-use semio_s_artifact_cad_cad_config::{CadDislocateOptions, CadSunConfig};
+use semio_s_artifact_cad_cad_config::{CadDislocateOptions, CadSunConfig, CadWindowView};
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
 use semio_s_artifact_cad_cad_model::snapshot::CadCamera;
 use protocol::Mutation;
@@ -26,11 +26,16 @@ pub struct CadWorldWindowConfig {
     pub sun: CadSunConfig,
     #[dsl(block)]
     pub dislocate_options: CadDislocateOptions,
+    #[dsl(block)]
+    pub view: CadWindowView,
+    /// 🧭️ The construction plane this window draws on; empty is the ground plane.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub active_plane_id: String,
 }
 
 impl Default for CadWorldWindowConfig {
     fn default() -> Self {
-        Self { camera: CadCamera::default(), sun: CadSunConfig::default(), dislocate_options: CadDislocateOptions::default() }
+        Self { camera: CadCamera::default(), sun: CadSunConfig::default(), dislocate_options: CadDislocateOptions::default(), view: CadWindowView::default(), active_plane_id: String::new() }
     }
 }
 
@@ -91,6 +96,10 @@ pub struct CadWorldWindowConfigDiff {
     pub sun: Option<CadSunConfig>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub dislocate_options: Option<CadDislocateOptions>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub active_plane_id: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub view: Option<CadWindowView>,
 }
 
 impl protocol::MutationDiff<CadWorldWindowConfig> for CadWorldWindowConfigDiff {}
@@ -103,14 +112,20 @@ impl protocol::ColdMutationDiff<CadWorldWindowConfig> for CadWorldWindowConfigDi
         if other.sun.is_some() {
             self.sun = other.sun;
         }
+        if other.active_plane_id.is_some() {
+            self.active_plane_id = other.active_plane_id;
+        }
         if other.dislocate_options.is_some() {
             self.dislocate_options = other.dislocate_options;
+        }
+        if other.view.is_some() {
+            self.view = other.view;
         }
     }
 
     fn apply(&self, unpublished: &mut CadWorldWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
-        *unpublished = CadWorldWindowConfig { camera: self.camera.clone().unwrap_or_else(|| base.camera.clone()), sun: self.sun.clone().unwrap_or_else(|| base.sun.clone()), dislocate_options: self.dislocate_options.unwrap_or(base.dislocate_options) };
+        *unpublished = CadWorldWindowConfig { camera: self.camera.clone().unwrap_or_else(|| base.camera.clone()), sun: self.sun.clone().unwrap_or_else(|| base.sun.clone()), dislocate_options: self.dislocate_options.unwrap_or(base.dislocate_options), view: self.view.clone().unwrap_or_else(|| base.view.clone()), active_plane_id: self.active_plane_id.clone().unwrap_or_else(|| base.active_plane_id.clone()) };
         Ok(())
     }
 }
@@ -123,7 +138,7 @@ impl protocol::DiffAlgebra<CadWorldWindowConfig> for CadWorldWindowConfigDiff {
 
 impl protocol::ColdDiffAlgebra<CadWorldWindowConfig> for CadWorldWindowConfigDiff {
     fn inverse(&self, base: &CadWorldWindowConfig) -> Self {
-        Self { camera: self.camera.as_ref().map(|_| base.camera.clone()), sun: self.sun.as_ref().map(|_| base.sun.clone()), dislocate_options: self.dislocate_options.map(|_| base.dislocate_options) }
+        Self { camera: self.camera.as_ref().map(|_| base.camera.clone()), sun: self.sun.as_ref().map(|_| base.sun.clone()), dislocate_options: self.dislocate_options.map(|_| base.dislocate_options), view: self.view.as_ref().map(|_| base.view.clone()), active_plane_id: self.active_plane_id.as_ref().map(|_| base.active_plane_id.clone()) }
     }
 }
 
@@ -204,6 +219,8 @@ impl protocol::ColdMutation<CadWorldWindowConfig> for CadWorldWindowConfigMutati
             camera: (base.camera != config.camera).then(|| config.camera.clone()),
             sun: (base.sun != config.sun).then(|| config.sun.clone()),
             dislocate_options: (base.dislocate_options != config.dislocate_options).then_some(config.dislocate_options),
+            active_plane_id: (base.active_plane_id != config.active_plane_id).then(|| config.active_plane_id.clone()),
+            view: (base.view != config.view).then(|| config.view.clone()),
         };
         if diff == CadWorldWindowConfigDiff::default() {
             return protocol::MutationOutcome::new(diff).warning("mutation.no-op", "CAD world-window configuration is already up to date.");
@@ -364,6 +381,11 @@ pub fn runtime_of(cfg: &ConfigView<'_, CadConfig>, transient: &CadWorldWindowTra
     runtime.camera_building = window.camera.clone();
     runtime.camera_energy = window.camera.clone();
     runtime.camera_structure_classic = window.camera;
+    if let Some(session) = runtime.engagement_session.as_mut() {
+        session.scene.1 = semio_s_artifact_cad_cad_interaction::SnapOff::from_names(window.view.snaps_off.iter().map(String::as_str)).with_grid_step(window.view.grid_step);
+    }
+    runtime.view = window.view;
+    runtime.active_plane_id = window.active_plane_id.clone();
     runtime.dislocate_options_by_window_id = HashMap::from([
         (shape::WINDOW_KIND_ID.to_string(), window.dislocate_options),
         (building::WINDOW_KIND_ID.to_string(), window.dislocate_options),

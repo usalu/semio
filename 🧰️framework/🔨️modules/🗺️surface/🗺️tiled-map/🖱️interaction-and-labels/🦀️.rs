@@ -59,6 +59,37 @@ pub(super) fn map_point_segment_distance(px: f64, py: f64, x0: f64, y0: f64, x1:
     ((px - qx).powi(2) + (py - qy).powi(2)).sqrt()
 }
 
+/// 📏️ Screen distance from `(sx, sy)` to one overlay feature: the marker centre for a point, the nearest segment for a line, zero inside or the nearest edge of an area; `None` when the feature has too few coordinates.
+pub(super) fn map_overlay_distance(geometry: MapOverlayGeometry, points: &[Point], sx: f64, sy: f64) -> Option<f64> {
+    match geometry {
+        MapOverlayGeometry::Point => points.first().map(|s| ((s.x - sx).powi(2) + (s.y - sy).powi(2)).sqrt()),
+        MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
+            if points.len() < 2 {
+                return None;
+            }
+            if geometry == MapOverlayGeometry::Area && map_point_in_polygon(sx, sy, points) {
+                return Some(0.0);
+            }
+            Some(points.windows(2).map(|pair| map_point_segment_distance(sx, sy, pair[0].x, pair[0].y, pair[1].x, pair[1].y)).fold(f64::INFINITY, f64::min))
+        }
+    }
+}
+
+/// 🧹️ Evicts the least recently touched unpinned tiles (never-touched first, ties by key) until the cache is within its entry budget.
+pub(super) fn retain_recent_tiles<V>(tiles: &mut std::collections::BTreeMap<String, V>, touch: &mut std::collections::BTreeMap<String, u64>, pinned: &std::collections::BTreeSet<String>) {
+    let excess = tiles.len().saturating_sub(MAX_MAP_TILE_CACHE_ENTRIES);
+    if excess == 0 {
+        return;
+    }
+    touch.retain(|key, _| tiles.contains_key(key));
+    let mut victims: Vec<(u64, String)> = tiles.keys().filter(|key| !pinned.contains(key.as_str())).map(|key| (touch.get(key.as_str()).copied().unwrap_or(0), key.clone())).collect();
+    victims.sort_unstable();
+    for (_, key) in victims.into_iter().take(excess) {
+        tiles.remove(&key);
+        touch.remove(&key);
+    }
+}
+
 fn map_segments_intersect_rect(start: Point, end: Point, min: Point, max: Point) -> bool {
     let Point { x: x0, y: y0 } = start;
     let Point { x: x1, y: y1 } = end;

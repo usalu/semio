@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/create-construction-plane/schema.json",
+  "title": "CreateConstructionPlane",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "plane"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createConstructionPlane"
+    },
+    "plane": {
+      "title": "CadConstructionPlane",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "origin",
+        "xAxis",
+        "yAxis"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "ID",
+              "de": "ID"
+            },
+            "group": "identity",
+            "order": 10
+          }
+        },
+        "label": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Label",
+              "de": "Bezeichnung"
+            },
+            "group": "identity",
+            "order": 20
+          }
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Origin",
+              "de": "Ursprung"
+            },
+            "group": "pose",
+            "order": 30,
+            "step": 0.1
+          }
+        },
+        "xAxis": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "X axis",
+              "de": "X-Achse"
+            },
+            "group": "pose",
+            "order": 40,
+            "step": 0.1
+          }
+        },
+        "yAxis": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Y axis",
+              "de": "Y-Achse"
+            },
+            "group": "pose",
+            "order": 50,
+            "step": 0.1
+          }
+        },
+        "layer": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "value",
+            "label": {
+              "en": "Layer",
+              "de": "Ebene"
+            },
+            "group": "content",
+            "order": 80
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Construction plane",
+          "de": "Konstruktionsebene"
+        },
+        "description": {
+          "en": "The complete plane record.",
+          "de": "Die vollständige Ebene."
+        },
+        "group": "record",
+        "order": 10
+      }
+    },
+    "index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Index",
+          "de": "Index"
+        },
+        "description": {
+          "en": "Ordered insertion position; absent appends.",
+          "de": "Geordnete Einfügeposition; fehlend hängt an."
+        },
+        "group": "identity",
+        "order": 30
+      }
+    }
+  }
+}

@@ -57,7 +57,7 @@ pub fn definitions() -> Vec<InteractionDefinition> {
             id: BIM_LIBRARY_DOMAIN.into(),
             label: BimLabels::localized(|labels| labels.domain_library),
             granularities: granularities(true),
-            hierarchy: HierarchyProvider::Flat,
+            hierarchy: HierarchyProvider::Topology,
             hover: HoverSpec::default(),
             selection: selection(),
         },
@@ -68,7 +68,30 @@ pub fn definitions() -> Vec<InteractionDefinition> {
 //#region 🔖️Topology
 /// 🌳️ The `elements` domain in tree order: every site, its buildings, their storeys by level, and each storey's elements with the openings under their host.
 pub fn element_topology(snapshot: &ModelSnapshot) -> DomainTopology {
+    walked_element_topology(snapshot).0
+}
+
+/// 🧮️ [`element_topology`] with the number of element and hosted rows it read. Each is read once, however many storeys and hosts there are: the rows are grouped by parent first.
+pub fn walked_element_topology(snapshot: &ModelSnapshot) -> (DomainTopology, usize) {
     let node = |kind: &str, id: &str, parent: Option<&str>| TopologyNode { id: id.to_string(), granularity: kind.into(), parent: parent.map(str::to_string) };
+    let mut read = 0;
+    let mut on_storey = std::collections::BTreeMap::<String, Vec<(&'static str, String)>>::new();
+    for placed in ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "opening" | "curtain-panel-override" | "component-override")) {
+        for id in (placed.ids)(snapshot) {
+            read += 1;
+            if let Some(parent) = (placed.parent)(snapshot, &id) {
+                on_storey.entry(parent).or_default().push((placed.kind, id));
+            }
+        }
+    }
+    let mut on_host = std::collections::BTreeMap::<&str, Vec<(&'static str, &str)>>::new();
+    let hosted = snapshot.openings.iter().map(|(id, row)| (row.host.as_str(), "opening", id.as_str()));
+    let hosted = hosted.chain(snapshot.wall_sweeps.iter().map(|(id, row)| (row.host.as_str(), "wall-sweep", id.as_str())));
+    let hosted = hosted.chain(snapshot.curtain_panel_overrides.iter().map(|(id, row)| (row.curtain.as_str(), "curtain-panel-override", id.as_str())));
+    for (host, kind, id) in hosted.chain(snapshot.component_overrides.iter().map(|(id, row)| (row.component.as_str(), "component-override", id.as_str()))) {
+        read += 1;
+        on_host.entry(host).or_default().push((kind, id));
+    }
     let mut ordered = Vec::new();
     for site in snapshot.sites.keys() {
         ordered.push(node("site", site, None));
@@ -79,28 +102,15 @@ pub fn element_topology(snapshot: &ModelSnapshot) -> DomainTopology {
             }
             for storey in ordered_storeys(snapshot, building) {
                 ordered.push(node("storey", &storey, Some(building)));
-                for placed in ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "opening" | "curtain-panel-override" | "component-override")) {
-                    for id in (placed.ids)(snapshot).into_iter().filter(|id| (placed.parent)(snapshot, id).as_deref() == Some(storey.as_str())) {
-                        ordered.push(node(placed.kind, &id, Some(&storey)));
-                        for opening in snapshot.openings.iter().filter(|(_, row)| row.host == id).map(|(opening, _)| opening) {
-                            ordered.push(node("opening", opening, Some(&id)));
-                        }
-                        for sweep in snapshot.wall_sweeps.iter().filter(|(_, row)| row.host == id).map(|(sweep, _)| sweep) {
-                            ordered.push(node("wall-sweep", sweep, Some(&id)));
-                        }
-                        for panel in snapshot.curtain_panel_overrides.iter().filter(|(_, row)| row.curtain == id).map(|(panel, _)| panel) {
-                            ordered.push(node("curtain-panel-override", panel, Some(&id)));
-                        }
-                        for overridden in snapshot.component_overrides.iter().filter(|(_, row)| row.component == id).map(|(key, _)| key) {
-                            ordered.push(node("component-override", overridden, Some(&id)));
-                        }
-                    }
+                for (kind, id) in on_storey.get(&storey).into_iter().flatten() {
+                    ordered.push(node(kind, id, Some(&storey)));
+                    ordered.extend(on_host.get(id.as_str()).into_iter().flatten().map(|(kind, hosted)| node(kind, hosted, Some(id))));
                 }
             }
         }
     }
     ordered.extend(snapshot.groups.keys().map(|id| node("group", id, None)));
-    DomainTopology { ordered }
+    (DomainTopology { ordered }, read)
 }
 
 /// 📚️ The `library` domain: materials then each type family, flat, then the rows of the entry table of each classification system (the nodes a search of the classification browser selects).

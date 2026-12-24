@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 semio-os-store-mutation-report = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
@@ -42,9 +43,12 @@ semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-artifact-energy-model-structure = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-scene = { workspace = true }
+semio-s-plugin-energy-engine-results = { workspace = true }
+semio-plugin-window-kits = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust" }
 serde = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
 
 [dev-dependencies]
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }

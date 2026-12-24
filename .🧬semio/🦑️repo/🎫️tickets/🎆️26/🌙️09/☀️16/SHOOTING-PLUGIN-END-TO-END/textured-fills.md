@@ -19,7 +19,9 @@ A textured primitive is painted with one colour: the linear-light, area- and alp
 - Fixture `🧪️tests/🧫️fixtures/🎨️texture-mean` (13 cases, written by `texture-mean-fixture.py`, exact values).
 - TypeScript: 20 pass; `sharp` compositing with wrap extension and three.js sRGB decoding agree within 0.01; drawing tests (flat, tones, shaded, plain and tiled) give one region of the expected colour.
 - TypeScript timing (100k triangles, 2048² texture): reduce 68–81 ms in steps of at most 2.5 ms, triangles 141–219 ms, once per model.
-- Rust: see `drawing-speed.md` for the build state.
+- Rust: the kernel passes the shared fixture (`linework-isolation.py`, 41 pass); the exporter integration compiles and its 29 tests pass against stub appearance types (`native-svg-export-isolation.py`).
+- Not compiled: `texture_extent`, `texture_rows` and the leases of `lend()` in `semio-os-infinite-world-model`. No fleet machine had the 6144 MB headroom the check needs (2026-12-23 23:00 to 24:00). The next renderer or Shooting build compiles them.
+- No Rust test draws a textured mesh through the exporter.
 
 ## Limits
 - TypeScript reads images through `OffscreenCanvas`; without it (Bun) only data textures are read.

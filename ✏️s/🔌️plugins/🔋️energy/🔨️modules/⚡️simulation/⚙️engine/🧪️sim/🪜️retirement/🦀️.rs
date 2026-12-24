@@ -1,14 +1,12 @@
 //! 🪜️ Energy engine retirement: the close-turn vocabulary and the bounded close ladders of every engine owner a
-//! numerical job retains (results, time series, meters, summaries, sizing, model, config).
+//! numerical job retains (results, time series, the result ledger, summaries, sizing, model, config).
 
 extern crate semio_s_plugin_energy_engine_kernel as kernel;
-extern crate semio_s_plugin_energy_engine_meters as meters;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_output as output;
 extern crate semio_s_plugin_energy_engine_results as results;
 
 use crate::kernel::SimulationConfig;
-use crate::meters::MeterTable;
 use crate::model::Model;
 use crate::output::TimeSeriesTable;
 use crate::results::{Results, SizingResult, SizingTables, SummaryRow, SummaryTables};
@@ -145,8 +143,9 @@ pub fn close_results_step(results: &mut Results, close_string_owner: &mut String
     if let Some(released) = close_time_series_step(&mut results.time_series, close_string_owner, maximum_bytes) {
         return Some(released);
     }
-    if let Some(released) = close_meter_table_step(&mut results.meters, close_string_owner, maximum_bytes) {
-        return Some(released);
+    if !results.ledger.is_empty() {
+        results.ledger = Vec::new();
+        return Some((1, 0));
     }
     if let Some(released) = close_summaries_step(&mut results.summaries, maximum_bytes) {
         return Some(released);
@@ -193,21 +192,6 @@ pub fn close_time_series_step(table: &mut TimeSeriesTable, close_string_owner: &
         return None;
     }
     if let Some((key, _)) = table.series.pop() {
-        *close_string_owner = key;
-    }
-    Some((1, 0))
-}
-
-pub fn close_meter_table_step(table: &mut MeterTable, close_string_owner: &mut String, maximum_bytes: usize) -> Option<(usize, usize)> {
-    if let Some((_, meter)) = table.meters.last_mut() {
-        if let Some(released) = close_string_step(&mut meter.name, maximum_bytes) {
-            return Some(released);
-        }
-    }
-    if table.meters.is_empty() {
-        return None;
-    }
-    if let Some((key, _)) = table.meters.pop() {
         *close_string_owner = key;
     }
     Some((1, 0))

@@ -1,0 +1,33 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+index b9f758c..fe2a65c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -360,7 +360,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
+     if (meta) {
+       this.leftDragPans = meta.leftDragPans === true;
+       this.rightDragPans = meta.rightDragPans === true;
+-      this.takesSecondaryPresses = meta.secondaryPresses === true;
++      this.takesSecondaryPresses = meta.secondaryPresses === true || this.gestureTakesSecondary();
+       this.releaseAfterMove = meta.releaseAfterMove === true;
+       this.localDrag = meta.localDrag ?? null;
+       this.localSelect = meta.localSelect === true;
+@@ -668,6 +668,19 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
+     this.frame.request();
+   }
+ 
++  /** 🖱️ Whether the running gesture takes the secondary button, so no menu opens. */
++  gestureTakesSecondary(): boolean {
++    const metas = this.parseLayers().filter((record) => record.role === "meta");
++    return metas.some((meta) => meta.gesture === true) && metas.some((meta) => meta.secondaryGesture === true);
++  }
++
++  /** 🎯️ Asks an app that picks for itself to select what lies at (`x`, `y`) before its menu opens; nothing during a gesture. */
++  contextPick(x: number, y: number): Promise<unknown> {
++    const metas = this.parseLayers().filter((record) => record.role === "meta");
++    if (metas.some((meta) => meta.gesture === true) || !metas.some((meta) => meta.contextPick === true)) return Promise.resolve();
++    return Promise.resolve(this.onPointer?.("canvasPointerDown", { x, y, width: this.logicalWidth, height: this.logicalHeight, shift: false, ctrl: false, meta: false, alt: false, context: true }));
++  }
++
+   /** 🖱️ What lies under (`x`, `y`) and what the app shows as selected, for the app's context menu. */
+   contextTarget(x: number, y: number): { readonly hits: readonly { readonly domain: string; readonly id: string }[]; readonly selection: readonly { readonly domain: string; readonly ids: readonly string[] }[]; readonly pick?: { readonly domainId: string; readonly granularity: string } } {
+     const layers = this.parseLayers();

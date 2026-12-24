@@ -113,6 +113,11 @@ path = "../../🧪️tests/🧪️unit-3/🦀️.rs"
 required-features = ["testkit"]
 
 [[test]]
+name = "world_host_tool_pick"
+path = "../../🧪️tests/🎯️tool-pick/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
 name = "world_host_pointer_gestures"
 path = "../../🧪️tests/🖱️pointer-gestures/🦀️.rs"
 required-features = ["testkit"]

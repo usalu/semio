@@ -18,9 +18,14 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-plugin-energy-engine-comfort = { path = "../../../🛋️comfort/📦️packages/🦀️rust" }
 semio-s-plugin-energy-engine-error = { workspace = true }
 semio-s-plugin-energy-engine-meters = { workspace = true }
 semio-s-plugin-energy-engine-metrics = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-output = { workspace = true }
+semio-s-plugin-energy-engine-props = { path = "../../../🧰️props/📦️packages/🦀️rust" }
 serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

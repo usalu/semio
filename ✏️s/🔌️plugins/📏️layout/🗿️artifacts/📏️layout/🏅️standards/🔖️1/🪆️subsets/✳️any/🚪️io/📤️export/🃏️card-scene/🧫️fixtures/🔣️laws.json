@@ -1,0 +1,10 @@
+{
+  "formats": ["svg", "png", "dxf", "dwg", "pdf", "step", "idml"],
+  "refusals": [
+    { "name": "unknown kind", "kind": "nothing", "content": "{}", "issue": "card.unknown-kind" },
+    { "name": "content that is no card content", "kind": "shape", "content": "[", "issue": "card.content" },
+    { "name": "vector source that is no drawing", "kind": "vector", "content": "{\"source\":\"not a drawing\"}", "issue": "vector.not-svg" }
+  ],
+  "cards": 8,
+  "slowVectorElements": 1500
+}

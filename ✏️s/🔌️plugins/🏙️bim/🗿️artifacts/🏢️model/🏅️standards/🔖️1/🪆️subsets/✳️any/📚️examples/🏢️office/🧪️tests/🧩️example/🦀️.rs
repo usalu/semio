@@ -220,18 +220,20 @@ async fn the_office_families_resolve_the_hea_profile_and_the_table_from_their_fo
 #[semio_framework_async_macros::async_test]
 async fn the_office_has_a_sheet_set_of_plans_sections_and_elevations_without_findings() {
     let model = &EXAMPLE.model;
-    assert_eq!((model.sheets.len(), model.viewports.len(), model.sheet_revisions.len()), (3, 11, 2));
+    assert_eq!((model.sheets.len(), model.viewports.len(), model.sheet_revisions.len()), (3, 12, 2));
     let sheet = |id: &str| model.sheets.get(id).unwrap_or_else(|| panic!("the sheet {id}"));
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).number.as_str()), ["A-101", "A-201", "A-301"], "plans, sections and elevations");
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).paper.name()), ["A0", "A1", "A1"], "the smallest paper on which the windows fit");
     let drawn = |kinds: &[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind]| model.viewports.values().filter(|viewport| model.views.get(&viewport.view).is_some_and(|view| kinds.contains(&view.kind))).count();
-    assert_eq!(drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation]), model.viewports.len());
+    assert_eq!(drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation]), model.viewports.values().filter(|viewport| viewport.table.is_none()).count());
     let inferred = &EXAMPLE.inferred;
     assert_eq!(inferred.sheet_layouts.len(), model.sheets.len());
     for (id, layout) in &inferred.sheet_layouts {
         assert!(layout.findings.is_empty(), "{id}: the sheet of an example has no finding: {:?}", layout.findings);
-        assert!(layout.viewports.iter().all(|placed| placed.cropped && !placed.empty), "{id}: every viewport shows its cropped drawing");
+        assert!(layout.viewports.iter().all(|placed| placed.table.is_some() || placed.cropped && !placed.empty), "{id}: every viewport of a view shows its cropped drawing");
     }
+    let doors = inferred.sheet_layouts["sh-plans"].viewports.iter().find_map(|placed| placed.table.as_ref()).expect("the door list stands on the floor plan sheet");
+    assert_eq!((doors.shown, doors.rows, doors.cut), (doors.rows, doors.rows, false), "the whole list is shown");
 }
 
 #[semio_framework_async_macros::async_test]

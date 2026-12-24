@@ -2,8 +2,8 @@ use crate::mutations::VcsDemoMutation;
 use crate::standards::v1::subsets::any::schema::operations::*;
 use crate::mutations::{add_tag, add_tag_at, change_counter, change_notes, register_vcs_demo_mutation_descriptors, remove_tag, rename_vcs, AddTag, RemoveTag};
 use crate::standards::v1::subsets::any::schema::empty_vcs_snapshot;
-use protocol::{ColdMutation, Mutation, MutationKind, SemanticMutation};
-use semio_os_kernel::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mutation_inverse_law};
+use protocol::{ColdMutation, ColdMutationKind, Mutation, SemanticMutation};
+use semio_os_kernel::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mutation_inverse_law, assert_mutation_inverse_sum_law};
 
 #[semio_framework_async_macros::async_test]
 async fn vcs_demo_mutation_round_trips_store() {
@@ -63,10 +63,10 @@ async fn add_tag_is_a_noop_when_base_already_has_the_tag() {
     let mut base = empty_vcs_snapshot();
     base.tags.push("wip".into());
     let payload = AddTag { tag: "wip".into(), index: None };
-    let outcome = MutationKind::diff(&payload, &base);
+    let outcome = ColdMutationKind::diff(&payload, &base);
     assert_eq!(outcome.diff(), &crate::VcsDiff::default());
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.no-op"), "a duplicate add must carry a no-op message");
-    assert!(MutationKind::inverse(&payload, &base).expect("valid retained mutation inverse fixture").is_empty(), "inverse of a no-op add must have nothing to undo");
+    assert!(ColdMutationKind::inverse(&payload, &base).expect("valid retained mutation inverse fixture").is_empty(), "inverse of a no-op add must have nothing to undo");
 }
 
 /// 🪧 26/08/16 MUTATION-OUTCOMES-MERGE-POLICIES-AND-FIRST-CLASS-CONFLICTS Pass 3 — the `remove`

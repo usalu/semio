@@ -1,0 +1,5 @@
+{
+  "mutation": "changeLayerMaterial",
+  "layerId": "layer-1",
+  "newMaterial": "cheese"
+}

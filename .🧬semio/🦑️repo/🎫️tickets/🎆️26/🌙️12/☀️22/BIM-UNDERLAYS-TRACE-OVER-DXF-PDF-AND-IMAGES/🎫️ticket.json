@@ -1,0 +1,19 @@
+{
+  "title": "BIM Underlays Trace Over DXF PDF And Images",
+  "emoji": "🖇️",
+  "status": "open",
+  "description": "Let users trace over existing drawings in the BIM editor: place a DXF, PDF or image under a plan or section, scale it, snap to it and draw on top. Delivered as patches against the live tree, built and tested in a frozen copy.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 22:25:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Let users trace over existing drawings in the BIM editor: place a DXF, PDF or image under a plan or section, scale it, snap to it and draw on top. Delivered as patches against the live tree, built and tested in a frozen copy.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

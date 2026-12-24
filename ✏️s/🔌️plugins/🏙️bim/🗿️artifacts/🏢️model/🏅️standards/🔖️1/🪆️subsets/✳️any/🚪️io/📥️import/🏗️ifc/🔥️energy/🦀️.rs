@@ -1,6 +1,6 @@
-//! 🌡️ The thermal data of an IFC file: the conditions of a space and the thermal data of window and door types. The record the export wrote (the `Conditions` row of the space, the `UValue`, `GValue` and `FrameFraction` rows of a type) is read exactly; a file from
+//! 🌡️ The thermal data of an IFC file: the conditions of a space and the thermal data of window and door types. The record the export wrote (the `Conditions` row of the space, the `UValue`, `GValue`, `VisibleTransmittance` and `FrameFraction` rows of a type) is read exactly; a file from
 //! elsewhere gives the heating set point from `Pset_SpaceThermalRequirements` (`SpaceTemperatureWinterMin`, else `SpaceTemperatureMin`), the cooling set point (`SpaceTemperatureSummerMax`, else `SpaceTemperatureMax`) and, for windows and doors,
-//! `ThermalTransmittance`, `GlazingAreaFraction` (the frame fraction is one minus it) and `Pset_DoorWindowGlazingType.SolarHeatGainTransmittance` of the type or of the occurrence.
+//! `ThermalTransmittance`, `GlazingAreaFraction` (the frame fraction is one minus it) and `Pset_DoorWindowGlazingType.SolarHeatGainTransmittance` and `VisibleLightTransmittance` of the type or of the occurrence.
 //! A temperature of 100 or more is read as kelvin, a smaller one as degrees Celsius (the file may declare either unit). The property rows the export derived from the model are listed in the `DerivedRows` row of their element and are not read back as authored properties.
 //! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifckernel/pset/pset_spacethermalrequirements.htm
 
@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Thermal {
     pub u_value: Option<f64>,
     pub g_value: Option<f64>,
+    pub visible_transmittance: Option<f64>,
     pub frame_fraction: Option<f64>,
 }
 
@@ -71,27 +72,27 @@ fn type_set(doc: &semio_s_artifact_bim_model_examples::standards::v1::subsets::a
 }
 
 fn standard(common: &BTreeMap<String, Part21Value>, glazing: &BTreeMap<String, Part21Value>) -> Thermal {
-    Thermal { u_value: number(common, "ThermalTransmittance"), g_value: number(glazing, "SolarHeatGainTransmittance"), frame_fraction: number(common, "GlazingAreaFraction").map(|fraction| 1.0 - fraction) }
+    Thermal { u_value: number(common, "ThermalTransmittance"), g_value: number(glazing, "SolarHeatGainTransmittance"), visible_transmittance: number(glazing, "VisibleLightTransmittance"), frame_fraction: number(common, "GlazingAreaFraction").map(|fraction| 1.0 - fraction) }
 }
 
 /// 🪟️ The thermal data of a window type object: the exact rows of its `Semio_Authoring` set, else its standard sets.
 pub fn type_thermal(doc: &semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc<'_>, type_args: &[Part21Value], window: bool) -> Thermal {
     let rows = type_authoring(doc, type_args);
-    let exact = Thermal { u_value: number(&rows, "UValue"), g_value: number(&rows, "GValue"), frame_fraction: number(&rows, "FrameFraction") };
+    let exact = Thermal { u_value: number(&rows, "UValue"), g_value: number(&rows, "GValue"), visible_transmittance: number(&rows, "VisibleTransmittance"), frame_fraction: number(&rows, "FrameFraction") };
     if !rows.is_empty() {
         return exact;
     }
     let common = type_set(doc, type_args, if window { "Pset_WindowCommon" } else { "Pset_DoorCommon" });
     let glazing = type_set(doc, type_args, "Pset_DoorWindowGlazingType");
     let found = standard(&common, &glazing);
-    if window { found } else { Thermal { g_value: None, frame_fraction: None, ..found } }
+    if window { found } else { Thermal { g_value: None, visible_transmittance: None, frame_fraction: None, ..found } }
 }
 
 /// 🪟️ The thermal data of a window or door occurrence `ifc` whose type object says nothing: its own standard sets.
 pub fn occurrence_thermal(doc: &semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc<'_>, ifc: u64, window: bool) -> Thermal {
     let common = set_of(doc, ifc, if window { "Pset_WindowCommon" } else { "Pset_DoorCommon" });
     let found = standard(&common, &set_of(doc, ifc, "Pset_DoorWindowGlazingType"));
-    if window { found } else { Thermal { g_value: None, frame_fraction: None, ..found } }
+    if window { found } else { Thermal { g_value: None, visible_transmittance: None, frame_fraction: None, ..found } }
 }
 
 

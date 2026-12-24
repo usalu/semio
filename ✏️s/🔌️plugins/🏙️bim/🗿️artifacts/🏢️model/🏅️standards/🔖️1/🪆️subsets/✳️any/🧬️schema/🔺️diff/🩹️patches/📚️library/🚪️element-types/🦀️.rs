@@ -273,15 +273,17 @@ pub struct WindowTypePatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub g_value: Option<Assigned<Option<f64>>>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub visible_transmittance: Option<Assigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub frame_fraction: Option<Assigned<Option<f64>>>,
 }
 
 impl Patch<WindowType> for WindowTypePatch {
     fn write(&self, base: &WindowType) -> WindowType {
-        WindowType { name: take(&self.name, &base.name), width: take(&self.width, &base.width), height: take(&self.height, &base.height), sill: take(&self.sill, &base.sill), frame_width: take(&self.frame_width, &base.frame_width), frame_depth: take(&self.frame_depth, &base.frame_depth), panes: take(&self.panes, &base.panes), material: take(&self.material, &base.material), u_value: take_assigned(&self.u_value, &base.u_value), g_value: take_assigned(&self.g_value, &base.g_value), frame_fraction: take_assigned(&self.frame_fraction, &base.frame_fraction) }
+        WindowType { name: take(&self.name, &base.name), width: take(&self.width, &base.width), height: take(&self.height, &base.height), sill: take(&self.sill, &base.sill), frame_width: take(&self.frame_width, &base.frame_width), frame_depth: take(&self.frame_depth, &base.frame_depth), panes: take(&self.panes, &base.panes), material: take(&self.material, &base.material), u_value: take_assigned(&self.u_value, &base.u_value), g_value: take_assigned(&self.g_value, &base.g_value), visible_transmittance: take_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: take_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn restoring(&self, base: &WindowType) -> Self {
-        Self { name: restore(&self.name, &base.name), width: restore(&self.width, &base.width), height: restore(&self.height, &base.height), sill: restore(&self.sill, &base.sill), frame_width: restore(&self.frame_width, &base.frame_width), frame_depth: restore(&self.frame_depth, &base.frame_depth), panes: restore(&self.panes, &base.panes), material: restore(&self.material, &base.material), u_value: restore_assigned(&self.u_value, &base.u_value), g_value: restore_assigned(&self.g_value, &base.g_value), frame_fraction: restore_assigned(&self.frame_fraction, &base.frame_fraction) }
+        Self { name: restore(&self.name, &base.name), width: restore(&self.width, &base.width), height: restore(&self.height, &base.height), sill: restore(&self.sill, &base.sill), frame_width: restore(&self.frame_width, &base.frame_width), frame_depth: restore(&self.frame_depth, &base.frame_depth), panes: restore(&self.panes, &base.panes), material: restore(&self.material, &base.material), u_value: restore_assigned(&self.u_value, &base.u_value), g_value: restore_assigned(&self.g_value, &base.g_value), visible_transmittance: restore_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: restore_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn merge(&mut self, later: Self) {
         merge_slot(&mut self.name, later.name);
@@ -294,10 +296,11 @@ impl Patch<WindowType> for WindowTypePatch {
         merge_slot(&mut self.material, later.material);
         merge_slot(&mut self.u_value, later.u_value);
         merge_slot(&mut self.g_value, later.g_value);
+        merge_slot(&mut self.visible_transmittance, later.visible_transmittance);
         merge_slot(&mut self.frame_fraction, later.frame_fraction);
     }
     fn minimal(&self, base: &WindowType) -> Self {
-        Self { name: changed(&self.name, &base.name), width: changed(&self.width, &base.width), height: changed(&self.height, &base.height), sill: changed(&self.sill, &base.sill), frame_width: changed(&self.frame_width, &base.frame_width), frame_depth: changed(&self.frame_depth, &base.frame_depth), panes: changed(&self.panes, &base.panes), material: changed(&self.material, &base.material), u_value: changed_assigned(&self.u_value, &base.u_value), g_value: changed_assigned(&self.g_value, &base.g_value), frame_fraction: changed_assigned(&self.frame_fraction, &base.frame_fraction) }
+        Self { name: changed(&self.name, &base.name), width: changed(&self.width, &base.width), height: changed(&self.height, &base.height), sill: changed(&self.sill, &base.sill), frame_width: changed(&self.frame_width, &base.frame_width), frame_depth: changed(&self.frame_depth, &base.frame_depth), panes: changed(&self.panes, &base.panes), material: changed(&self.material, &base.material), u_value: changed_assigned(&self.u_value, &base.u_value), g_value: changed_assigned(&self.g_value, &base.g_value), visible_transmittance: changed_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: changed_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -330,6 +333,9 @@ impl Patch<WindowType> for WindowTypePatch {
         }
         if self.g_value.is_some() {
             out.push("g_value".to_string());
+        }
+        if self.visible_transmittance.is_some() {
+            out.push("visible_transmittance".to_string());
         }
         if self.frame_fraction.is_some() {
             out.push("frame_fraction".to_string());
@@ -447,15 +453,17 @@ pub struct CurtainWallTypePatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub g_value: Option<Assigned<Option<f64>>>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub visible_transmittance: Option<Assigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub frame_fraction: Option<Assigned<Option<f64>>>,
 }
 
 impl Patch<CurtainWallType> for CurtainWallTypePatch {
     fn write(&self, base: &CurtainWallType) -> CurtainWallType {
-        CurtainWallType { name: take(&self.name, &base.name), u_grid: take(&self.u_grid, &base.u_grid), v_grid: take(&self.v_grid, &base.v_grid), interior_mullion: take(&self.interior_mullion, &base.interior_mullion), border_mullion: take(&self.border_mullion, &base.border_mullion), panel: take(&self.panel, &base.panel), panel_material: take(&self.panel_material, &base.panel_material), mullion_material: take(&self.mullion_material, &base.mullion_material), u_value: take_assigned(&self.u_value, &base.u_value), g_value: take_assigned(&self.g_value, &base.g_value), frame_fraction: take_assigned(&self.frame_fraction, &base.frame_fraction) }
+        CurtainWallType { name: take(&self.name, &base.name), u_grid: take(&self.u_grid, &base.u_grid), v_grid: take(&self.v_grid, &base.v_grid), interior_mullion: take(&self.interior_mullion, &base.interior_mullion), border_mullion: take(&self.border_mullion, &base.border_mullion), panel: take(&self.panel, &base.panel), panel_material: take(&self.panel_material, &base.panel_material), mullion_material: take(&self.mullion_material, &base.mullion_material), u_value: take_assigned(&self.u_value, &base.u_value), g_value: take_assigned(&self.g_value, &base.g_value), visible_transmittance: take_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: take_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn restoring(&self, base: &CurtainWallType) -> Self {
-        Self { name: restore(&self.name, &base.name), u_grid: restore(&self.u_grid, &base.u_grid), v_grid: restore(&self.v_grid, &base.v_grid), interior_mullion: restore(&self.interior_mullion, &base.interior_mullion), border_mullion: restore(&self.border_mullion, &base.border_mullion), panel: restore(&self.panel, &base.panel), panel_material: restore(&self.panel_material, &base.panel_material), mullion_material: restore(&self.mullion_material, &base.mullion_material), u_value: restore_assigned(&self.u_value, &base.u_value), g_value: restore_assigned(&self.g_value, &base.g_value), frame_fraction: restore_assigned(&self.frame_fraction, &base.frame_fraction) }
+        Self { name: restore(&self.name, &base.name), u_grid: restore(&self.u_grid, &base.u_grid), v_grid: restore(&self.v_grid, &base.v_grid), interior_mullion: restore(&self.interior_mullion, &base.interior_mullion), border_mullion: restore(&self.border_mullion, &base.border_mullion), panel: restore(&self.panel, &base.panel), panel_material: restore(&self.panel_material, &base.panel_material), mullion_material: restore(&self.mullion_material, &base.mullion_material), u_value: restore_assigned(&self.u_value, &base.u_value), g_value: restore_assigned(&self.g_value, &base.g_value), visible_transmittance: restore_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: restore_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn merge(&mut self, later: Self) {
         merge_slot(&mut self.name, later.name);
@@ -468,10 +476,11 @@ impl Patch<CurtainWallType> for CurtainWallTypePatch {
         merge_slot(&mut self.mullion_material, later.mullion_material);
         merge_slot(&mut self.u_value, later.u_value);
         merge_slot(&mut self.g_value, later.g_value);
+        merge_slot(&mut self.visible_transmittance, later.visible_transmittance);
         merge_slot(&mut self.frame_fraction, later.frame_fraction);
     }
     fn minimal(&self, base: &CurtainWallType) -> Self {
-        Self { name: changed(&self.name, &base.name), u_grid: changed(&self.u_grid, &base.u_grid), v_grid: changed(&self.v_grid, &base.v_grid), interior_mullion: changed(&self.interior_mullion, &base.interior_mullion), border_mullion: changed(&self.border_mullion, &base.border_mullion), panel: changed(&self.panel, &base.panel), panel_material: changed(&self.panel_material, &base.panel_material), mullion_material: changed(&self.mullion_material, &base.mullion_material), u_value: changed_assigned(&self.u_value, &base.u_value), g_value: changed_assigned(&self.g_value, &base.g_value), frame_fraction: changed_assigned(&self.frame_fraction, &base.frame_fraction) }
+        Self { name: changed(&self.name, &base.name), u_grid: changed(&self.u_grid, &base.u_grid), v_grid: changed(&self.v_grid, &base.v_grid), interior_mullion: changed(&self.interior_mullion, &base.interior_mullion), border_mullion: changed(&self.border_mullion, &base.border_mullion), panel: changed(&self.panel, &base.panel), panel_material: changed(&self.panel_material, &base.panel_material), mullion_material: changed(&self.mullion_material, &base.mullion_material), u_value: changed_assigned(&self.u_value, &base.u_value), g_value: changed_assigned(&self.g_value, &base.g_value), visible_transmittance: changed_assigned(&self.visible_transmittance, &base.visible_transmittance), frame_fraction: changed_assigned(&self.frame_fraction, &base.frame_fraction) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -504,6 +513,9 @@ impl Patch<CurtainWallType> for CurtainWallTypePatch {
         }
         if self.g_value.is_some() {
             out.push("g_value".to_string());
+        }
+        if self.visible_transmittance.is_some() {
+            out.push("visible_transmittance".to_string());
         }
         if self.frame_fraction.is_some() {
             out.push("frame_fraction".to_string());

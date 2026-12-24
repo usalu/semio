@@ -7,9 +7,6 @@ use semio_s_artifact_process_process3d_kit::Process3dInteractionSnapshot;
 use semio_s_artifact_process_process3d_kit::PROCESS3D_GRANULARITY_OBJECT;
 use semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_CONTROLLER_ID;
 
-/// 📤️ The export formats the manifest's `exportModel` select declares and the exporter implements.
-pub const PROCESS3D_EXPORT_FORMATS: &[&str] = &["step", "obj", "stl", "glb"];
-
 /// 🧱️ Every window/panel body of the process3d editor, rendered against one already-resolved
 /// `"geometry"` selection — shared by `render` (empty selection) and `render_with_request_context`
 /// (the live selection) so there is exactly one body-key match in the app.
@@ -247,7 +244,7 @@ impl ArtifactEditor for Process3dPlayApp {
     /// shadows the trait's provided body for every port on this app, not just the new one).
     fn export_media(port: &str, doc: &ArtifactView<'_, Process3dSnapshot>) -> Result<semio_plugin::Media, MediaError> {
         match port {
-            "brep:out" => match semio_s_artifact_process_process3d_io::export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(doc.snapshot), None, "step").map_err(|error| MediaError::Payload("brep:out".into(), error))? {
+            "brep:out" => match semio_s_artifact_process_process3d_io::export_process3d_model(doc.snapshot, None, "step").map_err(|error| MediaError::Payload("brep:out".into(), error))? {
                 Some(export) => {
                     let text = match export.data {
                         DslValue::String(text) => text,
@@ -280,7 +277,7 @@ impl ArtifactEditor for Process3dPlayApp {
                 }
                 let data_url = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(json.as_bytes()));
                 match semio_s_artifact_process_process3d_io::import_process3d_model("geometry-in.step", &data_url) {
-                    Ok(snapshot) => Ok(Emit { effects: vec![reset_process3d_document_effect(&snapshot)], ..Default::default() }),
+                    Ok(import) => Ok(Emit { effects: vec![reset_process3d_document_effect(&import.snapshot)], ..Default::default() }),
                     Err(error) => Err(MediaError::Payload("geometry:in".into(), error.to_string())),
                 }
             }
@@ -567,8 +564,8 @@ impl ArtifactEditor for Process3dPlayApp {
             "setContributions" => Ok(Process3dCommand::SetContributions(set_contributions::SetContributions { json: required_text(&["json"])?, unit: unsigned_field("unit").unwrap_or(0), unit_count: unsigned_field("unitCount").unwrap_or(1) })),
             "exportModel" => {
                 let format = string_field("format").unwrap_or_else(|| "step".into());
-                if !PROCESS3D_EXPORT_FORMATS.contains(&format.as_str()) {
-                    return Err(process3d_action_fault(action, format!("unknown export format '{format}', expected one of {}", PROCESS3D_EXPORT_FORMATS.join(", "))));
+                if !semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().any(|choice| choice.format == format) {
+                    return Err(process3d_action_fault(action, format!("unknown export format '{format}', expected one of {}", semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().map(|choice| choice.format).collect::<Vec<_>>().join(", "))));
                 }
                 Ok(Process3dCommand::ExportModel(export_model::ExportModel { format }))
             }

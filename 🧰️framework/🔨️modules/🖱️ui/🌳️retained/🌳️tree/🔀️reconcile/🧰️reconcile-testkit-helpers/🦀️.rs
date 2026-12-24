@@ -136,7 +136,8 @@ impl UiTree {
                     node.state.slider_draft_value = None;
                 }
             }
-            node.spec = WidgetSpec(incoming.clone());
+            let before = std::mem::replace(&mut node.spec, WidgetSpec(incoming.clone()));
+            node.follow_published_line(&before);
         }
         if needs_layout {
             self.mark_dirty(id, NodeFlags::DIRTY_LAYOUT);

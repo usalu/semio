@@ -34,6 +34,7 @@ path = "../../🧪️tests/🧬️history/🦀️.rs"
 [dependencies]
 semio-framework-geometry-primitives = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/📐️geometry/⚙️engine/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+base64_codec = { workspace = true }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }

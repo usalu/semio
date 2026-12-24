@@ -5,14 +5,15 @@
 //! @see ../../../../../../../../../🌊️flow/🧩️extensions/🖍️draw/📥️import/🧬️schema/🔣️.json
 
 use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget, WidgetLayout};
+use crate::import::deserializers::artifacts::{dwg::v_ac1018::any as dwg, dxf::v_r12::any as dxf, pdf::v1_4::any as pdf, svg::v1_1::any as svg};
 use semio_framework_diagnostic::notice::{Notice, Noticed};
+use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_s_artifact_procedural_2d_model::widget_id;
+use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
 use semio_s_artifact_procedural_2d_mut_synapses::connect_synapse;
 use semio_s_artifact_procedural_2d_mut_widgets::{create_widget, move_widget};
 use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioRgba, SemioTransform};
-use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
-use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, DrawingSourceTextMetadata, DrawingTextAffine, PathSegment, SemioDrawingSnapshot};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -74,7 +75,8 @@ impl std::fmt::Display for DrawingImportRefusal {
     }
 }
 
-fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
+/// 📝️ Adds one adjustment, each code once.
+pub(crate) fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
     let code = format!("import.drawing.{key}");
     if !notices.iter().any(|held| held.code.0 == code) {
         notices.push(Notice::new(&code, &[], en, de));
@@ -82,7 +84,7 @@ fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
 }
 
 /// 📦️ The bytes of a transferred payload: a data URL or the text itself.
-fn bytes_of(payload: &str) -> Result<Vec<u8>, DrawingImportRefusal> {
+pub fn bytes_of(payload: &str) -> Result<Vec<u8>, DrawingImportRefusal> {
     let Some((header, body)) = payload.strip_prefix("data:").and_then(|url| url.split_once(',')) else { return Ok(payload.as_bytes().to_vec()) };
     if !header.ends_with(";base64") {
         return Ok(body.as_bytes().to_vec());
@@ -116,30 +118,14 @@ pub fn format_of(name: &str, bytes: &[u8]) -> Option<&'static str> {
 fn read(name: &str, payload: &str) -> Result<(SemioDrawingSnapshot, Vec<Notice>, bool), DrawingImportRefusal> {
     let bytes = bytes_of(payload)?;
     let format = format_of(name, &bytes).ok_or(DrawingImportRefusal::UnknownFormat)?;
-    let unreadable = DrawingImportRefusal::Unreadable;
-    let mut notices = Vec::new();
-    let drawing = match format {
-        "svg" | "dwg" => {
-            let format = if format == "svg" { SemioDrawingFormat::Svg } else { SemioDrawingFormat::Dwg };
-            let Noticed { value, notices: found } = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, format).map_err(unreadable)?;
-            notices = found;
-            value
-        }
-        "dxf" => {
-            let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&String::from_utf8_lossy(&bytes)).map_err(|error| unreadable(error.to_string()))?;
-            let drawing = semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&document, DrawingAxis::Page);
-            let drawn: usize = drawing.layers.iter().map(|layer| count(&layer.root) - 1).sum();
-            if drawn < document.entities.len() {
-                note(&mut notices, "dxf-entities-left-out", "Block references and unsupported DXF entities are left out.", "Blockreferenzen und nicht unterstützte DXF-Elemente werden weggelassen.");
-            }
-            drawing
-        }
-        _ => {
-            note(&mut notices, "pdf-text-only", "Only the text of a PDF page is read.", "Von einer PDF-Seite wird nur der Text gelesen.");
-            semio_s_artifact_stdio_semio_drawing_pdf_import::decode_drawing_pdf(&bytes).map_err(unreadable)?
-        }
+    let decode = match format {
+        "svg" => svg::decode_bytes,
+        "dwg" => dwg::decode_bytes,
+        "dxf" => dxf::decode_bytes,
+        _ => pdf::decode_bytes,
     };
-    Ok((drawing, notices, matches!(format, "dxf" | "dwg")))
+    let Noticed { value, notices } = decode(&bytes).map_err(DrawingImportRefusal::Unreadable)?;
+    Ok((value, notices, matches!(format, "dxf" | "dwg")))
 }
 
 fn number(value: f64, digits: i32) -> String {
@@ -513,6 +499,24 @@ impl DrawingImport {
         }
         Ok(Some(Noticed { value: parts, notices: std::mem::take(&mut self.notices) }))
     }
+}
+
+/// 📄️ A new document whose graph holds the drawing of the file, read to completion.
+pub fn snapshot_of(extension: &str, bytes: &[u8]) -> Result<Noticed<Generation2dSnapshot>, DrawingImportRefusal> {
+    let payload = format!("data:application/octet-stream;base64,{}", semio_framework_io_base64::base64_standard_encode(bytes));
+    let mut import = DrawingImport::new(&format!("drawing.{extension}"), &payload);
+    let scenes = loop {
+        if let Some(scenes) = import.step()? {
+            break scenes;
+        }
+    };
+    let mut snapshot = Generation2dSnapshot::default();
+    for mutation in drawing_source_leaves(&snapshot.host_snapshot, scenes.value) {
+        let applied = apply_generation2d_mutation(&mut snapshot, &mutation);
+        mutation.retire_cold();
+        applied.map_err(|messages| DrawingImportRefusal::Unreadable(messages.iter().map(|message| message.message.clone()).collect::<Vec<_>>().join(" ")))?;
+    }
+    Ok(Noticed { value: snapshot, notices: scenes.notices })
 }
 
 /// 🌱️ The leaves that add `scenes` to the graph as sources below what is there: per part the note, the node painting it,

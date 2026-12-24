@@ -699,7 +699,7 @@ fn render_world3d_surface_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: 
     infinite_world::world::render_world_3d(scene, bounds, ctx, state, hosts.world_resources, infinite_world::world::World3dShadowProfile::World);
     stage_world3d_accessibility_controls(
         &scene.host_id,
-        infinite_world::world::world3d_modelling_accessibility(&state.session, &state.overlay, scene).into_iter().map(|entry| World3dAccessibilityControl { key: entry.key, role: entry.role, label: entry.label, depth: entry.depth, polite: entry.polite }).collect(),
+        infinite_world::world::world3d_modelling_accessibility(&state.session, &state.selection, &state.overlay, scene).into_iter().map(|entry| World3dAccessibilityControl { key: entry.key, role: entry.role, label: entry.label, depth: entry.depth, polite: entry.polite }).collect(),
     );
     semio_renderer_wgpu_engine_attach::engine_surface_attach::register_engine_surface(scene, hosts.window_id, bounds, semio_renderer_wgpu_engine_attach::engine_surface_attach::EngineSurfaceKindDetail::World3d { status_json: scene.world_3d.as_ref().and_then(|world| world.status_json.clone()) }, created, None);
     world3d_surface_debug_log(scene, bounds, ctx, state);

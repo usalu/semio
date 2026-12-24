@@ -196,7 +196,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         result: Option<QueryResult>,
         error: Option<String>,
         preparations: Vec<ChildEmitPreparation>,
-        root_edit: Option<TrinityGraphMutation>,
+        root_edit: Vec<TrinityGraphMutation>,
     ) -> ArtifactCommandWorkStep<Owner<C>> {
         self.finished = true;
         let query_edit = (self.adopts_query && error.is_none()).then(|| set_query(self.source.take().expect("query source is retained")));
@@ -258,7 +258,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
             return Err(Fault::from("query operation owner changed").into());
         }
         if let Some(source) = self.mutations.as_mut().filter(|source| source.pending()) {
-            if let Some((result, preparations, root)) = source.advance(input, cx)? {
+            if let Some((result, preparations, root, _)) = source.advance(input, cx)? {
                 return Ok(self.complete(input, result, None, preparations, root));
             }
             return Ok(self.progress("query-prepare-edit", br#"{"en":"Preparing graph edit","de":"Graphbearbeitung wird vorbereitet"}"#));
@@ -267,7 +267,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         if self.preparation.is_none() && self.execution.is_none() {
             match crate::standards::v1::subsets::any::schema::language_service::parse(self.source.as_ref().expect("query source is retained")) {
                 Ok(query) => self.prepare_query(query),
-                Err(error) => return Ok(self.complete(input, None, Some(error), Vec::new(), None)),
+                Err(error) => return Ok(self.complete(input, None, Some(error), Vec::new(), Vec::new())),
             }
             return Ok(self.progress("query-parse", br#"{"en":"Parsing query","de":"Abfrage wird analysiert"}"#));
         }
@@ -280,20 +280,20 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
                     self.preparation = None;
                     return Ok(self.progress("query-prepare", br#"{"en":"Preparing query","de":"Abfrage wird vorbereitet"}"#));
                 }
-                Err(error) => return Ok(self.complete(input, None, Some(error.into_message()), Vec::new(), None)),
+                Err(error) => return Ok(self.complete(input, None, Some(error.into_message()), Vec::new(), Vec::new())),
             }
         }
         match self.execution.as_mut().expect("query execution is retained").step() {
             Ok(Some((result, effects))) => {
                 if effects.is_empty() {
-                    return Ok(self.complete(input, Some(result), None, Vec::new(), None));
+                    return Ok(self.complete(input, Some(result), None, Vec::new(), Vec::new()));
                 }
                 let root = clear_deleted_root(input.snapshot, &effects);
-                self.mutations.as_mut().ok_or_else(|| Fault::from("Jack graph edits require the original query source"))?.stage(Some(result), effects, root);
+                self.mutations.as_mut().ok_or_else(|| Fault::from("Jack graph edits require the original query source"))?.stage(Some(result), effects, root.into_iter().collect(), None);
                 Ok(self.progress("query-prepare-edit", br#"{"en":"Preparing graph edit","de":"Graphbearbeitung wird vorbereitet"}"#))
             }
             Ok(None) => Ok(self.progress("query-evaluate", br#"{"en":"Evaluating query","de":"Abfrage wird ausgewertet"}"#)),
-            Err(error) => Ok(self.complete(input, None, Some(error.into_message()), Vec::new(), None)),
+            Err(error) => Ok(self.complete(input, None, Some(error.into_message()), Vec::new(), Vec::new())),
         }
     
         })();

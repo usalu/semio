@@ -141,7 +141,7 @@ pub fn touched(snapshot: &ModelSnapshot, key: &ModelNode, touched: &TouchedPaths
         ModelNode::Family(id) => regions.row("families", id) || regions.collection("family_parameters") || regions.collection("family_solids") || regions.collection("materials"),
         ModelNode::Totals(_) | ModelNode::DiagnosticIndex => false,
         ModelNode::Probe(solid_key) => solid(&regions, snapshot, solid_key),
-        ModelNode::Sheet(id) => regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("views"),
+        ModelNode::Sheet(id) => regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("views") || regions.collection("schedules"),
         _ => true,
     }
 }

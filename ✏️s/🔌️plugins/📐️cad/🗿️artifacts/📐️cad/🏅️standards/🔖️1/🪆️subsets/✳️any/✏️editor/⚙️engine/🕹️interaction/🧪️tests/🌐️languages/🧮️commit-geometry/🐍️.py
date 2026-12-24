@@ -499,13 +499,50 @@ def recorded_expect(interaction):
     return {"outcomes": ["objects"], "created": 1}
 
 
+def annotation_cases():
+    """The dimensions, notes and work planes of picked points, each value from vector geometry."""
+    origin, along, away = [20, 0, 0], [23, 4, 0], [21, 8, 0]
+    east, north = [23, 0, 0], [20, 4, 0]
+    first, second = ([point[axis] - origin[axis] for axis in range(3)] for point in (east, north))
+    angle = math.acos(sum(a * b for a, b in zip(first, second)) / (math.hypot(*first) * math.hypot(*second)))
+    picks = lambda *points: [event("pointer.down", point=point) for point in points]
+    measured = lambda outcome, quantity, value: {"outcomes": [outcome], "quantity": quantity, "value": value}
+    kept = lambda value: measured("annotated", "annotation", value)
+    corners = [event("pointer.down", point=[20, 0, 0]), event("pointer.down", point=[20, 1, 0]), event("pointer.down", point=[20, 0, 1])]
+    u, v = ([corners[index]["point"][axis] - origin[axis] for axis in range(3)] for index in (1, 2))
+    normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    return [
+        {"interaction": "annotate.linear", "steps": picks(origin, along, away), "expect": kept(abs(along[0] - origin[0]))},
+        {"interaction": "annotate.aligned", "steps": picks(origin, along, away), "expect": kept(math.dist(origin, along))},
+        {"interaction": "annotate.angular", "steps": picks(origin, east, north), "expect": kept(angle)},
+        {"interaction": "annotate.radial", "steps": picks(origin, along), "expect": kept(math.dist(origin, along))},
+        {"interaction": "annotate.note", "steps": picks(origin) + [event("set.text", payload="Check")], "expect": {"outcomes": ["annotated"]}},
+        {"interaction": "measure.angle", "steps": picks(origin, east, north) + [event("confirm")], "expect": measured("measured", "angle", angle)},
+        {"interaction": "measure.angle", "steps": picks(origin, east, north) + [event("keep.dimension")], "expect": kept(angle)},
+        {"interaction": "measure.distance", "steps": [select("box-a#0"), select("box-b#7"), event("keep.dimension")], "expect": kept(math.dist(BOXES["box-a"][0], BOXES["box-b"][1]))},
+        {"interaction": "plane.threePoints", "steps": corners, "expect": measured("plane", "planeNormalZ", normal[2] / math.hypot(*normal))},
+        {"interaction": "plane.fromFace", "steps": [select("plane-1")], "expect": measured("plane", "planeNormalZ", 1)},
+    ]
+
+
+def agrees(ours, theirs):
+    """Equal up to the last digits, which differ between Python versions' `math.dist`."""
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        return ours.keys() == theirs.keys() and all(agrees(ours[key], theirs[key]) for key in ours)
+    if isinstance(ours, list) and isinstance(theirs, list):
+        return len(ours) == len(theirs) and all(map(agrees, ours, theirs))
+    if isinstance(ours, (int, float)) and isinstance(theirs, (int, float)):
+        return math.isclose(ours, theirs, rel_tol=1e-9, abs_tol=1e-9)
+    return ours == theirs
+
+
 def build(recorded):
-    cases = hand_cases()
-    handled = {case["interaction"] for case in cases}
+    cases, annotations = hand_cases(), annotation_cases()
+    handled = {case["interaction"] for case in cases + annotations}
     for row in recorded:
         if row["interaction"] not in handled:
             cases.append({"interaction": row["interaction"], "steps": row["steps"], "expect": recorded_expect(row["interaction"])})
-    return {"schema": "cad.interaction-commits/1", "scene": SCENE, "cases": cases}
+    return {"schema": "cad.interaction-commits/1", "scene": SCENE, "cases": cases + annotations}
 
 
 def main(argv):
@@ -516,9 +553,11 @@ def main(argv):
     fixture = json.loads(FIXTURE.read_text())
     recorded = [{"interaction": case["interaction"], "steps": case["steps"]} for case in fixture["cases"]]
     expected = build(recorded)
-    if fixture != expected:
+    if not agrees(expected, fixture):
+        if len(expected["cases"]) != len(fixture["cases"]) or expected["scene"] != fixture["scene"]:
+            print(f"the fixture has {len(fixture['cases'])} cases, the oracle {len(expected['cases'])}; scenes equal: {expected['scene'] == fixture['scene']}")
         for ours, theirs in zip(expected["cases"], fixture["cases"]):
-            if ours != theirs:
+            if not agrees(ours, theirs):
                 print("fixture differs from the oracle:", ours["interaction"])
         return 1
     return 0

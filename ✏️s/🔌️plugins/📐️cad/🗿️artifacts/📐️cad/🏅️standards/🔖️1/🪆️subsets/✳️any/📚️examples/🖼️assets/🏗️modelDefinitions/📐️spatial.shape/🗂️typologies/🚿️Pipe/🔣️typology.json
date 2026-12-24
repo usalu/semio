@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.pipe",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Pipe",
+      "de": "Rohr"
+    },
+    "reuse": {
+      "en": "Pipe",
+      "de": "Rohr"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by solid.pipe.",
+      "de": "Typologie, die von solid.pipe erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by solid.pipe.",
+      "de": "Typologie, die von solid.pipe erzeugt wird."
+    }
+  },
+  "actions": [
+    "solid.pipe"
+  ],
+  "interactions": [
+    "solid.pipe"
+  ],
+  "primitiveKinds": [
+    "solid"
+  ]
+}

@@ -178,6 +178,27 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         true
     }
 
+    /// 🔗️ The shell's one way out to a link: the page on the browser build, the operating system natively.
+    pub fn open_external_link(&mut self, address: String) {
+        let locale = self.prefs.active_locale();
+        let text = |(en, de): (&'static str, &'static str)| match locale { Locale::En => en, Locale::De => de };
+        if !ui_host::is_external_link(&address) {
+            self.chrome.show_transient_notice(text(ui_host::EXTERNAL_LINK_REFUSED_NOTICE), semio_framework::Severity::Warning, Some("shell.externalLink.refused"));
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.settle.submit_shell_io_future(async move {
+            if !semio_renderer_wgpu_shell_doc_open::open_external_link_in_page(&address).await {
+                debug_log("[TRACE] wgpu shell: the page did not open an external link");
+            }
+            ShellIoCompletion::Finished
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        if ui_host::open_external_link(&address).is_err() {
+            self.chrome.show_transient_notice(text(ui_host::EXTERNAL_LINK_FAILED_NOTICE), semio_framework::Severity::Error, Some("shell.externalLink.failed"));
+        }
+    }
+
     fn apply_caused_host_effects(&mut self, cause: Option<u64>, controller_id: &str, effects: std::vec::IntoIter<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
         let previous = self.chrome.chrome_build.agent.replacement_guard.enter(cause);
         self.apply_host_effects_until_load(controller_id, effects, false, action_owner);
@@ -205,6 +226,12 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 }
                 semio_framework::kernel::Effect::Navigate { uri } => {
                     self.opening.push_uri(uri);
+                }
+                semio_framework::kernel::Effect::Notify { message } => {
+                    self.chrome.show_transient_notice(message, semio_framework::Severity::Info, None);
+                }
+                semio_framework::kernel::Effect::OpenExternalUrl { url } => {
+                    self.open_external_link(url);
                 }
                 semio_framework::kernel::Effect::OpenDialog { dialog_id, args, .. } => {
                     if let Some(request) = self.docs.chrome_dialog_request(&dialog_id, args, &self.prefs) {
@@ -288,15 +315,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 semio_framework::kernel::Effect::IconRenderExport { items } => {
                     self.opening.enqueue_icon_export(items);
                 }
-                semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == semio_os_artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
+                semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == crate::artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
                     let (owner, instance) = action_owner.clone().or_else(|| self.document_effect_session()).unwrap_or_else(|| (controller_id.to_string(), 0));
                     let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
-                    let mut replies = Vec::new();
-                    semio_framework_async::poll::resolve_ready(semio_os_artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None::<&mut semio_os_artifact_access::NoArtifactPortV1>, &mut |reply| {
-                        replies.push(reply);
-                        true
-                    }, &|_| false));
-                    for reply in replies {
+                    for reply in crate::artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None) {
                         let action = ActionDescriptor { controller_id: controller_id.to_string(), action: reply.action, args: Some(reply.args) };
                         if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
                     }

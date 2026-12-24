@@ -1,0 +1,46 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
+index 1627ada..0ab7b13 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
+@@ -97,7 +97,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for BimCommandWork {
+         semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::record_mutations(Some(&self.owner), input.snapshot, &emit.artifact_mutations);
+         self.completed = true;
+         let window_transient = match (ctx.transient_out.take(), view) {
+-            (Some(transient), Some(view)) => {
++            (Some(transient), Some(view)) if semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::holds(&ctx.window_kind) => {
+                 let tick = self.owner.with_mut::<semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner, _>(|owner| Ok(owner.tick(before.generation())))?;
+                 let transient = transient.stamped(&before, ctx.stepped, ctx.entry_ended, tick);
+                 vec![semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::addressed(view, transient)?]
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📢️publication/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📢️publication/🦀️.rs
+index 55a19d3..1dea549 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📢️publication/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📢️publication/🦀️.rs
+@@ -73,6 +73,11 @@ macro_rules! window_owners {
+             }
+         )+
+ 
++        #[doc = "🪟️ Whether windows of `kind` hold a transient; schedule and family windows hold none, so what a command writes there is dropped."]
++        pub fn holds(kind: &str) -> bool {
++            [$($window),+].contains(&kind)
++        }
++
+         #[doc = "🗂️ Registers every BIM window-transient owner."]
+         pub fn register(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), semio_plugin::Fault> {
+             $(registry.register::<$owner>()?;)+
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs
+index 5d43a5a..bb8e9c1 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs
+@@ -165,3 +165,12 @@ async fn a_tool_change_leaves_no_ghost_behind() {
+ async fn an_escape_at_rest_clears_a_hover_that_looked_already_gone() {
+     assert!(in_every_order(&[click, escape, second_move, escape]).preview.marks.is_empty());
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn only_the_drawing_windows_hold_a_transient() {
++    for kind in [plan::WINDOW_KIND_ID, world::WINDOW_KIND_ID, section::WINDOW_KIND_ID, sheet::WINDOW_KIND_ID] {
++        assert!(holds(kind), "{kind}");
++    }
++    assert!(!holds(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID));
++    assert!(!holds(""));
++}

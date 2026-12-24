@@ -22,7 +22,7 @@ use semio_framework_artifact_playbook_playbook as playbook;
 
 use semio_s_artifact_stdio_semio_flow::schema::mutations::{SemioFlowMutation};
 
-pub use semio_s_artifact_playbook_playbook_snapshot::{PLAYBOOK_ARTIFACT_SCHEMA_ID, PLAYBOOK_BUILTIN_KINDS, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA, PlaybookBlock, PlaybookBlockOption, PlaybookDiff, PlaybookExpr, PlaybookMutation, PlaybookSnapshot, PlaybookSpec, PlaybookStep, PlaybookStringList, PlaybookVectorField, artifact_kind, empty_playbook_snapshot};
+pub use semio_s_artifact_playbook_playbook_snapshot::{PLAYBOOK_ARTIFACT_SCHEMA_ID, PLAYBOOK_BUILTIN_KINDS, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA, PLAYBOOK_EXPORT_STDIO_KINDS, PLAYBOOK_IMPORT_STDIO_KINDS, PlaybookBlock, PlaybookBlockOption, PlaybookDiff, PlaybookExpr, PlaybookMutation, PlaybookSnapshot, PlaybookSpec, PlaybookStep, PlaybookStringList, PlaybookVectorField, artifact_kind, empty_playbook_snapshot};
 
 //#region 🔖️SchemaExports
 /// 🧬️ The schema root type of this artifact, exported next to the other schema types but hosted by no moved item: nothing in the crate names it through the root.
@@ -94,8 +94,11 @@ pub mod text {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
-                                pub use semio_s_artifact_playbook_playbook_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                pub use semio_s_artifact_playbook_playbook_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::docx;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::html;
                             }
                         }
                     }
@@ -105,8 +108,12 @@ pub mod text {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
-                                pub use semio_s_artifact_playbook_playbook_schema::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
-                                pub use semio_s_artifact_playbook_playbook_schema::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::docx;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::html;
+                                pub use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
                             }
                         }
                     }
@@ -164,6 +171,7 @@ pub mod io {
         pub mod commands {
             pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::add_block;
             pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::add_step;
+            pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::media;
             pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::move_block;
             pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::move_step;
             pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::commands::remove_block;

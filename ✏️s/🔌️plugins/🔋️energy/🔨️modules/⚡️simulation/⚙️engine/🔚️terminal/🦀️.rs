@@ -71,7 +71,7 @@ impl AirTerminal {
                 let flow = min_flow_m3_s + frac * (max_flow_m3_s - min_flow_m3_s);
                 let m_dot = fan_mass_flow_kg_s(flow, RHO_AIR_REF);
                 let inlet = CoilAirState { temperature_c: request.supply_temperature_c, humidity_ratio: request.supply_humidity_ratio, mass_flow_kg_s: m_dot, pressure_pa: request.pressure_pa };
-                let reheat_out = reheat.as_ref().map_or(crate::coils::HeatingCoilOutput { outlet: inlet, total_heating_w: 0.0, gas_consumption_w: 0.0, water_heat_removal_w: 0.0 }, |c| heating_coil_output_w(c, &inlet, request.heating_load_w));
+                let reheat_out = reheat.as_ref().map_or(crate::coils::HeatingCoilOutput { outlet: inlet, total_heating_w: 0.0, gas_consumption_w: 0.0, electric_power_w: 0.0, water_heat_removal_w: 0.0 }, |c| heating_coil_output_w(c, &inlet, request.heating_load_w));
                 TerminalOutput {
                     discharge_temperature_c: reheat_out.outlet.temperature_c,
                     discharge_humidity_ratio: reheat_out.outlet.humidity_ratio,

@@ -204,16 +204,16 @@ pub fn pdf_page(layout: &SheetLayout, drawings: &BTreeMap<&str, &ViewLinework>, 
     ink.ops.extend([PdfOp::Save, PdfOp::Transform { matrix: [POINTS_PER_MM, 0.0, 0.0, -POINTS_PER_MM, 0.0, height] }, PdfOp::SetStrokeGray { gray: 0.0 }, PdfOp::SetFillGray { gray: 0.0 }]);
     let marks = sheet_marks(layout, labels);
     marks.frame.iter().for_each(|mark| ink.mark(mark));
-    for placed in &layout.viewports {
+    for (placed, view) in layout.viewports.iter().filter_map(|placed| placed.drawn_view().map(|view| (placed, view))) {
         ink.ops.push(PdfOp::Save);
         ink.rectangle(&placed.window);
         ink.ops.extend([PdfOp::Clip, PdfOp::EndPath]);
-        if let Some(view) = drawings.get(placed.view.as_str()) {
-            drawing(&mut ink, view.at(placed.scale), placed);
+        if let Some(lines) = drawings.get(view) {
+            drawing(&mut ink, lines.at(placed.scale), placed);
         }
         ink.ops.push(PdfOp::Restore);
     }
-    marks.captions.iter().chain(&marks.title_block).chain(&marks.revisions).for_each(|mark| ink.mark(mark));
+    marks.schedules.iter().flat_map(|(_, marks)| marks).chain(&marks.captions).chain(&marks.title_block).chain(&marks.revisions).for_each(|mark| ink.mark(mark));
     ink.ops.push(PdfOp::Restore);
     let mut page = PdfPage::new(layout.width * POINTS_PER_MM, height);
     page.content = ink.ops.into_iter().collect();

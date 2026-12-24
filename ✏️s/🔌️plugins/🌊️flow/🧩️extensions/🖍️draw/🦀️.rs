@@ -227,6 +227,11 @@ fn list_result(name: &str, item: &str) -> ChannelSpec {
     items(name, &[item])
 }
 
+/// 🧵️ Channel groups as one list. The groups are moved: a dropped copy of a default value is a fault.
+fn joined<const N: usize>(groups: [Vec<ChannelSpec>; N]) -> Vec<ChannelSpec> {
+    groups.into_iter().flatten().collect()
+}
+
 /// 🖼️ The scene a fresh import node paints.
 const DEFAULT_SCENE: &str = r#"{"drawing":1,"nodes":[{"path":"M 0 0 L 10 0 L 10 10 Z","fill":{"color":[0,0,0,1]}}]}"#;
 
@@ -263,12 +268,12 @@ fn table() -> Vec<Row> {
         row(PathSimplify, ["draw.path.simplify", "Simplify Path", "Simp", "emoji:🪶️", "Paths", "Removes points that barely change the outline"], vec![drawing("drawing"), number("tolerance", 0.5)], made("SimplifiedPath")),
         row(PathAt, ["draw.path.at", "Point At", "At", "emoji:📍️", "Paths", "Point, tangent and length at a fraction of a path"], vec![drawing("drawing"), number("t", 0.5)], vec![result("point", &["point"]), result("tangent", &["vector"]), result("direction", &["number"]), result("length", &["number"])]),
         row(PathDivide, ["draw.path.divide", "Divide Path", "Div", "emoji:➗️", "Paths", "Points that divide a path into equal parts"], vec![drawing("drawing"), number("count", 4.0)], vec![list_result("points", "point"), list_result("tangents", "vector"), result("spacing", &["number"])]),
-        row(StyleFill, ["draw.style.fill", "Fill", "Fil", "emoji:🪣️", "Style", "Solid fill"], [vec![drawing("drawing"), color_value("color")], rgba("color", [1.0, 1.0, 1.0, 1.0]).into()].concat(), made("FilledDrawing")),
-        row(StyleStroke, ["draw.style.stroke", "Stroke", "Str", "emoji:🖌️", "Style", "Outline with width, dash, cap and join"], [vec![drawing("drawing"), number("width", 1.0), color_value("color")], rgba("color", [0.0, 0.0, 0.0, 1.0]).into(), vec![word("cap", "butt"), word("join", "miter"), items("dash", &["number"]), number("miterLimit", 4.0)]].concat(), made("StrokedDrawing")),
+        row(StyleFill, ["draw.style.fill", "Fill", "Fil", "emoji:🪣️", "Style", "Solid fill"], joined([vec![drawing("drawing"), color_value("color")], rgba("color", [1.0, 1.0, 1.0, 1.0]).into()]), made("FilledDrawing")),
+        row(StyleStroke, ["draw.style.stroke", "Stroke", "Str", "emoji:🖌️", "Style", "Outline with width, dash, cap and join"], joined([vec![drawing("drawing"), number("width", 1.0), color_value("color")], rgba("color", [0.0, 0.0, 0.0, 1.0]).into(), vec![word("cap", "butt"), word("join", "miter"), items("dash", &["number"]), number("miterLimit", 4.0)]]), made("StrokedDrawing")),
         row(StyleOpacity, ["draw.style.opacity", "Opacity", "Opa", "emoji:🫥️", "Style", "Makes a drawing see-through"], vec![drawing("drawing"), number("opacity", 0.5)], made("FadedDrawing")),
         row(StyleFillRule, ["draw.style.fillRule", "Fill Rule", "FRul", "emoji:🕳️", "Style", "Chooses whether crossed or nested outlines leave holes"], vec![drawing("drawing"), word("rule", "evenodd")], made("RuledDrawing")),
-        row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
-        row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
+        row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], joined([vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()]), made("GradientDrawing")),
+        row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], joined([vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()]), made("RadialDrawing")),
         row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:🚚️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
         row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around a pivot, degrees counter-clockwise"], vec![drawing("drawing"), number("angle", 0.0), number("cx", 0.0), number("cy", 0.0)], made("RotatedDrawing")),
         row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from a pivot"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0), number("cx", 0.0), number("cy", 0.0)], made("ScaledDrawing")),

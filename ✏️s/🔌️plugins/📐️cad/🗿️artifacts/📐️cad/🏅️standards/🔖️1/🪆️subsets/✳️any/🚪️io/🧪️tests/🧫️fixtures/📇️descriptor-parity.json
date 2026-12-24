@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "into": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "drawing"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "drawing"
+      },
+      "into": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": true
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "into": {
+        "artifactKind": "s.cad.cad",
+        "standard": "1",
+        "subset": "*"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕create-layer",
+  "semanticKind": "create-layer",
+  "displayName": "Create Layer",
+  "emoji": "➕",
+  "aggregateVariant": "CreateLayer",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "create-layer",
+  "binaryTag": 26,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

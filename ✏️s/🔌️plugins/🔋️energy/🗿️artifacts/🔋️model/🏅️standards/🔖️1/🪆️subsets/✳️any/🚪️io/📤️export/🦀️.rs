@@ -25,3 +25,14 @@ pub mod semio;
 
 #[path = "⚡️idf/🦀️.rs"]
 pub mod idf;
+
+#[path = "📋️results-tables/🦀️.rs"]
+pub mod results_tables;
+#[path = "🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+pub mod csv_results;
+#[path = "🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+pub mod xlsx_results;
+#[path = "🧵️serializers/🗿️artifacts/⚡️idf/🔖️25.2/✳️any/🦀️.rs"]
+pub mod idf_leaf;
+#[path = "📣️report/🦀️.rs"]
+pub mod report;

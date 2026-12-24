@@ -1,0 +1,423 @@
+{
+  "features": {
+    "positions": [
+      {
+        "id": "p_grindelwald_station",
+        "data": {
+          "id": "p_grindelwald_station",
+          "lon": 8.0333,
+          "lat": 46.6244,
+          "label": "Grindelwald Bahnhof",
+          "name": "Grindelwald Bahnhof",
+          "kind": "station",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_first",
+        "data": {
+          "id": "p_first",
+          "lon": 8.0541,
+          "lat": 46.6593,
+          "label": "First Bergstation",
+          "name": "First Bergstation",
+          "kind": "station",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_bort",
+        "data": {
+          "id": "p_bort",
+          "lon": 8.046,
+          "lat": 46.6428,
+          "label": "Bort Mittelstation",
+          "name": "Bort Mittelstation",
+          "kind": "station",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_bachalpsee",
+        "data": {
+          "id": "p_bachalpsee",
+          "lon": 8.0268,
+          "lat": 46.6686,
+          "label": "Bachalpsee Aussichtspunkt",
+          "name": "Bachalpsee Aussichtspunkt",
+          "kind": "viewpoint",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_faulhorn",
+        "data": {
+          "id": "p_faulhorn",
+          "lon": 7.9996,
+          "lat": 46.675,
+          "label": "Faulhorn 2681 m",
+          "name": "Faulhorn 2681 m",
+          "kind": "summit",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_grosse_scheidegg",
+        "data": {
+          "id": "p_grosse_scheidegg",
+          "lon": 8.1019,
+          "lat": 46.6555,
+          "label": "Grosse Scheidegg",
+          "name": "Grosse Scheidegg",
+          "kind": "pass",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_pfingstegg",
+        "data": {
+          "id": "p_pfingstegg",
+          "lon": 8.0537,
+          "lat": 46.6167,
+          "label": "Pfingstegg",
+          "name": "Pfingstegg",
+          "kind": "station",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_baeregg",
+        "data": {
+          "id": "p_baeregg",
+          "lon": 8.0547,
+          "lat": 46.595,
+          "label": "Berghaus Bäregg",
+          "name": "Berghaus Bäregg",
+          "kind": "hut",
+          "icon": "box"
+        }
+      },
+      {
+        "id": "p_maennlichen",
+        "data": {
+          "id": "p_maennlichen",
+          "lon": 7.941,
+          "lat": 46.6131,
+          "label": "Männlichen",
+          "name": "Männlichen",
+          "kind": "station",
+          "icon": "landmark"
+        }
+      },
+      {
+        "id": "p_kleine_scheidegg",
+        "data": {
+          "id": "p_kleine_scheidegg",
+          "lon": 7.9613,
+          "lat": 46.5851,
+          "label": "Kleine Scheidegg",
+          "name": "Kleine Scheidegg",
+          "kind": "pass",
+          "icon": "landmark"
+        }
+      }
+    ],
+    "routes": [
+      {
+        "id": "t_first_bachalpsee",
+        "data": {
+          "id": "t_first_bachalpsee",
+          "points": [
+            [
+              8.0541,
+              46.6593
+            ],
+            [
+              8.0478,
+              46.6624
+            ],
+            [
+              8.0402,
+              46.6641
+            ],
+            [
+              8.0331,
+              46.6668
+            ],
+            [
+              8.0268,
+              46.6686
+            ]
+          ],
+          "kind": "mountain-hike",
+          "label": "First – Bachalpsee",
+          "color": "#dc2626",
+          "stroke_width": 3.5
+        }
+      },
+      {
+        "id": "t_bachalpsee_faulhorn",
+        "data": {
+          "id": "t_bachalpsee_faulhorn",
+          "points": [
+            [
+              8.0268,
+              46.6686
+            ],
+            [
+              8.0241,
+              46.6712
+            ],
+            [
+              8.0172,
+              46.6718
+            ],
+            [
+              8.0091,
+              46.6727
+            ],
+            [
+              7.9996,
+              46.675
+            ]
+          ],
+          "kind": "mountain-hike",
+          "label": "Bachalpsee – Faulhorn",
+          "color": "#dc2626",
+          "stroke_width": 3.5
+        }
+      },
+      {
+        "id": "t_scheidegg_first",
+        "data": {
+          "id": "t_scheidegg_first",
+          "points": [
+            [
+              8.1019,
+              46.6555
+            ],
+            [
+              8.088,
+              46.6578
+            ],
+            [
+              8.072,
+              46.6589
+            ],
+            [
+              8.0541,
+              46.6593
+            ]
+          ],
+          "kind": "hike",
+          "label": "Grosse Scheidegg – First",
+          "color": "#d97706",
+          "stroke_width": 2.5
+        }
+      },
+      {
+        "id": "t_pfingstegg_baeregg",
+        "data": {
+          "id": "t_pfingstegg_baeregg",
+          "points": [
+            [
+              8.0537,
+              46.6167
+            ],
+            [
+              8.0578,
+              46.6087
+            ],
+            [
+              8.0569,
+              46.6012
+            ],
+            [
+              8.0547,
+              46.595
+            ]
+          ],
+          "kind": "mountain-hike",
+          "label": "Pfingstegg – Bäregg",
+          "color": "#dc2626",
+          "stroke_width": 2.5
+        }
+      },
+      {
+        "id": "t_panorama_trail",
+        "data": {
+          "id": "t_panorama_trail",
+          "points": [
+            [
+              7.941,
+              46.6131
+            ],
+            [
+              7.9474,
+              46.6062
+            ],
+            [
+              7.9532,
+              46.5986
+            ],
+            [
+              7.9569,
+              46.5914
+            ],
+            [
+              7.9613,
+              46.5851
+            ]
+          ],
+          "kind": "hike",
+          "label": "Panoramaweg Männlichen",
+          "color": "#d97706",
+          "stroke_width": 2.5
+        }
+      }
+    ],
+    "regions": [
+      {
+        "id": "g_quiet_zone",
+        "data": {
+          "id": "g_quiet_zone",
+          "ring": [
+            [
+              8.005,
+              46.664
+            ],
+            [
+              8.045,
+              46.656
+            ],
+            [
+              8.05,
+              46.66
+            ],
+            [
+              8.03,
+              46.674
+            ],
+            [
+              8.008,
+              46.6735
+            ]
+          ],
+          "holes": [
+            [
+              [
+                8.0195,
+                46.6693
+              ],
+              [
+                8.0224,
+                46.6682
+              ],
+              [
+                8.0259,
+                46.669
+              ],
+              [
+                8.0252,
+                46.6703
+              ],
+              [
+                8.0214,
+                46.6707
+              ]
+            ]
+          ],
+          "label": "Wildruhezone Bachalpsee",
+          "name": "Wildruhezone Bachalpsee",
+          "kind": "protected-area",
+          "color": "#15803d",
+          "stroke_width": 1.5,
+          "opacity": 0.2
+        }
+      },
+      {
+        "id": "g_bachalpsee",
+        "data": {
+          "id": "g_bachalpsee",
+          "ring": [
+            [
+              8.0195,
+              46.6693
+            ],
+            [
+              8.0224,
+              46.6682
+            ],
+            [
+              8.0259,
+              46.669
+            ],
+            [
+              8.0252,
+              46.6703
+            ],
+            [
+              8.0214,
+              46.6707
+            ]
+          ],
+          "label": "Bachalpsee",
+          "name": "Bachalpsee",
+          "kind": "lake",
+          "color": "#0369a1",
+          "stroke_width": 1.5,
+          "opacity": 0.55
+        }
+      },
+      {
+        "id": "g_grindelwald_village",
+        "data": {
+          "id": "g_grindelwald_village",
+          "ring": [
+            [
+              8.025,
+              46.6215
+            ],
+            [
+              8.046,
+              46.622
+            ],
+            [
+              8.047,
+              46.6285
+            ],
+            [
+              8.026,
+              46.629
+            ]
+          ],
+          "label": "Dorf Grindelwald",
+          "name": "Dorf Grindelwald",
+          "kind": "settlement",
+          "color": "#6b7280",
+          "stroke_width": 1.5,
+          "opacity": 0.25
+        }
+      }
+    ]
+  },
+  "drawing": {
+    "child_id": "gismap-drawing",
+    "artifact_id": "gismap-drawing",
+    "artifact_kind": "s.stdio.semio",
+    "standard": "v1",
+    "subset": "drawing"
+  },
+  "value": {
+    "child_id": "gismap-value",
+    "artifact_id": "gismap-value",
+    "artifact_kind": "s.stdio.semio",
+    "standard": "v1",
+    "subset": "value"
+  },
+  "expected": {
+    "positions": 10,
+    "routes": 5,
+    "regions": 3
+  }
+}

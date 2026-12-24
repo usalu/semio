@@ -89,6 +89,9 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::ExportTiff(semio_s_artifact_raster_raster_editor::commands::export_tiff::ExportTiff {}),
         RasterCommand::ExportGif(semio_s_artifact_raster_raster_editor::commands::export_gif::ExportGif {}),
         RasterCommand::ExportWebp(semio_s_artifact_raster_raster_editor::commands::export_webp::ExportWebp {}),
+        RasterCommand::ExportSvg(semio_s_artifact_raster_raster_editor::commands::export_svg::ExportSvg {}),
+        RasterCommand::ExportPdf(semio_s_artifact_raster_raster_editor::commands::export_pdf::ExportPdf {}),
+        RasterCommand::ExportJson(semio_s_artifact_raster_raster_editor::commands::export_json::ExportJson {}),
         RasterCommand::TransformLayer(semio_s_artifact_raster_raster_editor::commands::transform_layer::TransformLayer { layer_id: "l1".into(), controls: transform_controls() }),
         RasterCommand::TransformSelection(semio_s_artifact_raster_raster_editor::commands::transform_selection::TransformSelection { layer_id: "l1".into(), target: "pixels".into(), controls: transform_controls(), filter: "bicubic".into() }),
         RasterCommand::NudgeLayer(semio_s_artifact_raster_raster_editor::commands::nudge_layer::NudgeLayer { dx: 1.0, dy: -10.0 }),
@@ -129,12 +132,12 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_plugin::ArtifactOwnedToolJobFactory;
     use std::collections::BTreeSet;
     assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 93);
+    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 96);
     assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
 
-    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","selectPixels","maskFromSelection","importPngFile"]).collect();
+    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportPdf","exportJson","selectPixels","maskFromSelection","importPngFile"]).collect();
     let pixels=RasterPixelEditJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(pixels.shape,ToolExecutionShape::Resumable);assert_eq!(pixels,raster_pixel_edit_contract());assert_eq!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.len(),5);for id in RASTER_PIXEL_EDIT_TOOL_IDS{assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));let lanes=match *id{"paintStroke"=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config,ArtifactToolPublicationLane::WindowTransient][..],_=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]};assert!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==lanes));}
     let bake_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🥞️flatten-layers/🧪️tests/execution.json")).unwrap();let bake=RasterLayerBakeJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();
     assert_eq!(bake.shape,ToolExecutionShape::Resumable);assert_eq!(bake.max_raw_wire_bytes,bake_fixture["maximumRawBytes"].as_u64().unwrap() as usize);assert_eq!(bake.max_work_units_per_step,bake_fixture["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(bake.max_output_bytes,bake_fixture["maximumOutputBytes"].as_u64().unwrap() as usize);
@@ -220,7 +223,7 @@ async fn every_command_round_trips_through_text_and_binary() {
 #[semio_framework_async_macros::async_test]
 async fn command_wire_keywords_are_unique_across_every_row() {
     let commands = every_command();
-    assert_eq!(commands.len(), 93, "every RasterCommand row must be covered by every_command()");
+    assert_eq!(commands.len(), 96, "every RasterCommand row must be covered by every_command()");
     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
@@ -240,6 +243,9 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::ExportTiff(_) => "export-tiff",
                 RasterCommand::ExportGif(_) => "export-gif",
                 RasterCommand::ExportWebp(_) => "export-webp",
+                RasterCommand::ExportSvg(_) => "export-svg",
+                RasterCommand::ExportPdf(_) => "export-pdf",
+                RasterCommand::ExportJson(_) => "export-json",
                 RasterCommand::ImportPng(_) => "import-png",
                 RasterCommand::ImportPngFile(_) => "import-png-file",
                 RasterCommand::PaintStroke(_) => "paint-stroke",

@@ -75,6 +75,7 @@ function PanelLiveTreeUnit({ source, render }: { readonly source: TreePanelDefin
 }
 
 import { beginNativeDragGhost, dropPlaceAttributes, useNativeDropOver, usePointerDrag } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
+import { PaneFaultBoundary } from "../📌️WindowPane/🧯️fault-boundary/🟦️.tsx";
 export { usePointerDrag };
 
 /** 📦️ Native HTML drag-and-drop event props for a host element. */
@@ -540,7 +541,7 @@ const Panel: React.FC<PanelProps> = ({
                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
                     <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
                       {activeTabTrees && bodyLeaf ? (
-                        <PanelTreeUnitsPane anchor={anchor} tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} />
+                        <PaneFaultBoundary key={bodyLeaf.id}><PanelTreeUnitsPane anchor={anchor} tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /></PaneFaultBoundary>
                       ) : null}
                     </Scrollable>
                     {onSizeChange

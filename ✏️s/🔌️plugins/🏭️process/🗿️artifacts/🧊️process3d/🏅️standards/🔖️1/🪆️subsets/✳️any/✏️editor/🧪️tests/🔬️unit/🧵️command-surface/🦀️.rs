@@ -464,8 +464,8 @@ async fn export_model_refuses_unknown_formats() {
     let fault = Process3dPlayApp::command_from_action("exportModel", &mut Some(DslValue::from(&serde_json::json!({ "format": "pdf" }))), &mut None).expect_err("unknown format");
     assert_eq!(fault.code.as_str(), "process3d.action.invalid");
     let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(&semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document());
-    assert!(semio_s_artifact_process_process3d_io::export_process3d_model(&scene, None, "pdf").is_err());
-    assert!(semio_s_artifact_process_process3d_io::export_process3d_model(&scene, None, "").is_err());
+    assert!(semio_s_artifact_process_process3d_io::export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Default::default()), None, "pdf").is_err());
+    assert!(semio_s_artifact_process_process3d_io::export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Default::default()), None, "").is_err());
 }
 
 /// 📢️ Every fault code this editor raises on a user-reachable path carries a localized en/de notice.

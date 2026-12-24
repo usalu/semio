@@ -138,6 +138,10 @@
     "member": "material_id",
     "index": "index",
     "inverseByIndex": true,
-    "memberReference": "Materials"
+    "memberReference": [
+      "Materials",
+      "GlazingMaterials",
+      "GasMaterials"
+    ]
   }
 }

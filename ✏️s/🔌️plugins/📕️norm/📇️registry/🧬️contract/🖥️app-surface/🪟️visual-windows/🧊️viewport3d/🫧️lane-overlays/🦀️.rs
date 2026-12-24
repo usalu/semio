@@ -27,12 +27,12 @@ pub fn kind_name(kind: EntityKind) -> (&'static str, &'static str) {
 }
 
 fn marker(id: String, position: V3, shape: World3dMarkerShape, text: World3dText, tone: World3dTone) -> World3dAnnotation {
-    World3dAnnotation::Marker(World3dMarker { id, position, shape, axis: None, text, tone })
+    World3dAnnotation::Marker(World3dMarker { id, position, shape, axis: None, text, tone, color: None })
 }
 
 fn grip_marker(handle: &Handle, text: World3dText, tone: World3dTone) -> World3dAnnotation {
     let axis = matches!(handle.kind, HandleKind::Translate { .. } | HandleKind::ScalarAlong { .. }).then(|| direction(&handle.kind));
-    World3dAnnotation::Marker(World3dMarker { id: format!("handle:{}", handle.id), position: v3(&handle.anchor), shape: World3dMarkerShape::Ring, axis, text, tone })
+    World3dAnnotation::Marker(World3dMarker { id: format!("handle:{}", handle.id), position: v3(&handle.anchor), shape: World3dMarkerShape::Ring, axis, text, tone, color: None })
 }
 
 fn anchor_of(scene: &StructuralScene, entity_id: &str) -> Option<V3> {

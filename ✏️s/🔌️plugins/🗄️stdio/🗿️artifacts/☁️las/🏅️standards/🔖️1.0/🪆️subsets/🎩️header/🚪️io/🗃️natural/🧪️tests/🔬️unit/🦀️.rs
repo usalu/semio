@@ -17,7 +17,7 @@ fn project(point: &LasPoint) -> serde_json::Value {
 
 fn oracle(data: Vec<u8>) -> Vec<las::Point> {
     let mut reader = las::Reader::new(std::io::Cursor::new(data)).expect("las crate reads the file");
-    reader.points().map(|point| point.expect("las crate reads the point")).collect()
+    reader.read_all().expect("las crate reads the points").points().map(|point| point.expect("las crate reads the point")).collect()
 }
 
 fn assert_oracle(points: &[LasPoint], independent: &[las::Point], name: &str) {

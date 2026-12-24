@@ -10,6 +10,12 @@
 
 import { Input } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "input-default": "Name" } },
+  de: { translation: { "input-default": "Name" } },
+});
 
 // 📝️#region 🩺️Input
 const meta = {

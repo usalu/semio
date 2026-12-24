@@ -1,0 +1,5 @@
+{
+  "mutation": "changeLayerLocked",
+  "layerId": "layer-1",
+  "newLocked": false
+}

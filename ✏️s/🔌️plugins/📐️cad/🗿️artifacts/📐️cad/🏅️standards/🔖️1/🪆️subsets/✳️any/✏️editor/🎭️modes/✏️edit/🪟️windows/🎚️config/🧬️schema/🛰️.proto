@@ -40,8 +40,27 @@ message CadWorldDislocateOptions {
   bool rotate_enabled = 2;
 }
 
+message CadWorldView {
+  string display_mode = 1;
+  string pick_filter = 2;
+  string section_axis = 3;
+  double section_offset = 4;
+  double section_minimum = 5;
+  double section_maximum = 6;
+  bool section_flipped = 7;
+  repeated string isolation_hidden_ids = 8;
+  uint32 frame_count = 9;
+  uint32 frame_basis = 10;
+  repeated double frame_minimum = 11;
+  repeated double frame_maximum = 12;
+  repeated string snaps_off = 13;
+  double grid_step = 14;
+}
+
 message CadWorldWindowConfig {
   CadWorldCamera camera = 1;
   CadWorldSun sun = 2;
   CadWorldDislocateOptions dislocate_options = 3;
+  CadWorldView view = 4;
+  string active_plane_id = 10;
 }

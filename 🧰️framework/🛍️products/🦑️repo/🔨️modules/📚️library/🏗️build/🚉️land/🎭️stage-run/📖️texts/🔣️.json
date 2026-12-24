@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
-      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
+      "en": "Expected: repo stage quickcheck <stage> [--json] [--language en|de] | repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
+      "de": "Erwartet: repo stage quickcheck <Stage> [--json] [--language en|de] | repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
     },
     "option.unknown": {
       "en": "Unknown option for stage: {option}",
@@ -133,6 +133,26 @@
     "none.lock": {
       "en": "No Cargo workspace depends on a staged, added or deleted Cargo.toml: no Cargo.lock to regenerate",
       "de": "Kein Cargo-Workspace hängt von einer vorbereiteten, hinzugefügten oder gelöschten Cargo.toml ab: keine Cargo.lock neu zu erzeugen"
+    },
+    "progress.quickcheck": {
+      "en": "Own files only: type checking the staged files of {count} change(s)",
+      "de": "Nur eigene Dateien: Typprüfung der gestagten Dateien aus {count} Änderung(en)"
+    },
+    "quickcheck.clean": {
+      "en": "Own files only: {files} staged file(s) type check; importers are not checked, the landing gate does that",
+      "de": "Nur eigene Dateien: {files} gestagte Datei(en) sind typkorrekt; Importeure werden nicht geprüft, das übernimmt das Landungs-Gate"
+    },
+    "quickcheck.failed": {
+      "en": "Own files only: {errors} new type error(s) in {files} staged file(s)",
+      "de": "Nur eigene Dateien: {errors} neue(r) Typfehler in {files} gestagten Datei(en)"
+    },
+    "quickcheck.nothing": {
+      "en": "Own files only: the stage has no TypeScript file, nothing was checked",
+      "de": "Nur eigene Dateien: die Stage hat keine TypeScript-Datei, nichts wurde geprüft"
+    },
+    "quickcheck.config": {
+      "en": "No TypeScript configuration at {file}",
+      "de": "Keine TypeScript-Konfiguration unter {file}"
     },
     "verdict.passed": {
       "en": "stage {command} passed in {seconds} s",

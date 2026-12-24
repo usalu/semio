@@ -420,44 +420,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         self.opening.document_opening = Some(opening);
     }
 
-    /// 🧩️ Continues a resolved hub open: a hub-resolved program replaces the local one of its plugin (a local
-    /// program no longer mounts a hub document it is not the lease's component for), then the app instance
-    /// is created on it; a local program that already is the lease's component seeds the document into the
-    /// mounted session when it runs the app already.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub async fn continue_resolved_open(&mut self, mut opening: ShellDocumentOpening, resolved: Option<ProgramBridgeEntry>) {
-        let fresh = resolved.is_some();
-        if let Some(program) = resolved {
-            self.plugins.plugins.retain(|entry| entry.plugin_id != program.plugin_id);
-            self.plugins.plugins.push(program);
-        }
-        let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == opening.plugin_id).cloned() else {
-            self.opening.document_opening = Some(opening);
-            self.opening.fail_document_opening("the resolved plugin is not mounted".to_string(), &mut self.chrome, &self.prefs);
-            return;
-        };
-        let Some(app) = program.manifest.apps.iter().find(|app| app.id == opening.app_id).cloned() else {
-            let reason = format!("{} declares no app {}", program.plugin_id, opening.app_id);
-            self.opening.document_opening = Some(opening);
-            self.opening.fail_document_opening(reason, &mut self.chrome, &self.prefs);
-            return;
-        };
-        opening.label = app.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string();
-        if !fresh && self.docs.session.as_ref().is_some_and(|session| session.plugin_id == program.plugin_id && session.app.id == app.id) {
-            let document = opening.document.take();
-            self.opening.document_opening = Some(opening);
-            if let Some(document) = document {
-                self.begin_document_seed(document).await;
-            }
-            return;
-        }
-        let app_id = app.id.clone();
-        let (terminology, locale) = (self.prefs.active_terminology(), self.prefs.active_locale());
-        opening.pending = Some(ShellDetached::spawn(async move { program.create_app(&app_id).await.map(ShellDocumentOpenAnswer::Instantiated) }));
-        opening.phase = ShellDocumentOpenPhase::Instantiating;
-        self.opening.document_opening = Some(opening);
-    }
-
     //#endregion 🔖️DirectoryAndIdentity
 }
 //#endregion ShellActions

@@ -79,10 +79,16 @@ async fn every_new_entity_gets_an_id_no_collection_holds() {
 #[semio_framework_async_macros::async_test]
 async fn a_missing_container_or_an_unknown_kind_is_refused_with_a_stable_code() {
     assert_eq!(create("teapot", "", "", &[], false).err().map(|fault| fault.code.0), Some("bim.create.kind-unknown".to_string()));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_empty_model_gets_its_containers_and_type_in_the_same_edit() {
     let empty = ModelSnapshot::default();
     let mut ctx = ctx(&[]);
-    let refused = run(&empty, |doc, cfg| handle(&CreateEntity { kind: "wall".into(), parent: String::new(), name: String::new() }, doc, cfg, &mut ctx));
-    assert_eq!(refused.err().map(|fault| fault.code.0), Some("bim.create.storey-missing".to_string()));
+    let emit = run(&empty, |doc, cfg| handle(&CreateEntity { kind: "wall".into(), parent: String::new(), name: String::new() }, doc, cfg, &mut ctx)).expect("creates");
+    let after = emit.artifact_mutations.iter().fold(empty.clone(), |state, mutation| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&state, mutation).expect("applies"));
+    assert_eq!(emit.artifact_mutations.len(), 7);
+    assert_eq!((after.sites.len(), after.buildings.len(), after.storeys.len(), after.views.len(), after.wall_types.len(), after.walls.len()), (1, 1, 1, 1, 1, 1));
 }
 
 #[semio_framework_async_macros::async_test]

@@ -3,7 +3,7 @@
   "id": "surface.plane",
   "version": "1.0.0",
   "label": {"native": {"en": "Plane", "de": "Ebene"}, "reuse": {"en": "Plane", "de": "Ebene"}},
-  "key": "2",
+  "key": "pn",
   "produces": {"typology": "spatial.shape.surface.plane"},
   "interaction": {
     "spatialGroundPick": true,
@@ -95,6 +95,62 @@
         },
         "then": {"kind": "const", "value": -1},
         "else": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "draggedCorner",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+        "then": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "side",
+              "value": {
+                "kind": "call",
+                "function": "max",
+                "args": [
+                  {
+                    "kind": "abs",
+                    "arg": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "definition", "name": "cursorX"},
+                      "right": {"kind": "definition", "name": "anchorX"}
+                    }
+                  },
+                  {
+                    "kind": "abs",
+                    "arg": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "definition", "name": "cursorY"},
+                      "right": {"kind": "definition", "name": "anchorY"}
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "in": {
+            "kind": "vector",
+            "x": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "definition", "name": "anchorX"},
+              "right": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "widthSide"}, "right": {"kind": "var", "name": "side"}}
+            },
+            "y": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "definition", "name": "anchorY"},
+              "right": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "depthSide"}, "right": {"kind": "var", "name": "side"}}
+            },
+            "z": {"kind": "definition", "name": "anchorHeight"}
+          }
+        },
+        "else": {"kind": "definition", "name": "levelCursor"}
       }
     },
     {
@@ -269,6 +325,24 @@
       }
     },
     {
+      "name": "pointerOffsetX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 0}]},
+        "right": {"kind": "definition", "name": "anchorX"}
+      }
+    },
+    {
+      "name": "pointerOffsetY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 1}]},
+        "right": {"kind": "definition", "name": "anchorY"}
+      }
+    },
+    {
       "name": "pointerSpansDepth",
       "value": {
         "kind": "binop",
@@ -278,15 +352,7 @@
           "kind": "binop",
           "operation": "*",
           "left": {"kind": "definition", "name": "spanFactor"},
-          "right": {
-            "kind": "abs",
-            "arg": {
-              "kind": "binop",
-              "operation": "-",
-              "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 1}]},
-              "right": {"kind": "definition", "name": "anchorY"}
-            }
-          }
+          "right": {"kind": "abs", "arg": {"kind": "definition", "name": "pointerOffsetY"}}
         }
       }
     },
@@ -331,28 +397,49 @@
     {
       "name": "cornerValid",
       "expr": {
-        "kind": "all",
+        "kind": "any",
         "args": [
           {
-            "kind": "binop",
-            "operation": ">=",
-            "right": {"kind": "const", "value": 0.02},
-            "left": {
-              "kind": "binop",
-              "operation": "*",
-              "left": {"kind": "definition", "name": "spanFactor"},
-              "right": {
-                "kind": "abs",
-                "arg": {
+            "kind": "all",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "right": {"kind": "const", "value": 0.02},
+                "left": {
                   "kind": "binop",
-                  "operation": "-",
-                  "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 0}]},
-                  "right": {"kind": "definition", "name": "anchorX"}
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "spanFactor"},
+                  "right": {"kind": "abs", "arg": {"kind": "definition", "name": "pointerOffsetX"}}
                 }
-              }
-            }
+              },
+              {"kind": "definition", "name": "pointerSpansDepth"}
+            ]
           },
-          {"kind": "definition", "name": "pointerSpansDepth"}
+          {
+            "kind": "all",
+            "args": [
+              {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "spanFactor"},
+                  "right": {
+                    "kind": "call",
+                    "function": "max",
+                    "args": [
+                      {"kind": "abs", "arg": {"kind": "definition", "name": "pointerOffsetX"}},
+                      {"kind": "abs", "arg": {"kind": "definition", "name": "pointerOffsetY"}}
+                    ]
+                  }
+                },
+                "right": {"kind": "const", "value": 0.02}
+              }
+            ]
+          }
         ]
       }
     },
@@ -506,6 +593,7 @@
       },
       {
         "name": "other_corner_or_length",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -527,7 +615,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
-                    "value": {"kind": "definition", "name": "levelCursor"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   },
                   {
                     "mutation": "assign",
@@ -564,7 +652,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
-                    "value": {"kind": "definition", "name": "levelCursor"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   },
                   {
                     "mutation": "assign",
@@ -907,8 +995,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the first corner (E: from the center)", "de": "Erste Ecke anklicken (E: aus der Mitte)"},
-              "reuse": {"en": "Click the first corner (E: from the center)", "de": "Erste Ecke anklicken (E: aus der Mitte)"}
+              "native": {
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
+              },
+              "reuse": {
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -935,8 +1029,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the opposite corner, or type the width (W)", "de": "Gegenüberliegende Ecke anklicken oder Breite eingeben (W)"},
-              "reuse": {"en": "Click the opposite corner, or type the width (W)", "de": "Gegenüberliegende Ecke anklicken oder Breite eingeben (W)"}
+              "native": {
+                "en": "Click the opposite corner or type the width (Shift: square)",
+                "de": "Gegenecke anklicken oder Breite eingeben (Umschalt: Quadrat)"
+              },
+              "reuse": {
+                "en": "Click the opposite corner or type the width (Shift: square)",
+                "de": "Gegenecke anklicken oder Breite eingeben (Umschalt: Quadrat)"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1024,8 +1124,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Type the depth (D), or click to set it", "de": "Tiefe eingeben (D) oder anklicken"},
-              "reuse": {"en": "Type the depth (D), or click to set it", "de": "Tiefe eingeben (D) oder anklicken"}
+              "native": {"en": "Type the depth or click to set it", "de": "Tiefe eingeben oder anklicken"},
+              "reuse": {"en": "Type the depth or click to set it", "de": "Tiefe eingeben oder anklicken"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },

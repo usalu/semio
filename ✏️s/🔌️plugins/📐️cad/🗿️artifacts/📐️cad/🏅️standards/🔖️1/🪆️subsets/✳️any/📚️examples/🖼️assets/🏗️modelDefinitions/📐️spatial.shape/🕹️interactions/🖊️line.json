@@ -56,7 +56,12 @@
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "endpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "midpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "center"}},
-          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}}
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "intersection"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "quadrant"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "perpendicular"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "tangent"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "nearest"}}
         ]
       }
     },
@@ -67,7 +72,16 @@
         "args": [
           {"kind": "definition", "name": "angleIsLocked"},
           {"kind": "definition", "name": "lockedLength"},
-          {"kind": "all", "args": [{"kind": "definition", "name": "angleSnapOn"}, {"kind": "not", "arg": {"kind": "definition", "name": "onObjectSnap"}}]}
+          {
+            "kind": "all",
+            "args": [
+              {
+                "kind": "any",
+                "args": [{"kind": "definition", "name": "angleSnapOn"}, {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]}]
+              },
+              {"kind": "not", "arg": {"kind": "definition", "name": "onObjectSnap"}}
+            ]
+          }
         ]
       }
     },
@@ -87,13 +101,18 @@
         "then": {"kind": "definition", "name": "lockedBearing"},
         "else": {
           "kind": "if",
-          "condition": {"kind": "definition", "name": "angleSnapOn"},
-          "then": {
-            "kind": "call",
-            "function": "snapTo",
-            "args": [{"kind": "definition", "name": "aimBearing"}, {"kind": "call", "function": "radians", "args": [{"kind": "const", "value": 15}]}]
-          },
-          "else": {"kind": "definition", "name": "aimBearing"}
+          "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+          "then": {"kind": "call", "function": "snapTo", "args": [{"kind": "definition", "name": "aimBearing"}, {"kind": "const", "value": 1.5707963267948966}]},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "angleSnapOn"},
+            "then": {
+              "kind": "call",
+              "function": "snapTo",
+              "args": [{"kind": "definition", "name": "aimBearing"}, {"kind": "call", "function": "radians", "args": [{"kind": "const", "value": 15}]}]
+            },
+            "else": {"kind": "definition", "name": "aimBearing"}
+          }
         }
       }
     },
@@ -510,6 +529,7 @@
       },
       {
         "name": "end_of_line",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -807,8 +827,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the start point (B: draw from the middle)", "de": "Startpunkt anklicken (B: aus der Mitte zeichnen)"},
-              "reuse": {"en": "Click the start point (B: draw from the middle)", "de": "Startpunkt anklicken (B: aus der Mitte zeichnen)"}
+              "native": {
+                "en": "Click or drag from the start point",
+                "de": "Ab dem Startpunkt klicken oder ziehen"
+              },
+              "reuse": {
+                "en": "Click or drag from the start point",
+                "de": "Ab dem Startpunkt klicken oder ziehen"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -846,8 +872,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the end point, or type length (L) and angle (N)", "de": "Endpunkt anklicken oder Länge (L) und Winkel (N) eingeben"},
-              "reuse": {"en": "Click the end point, or type length (L) and angle (N)", "de": "Endpunkt anklicken oder Länge (L) und Winkel (N) eingeben"}
+              "native": {
+                "en": "Click the end point or type length and angle (Shift: 90°)",
+                "de": "Endpunkt anklicken oder Länge und Winkel eingeben (Umschalt: 90°)"
+              },
+              "reuse": {
+                "en": "Click the end point or type length and angle (Shift: 90°)",
+                "de": "Endpunkt anklicken oder Länge und Winkel eingeben (Umschalt: 90°)"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },

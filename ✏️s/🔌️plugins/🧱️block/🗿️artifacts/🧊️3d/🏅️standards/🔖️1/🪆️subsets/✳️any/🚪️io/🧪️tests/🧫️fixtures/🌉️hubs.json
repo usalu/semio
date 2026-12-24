@@ -1,0 +1,160 @@
+{
+  "objectKind": {
+    "id": "tile",
+    "name": "Tile",
+    "label": "Concrete tile"
+  },
+  "vortexKinds": [
+    {
+      "id": "door",
+      "name": "Door",
+      "label": "Door grip",
+      "color": "#ff0000",
+      "linkKind": "cable"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "label": "Window grip",
+      "color": "#0000ff",
+      "linkKind": "cable"
+    }
+  ],
+  "vortices": [
+    {
+      "id": "east",
+      "kind": "door",
+      "position": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "radius": 0.25
+    },
+    {
+      "id": "south",
+      "kind": "window",
+      "position": [
+        -4.0,
+        0.5,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.5
+    }
+  ],
+  "compatibility": [
+    {
+      "id": "c0",
+      "source": "door",
+      "target": "window",
+      "bidirectional": true
+    }
+  ],
+  "externalMeshUrl": "/mesh/tile.glb",
+  "triangle": {
+    "id": "wedge",
+    "positions": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0.5
+      ]
+    ],
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "expected": {
+    "points": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        -4,
+        0.5,
+        0
+      ]
+    ],
+    "normals": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        -1,
+        0,
+        0
+      ]
+    ],
+    "columns": [
+      "id",
+      "kind",
+      "kindName",
+      "kindLabel",
+      "kindColor",
+      "linkKind",
+      "label",
+      "x",
+      "y",
+      "z",
+      "directionX",
+      "directionY",
+      "directionZ",
+      "radius"
+    ],
+    "graphNodes": [
+      "tile",
+      "vortex-kind/door",
+      "vortex-kind/window"
+    ],
+    "graphEdges": [
+      [
+        "c0",
+        "vortex-kind/door",
+        "vortex-kind/window"
+      ]
+    ],
+    "kitTypes": [
+      [
+        "tile",
+        "Tile",
+        "object-kind"
+      ],
+      [
+        "door",
+        "Door",
+        "vortex-kind"
+      ],
+      [
+        "window",
+        "Window",
+        "vortex-kind"
+      ]
+    ]
+  }
+}

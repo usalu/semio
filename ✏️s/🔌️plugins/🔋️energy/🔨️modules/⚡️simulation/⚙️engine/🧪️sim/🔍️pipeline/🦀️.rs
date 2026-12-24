@@ -15,30 +15,35 @@ impl EnergyJobAuthority {
         }
     }
 
+    /// 🚫️ The rule that refused this run's model and the object that broke it, once validation has found one.
+    pub fn refusal(&self) -> Option<model::ModelRefusal> {
+        model::ModelRule::from_code(self.validation.fatal_code).map(|rule| model::ModelRefusal { rule, entity: self.validation.fatal_entity })
+    }
+
     pub(super) fn step_validation(&mut self) -> bool {
         let work = &mut self.validation;
         match work.stage {
             ValidationStage::ReserveZones => {
                 if work.zone_ids.admit(self.model.zones.len()).is_err() {
-                    work.fatal_code = 1;
+                    work.refuse(model::ModelRule::CapacityExceeded, 0);
                 }
                 advance_validation(work, ValidationStage::ReserveMaterials);
             }
             ValidationStage::ReserveMaterials => {
                 if work.material_ids.admit(self.model.materials.len() + self.model.glazing_materials.len() + self.model.gas_materials.len()).is_err() {
-                    work.fatal_code = 1;
+                    work.refuse(model::ModelRule::CapacityExceeded, 0);
                 }
                 advance_validation(work, ValidationStage::ReserveConstructions);
             }
             ValidationStage::ReserveConstructions => {
                 if work.construction_ids.admit(self.model.constructions.len()).is_err() {
-                    work.fatal_code = 1;
+                    work.refuse(model::ModelRule::CapacityExceeded, 0);
                 }
                 advance_validation(work, ValidationStage::ReserveSurfaces);
             }
             ValidationStage::ReserveSurfaces => {
                 if work.surface_ids.admit(self.model.surfaces.len()).is_err() {
-                    work.fatal_code = 1;
+                    work.refuse(model::ModelRule::CapacityExceeded, 0);
                 }
                 advance_validation(work, ValidationStage::IndexZones);
             }
@@ -46,13 +51,13 @@ impl EnergyJobAuthority {
                 if let Some(zone) = self.model.zones.get(work.cursor) {
                     match work.zone_ids.insert(zone.id, ()) {
                         Ok(None) => {}
-                        Ok(Some(_)) => work.fatal_code = 2,
-                        Err(_) => work.fatal_code = 1,
+                        Ok(Some(_)) => work.refuse(model::ModelRule::DuplicateZone, zone.id.0),
+                        Err(_) => work.refuse(model::ModelRule::CapacityExceeded, 0),
                     }
                     work.cursor += 1;
                 } else {
                     if work.zone_ids.is_empty() {
-                        work.fatal_code = 3;
+                        work.refuse(model::ModelRule::NoZones, 0);
                     }
                     advance_validation(work, ValidationStage::IndexMaterials);
                 }
@@ -64,8 +69,8 @@ impl EnergyJobAuthority {
                 if let Some(layer_id) = layer {
                     match work.material_ids.insert(layer_id, ()) {
                         Ok(None) => {}
-                        Ok(Some(_)) => work.fatal_code = 4,
-                        Err(_) => work.fatal_code = 1,
+                        Ok(Some(_)) => work.refuse(model::ModelRule::DuplicateMaterial, layer_id.0),
+                        Err(_) => work.refuse(model::ModelRule::CapacityExceeded, 0),
                     }
                     work.cursor += 1;
                 } else {
@@ -76,8 +81,8 @@ impl EnergyJobAuthority {
                 if let Some(construction) = self.model.constructions.get(work.cursor) {
                     match work.construction_ids.insert(construction.id, ()) {
                         Ok(None) => {}
-                        Ok(Some(_)) => work.fatal_code = 5,
-                        Err(_) => work.fatal_code = 1,
+                        Ok(Some(_)) => work.refuse(model::ModelRule::DuplicateConstruction, construction.id.0),
+                        Err(_) => work.refuse(model::ModelRule::CapacityExceeded, 0),
                     }
                     work.cursor += 1;
                 } else {
@@ -88,8 +93,8 @@ impl EnergyJobAuthority {
                 if let Some(surface) = self.model.surfaces.get(work.cursor) {
                     match work.surface_ids.insert(surface.id, ()) {
                         Ok(None) => {}
-                        Ok(Some(_)) => work.fatal_code = 6,
-                        Err(_) => work.fatal_code = 1,
+                        Ok(Some(_)) => work.refuse(model::ModelRule::DuplicateSurface, surface.id.0),
+                        Err(_) => work.refuse(model::ModelRule::CapacityExceeded, 0),
                     }
                     work.cursor += 1;
                 } else {
@@ -98,8 +103,10 @@ impl EnergyJobAuthority {
             }
             ValidationStage::CheckZones => {
                 if let Some(zone) = self.model.zones.get(work.cursor) {
-                    if zone.volume_m3 <= 0.0 {
-                        work.fatal_code = 7;
+                    if !zone.has_positive_volume() {
+                        work.refuse(model::ModelRule::ZoneVolume, zone.id.0);
+                    } else if self.model.zones[..work.cursor].iter().any(|other| other.name == zone.name) {
+                        work.refuse(model::ModelRule::DuplicateZoneName, zone.id.0);
                     }
                     work.cursor += 1;
                 } else {
@@ -107,9 +114,21 @@ impl EnergyJobAuthority {
                 }
             }
             ValidationStage::CheckMaterials => {
+                let materials = self.model.materials.len();
+                let glazing = self.model.glazing_materials.len();
                 if let Some(material) = self.model.materials.get(work.cursor) {
-                    if material.thickness_m <= 0.0 || material.conductivity_w_m_k <= 0.0 {
-                        work.fatal_code = 8;
+                    if !material.has_valid_properties() {
+                        work.refuse(model::ModelRule::MaterialProperties, material.id.0);
+                    }
+                    work.cursor += 1;
+                } else if let Some(pane) = self.model.glazing_materials.get(work.cursor - materials) {
+                    if !pane.has_valid_properties() {
+                        work.refuse(model::ModelRule::GlazingProperties, pane.id.0);
+                    }
+                    work.cursor += 1;
+                } else if let Some(gas) = self.model.gas_materials.get(work.cursor - materials - glazing) {
+                    if !gas.has_valid_properties() {
+                        work.refuse(model::ModelRule::GasProperties, gas.id.0);
                     }
                     work.cursor += 1;
                 } else {
@@ -119,7 +138,7 @@ impl EnergyJobAuthority {
             ValidationStage::CheckConstructions => {
                 if let Some(construction) = self.model.constructions.get(work.cursor) {
                     if construction.layer_material_ids.is_empty() {
-                        work.fatal_code = 9;
+                        work.refuse(model::ModelRule::ConstructionEmpty, construction.id.0);
                         work.cursor += 1;
                     } else {
                         work.stage = ValidationStage::CheckConstructionLayers;
@@ -133,10 +152,13 @@ impl EnergyJobAuthority {
                 let construction = &self.model.constructions[work.cursor];
                 if let Some(material_id) = construction.layer_material_ids.get(work.child_cursor) {
                     if !work.material_ids.contains_key(material_id) {
-                        work.fatal_code = 10;
+                        work.refuse(model::ModelRule::ConstructionUnknownLayer, construction.id.0);
                     }
                     work.child_cursor += 1;
                 } else {
+                    if !self.model.glazing_stack_is_valid(construction) {
+                        work.refuse(model::ModelRule::GlazingStack, construction.id.0);
+                    }
                     work.cursor += 1;
                     work.child_cursor = 0;
                     work.stage = ValidationStage::CheckConstructions;
@@ -144,12 +166,11 @@ impl EnergyJobAuthority {
             }
             ValidationStage::CheckSurfaces => {
                 if let Some(surface) = self.model.surfaces.get(work.cursor) {
-                    if !work.zone_ids.contains_key(&surface.zone_id) || !work.construction_ids.contains_key(&surface.construction_id) || surface.vertices_m.len() < 3 {
-                        work.fatal_code = 11;
-                    }
-                    if let model::OutsideBoundary::Interzone(other) = surface.outside_boundary_condition {
+                    if !work.zone_ids.contains_key(&surface.zone_id) || !work.construction_ids.contains_key(&surface.construction_id) || !surface.encloses_area() {
+                        work.refuse(model::ModelRule::SurfaceInvalid, surface.id.0);
+                    } else if let model::OutsideBoundary::Interzone(other) = surface.outside_boundary_condition {
                         if !work.surface_ids.contains_key(&other) {
-                            work.fatal_code = 12;
+                            work.refuse(model::ModelRule::InterzoneMissing, surface.id.0);
                         }
                     }
                     work.cursor += 1;
@@ -158,9 +179,15 @@ impl EnergyJobAuthority {
                 }
             }
             ValidationStage::CheckFenestrations => {
-                if let Some(fenestration) = self.model.fenestrations.get(work.cursor) {
-                    if !work.surface_ids.contains_key(&fenestration.surface_id) {
-                        work.fatal_code = 13;
+                if let Some(window) = self.model.fenestrations.get(work.cursor) {
+                    if !work.surface_ids.contains_key(&window.surface_id) {
+                        work.refuse(model::ModelRule::FenestrationHost, window.id.0);
+                    } else if window.glazing_construction_id.is_some_and(|glazing| !work.construction_ids.contains_key(&glazing)) {
+                        work.refuse(model::ModelRule::FenestrationGlazing, window.id.0);
+                    } else if !window.has_valid_properties() {
+                        work.refuse(model::ModelRule::FenestrationProperties, window.id.0);
+                    } else if self.model.surfaces.iter().find(|surface| surface.id == window.surface_id).is_some_and(|host| !window.polygon_fits(host)) {
+                        work.refuse(model::ModelRule::FenestrationPolygon, window.id.0);
                     }
                     work.cursor += 1;
                 } else {
@@ -168,31 +195,40 @@ impl EnergyJobAuthority {
                 }
             }
             ValidationStage::CheckZoneReferences => {
-                let zone_id = match work.zone_reference_family {
-                    0 => self.model.thermostats.get(work.cursor).map(|value| value.zone_id),
-                    1 => self.model.humidistats.get(work.cursor).map(|value| value.zone_id),
-                    2 => self.model.ideal_loads.get(work.cursor).map(|value| value.zone_id),
-                    3 => self.model.zone_equipment.get(work.cursor).map(|value| value.zone_id),
-                    4 => self.model.mechanical_ventilations.get(work.cursor).map(|value| value.zone_id),
-                    5 => self.model.daylight_zones.get(work.cursor).map(|value| value.zone_id),
-                    _ => {
-                        advance_validation(work, ValidationStage::CheckPvThermal);
-                        None
-                    }
+                let model = &self.model;
+                let cursor = work.cursor;
+                let row = match work.zone_reference_family {
+                    0 => model.thermostats.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [Some(row.heating_setpoint_schedule_id), Some(row.cooling_setpoint_schedule_id)])),
+                    1 => model.humidistats.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [None, None])),
+                    2 => model.ideal_loads.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [None, None])),
+                    3 => model.zone_equipment.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [None, None])),
+                    4 => model.mechanical_ventilations.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [Some(row.schedule_id), None])),
+                    5 => model.daylight_zones.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [None, None])),
+                    6 => model.people.get(cursor).map(|row| (row.id.0, None, [Some(row.schedule_id), Some(row.activity_schedule_id)])),
+                    7 => model.lighting.get(cursor).map(|row| (row.id.0, None, [Some(row.schedule_id), None])),
+                    8 => model.equipment.get(cursor).map(|row| (row.id.0, None, [Some(row.schedule_id), None])),
+                    9 => model.infiltrations.get(cursor).map(|row| (row.id.0, None, [Some(row.schedule_id), None])),
+                    10 => model.spaces.get(cursor).map(|row| (row.id.0, Some(row.zone_id), [None, None])),
+                    11 => model.air_loops.get(cursor).map(|row| (row.id.0, row.terminal_zone_ids.iter().copied().find(|zone| !work.zone_ids.contains_key(zone)), [None, None])),
+                    _ => None,
                 };
-                if let Some(zone_id) = zone_id {
-                    if !work.zone_ids.contains_key(&zone_id) {
-                        work.fatal_code = 14;
+                if let Some((owner, zone_id, schedules)) = row {
+                    if zone_id.is_some_and(|zone_id| !work.zone_ids.contains_key(&zone_id)) {
+                        work.refuse(model::ModelRule::ZoneReference, owner);
+                    } else if schedules.into_iter().flatten().any(|id| !self.config.schedules.contains(id) && !self.model.schedules.contains(id)) {
+                        work.refuse(model::ModelRule::ScheduleReference, owner);
                     }
                     work.cursor += 1;
-                } else if work.zone_reference_family <= 5 {
+                } else if work.zone_reference_family < 11 {
                     work.zone_reference_family += 1;
                     work.cursor = 0;
+                } else {
+                    advance_validation(work, ValidationStage::CheckPvThermal);
                 }
             }
             ValidationStage::CheckPvThermal => {
                 if let Some(pv) = self.model.pv_systems.get(work.cursor) {
-                    if !pv.thermal_parameters_valid() { work.fatal_code = 15; }
+                    if !pv.thermal_parameters_valid() { work.refuse(model::ModelRule::PvThermal, pv.id.0); }
                     work.cursor += 1;
                 } else { advance_validation(work, ValidationStage::Complete); }
             }
@@ -205,28 +241,22 @@ impl EnergyJobAuthority {
         let work = &mut self.finalization;
         match work.stage {
             FinalizationStage::MeterTotals => {
-                if let Some(name) = self.meter_order.get(work.cursor) {
-                    let _ = name;
-                    if let Some(meter) = self.meters.meters.get_index(work.cursor) {
-                        match meter.fuel {
-                            FuelType::Electricity => work.electricity_kwh += meter.energy_kwh(),
-                            FuelType::NaturalGas => work.gas_kwh += meter.energy_kwh(),
-                            _ => {}
-                        }
-                    }
-                    work.cursor += 1;
-                } else {
-                    advance_finalization(work, FinalizationStage::FloorArea);
+                if let Some(figures) = self.ledger.as_ref().and_then(|ledger| LedgerFigures::read(&ledger.bytes())) {
+                    work.electricity_kwh = figures.carrier(Carrier::Electricity).annual_kwh();
+                    work.gas_kwh = figures.carrier(Carrier::NaturalGas).annual_kwh();
+                    work.district_heating_kwh = figures.carrier(Carrier::DistrictHeating).annual_kwh();
+                    work.district_cooling_kwh = figures.carrier(Carrier::DistrictCooling).annual_kwh();
+                    work.other_fuel_kwh = figures.carrier(Carrier::OtherFuel).annual_kwh();
+                    work.ideal_heating_kwh = figures.carrier(Carrier::IdealHeating).annual_kwh();
+                    work.ideal_cooling_kwh = figures.carrier(Carrier::IdealCooling).annual_kwh();
+                    work.floor_area_m2 = figures.floor_area_m2();
+                    work.resilience.unmet_heating_hours = figures.zones.iter().map(|zone| zone.unmet_heating_hours).sum();
+                    work.resilience.unmet_cooling_hours = figures.zones.iter().map(|zone| zone.unmet_cooling_hours).sum();
                 }
+                advance_finalization(work, FinalizationStage::FloorArea);
             }
             FinalizationStage::FloorArea => {
-                if let Some(zone) = self.model.zones.get(work.cursor) {
-                    work.floor_area_m2 += zone.volume_m3 / 3.0;
-                    work.cursor += 1;
-                } else {
-                    work.floor_area_m2 = work.floor_area_m2.max(1.0);
-                    advance_finalization(work, FinalizationStage::HistoryResilience);
-                }
+                advance_finalization(work, FinalizationStage::HistoryResilience);
             }
             FinalizationStage::HistoryResilience => {
                 if let Some(temperature) = self.zone_temperature_history.get(work.cursor).copied() {
@@ -236,25 +266,6 @@ impl EnergyJobAuthority {
                     if temperature < 10.0 {
                         work.resilience.hours_below_10c += 1;
                     }
-                    if temperature < 19.0 {
-                        work.resilience.unmet_heating_hours += 1;
-                    }
-                    if temperature > 27.0 {
-                        work.resilience.unmet_cooling_hours += 1;
-                    }
-                    work.cursor += 1;
-                } else {
-                    advance_finalization(work, FinalizationStage::TariffPeriod);
-                }
-            }
-            FinalizationStage::TariffPeriod => {
-                work.annual_cost = work.electricity_kwh * 0.1 * 12.0;
-                advance_finalization(work, FinalizationStage::LifeCycleYear);
-            }
-            FinalizationStage::LifeCycleYear => {
-                if work.cursor < 25 {
-                    let year = work.cursor + 1;
-                    work.present_value_energy += work.annual_cost / 1.03_f64.powi(year as i32);
                     work.cursor += 1;
                 } else {
                     advance_finalization(work, FinalizationStage::SummaryElectricity);
@@ -269,36 +280,44 @@ impl EnergyJobAuthority {
             FinalizationStage::SummaryGas => {
                 let value = work.gas_kwh;
                 if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Natural Gas", value, "kWh") {
+                    advance_finalization(work, FinalizationStage::SummaryDistrictHeating);
+                }
+            }
+            FinalizationStage::SummaryDistrictHeating => {
+                let value = work.district_heating_kwh;
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "District Heating", value, "kWh") {
+                    advance_finalization(work, FinalizationStage::SummaryDistrictCooling);
+                }
+            }
+            FinalizationStage::SummaryDistrictCooling => {
+                let value = work.district_cooling_kwh;
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "District Cooling", value, "kWh") {
+                    advance_finalization(work, FinalizationStage::SummaryOtherFuel);
+                }
+            }
+            FinalizationStage::SummaryOtherFuel => {
+                let value = work.other_fuel_kwh;
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Other Fuel", value, "kWh") {
+                    advance_finalization(work, FinalizationStage::SummaryIdealHeating);
+                }
+            }
+            FinalizationStage::SummaryIdealHeating => {
+                let value = work.ideal_heating_kwh;
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Ideal Loads Heating", value, "kWh") {
+                    advance_finalization(work, FinalizationStage::SummaryIdealCooling);
+                }
+            }
+            FinalizationStage::SummaryIdealCooling => {
+                let value = work.ideal_cooling_kwh;
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Ideal Loads Cooling", value, "kWh") {
                     advance_finalization(work, FinalizationStage::SummaryEui);
                 }
             }
             FinalizationStage::SummaryEui => {
-                let value = work.electricity_kwh / work.floor_area_m2;
-                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Energy Use Intensity", value, "kWh/m²") {
-                    advance_finalization(work, FinalizationStage::SummaryAnnualCost);
+                let value = per_area(site_kwh(work), work.floor_area_m2);
+                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Site Energy Use Intensity", value, "kWh/m²") {
+                    advance_finalization(work, FinalizationStage::Resilience);
                 }
-            }
-            FinalizationStage::SummaryAnnualCost => {
-                let value = work.annual_cost;
-                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "Annual Energy Cost", value, "USD") {
-                    advance_finalization(work, FinalizationStage::SummaryLcca);
-                }
-            }
-            FinalizationStage::SummaryLcca => {
-                let value = work.present_value_energy;
-                if build_summary_row_step(work, &mut self.final_summaries, self.result_backing.summary_slots, "LCCA Present Value", value, "USD") {
-                    advance_finalization(work, FinalizationStage::Environmental);
-                }
-            }
-            FinalizationStage::Environmental => {
-                let factors = SourceEnergyFactors::default();
-                let emissions = EmissionFactors::default();
-                self.final_environmental = Some(EnvironmentalMetrics {
-                    site_energy_kwh: work.electricity_kwh + work.gas_kwh,
-                    source_energy_kwh: work.electricity_kwh * factors.electricity + work.gas_kwh * factors.natural_gas,
-                    co2_kg: work.electricity_kwh * emissions.electricity_kg_per_kwh + work.gas_kwh * emissions.natural_gas_kg_per_kwh,
-                });
-                advance_finalization(work, FinalizationStage::Resilience);
             }
             FinalizationStage::Resilience => {
                 self.final_resilience = Some(work.resilience.clone());
@@ -313,13 +332,12 @@ impl EnergyJobAuthority {
         let Some(zone) = self.model.zones.get(self.aggregate_zone_cursor) else { return true };
         let Some(zone_state) = self.state.as_ref().and_then(|state| state.zones.get(&zone.id)) else { return true };
         let work = self.aggregate_zone_work.get_or_insert_with(AggregateZoneWork::new);
-        let dt_s = 3600.0;
         match work.stage {
             AggregateZoneStage::Temperature | AggregateZoneStage::HeatingPower | AggregateZoneStage::CoolingPower => {
                 let (offset, prefix, unit, value, next) = match work.stage {
                     AggregateZoneStage::Temperature => (0, "Zone Air Temperature [", Unit::Celsius, zone_state.mean_air_temp_c, AggregateZoneStage::HeatingPower),
                     AggregateZoneStage::HeatingPower => (1, "Zone Heating Power [", Unit::Watts, zone_state.delivered.heating_w, AggregateZoneStage::CoolingPower),
-                    _ => (2, "Zone Cooling Power [", Unit::Watts, zone_state.delivered.cooling_w, AggregateZoneStage::Heating),
+                    _ => (2, "Zone Cooling Power [", Unit::Watts, zone_state.delivered.cooling_w, AggregateZoneStage::Ledger),
                 };
                 if self.hour_index == 0 && work.phase == 0 {
                     if !copy_aggregate_names_step(work, [prefix, zone.name.as_str(), "]"]) {
@@ -381,58 +399,10 @@ impl EnergyJobAuthority {
                 if offset == 0 { self.zone_temperature_history.push(zone_state.mean_air_temp_c); }
                 work.advance(next);
             }
-            AggregateZoneStage::Heating => {
-                if self.hour_index == 0 && work.phase == 0 {
-                    if !copy_aggregate_names_step(work, ["", zone.name.as_str(), " Heating"]) {
-                        return false;
-                    }
-                    work.phase = 1;
-                } else if self.hour_index != 0 && work.phase == 0 {
-                    work.phase = 2;
+            AggregateZoneStage::Ledger => {
+                if let Some(ledger) = self.ledger.as_mut() {
+                    record_zone_hour(ledger, self.aggregate_zone_cursor, self.model.zones[self.aggregate_zone_cursor].multiplier, zone_state);
                 }
-                if work.phase == 1 {
-                    insert_admitted_meter(&mut self.meters, &mut self.meter_order, work, self.result_backing.meter_slots, FuelType::Electricity, EndUse::Heating);
-                    work.phase = 2;
-                    return false;
-                }
-                self.meters.meters.get_index_mut(self.aggregate_zone_cursor * 3).expect("admitted heating meter").accumulate(zone_state.delivered.heating_w, dt_s, self.hour_index as f64);
-                self.facility_electricity_j += zone_state.delivered.heating_w * dt_s;
-                work.advance(AggregateZoneStage::Cooling);
-            }
-            AggregateZoneStage::Cooling => {
-                if self.hour_index == 0 && work.phase == 0 {
-                    if !copy_aggregate_names_step(work, ["", zone.name.as_str(), " Cooling"]) {
-                        return false;
-                    }
-                    work.phase = 1;
-                } else if self.hour_index != 0 && work.phase == 0 {
-                    work.phase = 2;
-                }
-                if work.phase == 1 {
-                    insert_admitted_meter(&mut self.meters, &mut self.meter_order, work, self.result_backing.meter_slots, FuelType::Electricity, EndUse::Cooling);
-                    work.phase = 2;
-                    return false;
-                }
-                self.meters.meters.get_index_mut(self.aggregate_zone_cursor * 3 + 1).expect("admitted cooling meter").accumulate(zone_state.delivered.cooling_w, dt_s, self.hour_index as f64);
-                self.facility_electricity_j += zone_state.delivered.cooling_w * dt_s;
-                work.advance(AggregateZoneStage::Fan);
-            }
-            AggregateZoneStage::Fan => {
-                if self.hour_index == 0 && work.phase == 0 {
-                    if !copy_aggregate_names_step(work, ["", zone.name.as_str(), " Fans"]) {
-                        return false;
-                    }
-                    work.phase = 1;
-                } else if self.hour_index != 0 && work.phase == 0 {
-                    work.phase = 2;
-                }
-                if work.phase == 1 {
-                    insert_admitted_meter(&mut self.meters, &mut self.meter_order, work, self.result_backing.meter_slots, FuelType::Electricity, EndUse::Fans);
-                    work.phase = 2;
-                    return false;
-                }
-                self.meters.meters.get_index_mut(self.aggregate_zone_cursor * 3 + 2).expect("admitted fan meter").accumulate(zone_state.delivered.fan_w, dt_s, self.hour_index as f64);
-                self.facility_electricity_j += zone_state.delivered.fan_w * dt_s;
                 work.advance(AggregateZoneStage::Complete);
             }
             AggregateZoneStage::Complete => {
@@ -443,52 +413,63 @@ impl EnergyJobAuthority {
         false
     }
 
-    pub(super) fn step_aggregate_facility(&mut self) -> bool {
-        let Some(state) = &self.state else { return true };
-        let dt_s = 3600.0;
-        if self.aggregate_facility_cursor > 1 {
-            self.aggregate_facility_cursor = 0;
-            self.aggregate_facility_work = None;
-            return true;
-        }
-        let work = self.aggregate_facility_work.get_or_insert_with(AggregateZoneWork::new);
-        if self.hour_index == 0 && work.phase == 0 {
-            let source = if self.aggregate_facility_cursor == 0 { "Facility Heating" } else { "Facility PV" };
-            if !copy_aggregate_names_step(work, [source, "", ""]) {
-                return false;
-            }
-            work.phase = 1;
-        } else if self.hour_index != 0 && work.phase == 0 {
-            work.phase = 2;
-        }
-        match self.aggregate_facility_cursor {
-            0 => {
-                if work.phase == 1 {
-                    insert_admitted_meter(&mut self.meters, &mut self.meter_order, work, self.result_backing.meter_slots, FuelType::Electricity, EndUse::Heating);
-                    work.phase = 2;
-                    return false;
+    /// 📒️ Closes the run hour in the ledger, one bounded item per call: at each day's end the envelope
+    /// totals face by face and zone by zone, then what the building-level systems bought and generated.
+    pub(super) fn step_ledger_hour(&mut self) -> bool {
+        let (Some(ledger), Some(state), Some(pre)) = (self.ledger.as_mut(), self.state.as_ref(), self.pre.as_ref()) else { return true };
+        let day_closes = self.hour_index % 24 == 23 || self.hour_index + 1 >= self.total_timesteps;
+        let faces = state.per_surface.len();
+        let zones = self.model.zones.len();
+        if day_closes && self.ledger_cursor < faces {
+            if let Some((_, energy)) = state.per_surface.publication_entry(self.ledger_cursor) {
+                let surface = match self.ledger_cursor.checked_sub(self.model.surfaces.len()) {
+                    None => self.model.surfaces.get(self.ledger_cursor),
+                    Some(window) => self.model.fenestrations.get(window).and_then(|window| pre.surface_indices.get(&window.surface_id)).and_then(|index| self.model.surfaces.get(*index)),
+                };
+                if let Some(zone) = surface.and_then(|surface| pre.zone_indices.get(&surface.zone_id)) {
+                    ledger.add_envelope(*zone, energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j);
                 }
-                self.meters.meters.get_index_mut(self.model.zones.len() * 3).expect("admitted facility heating meter").accumulate(state.delivered_total.heating_w, dt_s, self.hour_index as f64);
-                self.facility_electricity_j += state.delivered_total.heating_w * dt_s;
-                self.aggregate_facility_cursor = 1;
-                self.aggregate_facility_work = None;
             }
-            1 => {
-                if work.phase == 1 {
-                    insert_admitted_meter(&mut self.meters, &mut self.meter_order, work, self.result_backing.meter_slots, FuelType::OnSiteGeneration, EndUse::Generators);
-                    work.phase = 2;
-                    return false;
-                }
-                self.meters.meters.get_index_mut(self.model.zones.len() * 3 + 1).expect("admitted facility PV meter").accumulate(-state.delivered_total.pv_generation_w, dt_s, self.hour_index as f64);
-                self.aggregate_facility_cursor = 2;
-                self.aggregate_facility_work = None;
-            }
-            _ => {
-                self.aggregate_facility_cursor = 0;
-                return true;
-            }
+            self.ledger_cursor += 1;
+            return false;
         }
-        false
+        if day_closes && self.ledger_cursor < faces + zones {
+            ledger.commit_envelope(self.ledger_cursor - faces);
+            self.ledger_cursor += 1;
+            return false;
+        }
+        let delivered = state.delivered_total;
+        for (carrier, end_use, watts) in delivered.facility_purchases() {
+            ledger.book(carrier, end_use, watts);
+        }
+        ledger.book(Carrier::OnSiteGeneration, EndUse::Generators, delivered.pv_generation_w);
+        for (flow, watts) in [
+            (Flow::Import, delivered.grid_import_w),
+            (Flow::Export, delivered.grid_export_w),
+            (Flow::Charge, delivered.battery_charge_w),
+            (Flow::Discharge, delivered.battery_discharge_w),
+            (Flow::StorageLoss, delivered.battery_loss_w),
+            (Flow::StoredChange, delivered.battery_stored_w),
+        ] {
+            ledger.record_flow(flow, watts);
+        }
+        ledger.end_hour();
+        self.facility_electricity_j = ledger.facility_electricity_kwh() * 3_600_000.0;
+        self.ledger_cursor = 0;
+        true
+    }
+
+    /// 📒️ Admits the run's ledger: zone floor areas from the precomputed geometry, the columns and series the
+    /// model asks for and what the run will not take at face value.
+    pub(super) fn admit_ledger(&mut self) -> bool {
+        let Some(pre) = self.pre.as_ref() else { return false };
+        let floor_areas: Vec<f64> = self.model.zones.iter().map(|zone| pre.zone_geometry.get(&zone.id).map_or(0.0, |geometry| geometry.floor_area_m2)).collect();
+        let location = self.config.weather.as_ref().map_or("", |weather| weather.location.as_str());
+        let start = (self.config.run_period_year, self.config.run_period_start_month, self.config.run_period_start_day);
+        let mut plan = LedgerPlan::from_model(&self.model, &floor_areas, location, self.config.weather.is_none(), start, self.total_timesteps);
+        plan.approximations = coverage_findings(&self.model).into_iter().map(|finding| Approximation::new(&finding.code, finding.level == CoverageLevel::Ignored, finding.entities)).collect();
+        self.ledger = Ledger::admit(&plan);
+        self.ledger.is_some()
     }
 
     pub(super) fn step_result_build(&mut self) -> Result<bool, Error> {
@@ -512,12 +493,11 @@ impl EnergyJobAuthority {
             ResultBuildStage::Assemble => {
                 self.result = Some(Results {
                     time_series: std::mem::take(&mut self.time_series),
-                    meters: std::mem::take(&mut self.meters),
+                    ledger: self.ledger.take().map(Ledger::into_bytes).unwrap_or_default(),
                     summaries: std::mem::take(&mut self.final_summaries),
                     sizing: self.final_sizing.take().unwrap_or_default(),
-                    environmental: self.final_environmental.take().unwrap_or_default(),
                     resilience: self.final_resilience.take().unwrap_or_default(),
-                    diagnostics: Default::default(),
+                    diagnostics: crate::kernel::coverage::coverage_diagnostics(&self.model),
                     per_surface: self.state.as_ref().map(|state| state.per_surface.summaries().collect()).unwrap_or_default(),
                     run_metadata: RunMetadata {
                         model_name: std::mem::take(&mut self.result_build.model_name),
@@ -589,35 +569,8 @@ impl EnergyJobAuthority {
         };
         match work.stage {
             CommitCensusStage::Base => {
-                add_output(&mut work, ENERGY_WIRE_HEADER_BYTES + 20 + 4 + 4, 4)?;
-                work.stage = CommitCensusStage::MeterName;
-            }
-            CommitCensusStage::MeterName => {
-                let Some(meter) = result.meters.meters.get_index(work.record) else {
-                    work.record = 0;
-                    work.byte = 0;
-                    work.sample = 0;
-                    work.stage = CommitCensusStage::SeriesName;
-                    self.commit_census = Some(work);
-                    return Ok(false);
-                };
-                if work.sample == 0 {
-                    add_output(&mut work, 4, 1)?;
-                    work.sample = 1;
-                } else if work.byte < meter.name.len() {
-                    let character = meter.name[work.byte..].chars().next().ok_or(OutputFault::MissingMeter)?;
-                    add_output(&mut work, character.len_utf8(), 1)?;
-                    work.byte += character.len_utf8();
-                } else {
-                    work.stage = CommitCensusStage::MeterRecord;
-                }
-            }
-            CommitCensusStage::MeterRecord => {
-                add_output(&mut work, 29, 1)?;
-                work.record += 1;
-                work.byte = 0;
-                work.sample = 0;
-                work.stage = CommitCensusStage::MeterName;
+                add_output(&mut work, ENERGY_WIRE_HEADER_BYTES + 16 + 4 + 4, 4)?;
+                work.stage = CommitCensusStage::SeriesName;
             }
             CommitCensusStage::SeriesName => {
                 let Some(series) = result.time_series.series.get_index(work.record) else {
@@ -760,50 +713,21 @@ impl EnergyJobAuthority {
                 }
             }
             1 => {
-                let mut fragment = [0; 20];
+                let mut fragment = [0; 16];
                 fragment[..8].copy_from_slice(b"RESULTS1");
                 fragment[8..12].copy_from_slice(&result.run_metadata.timesteps.to_le_bytes());
                 fragment[12..16].copy_from_slice(&result.run_metadata.warmup_days.to_le_bytes());
-                fragment[16..20].copy_from_slice(&(self.meter_order.len() as u32).to_le_bytes());
                 if self.write_output_fragment(context, &fragment)? {
                     self.encode_section = 2;
                 }
             }
             2 => {
-                if self.meter_order.get(self.encode_record_cursor).is_some() {
-                    let Some(meter) = result.meters.meters.get_index(self.encode_record_cursor) else { return Err(OutputFault::MissingMeter) };
-                    if self.encode_fragment_phase == 0 {
-                        if self.write_output_fragment(context, &(meter.name.len() as u32).to_le_bytes())? {
-                            self.encode_fragment_phase = 1;
-                        }
-                    } else if self.encode_fragment_phase == 1 && self.encode_name_cursor < meter.name.len() {
-                        let character = meter.name[self.encode_name_cursor..].chars().next().ok_or(OutputFault::MissingMeter)?;
-                        let mut storage = [0; 4];
-                        let fragment = character.encode_utf8(&mut storage).as_bytes();
-                        if self.write_output_fragment(context, fragment)? {
-                            self.encode_name_cursor += fragment.len();
-                        }
-                    } else {
-                        let mut fragment = [0; 29];
-                        fragment[0] = fuel_code(meter.fuel);
-                        fragment[1..5].copy_from_slice(&end_use_code(meter.end_use).to_le_bytes());
-                        fragment[5..13].copy_from_slice(&meter.energy_j.to_le_bytes());
-                        fragment[13..21].copy_from_slice(&meter.peak_demand_w.to_le_bytes());
-                        fragment[21..29].copy_from_slice(&meter.peak_demand_hour.to_le_bytes());
-                        if self.write_output_fragment(context, &fragment)? {
-                            self.encode_record_cursor += 1;
-                            self.encode_name_cursor = 0;
-                            self.encode_fragment_phase = 0;
-                        }
-                    }
-                } else {
-                    let fragment = (self.time_series_order.len() as u32).to_le_bytes();
-                    if self.write_output_fragment(context, &fragment)? {
-                        self.encode_section = 3;
-                        self.encode_record_cursor = 0;
-                        self.encode_name_cursor = 0;
-                        self.encode_fragment_phase = 0;
-                    }
+                let fragment = (self.time_series_order.len() as u32).to_le_bytes();
+                if self.write_output_fragment(context, &fragment)? {
+                    self.encode_section = 3;
+                    self.encode_record_cursor = 0;
+                    self.encode_name_cursor = 0;
+                    self.encode_fragment_phase = 0;
                 }
             }
             3 => {
@@ -866,4 +790,38 @@ impl EnergyJobAuthority {
         Ok(false)
     }
 
+}
+
+/// 🏢️ Purchased energy plus ideal loads, as EnergyPlus totals site energy.
+fn site_kwh(work: &FinalizationWork) -> f64 {
+    work.electricity_kwh + work.gas_kwh + work.district_heating_kwh + work.district_cooling_kwh + work.other_fuel_kwh + work.ideal_heating_kwh + work.ideal_cooling_kwh
+}
+
+fn per_area(kwh: f64, floor_area_m2: f64) -> f64 {
+    if floor_area_m2 > 0.0 { kwh / floor_area_m2 } else { 0.0 }
+}
+
+/// 🏠️ Feeds one zone's completed hour to the ledger and books what the zone bought.
+fn record_zone_hour(ledger: &mut Ledger, index: usize, multiplier: u32, state: &ZoneState) {
+    let delivered = state.delivered;
+    ledger.record_zone(
+        index,
+        ZoneHour {
+            air_temperature_c: state.mean_air_temp_c,
+            radiant_temperature_c: state.mean_radiant_temp_c,
+            humidity_ratio: state.air.humidity_ratio,
+            pressure_pa: crate::units::P_STD,
+            heating_w: delivered.heating_w,
+            cooling_w: delivered.cooling_w,
+            internal_gains_w: state.internal_gains_w,
+            convective_gains_w: state.convective_gains_w,
+            equipment_heating_w: delivered.equipment_heating_w,
+            equipment_cooling_w: delivered.equipment_cooling_w,
+            unmet_heating_w: state.unmet_heating_w,
+            unmet_cooling_w: state.unmet_cooling_w,
+        },
+    );
+    for (carrier, end_use, watts) in state.purchases() {
+        ledger.book(carrier, end_use, watts * f64::from(multiplier.max(1)));
+    }
 }

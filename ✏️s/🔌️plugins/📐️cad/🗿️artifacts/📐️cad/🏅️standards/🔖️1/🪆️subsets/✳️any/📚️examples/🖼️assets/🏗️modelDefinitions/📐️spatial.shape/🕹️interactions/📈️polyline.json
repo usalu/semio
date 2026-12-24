@@ -63,7 +63,12 @@
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "endpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "midpoint"}},
           {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "center"}},
-          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}}
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "edge"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "intersection"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "quadrant"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "perpendicular"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "tangent"}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "snapKind"}, "right": {"kind": "const", "value": "nearest"}}
         ]
       }
     },
@@ -456,6 +461,7 @@
       },
       {
         "name": "next_point_of_polyline",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -749,8 +755,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the first point", "de": "Ersten Punkt anklicken"},
-              "reuse": {"en": "Click the first point", "de": "Ersten Punkt anklicken"}
+              "native": {"en": "Click or drag from the first point. Alt: no snap", "de": "Ersten Punkt anklicken oder von dort ziehen. Alt: ohne Fang"},
+              "reuse": {"en": "Click or drag from the first point. Alt: no snap", "de": "Ersten Punkt anklicken oder von dort ziehen. Alt: ohne Fang"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -767,12 +773,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the next point. Enter finishes, C closes, U removes a point",
-                "de": "Nächsten Punkt anklicken. Enter beendet, C schliesst, U entfernt einen Punkt"
+                "en": "Click the next point, or press Enter to finish",
+                "de": "Nächsten Punkt anklicken oder mit Enter beenden"
               },
               "reuse": {
-                "en": "Click the next point. Enter finishes, C closes, U removes a point",
-                "de": "Nächsten Punkt anklicken. Enter beendet, C schliesst, U entfernt einen Punkt"
+                "en": "Click the next point, or press Enter to finish",
+                "de": "Nächsten Punkt anklicken oder mit Enter beenden"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}

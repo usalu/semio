@@ -173,6 +173,7 @@ pub static CURTAIN_WALL_TYPE_FIELDS: &[FieldRow] = &[
     FieldRow { key: "mullion_material", label: |labels| labels.field_mullion_material, input: InputKind::Text, read: |s, id| s.curtain_wall_types.get(id).map(|row| row.mullion_material.clone()), write: Some(write_type_mullion_material), choices: Some(material_choices) },
     FieldRow { key: "u_value", label: |labels| labels.field_u_value, input: InputKind::Number, read: |s, id| s.curtain_wall_types.get(id).map(|row| row.u_value.map_or_else(String::new, number)), write: Some(|_, id, value| partial::<semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_type_thermal_data::SetTypeThermalData, _>(id, "u_value", &Assigned::new(parse_optional_number(value)?)).map(ModelMutation::SetTypeThermalData)), choices: None },
     FieldRow { key: "g_value", label: |labels| labels.field_g_value, input: InputKind::Number, read: |s, id| s.curtain_wall_types.get(id).map(|row| row.g_value.map_or_else(String::new, number)), write: Some(|_, id, value| partial::<semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_type_thermal_data::SetTypeThermalData, _>(id, "g_value", &Assigned::new(parse_optional_number(value)?)).map(ModelMutation::SetTypeThermalData)), choices: None },
+    FieldRow { key: "visible_transmittance", label: |labels| labels.field_visible_transmittance, input: InputKind::Number, read: |s, id| s.curtain_wall_types.get(id).map(|row| row.visible_transmittance.map_or_else(String::new, number)), write: Some(|_, id, value| partial::<semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_type_thermal_data::SetTypeThermalData, _>(id, "visible_transmittance", &Assigned::new(parse_optional_number(value)?)).map(ModelMutation::SetTypeThermalData)), choices: None },
     FieldRow { key: "frame_fraction", label: |labels| labels.field_frame_fraction, input: InputKind::Number, read: |s, id| s.curtain_wall_types.get(id).map(|row| row.frame_fraction.map_or_else(String::new, number)), write: Some(|_, id, value| partial::<semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_type_thermal_data::SetTypeThermalData, _>(id, "frame_fraction", &Assigned::new(parse_optional_number(value)?)).map(ModelMutation::SetTypeThermalData)), choices: None },
 ];
 
@@ -205,6 +206,7 @@ pub fn create_curtain_wall_type(snapshot: &ModelSnapshot, id: &str, _parent: &st
             mullion_material: material,
             u_value: None,
             g_value: None,
+            visible_transmittance: None,
             frame_fraction: None,
         },
     }))

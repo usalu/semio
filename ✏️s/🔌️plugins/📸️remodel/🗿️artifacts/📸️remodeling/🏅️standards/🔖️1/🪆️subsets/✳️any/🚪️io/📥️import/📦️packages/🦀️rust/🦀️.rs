@@ -18,6 +18,24 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod mesh {
+                                            #[path = "../../../📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔺️mesh/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod image {
+                                            #[path = "../../../📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🖼️image/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
                                 pub mod dwg {
                                     #[path = "."]
                                     pub mod v_ac1024 {

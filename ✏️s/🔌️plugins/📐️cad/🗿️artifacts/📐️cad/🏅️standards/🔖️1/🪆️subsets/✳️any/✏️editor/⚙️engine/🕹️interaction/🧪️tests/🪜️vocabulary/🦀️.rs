@@ -43,7 +43,7 @@ fn cases<'a>(fixture: &'a DslValue, kind: &'a str) -> impl Iterator<Item = &'a D
 
 fn session_at(id: &str, state: &str, context: &DslValue) -> CadEngagementScratch {
     let context = context.as_object().unwrap_or_default().iter().cloned().collect();
-    CadEngagementScratch { interaction_id: id.into(), state: state.into(), context: CadEngagementContext(context), pane: CadPaneId::Building, last_response: None, frames: Vec::new(), scene: AttachedScene::default() }
+    CadEngagementScratch { interaction_id: id.into(), state: state.into(), context: CadEngagementContext(context), pane: CadPaneId::Building, last_response: None, frames: Vec::new(), confirmed_in: None, scene: AttachedScene::default(), result: Default::default() }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -115,7 +115,7 @@ async fn field_exists_truth_and_equality_read_as_the_fixture_says() {
     for case in cases(&fixture, "expression") {
         let expr = Expr::from_value(member(case, "expr").clone()).expect("expression");
         let context = member(case, "context").as_object().unwrap_or_default().iter().cloned().collect();
-        let got = evaluate_expr(&expr, &ExprEnv { context: &context, event: None, definitions: None }, &HashMap::new());
+        let got = evaluate_expr(&expr, &ExprEnv { context: &context, event: None, definitions: None, result: None }, &HashMap::new());
         assert!(close(member(case, "expect"), &got), "{}: {got:?}", text(case, "name"));
     }
 }

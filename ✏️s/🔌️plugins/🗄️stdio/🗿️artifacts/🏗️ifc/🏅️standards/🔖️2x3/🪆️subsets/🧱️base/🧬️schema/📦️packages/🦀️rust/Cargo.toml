@@ -38,6 +38,7 @@ semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-ifc-geometry = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

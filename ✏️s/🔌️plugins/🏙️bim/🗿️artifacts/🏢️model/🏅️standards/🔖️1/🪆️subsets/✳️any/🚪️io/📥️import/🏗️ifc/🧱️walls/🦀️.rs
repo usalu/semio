@@ -105,7 +105,7 @@ fn window_type(i: &mut Import<'_>, fill_ifc: u64, fill: &[semio_s_artifact_stdio
         return known.clone();
     }
     let thermal = crate::standards::v1::subsets::any::io::import::ifc::energy::occurrence_thermal(&i.doc, fill_ifc, true);
-    let row = WindowType { name: text(fill, 2), width, height, sill, frame_width: 0.05, frame_depth: 0.08, panes: 1, material: String::new(), u_value: thermal.u_value, g_value: thermal.g_value, frame_fraction: thermal.frame_fraction };
+    let row = WindowType { name: text(fill, 2), width, height, sill, frame_width: 0.05, frame_depth: 0.08, panes: 1, material: String::new(), u_value: thermal.u_value, g_value: thermal.g_value, visible_transmittance: thermal.visible_transmittance, frame_fraction: thermal.frame_fraction };
     if let Some((id, _)) = i.model.window_types.iter().find(|(_, known)| **known == row) {
         return id.clone();
     }

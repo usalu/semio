@@ -20,4 +20,8 @@ export const ioEntries: IoEntryDescriptor[] = [
   { from: DRAWING, into: DWG, fidelity: "Lossy", sniffs: false },
   { from: DRAWING, into: DXF, fidelity: "Lossy", sniffs: false },
   { from: DRAWING, into: TXT, fidelity: "Lossy", sniffs: false },
+  { from: DWG, into: DRAWING, fidelity: "Lossy", sniffs: true },
+  { from: DXF, into: DRAWING, fidelity: "Lossy", sniffs: true },
+  { from: PDF, into: DRAWING, fidelity: "Lossy", sniffs: true },
+  { from: TXT, into: DRAWING, fidelity: "Semantic", sniffs: true },
 ];

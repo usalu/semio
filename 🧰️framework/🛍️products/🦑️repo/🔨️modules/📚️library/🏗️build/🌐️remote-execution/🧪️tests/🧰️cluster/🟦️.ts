@@ -90,13 +90,13 @@ export function attachClusterV1(urls:Readonly<{grpc:string;worker:string;cache:s
 }
 
 /** 🚀️ Starts the harness; `workers` in-process workers are started with the given options. */
-export async function startClusterV1(options:Readonly<{workers?:number;bind?:string;advertise?:string;worker?:Partial<RemoteExecutionWorkerOptionsV1>;tokens?:RemoteExecutionTokensV1;scheduler?:Partial<RemoteExecutionServerOptionsV1["scheduler"]>;server?:Partial<RemoteExecutionServerOptionsV1>;root?:string}>={}):Promise<ClusterV1>{
+export async function startClusterV1(options:Readonly<{workers?:number;bind?:string;advertise?:string;worker?:Partial<RemoteExecutionWorkerOptionsV1>;tokens?:RemoteExecutionTokensV1;scheduler?:Partial<RemoteExecutionServerOptionsV1["scheduler"]>;server?:Partial<RemoteExecutionServerOptionsV1>;root?:string;store?:(content:RemoteExecutionContentV1)=>RemoteExecutionContentV1}>={}):Promise<ClusterV1>{
  const sandbox=options.root===undefined?createTestSandboxV1({route:"rexec-inhouse",disposeAtTestEnd:false}):undefined;
  const directory=sandbox?.artifacts??mkdtempSync(join(options.root!,"cluster-")),events:string[]=[],workerEvents:string[]=[],stoppers:(()=>Promise<void>)[]=[];
  const dispose=()=>{if(sandbox!==undefined)sandbox.dispose();else rmSync(directory,{recursive:true,force:true});};
  const token=options.tokens?.write??options.tokens?.read;
  const bind=options.bind??"127.0.0.1",cache=await startRemoteCacheServerV1({directory:join(directory,"cache"),host:bind,port:0,maximumBytes:1<<30,maximumEntryBytes:1<<28,maximumAgeDays:30,defaultInstance:"main",tokens:{read:options.tokens?.read,write:options.tokens?.write}}).catch(error=>{dispose();throw error;});
- const content=httpRemoteExecutionContentV1({endpoint:cache.url.replace("//0.0.0.0","//127.0.0.1"),token});
+ const stored=httpRemoteExecutionContentV1({endpoint:cache.url.replace("//0.0.0.0","//127.0.0.1"),token}),content=options.store?.(stored)??stored;
  const server=await startRemoteExecutionServerV1({host:bind,grpcPort:0,workerPort:0,content,cacheUrl:cache.url,advertise:options.advertise,tokens:options.tokens??{},maximumMessageBytes:1<<25,maximumBatchBytes:1<<22,
   scheduler:{unmatchedSeconds:4,lingerSeconds:1,leaseSeconds:6,maximumAttempts:3,defaultActionSeconds:60,maximumActionSeconds:600,maximumQueued:1000,heartbeatSeconds:1,pollSeconds:2,loadExpireSeconds:15,refusalCooldownSeconds:2,sweepMilliseconds:250,...options.scheduler},
   onEvent:event=>{events.push(`${event.stage} ${event.detail}`);},...options.server}).catch(async error=>{await cache.stop().catch(()=>{});dispose();throw error;});

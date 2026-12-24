@@ -140,6 +140,26 @@ Capability: `artifact-read` for `artifact`, `artifact-write` (the right to creat
 - `list` does not offer closed artifacts of a hub space; a flow reaches one through a reference picked while it was open.
 - Nothing ran live: no component was described or started.
 
+### What ran (hub sessions, native port, composed children)
+
+| Check | Result |
+|---|---|
+| browser port `🗿️artifact-access-port` (bun) | 39 pass |
+| answerer TS `🔌️plugin/🗿️artifact-access` (bun) | 29 pass |
+| shell bridge `⚡️host-effects/…/🌉️bridge` (bun) | 16 pass |
+| `🔗️artifact-nodes` TS oracle (bun) | 110 pass |
+| `cargo test -p semio-os-artifact-access` (answerer and native port) | 10 pass; `#[allow(async_fn_in_trait)]` added afterwards, not recompiled |
+| `cargo test -p semio-os-flow-artifact-nodes` | 13 pass |
+| `tsc` over the files touched here | none of the reported errors comes from a changed line; the project has errors elsewhere, and one test-file error set of this work was fixed and only re-run with bun |
+
+Written, not compiled:
+
+- `ReferenceSpaceMember` additions in `semio-os-kernel` (store), both member macros and the test double.
+- Plugin SDK: `describe` of composed children, the composed value transaction, `commit_transaction_group` with the transaction reference, and the two description tests.
+- Flow editor: `reason` on the answer, reason texts, opening rows, `cancel-read`, and its test call sites.
+- wgpu shell: dependency on `semio-os-artifact-access` and the changed call.
+- The hub session was tested against fakes only. No hub, browser or component ran.
+
 ## Row 13 follow-up (2026-12-23)
 
 Done:
@@ -148,7 +168,5 @@ Done:
 - An `unavailable` target says "open it once, then run again" in both languages. No "open" button: the guest does not receive the host's `reason` (`closed` cannot be told apart) and has no effect that opens a hub artifact by reference.
 
 Not done:
-- Native port: steps 1 to 6 of "Native port" above stand unchanged. It needs the shell crate compiled between steps (kept-open and native-save paths have to be split into load/write and mount), which this pass could not do.
-- Closed hub-space artifacts (read/update without opening): needs hub document sessions in the port.
 - Mutation schemas for `s.flow.flow`: the parent vocabulary is uninhabited by design (`✳️any/🧬️schema/🧬️mutations`, design §20.15); every flow edit is a leaf of the composed `content` child. Editing a flow from a flow needs the port and `describe` to address a composed child's leaves. That is a contract decision, not a schema file.
 - Live preview for text, minimum, maximum and step fields, and literals for action arguments (the content node regenerates params from `Widget`, so literals need a `Widget` schema change).

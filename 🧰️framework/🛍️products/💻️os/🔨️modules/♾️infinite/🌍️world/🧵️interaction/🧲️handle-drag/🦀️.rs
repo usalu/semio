@@ -1,7 +1,7 @@
 //! 🧲️ World3d handle drag arm: the authority arm that drives the handle gesture of `semio-os-infinite-world-handle-drag` from the pointer intents of a wgpu surface.
 
 use super::*;
-use semio_os_infinite_world_handle_drag::{publish_world3d_handle_action, world3d_axis_pointer, world3d_handle_drag_descriptor, world3d_handle_drag_parameter, world3d_handle_drag_step, world3d_handle_pick, world3d_handle_targets, WorldHandleBindings, WorldHandleDragEvent, WorldHandleDragState, WorldHandleModifiers, WorldHandleTarget, WORLD_HANDLE_PICK_RADIUS_PX};
+use semio_os_infinite_world_handle_drag::{publish_world3d_handle_action, world3d_axis_pointer, world3d_handle_drag_descriptor, world3d_handle_drag_parameter, world3d_handle_drag_step, world3d_handle_pick, world3d_handle_targets, WorldHandleBindings, WorldHandleDragEvent, WorldHandleDragInput, WorldHandleDragState, WorldHandleTrigger, WorldHandleModifiers, WorldHandleTarget, WORLD_HANDLE_PICK_RADIUS_PX};
 
 struct WorldHandleSession {
     state: WorldHandleDragState,
@@ -129,8 +129,12 @@ impl WorldInteractionAuthority {
             _ => return None,
         };
         let session = self.handles.session.as_ref()?;
+        let click = match &event {
+            WorldHandleDragEvent::Release { s, modifiers, at } if !session.state.moved => Some((WorldHandleTrigger::Activate, WorldHandleDragInput { handle: session.state.handle.clone(), s: *s, origin: session.state.origin, modifiers: *modifiers, at: *at })),
+            _ => None,
+        };
         let step = world3d_handle_drag_step(Some(&session.state), event);
-        if let Some((trigger, payload)) = step.dispatch.as_ref() {
+        if let Some((trigger, payload)) = step.dispatch.as_ref().or(click.as_ref()) {
             if let Some(descriptor) = world3d_handle_drag_descriptor(&self.handles.bindings, *trigger, payload) {
                 match publish_world3d_handle_action(input, &descriptor) {
                     Ok(()) => {}

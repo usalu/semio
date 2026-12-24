@@ -16,12 +16,12 @@ pub const RECORD_ROW: &str = "Ceiling";
 pub fn covering(x: &mut Export<'_>, id: &str, row: &Ceiling) {
     let model = x.model;
     let (Some(storey), Some(kind), Some(bounds)) = (x.storeys.get(&row.storey).copied(), model.ceiling_types.get(&row.ceiling_type), x.solid(id).map(|solid| solid.bounds)) else {
-        x.skip("ceiling", id, "its storey, type or inferred solid is missing");
+        x.skip("ceiling", id, "storey-type-solid-missing");
         return;
     };
     let layers: f64 = kind.layers.iter().map(|layer| layer.thickness).sum();
     if layers <= 0.0 || row.boundary.len() < 3 {
-        x.skip("ceiling", id, "it has no thickness or boundary");
+        x.skip("ceiling", id, "no-thickness-or-boundary");
         return;
     }
     let sloped = row.slope.is_some_and(|slope| slope.angle.abs() > 1e-12);
@@ -30,7 +30,7 @@ pub fn covering(x: &mut Export<'_>, id: &str, row: &Ceiling) {
     let placement = x.ifc.place(Some(storey.placement), origin);
     let shape = if sloped {
         let Some(solid) = x.solid(id) else {
-            x.skip("ceiling", id, "its sloped solid is not inferred");
+            x.skip("ceiling", id, "sloped-solid-missing");
             return;
         };
         brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |_, _| true))

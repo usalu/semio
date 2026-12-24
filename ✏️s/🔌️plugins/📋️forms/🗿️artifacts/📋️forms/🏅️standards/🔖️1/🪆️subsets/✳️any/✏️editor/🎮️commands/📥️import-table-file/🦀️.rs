@@ -22,7 +22,7 @@ pub fn opened_file_bytes(payload: &str) -> Result<Vec<u8>, Fault> {
     let Some(rest) = payload.strip_prefix("data:") else { return Ok(payload.as_bytes().to_vec()) };
     let (header, body) = rest.split_once(',').ok_or_else(|| fault("data url without a payload"))?;
     if header.ends_with(";base64") {
-        base64_codec::base64_standard_decode(body.trim().as_bytes()).map_err(fault)
+        semio_framework_io_base64::base64_standard_decode(body.trim().as_bytes()).map_err(fault)
     } else {
         Ok(body.as_bytes().to_vec())
     }

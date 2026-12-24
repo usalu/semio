@@ -1,3 +1,5 @@
+import { terrainPointerSlop } from "../👆️pointer/🟦️.ts";
+
 type Coordinates = readonly [longitude: number, latitude: number];
 
 export type TerrainPositionMove = { readonly id: string; readonly longitude: number; readonly latitude: number };
@@ -13,15 +15,16 @@ type PositionPress = {
   readonly x: number;
   readonly y: number;
   readonly release: () => void;
+  readonly type: string;
 };
 
 /** 🧷️ Holds one viewport drag until the pointer ends or its editor changes. */
 export class TerrainPositionDrag {
   private press: PositionPress | undefined;
 
-  begin(pointer: number, id: string, x: number, y: number, release: () => void): boolean {
+  begin(pointer: number, id: string, x: number, y: number, release: () => void, type = "mouse"): boolean {
     if (this.press) return false;
-    this.press = { pointer, id, x, y, release };
+    this.press = { pointer, id, x, y, release, type };
     return true;
   }
 
@@ -40,7 +43,7 @@ export class TerrainPositionDrag {
     const press = this.press;
     if (!press || !this.owns(pointer)) return undefined;
     this.cancel(pointer);
-    if (!coordinates || Math.hypot(x - press.x, y - press.y) < 3) return undefined;
+    if (!coordinates || Math.hypot(x - press.x, y - press.y) < terrainPointerSlop(press.type, 3)) return undefined;
     const [longitude, latitude] = coordinates;
     return { id: press.id, longitude, latitude };
   }

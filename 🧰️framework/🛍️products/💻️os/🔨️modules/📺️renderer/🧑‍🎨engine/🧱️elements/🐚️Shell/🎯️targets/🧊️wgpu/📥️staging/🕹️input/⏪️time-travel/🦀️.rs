@@ -73,6 +73,22 @@ impl ShellInputState {
         }
     }
 
+    /// 🙋️ Moves the keyboard into an unfolded action line the moment a presented frame shows it — React's `revealActiveSearchInput`.
+    pub fn resolve_action_line_focus(&mut self, input: &mut InputState<ActionDescriptor>, chrome: &mut ChromeState) {
+        let Some((key, deadline)) = self.pending_action_line_focus.clone() else { return };
+        let target = semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target(|nodes| nodes.iter().position(|node| node.key == key));
+        let focused = target.is_some_and(|target| {
+            let focused = self.focus_retained_accessibility_target(&target, input, chrome);
+            if focused {
+                chrome.chrome_build.clear_sibling_pane_focus(&target.window_id);
+            }
+            focused
+        });
+        if focused || chrome_now_ms() > deadline {
+            self.pending_action_line_focus = None;
+        }
+    }
+
     /// 🎯️ Gives one retained node the same accessibility focus a reader's focus would give it, and hands the keyboard
     /// to its window; `false` when the node's window no longer presents it.
     pub fn focus_retained_accessibility_target(&mut self, target: &ui_render::AccessibilityTarget, input: &mut InputState<ActionDescriptor>, chrome: &mut ChromeState) -> bool {

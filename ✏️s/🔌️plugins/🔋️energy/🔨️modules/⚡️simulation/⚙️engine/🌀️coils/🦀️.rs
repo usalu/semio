@@ -35,6 +35,7 @@ pub struct HeatingCoilOutput {
     pub outlet: CoilAirState,
     pub total_heating_w: f64,
     pub gas_consumption_w: f64,
+    pub electric_power_w: f64,
     pub water_heat_removal_w: f64,
 }
 // #endregion 🔖️HeatingCoil
@@ -74,32 +75,32 @@ pub struct CoolingCoilOutput {
 pub fn heating_coil_output_w(coil: &HeatingCoil, inlet: &CoilAirState, load_w: f64) -> HeatingCoilOutput {
     let m_dot = inlet.mass_flow_kg_s.max(0.0);
     if m_dot < 1e-9 || load_w <= 0.0 {
-        return HeatingCoilOutput { outlet: *inlet, total_heating_w: 0.0, gas_consumption_w: 0.0, water_heat_removal_w: 0.0 };
+        return HeatingCoilOutput { outlet: *inlet, total_heating_w: 0.0, gas_consumption_w: 0.0, electric_power_w: 0.0, water_heat_removal_w: 0.0 };
     }
 
     match coil {
         HeatingCoil::Electric { capacity_w, efficiency } => {
             let q = load_w.min(*capacity_w);
             let delta_t = q / (m_dot * CP_DRY_AIR);
-            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: q / efficiency.max(0.01), water_heat_removal_w: 0.0 }
+            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: 0.0, electric_power_w: q / efficiency.max(0.01), water_heat_removal_w: 0.0 }
         }
         HeatingCoil::Gas { capacity_w, efficiency } => {
             let q = load_w.min(*capacity_w);
             let delta_t = q / (m_dot * CP_DRY_AIR);
-            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: q / efficiency.max(0.01), water_heat_removal_w: 0.0 }
+            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: q / efficiency.max(0.01), electric_power_w: 0.0, water_heat_removal_w: 0.0 }
         }
         HeatingCoil::HotWater { ua_w_per_k, water_inlet_c, water_flow_kg_s: _, water_cp: _ } => {
             let q_max = ua_w_per_k * (water_inlet_c - inlet.temperature_c).max(0.0);
             let q = load_w.min(q_max);
             let delta_t = q / (m_dot * CP_DRY_AIR);
             let water_q = q;
-            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: 0.0, water_heat_removal_w: water_q }
+            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, ..*inlet }, total_heating_w: q, gas_consumption_w: 0.0, electric_power_w: 0.0, water_heat_removal_w: water_q }
         }
         HeatingCoil::Steam { capacity_w, latent_fraction } => {
             let q = load_w.min(*capacity_w);
             let delta_t = q / (m_dot * CP_DRY_AIR);
             let humid_add = *latent_fraction * q / H_FG_0C * m_dot / m_dot.max(1.0);
-            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, humidity_ratio: inlet.humidity_ratio + humid_add * 0.001, ..*inlet }, total_heating_w: q, gas_consumption_w: 0.0, water_heat_removal_w: 0.0 }
+            HeatingCoilOutput { outlet: CoilAirState { temperature_c: inlet.temperature_c + delta_t, humidity_ratio: inlet.humidity_ratio + humid_add * 0.001, ..*inlet }, total_heating_w: q, gas_consumption_w: 0.0, electric_power_w: 0.0, water_heat_removal_w: 0.0 }
         }
     }
 }

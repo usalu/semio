@@ -3,7 +3,7 @@
   "id": "transform.mirror",
   "version": "1.0.0",
   "label": {"native": {"en": "Mirror", "de": "Spiegeln"}, "reuse": {"en": "Mirror", "de": "Spiegeln"}},
-  "key": "4",
+  "key": "mi",
   "produces": {"typology": "spatial.shape.transform.mirror"},
   "definitions": [
     {
@@ -842,12 +842,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the objects to mirror, then press Enter or right-click",
-                "de": "Objekte zum Spiegeln auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to mirror, then press Enter",
+                "de": "Zu spiegelnde Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the objects to mirror, then press Enter or right-click",
-                "de": "Objekte zum Spiegeln auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to mirror, then press Enter",
+                "de": "Zu spiegelnde Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -902,12 +902,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the first point of the mirror line. a 45° steps, u back",
-                "de": "Ersten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+                "en": "Click the first point of the mirror line",
+                "de": "Ersten Punkt der Spiegelachse anklicken"
               },
               "reuse": {
-                "en": "Click the first point of the mirror line. a 45° steps, u back",
-                "de": "Ersten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+                "en": "Click the first point of the mirror line",
+                "de": "Ersten Punkt der Spiegelachse anklicken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1004,12 +1004,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the second point of the mirror line. a 45° steps, u back",
-                "de": "Zweiten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+                "en": "Click the second point of the mirror line",
+                "de": "Zweiten Punkt der Spiegelachse anklicken"
               },
               "reuse": {
-                "en": "Click the second point of the mirror line. a 45° steps, u back",
-                "de": "Zweiten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+                "en": "Click the second point of the mirror line",
+                "de": "Zweiten Punkt der Spiegelachse anklicken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

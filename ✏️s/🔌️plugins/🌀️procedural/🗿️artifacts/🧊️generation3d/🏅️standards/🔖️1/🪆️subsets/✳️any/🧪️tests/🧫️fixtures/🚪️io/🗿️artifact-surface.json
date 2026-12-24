@@ -3,7 +3,7 @@
   "note": "The USER-FACING law of this artifact's IO. `📓️io-codecs-2026-09-09.md` proved the nine leaves round-trip; `📓️audit-user-journey-gaps-2026-09-13.md` §6 found that nothing in the editor or the viewer named them, so a user could not import or export anything. This fixture states what the surface must offer: which formats the export picker lists, which extensions the file picker accepts, what filename and MIME each download carries, which leaves are deliberately withheld from import and why, and the one size refusal an import answers with (the framework reassembles a picked file's chunks before the import runs). Language-agnostic: an implementation in any language must publish the same roster, build the same download envelope and refuse the same sizes. Rust drives these rows against the real `document_io` module and the real app manifests; the TypeScript twin re-derives every one of them from this file's own prose without importing the Rust implementation.",
   "registryText": { "source": "imported-unit-cube", "sourceKinds": ["native", "json-bridge"], "target": "s.stdio.txt", "preserveGraph": true },
   "mergeGeometry": { "translation": [2, 0, 0], "vertexCount": 16, "triangleCount": 24, "volume": 2, "min": [0, 0, 0], "max": [3, 1, 1] },
-  "exportInputs": { "document": ["json", "txt"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "las", "dwg", "png"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
+  "exportInputs": { "document": ["json", "txt"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "las", "dwg", "png", "dxf", "step"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
   "artifactKind": "s.procedural.generation3d",
   "exportFormats": [
     { "id": "stl", "labelEn": "STL Mesh", "labelDe": "STL-Netz", "kindId": "s.stdio.stl.standard.ascii.representation.document", "extension": ".stl", "mime": "model/stl", "binary": true, "filename": "generation3d.stl", "geometry": true },
@@ -14,6 +14,8 @@
     { "id": "las", "labelEn": "LAS Point Cloud", "labelDe": "LAS-Punktwolke", "kindId": "s.stdio.las.standard.1-0.representation.document", "extension": ".las", "mime": "application/vnd.las", "binary": true, "filename": "generation3d.las", "geometry": true },
     { "id": "dwg", "labelEn": "DWG Drawing", "labelDe": "DWG-Zeichnung", "kindId": "s.stdio.dwg.standard.ac1024.representation.document", "extension": ".dwg", "mime": "image/vnd.dwg", "binary": true, "filename": "generation3d.dwg", "geometry": true },
     { "id": "png", "labelEn": "PNG Image", "labelDe": "PNG-Bild", "kindId": "s.stdio.png.standard.1-2.representation.document", "extension": ".png", "mime": "image/png", "binary": true, "filename": "generation3d.png", "geometry": true },
+    { "id": "dxf", "labelEn": "DXF Drawing", "labelDe": "DXF-Zeichnung", "kindId": "s.stdio.dxf.standard.r12.representation.document", "extension": ".dxf", "mime": "image/vnd.dxf", "binary": false, "filename": "generation3d.dxf", "geometry": true },
+    { "id": "step", "labelEn": "STEP Solids", "labelDe": "STEP-Volumenkörper", "kindId": "s.stdio.step.standard.ap214.representation.document", "extension": ".step", "mime": "model/step", "binary": false, "filename": "generation3d.step", "geometry": true },
     { "id": "json", "labelEn": "Generation JSON", "labelDe": "Generation-JSON", "kindId": "s.stdio.json.standard.rfc8259.representation.document", "extension": ".json", "mime": "application/json", "binary": false, "filename": "generation3d.json", "geometry": false },
     { "id": "txt", "labelEn": "Semio Text (whole artifact)", "labelDe": "Semio-Text (ganzes Artefakt)", "kindId": "s.stdio.txt.standard.utf-8.representation.document", "extension": ".txt", "mime": "text/plain", "binary": false, "filename": "generation3d.txt", "geometry": false }
   ],
@@ -24,10 +26,12 @@
     { "id": "gltf", "extension": ".gltf" },
     { "id": "glb", "extension": ".glb" },
     { "id": "dwg", "extension": ".dwg" },
+    { "id": "dxf", "extension": ".dxf" },
+    { "id": "step", "extension": ".step" },
     { "id": "json", "extension": ".json" },
     { "id": "txt", "extension": ".txt" }
   ],
-  "acceptFilter": ".stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
+  "acceptFilter": ".stl,.obj,.ply,.gltf,.glb,.dwg,.dxf,.step,.stp,.json,.txt",
   "editorActions": [
     { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import Artifact…", "labelDe": "Artefakt importieren…", "chord": "mod+o" },
     { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Artifact", "labelDe": "Artefakt exportieren", "chord": "mod+shift+e" },

@@ -32,6 +32,8 @@ export interface ShardClientOptions {
    * on a freshly `rebuild()`-ed shard; this class only does the mechanical worker lifecycle. */
   readonly onShardLost?: (shardIndex: number, actorIds: readonly string[]) => void;
   readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
+  /** 🪦️ Fired with the `trap` report of a live activation: that guest can take no further turn, so its instances are lost. */
+  readonly onActorDead?: (actorId: string, message: string) => void;
   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).

@@ -2,12 +2,12 @@
   "owner": "CadPlayApp",
   "documentSchema": "cad.scene",
   "payloadSchema": "cad.scene.tool-command.v1",
-  "routeCount": 39,
+  "routeCount": 73,
   "excludedFrameworkRoutes": [],
   "activation": {
     "controller": "s.cad.cad@1/*#editor",
     "factory": "CadRetainedCommandJobFactory",
-    "proofRows": 39,
+    "proofRows": 73,
     "injectedTool": "addNode",
     "closeItems": 1,
     "closeBytes": 4096
@@ -33,8 +33,22 @@
     "progressEverySteps": 1
   },
   "admittedRoutes": [
+    "dragAnnotation",
+    "patchAnnotation",
+    "deleteAnnotation",
+    "renameConstructionPlane",
+    "deleteConstructionPlane",
+    "setConstructionPlane",
     "addNode",
     "renameNode",
+    "addLayer",
+    "renameLayer",
+    "setLayerColor",
+    "setLayerMaterial",
+    "setLayerHidden",
+    "setLayerLocked",
+    "moveLayer",
+    "deleteLayer",
     "patchCadPlayReference",
     "setReferenceHidden",
     "setReferenceLocked",
@@ -48,6 +62,7 @@
     "scaleSelection",
     "engagementSubmit",
     "worldPointerDown",
+    "worldPointerUp",
     "worldToolPick",
     "setCamera",
     "setProjection",
@@ -61,6 +76,7 @@
     "engagementRepeatLast",
     "engagementAbort",
     "worldPointerMove",
+    "previewResult",
     "toggleSun",
     "setSunAzimuth",
     "setSunElevation",
@@ -72,7 +88,24 @@
     "importCadFile",
     "saveSelected",
     "saveInPlay",
-    "saveCurrent"
+    "saveCurrent",
+    "startTool",
+    "setStandardView",
+    "zoomExtents",
+    "zoomSelection",
+    "setDisplayMode",
+    "setPickFilter",
+    "setSectionPlane",
+    "setSnap",
+    "setGridStep",
+    "isolateSelection",
+    "endIsolation",
+    "hideSelection",
+    "hideOthers",
+    "showAll",
+    "lockSelection",
+    "unlockSelection",
+    "unlockAll"
   ],
   "childEditRoutes": [
     "patchObject",
@@ -85,8 +118,15 @@
     "engagementSubmit",
     "engagementPossibleSelect",
     "worldPointerDown",
+    "worldPointerUp",
     "worldToolPick",
-    "applyTransformation"
+    "applyTransformation",
+    "hideSelection",
+    "hideOthers",
+    "showAll",
+    "lockSelection",
+    "unlockSelection",
+    "unlockAll"
   ],
   "ownChildRoutes": [
     "addObject",
@@ -253,6 +293,15 @@
       "blocker": "none"
     },
     {
+      "id": "worldPointerUp",
+      "intendedLanes": [
+        "artifact",
+        "windowTransient"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
       "id": "setCamera",
       "intendedLanes": [
         "config"
@@ -326,6 +375,14 @@
       "blocker": "none"
     },
     {
+      "id": "startTool",
+      "intendedLanes": [
+        "windowTransient"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
       "id": "engagementRepeatLast",
       "intendedLanes": [
         "windowTransient"
@@ -345,6 +402,14 @@
       "id": "worldPointerMove",
       "intendedLanes": [
         "windowTransient"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "previewResult",
+      "intendedLanes": [
+        "hostOnly"
       ],
       "disposition": "migrated",
       "blocker": "none"
@@ -420,7 +485,149 @@
       ],
       "disposition": "migrated",
       "blocker": "none"
-    }
+    },
+    {
+      "id": "setStandardView",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "zoomExtents",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "zoomSelection",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "setDisplayMode",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "setPickFilter",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "setSectionPlane",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "setSnap",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "setGridStep",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "isolateSelection",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "endIsolation",
+      "intendedLanes": [
+        "windowConfig"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "hideSelection",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "hideOthers",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "showAll",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "lockSelection",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "unlockSelection",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "unlockAll",
+      "intendedLanes": [
+        "child"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {"id": "dragAnnotation", "intendedLanes": ["artifact", "config", "interaction"], "disposition": "migrated", "blocker": "none"},
+    {"id": "patchAnnotation", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "deleteAnnotation", "intendedLanes": ["artifact", "config"], "disposition": "migrated", "blocker": "none"},
+    {"id": "renameConstructionPlane", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "deleteConstructionPlane", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "setConstructionPlane", "intendedLanes": ["windowConfig", "windowTransient"], "disposition": "migrated", "blocker": "none"},
+    {"id": "addLayer", "intendedLanes": ["artifact", "config"], "disposition": "migrated", "blocker": "none"},
+    {"id": "renameLayer", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "setLayerColor", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "setLayerMaterial", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "setLayerHidden", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "setLayerLocked", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "moveLayer", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"},
+    {"id": "deleteLayer", "intendedLanes": ["artifact"], "disposition": "migrated", "blocker": "none"}
   ],
   "laws": [
     "ownerLocal",

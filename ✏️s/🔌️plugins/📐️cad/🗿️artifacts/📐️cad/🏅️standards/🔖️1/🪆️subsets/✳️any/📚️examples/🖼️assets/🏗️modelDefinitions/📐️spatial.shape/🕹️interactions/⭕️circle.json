@@ -539,6 +539,7 @@
       },
       {
         "name": "radius",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -701,6 +702,7 @@
       },
       {
         "name": "circle_diameter_end",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -875,6 +877,7 @@
       },
       {
         "name": "circle_second_point",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -958,6 +961,7 @@
       },
       {
         "name": "circle_third_point",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1071,12 +1075,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the center. C: center and radius, D: diameter, P: three points, M: next",
-                "de": "Mittelpunkt anklicken. C: Mitte und Radius, D: Durchmesser, P: drei Punkte, M: weiter"
+                "en": "Click or drag from the center",
+                "de": "Ab dem Mittelpunkt klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the center. C: center and radius, D: diameter, P: three points, M: next",
-                "de": "Mittelpunkt anklicken. C: Mitte und Radius, D: Durchmesser, P: drei Punkte, M: weiter"
+                "en": "Click or drag from the center",
+                "de": "Ab dem Mittelpunkt klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -1126,12 +1130,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click a point on the circle, or type radius (N) or diameter (D)",
-                "de": "Punkt auf dem Kreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
+                "en": "Click a point on the circle or type the radius",
+                "de": "Punkt auf dem Kreis anklicken oder Radius eingeben"
               },
               "reuse": {
-                "en": "Click a point on the circle, or type radius (N) or diameter (D)",
-                "de": "Punkt auf dem Kreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
+                "en": "Click a point on the circle or type the radius",
+                "de": "Punkt auf dem Kreis anklicken oder Radius eingeben"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -1264,12 +1268,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the opposite end of the diameter, or type it (D)",
-                "de": "Gegenüberliegendes Ende des Durchmessers anklicken oder Wert eingeben (D)"
+                "en": "Click the opposite end of the diameter or type it",
+                "de": "Gegenüberliegendes Ende des Durchmessers anklicken oder eingeben"
               },
               "reuse": {
-                "en": "Click the opposite end of the diameter, or type it (D)",
-                "de": "Gegenüberliegendes Ende des Durchmessers anklicken oder Wert eingeben (D)"
+                "en": "Click the opposite end of the diameter or type it",
+                "de": "Gegenüberliegendes Ende des Durchmessers anklicken oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -1392,8 +1396,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the second point on the circle", "de": "Zweiten Punkt auf dem Kreis anklicken"},
-              "reuse": {"en": "Click the second point on the circle", "de": "Zweiten Punkt auf dem Kreis anklicken"}
+              "native": {
+                "en": "Click or drag to the second point on the circle. Alt: no snap",
+                "de": "Zweiten Punkt auf dem Kreis anklicken oder dorthin ziehen. Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Click or drag to the second point on the circle. Alt: no snap",
+                "de": "Zweiten Punkt auf dem Kreis anklicken oder dorthin ziehen. Alt: ohne Fang"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },

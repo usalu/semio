@@ -225,7 +225,7 @@ impl ReferenceView {
             sheets: snapshot.sheets.keys().cloned().collect(),
             views: snapshot.views.keys().cloned().collect(),
             viewport_sheets: snapshot.viewports.iter().map(|(id, row)| (id.clone(), row.sheet.clone())).collect(),
-            viewport_views: snapshot.viewports.iter().map(|(id, row)| (id.clone(), row.view.clone())).collect(),
+            viewport_views: snapshot.viewports.iter().filter(|(_, row)| row.table.is_none()).map(|(id, row)| (id.clone(), row.view.clone())).collect(),
             revision_sheets: snapshot.sheet_revisions.iter().map(|(id, row)| (id.clone(), row.sheet.clone())).collect(),
             building_sites: snapshot.buildings.iter().map(|(id, row)| (id.clone(), row.site.clone())).collect(),
             storey_buildings: snapshot.storeys.iter().map(|(id, row)| (id.clone(), row.building.clone())).collect(),

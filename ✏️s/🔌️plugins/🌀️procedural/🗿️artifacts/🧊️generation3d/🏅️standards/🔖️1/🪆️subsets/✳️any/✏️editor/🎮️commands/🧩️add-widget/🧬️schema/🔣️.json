@@ -33,6 +33,8 @@
         "las",
         "dwg",
         "png",
+        "dxf",
+        "step",
         "json",
         "txt"
       ],

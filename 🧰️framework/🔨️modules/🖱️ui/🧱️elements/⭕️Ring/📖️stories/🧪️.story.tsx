@@ -12,6 +12,12 @@ import type { RingOrbData } from "@semio-tech/ui-react";
 import { Ring } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
 import { useState } from "react";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "ring-default": "Angle" } },
+  de: { translation: { "ring-default": "Winkel" } },
+});
 
 // 🔷️#region 🧫️Ring
 const meta = {

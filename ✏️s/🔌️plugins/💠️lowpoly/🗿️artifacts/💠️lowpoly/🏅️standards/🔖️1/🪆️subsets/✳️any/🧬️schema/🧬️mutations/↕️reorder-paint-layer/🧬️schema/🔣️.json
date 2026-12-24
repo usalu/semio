@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/reorder-paint-layer/schema.json",
+  "title": "ReorderPaintLayer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "index",
+    "newIndex",
+    "objectId"
+  ],
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Object",
+          "de": "Objekt"
+        },
+        "description": {
+          "en": "The object this mutation addresses.",
+          "de": "Das Objekt, das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "object",
+          "domain": "mesh",
+          "granularity": "object"
+        }
+      }
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Layer Index",
+          "de": "Ebenenindex"
+        },
+        "description": {
+          "en": "Position of the paint layer, counted from the bottom.",
+          "de": "Position der Malebene, von unten gezählt."
+        },
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "newIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "New Layer Index",
+          "de": "Neuer Ebenenindex"
+        },
+        "description": {
+          "en": "Position the layer moves to, counted from the bottom.",
+          "de": "Position, an die die Ebene wandert, von unten gezählt."
+        },
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "The identity of the addressed layer; the edit follows it wherever it moves.",
+          "de": "Die Kennung der adressierten Ebene; die Bearbeitung folgt ihr, wohin sie auch wandert."
+        }
+      }
+    }
+  }
+}

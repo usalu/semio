@@ -1,0 +1,705 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🗄️carried/🟦️.ts
+@@ -0,0 +1,188 @@
++/** 🗄️ The finished units a lane keeps between processes: each with the content key of everything it was built from, so a later process credits an output only when the unit it plans has that very key, whatever source root the snapshot sits in.
++ * @see ../🧪️tests/carried-units.test.ts */
++import { createHash } from "node:crypto";
++import { lstatSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
++import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
++import type { RetainedAttemptV1, RetainedContextV1, RetainedFileV1, RetainedUnitV1 } from "../🟦️.ts";
++
++/** 🗂️ The file a lane's build directory keeps its finished units in. */
++export const CARRIED_LEDGER_FILE_V1 = "semio-retained-units.json";
++
++/** 🧬️ One unit of a unit graph as content sees it: its history key (`null` for a build-script run), everything the plan fixes about it and the positions of its dependencies in the same list. */
++export type CarriedPlanUnitV1 = Readonly<{ key: string | null; facts: string; dependencies: readonly number[] }>;
++
++/** 🕸️ All planned variants of one history key: their facts and the keys they depend on. */
++export type CarriedNodeV1 = Readonly<{ facts: readonly string[]; requires: readonly string[] }>;
++
++/** 🧾️ One finished unit on disk: its key, content key, the sources its dep-info named (`$/…` below the snapshot root) and its output files. */
++export type CarriedUnitV1 = Readonly<{ key: string; content: string; sources: readonly string[]; files: readonly RetainedFileV1[] }>;
++
++/** 📒️ The persisted ledger of one lane. */
++export type CarriedLedgerV1 = Readonly<{ version: 1; toolchain: string; units: readonly CarriedUnitV1[] }>;
++
++/** 🔢️ The digest of one source by its path or token; `undefined` when it cannot be read. */
++export type CarriedDigestV1 = (source: string) => string | undefined;
++
++const sorted = (values: Iterable<string>): string[] => [...new Set(values)].sort();
++
++/** 🕸️ Groups the units of every planned graph by history key; a build-script run has no key, so its dependents depend on what it depends on. */
++export function carriedNodesV1(graphs: readonly (readonly CarriedPlanUnitV1[])[]): ReadonlyMap<string, CarriedNodeV1> {
++  const rows = new Map<string, { facts: string[]; requires: string[] }>();
++  for (const graph of graphs) {
++    const seen = new Map<number, readonly string[]>();
++    const keysBelow = (index: number): readonly string[] => {
++      const known = seen.get(index);
++      if (known) return known;
++      seen.set(index, []);
++      const found = graph[index]!.dependencies.flatMap((next) => (graph[next]!.key === null ? keysBelow(next) : [graph[next]!.key!]));
++      seen.set(index, found);
++      return found;
++    };
++    graph.forEach((unit, index) => {
++      if (unit.key === null) return;
++      const row = rows.get(unit.key) ?? { facts: [], requires: [] };
++      row.facts.push(unit.facts);
++      row.requires.push(...keysBelow(index));
++      rows.set(unit.key, row);
++    });
++  }
++  return new Map([...rows].map(([key, row]) => [key, { facts: sorted(row.facts), requires: sorted(row.requires).filter((next) => next !== key) }]));
++}
++
++/** 🔑️ The content key of every node whose sources are known and readable and whose dependencies all have one: the digest of its facts, its sources with their digests and the content keys of its dependencies. */
++export function carriedContentKeysV1(nodes: ReadonlyMap<string, CarriedNodeV1>, sources: ReadonlyMap<string, readonly string[]>, digest: CarriedDigestV1): ReadonlyMap<string, string> {
++  const done = new Map<string, string | null>();
++  const visit = (key: string): string | null => {
++    const known = done.get(key);
++    if (known !== undefined) return known;
++    done.set(key, null);
++    const node = nodes.get(key), own = sources.get(key);
++    if (node === undefined || own === undefined || own.length === 0) return null;
++    const read = sorted(own).map((source) => [source, digest(source)] as const), below = node.requires.map(visit);
++    if (read.some(([, value]) => value === undefined) || below.some((value) => value === null)) return null;
++    const content = createHash("sha256").update(JSON.stringify([key, node.facts, read, below])).digest("hex");
++    done.set(key, content);
++    return content;
++  };
++  for (const key of nodes.keys()) visit(key);
++  return new Map([...done].filter((row): row is [string, string] => row[1] !== null));
++}
++
++/** 🤝️ The carried units whose content key is the planned one now, as an attempt of the current context; the gate's own credit still demands every output file unchanged. */
++export function carriedAttemptV1(current: RetainedContextV1, ledger: CarriedLedgerV1 | undefined, nodes: ReadonlyMap<string, CarriedNodeV1>, digest: CarriedDigestV1): RetainedAttemptV1 | undefined {
++  if (ledger === undefined || ledger.toolchain !== current.toolchain) return undefined;
++  const contents = carriedContentKeysV1(nodes, new Map(ledger.units.map((unit) => [unit.key, unit.sources])), digest);
++  const units: readonly RetainedUnitV1[] = ledger.units.filter((unit) => contents.get(unit.key) === unit.content).map((unit) => ({ key: unit.key, files: unit.files }));
++  return units.length === 0 ? undefined : Object.freeze({ ...current, units: Object.freeze(units) });
++}
++
++/** 🏷️ Names a compiled source independently of the snapshot it was compiled in: a path below any sibling of the source root becomes `$/<path inside that snapshot>`, any other path stays. */
++export function carriedSourceTokenV1(sourceRoot: string, path: string): string {
++  const tail = relative(dirname(sourceRoot), path);
++  if (tail === "" || isAbsolute(tail) || tail.split(sep)[0] === "..") return path;
++  return ["$", ...tail.split(sep).slice(1)].join("/");
++}
++
++/** 📍️ The file a token names below the current source root. */
++export function carriedSourcePathV1(sourceRoot: string, token: string): string {
++  return token.startsWith("$/") ? join(sourceRoot, token.slice(2)) : token;
++}
++
++/** 🔢️ A digest reader that reads every file once. */
++export function carriedFileDigestV1(path: (source: string) => string = (source) => source): CarriedDigestV1 {
++  const seen = new Map<string, string | undefined>();
++  return (source) => {
++    const file = path(source);
++    if (!seen.has(file)) seen.set(file, (() => { try { return createHash("sha256").update(readFileSync(file)).digest("hex"); } catch { return undefined; } })());
++    return seen.get(file);
++  };
++}
++
++/** 📥️ Turns the finished units of this process into ledger rows: a unit verified from the ledger keeps its row, any other is keyed by the bytes at the very paths its dep-info names (what was compiled), and a unit whose dep-info or sources cannot be read is left out. */
++export function carriedUnitsOfV1(sourceRoot: string, nodes: ReadonlyMap<string, CarriedNodeV1>, finished: readonly RetainedUnitV1[], verified: ReadonlyMap<string, CarriedUnitV1>, sourcesOf: (depInfo: string) => readonly string[], digest: CarriedDigestV1): readonly CarriedUnitV1[] {
++  const sources = new Map<string, readonly string[]>(), actual = new Map<string, string>();
++  for (const unit of finished) {
++    const kept = verified.get(unit.key);
++    if (kept !== undefined && kept.files.length === unit.files.length && kept.files.every((file, index) => file.path === unit.files[index]!.path && file.modifiedNs === unit.files[index]!.modifiedNs)) {
++      sources.set(unit.key, kept.sources);
++      continue;
++    }
++    const depInfo = unit.files.find((file) => file.path.endsWith(".d"));
++    if (depInfo === undefined) continue;
++    let named: readonly string[] = [];
++    try { named = sourcesOf(depInfo.path); } catch { continue; }
++    const tokens = named.map((path) => carriedSourceTokenV1(sourceRoot, path));
++    tokens.forEach((token, index) => actual.set(token, named[index]!));
++    sources.set(unit.key, tokens);
++  }
++  const contents = carriedContentKeysV1(nodes, sources, (token) => digest(actual.get(token) ?? carriedSourcePathV1(sourceRoot, token)));
++  return finished.flatMap((unit) => { const content = contents.get(unit.key), own = sources.get(unit.key); return content === undefined || own === undefined ? [] : [{ key: unit.key, content, sources: own, files: unit.files }]; });
++}
++
++/** 🍃️ Records for units Cargo found fresh: it announces them without ever starting the compiler, so no broker record exists. The artifact is the stem the unit's files share in its `out` directory below the lane. */
++export function freshUnitRecordsV1<Message extends Readonly<{ fresh?: unknown; filenames?: unknown; target?: Readonly<{ kind?: unknown }> }>>(build: string, messages: readonly Message[], keyOf: (message: Message) => string | null | undefined): readonly Readonly<{ key: string; artifact: string; exit: number }>[] {
++  return messages.flatMap((message) => {
++    const key = message.fresh === true && Array.isArray(message.filenames) ? keyOf(message) : undefined;
++    if (!key) return [];
++    const script = Array.isArray(message.target?.kind) && message.target.kind.includes("custom-build");
++    return (message.filenames as readonly unknown[]).flatMap((file) => {
++      if (typeof file !== "string" || basename(dirname(file)) !== "out" || relative(build, file).startsWith("..")) return [];
++      const stem = basename(file).replace(/\.[^.]+$/u, "").replace(/^lib/u, "");
++      return [{ key, artifact: join(dirname(file), script ? stem.replaceAll("-", "_") : stem), exit: 0 }];
++    });
++  });
++}
++
++/** 📖️ Reads a lane's ledger; anything unreadable or foreign is no ledger. */
++export function readCarriedLedgerV1(build: string): CarriedLedgerV1 | undefined {
++  try {
++    const value = JSON.parse(readFileSync(join(build, CARRIED_LEDGER_FILE_V1), "utf8")) as CarriedLedgerV1;
++    return value.version === 1 && typeof value.toolchain === "string" && Array.isArray(value.units) ? value : undefined;
++  } catch { return undefined; }
++}
++
++/** 📝️ Writes the ledger atomically, keeping the rows of units this process did not touch; a failed write is not fatal (the volume may be what is full). */
++export function writeCarriedLedgerV1(build: string, toolchain: string, units: readonly CarriedUnitV1[]): void {
++  const prior = readCarriedLedgerV1(build), replaced = new Set(units.map((unit) => unit.key));
++  const value: CarriedLedgerV1 = { version: 1, toolchain, units: [...(prior?.toolchain === toolchain ? prior.units.filter((unit) => !replaced.has(unit.key)) : []), ...units] };
++  const path = join(build, CARRIED_LEDGER_FILE_V1), temporary = `${path}.${process.pid}.tmp`;
++  try { writeFileSync(temporary, JSON.stringify(value)); renameSync(temporary, path); } catch { rmSync(temporary, { force: true }); }
++}
++
++const listed = (path: string): string[] => { try { return readdirSync(path); } catch { return []; } };
++const crateOfV1 = (name: string): string | undefined => /^(?:lib)?(.+)-[0-9a-f]{16}\.(?:rlib|rmeta|dylib|so|dll|wasm|a)$/u.exec(name)?.[1];
++
++/** ♻️ Removes the superseded versions of verified crates: inside `<root>/build/<package>`, a unit directory none of whose files is recorded (by path or inode) and whose libraries all belong to crates whose every planned variant is verified elsewhere in that package. Freed bytes count an inode only when all its names go. */
++export function reclaimSupersededUnitsV1(nodes: ReadonlyMap<string, CarriedNodeV1>, verified: readonly RetainedUnitV1[]): Readonly<{ directories: number; freedBytes: number }> {
++  const paths = new Set(verified.flatMap((unit) => unit.files.map((file) => file.path))), inodes = new Set<string>(), packages = new Map<string, Set<string>>();
++  for (const path of paths) { try { const info = lstatSync(path); inodes.add(`${info.dev}:${info.ino}`); } catch { continue; } }
++  for (const unit of verified) {
++    if (nodes.get(unit.key)?.facts.length !== 1) continue;
++    for (const file of unit.files) {
++      const crate = crateOfV1(basename(file.path)), owner = dirname(dirname(dirname(file.path)));
++      if (crate !== undefined && basename(dirname(file.path)) === "out") packages.set(owner, (packages.get(owner) ?? new Set()).add(crate));
++    }
++  }
++  let directories = 0, freedBytes = 0;
++  for (const [owner, crates] of packages) {
++    for (const hash of listed(owner)) {
++      const directory = join(owner, hash), files: string[] = [];
++      const walk = (path: string): void => { for (const name of listed(path)) { const child = join(path, name); try { if (lstatSync(child).isDirectory()) walk(child); else files.push(child); } catch { continue; } } };
++      walk(directory);
++      const libraries = listed(join(directory, "out")).map(crateOfV1).filter((name): name is string => name !== undefined);
++      if (libraries.length === 0 || !libraries.every((crate) => crates.has(crate))) continue;
++      const seen = new Map<string, { names: number; links: number; size: number }>();
++      let recorded = false;
++      for (const file of files) {
++        const info = lstatSync(file), id = `${info.dev}:${info.ino}`, row = seen.get(id) ?? { names: 0, links: info.nlink, size: info.size };
++        recorded ||= paths.has(file) || inodes.has(id);
++        seen.set(id, { ...row, names: row.names + 1 });
++      }
++      if (recorded) continue;
++      rmSync(directory, { recursive: true, force: true });
++      directories++;
++      freedBytes += [...seen.values()].reduce((sum, row) => sum + (row.names >= row.links ? row.size : 0), 0);
++    }
++  }
++  return Object.freeze({ directories, freedBytes });
++}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts
+@@ -159,7 +159,7 @@
+ export type StorageGrowPortV1 = (request: Readonly<{ needBytes: number }>) => Promise<StorageGrowOutcomeV1>;
+ 
+ /** 🧾️ One thing the gate tried before it refused, rendered into the refusal. */
+-export type StorageTriedV1 = Readonly<{ name: "retired" | "retiredNone" | "grown" | "growRefused" | "growUnavailable"; values: Readonly<Record<string, string | number>> }>;
++export type StorageTriedV1 = Readonly<{ name: "retired" | "retiredNone" | "superseded" | "supersededNone" | "grown" | "growRefused" | "growUnavailable"; values: Readonly<Record<string, string | number>> }>;
+ 
+ /** 🔌️ Everything one admission needs, so it is testable without a build: the numbers, the running passes, the waiting, the collector, cancellation and the log. */
+ export type StorageGatePortsV1 = Readonly<{
+@@ -168,6 +168,7 @@
+   laneShortfall?(neededBytes:number):string|undefined;
+   limit?():Readonly<{mount:string;freeBytes:number}>|undefined;
+   retire?(request: Readonly<{ needBytes: number }>): Promise<StorageRetireOutcomeV1>;
++  supersede?(): Readonly<{ directories: number; freedBytes: number }>;
+   reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>;
+   grow?: StorageGrowPortV1;
+   reconcile?(): void;
+@@ -176,7 +177,7 @@
+ }>;
+ 
+ /** 💬️ Renders one closed gate message in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
+-export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "retiring" | "growing" | "refused", values: Readonly<Record<string, string | number>>, limit?: Readonly<{ mount: string; freeBytes: number }>, tried: readonly StorageTriedV1[] = []): string {
++export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "retiring" | "superseding" | "growing" | "refused", values: Readonly<Record<string, string | number>>, limit?: Readonly<{ mount: string; freeBytes: number }>, tried: readonly StorageTriedV1[] = []): string {
+   return (["en", "de"] as const).map((language) => {
+     const catalogue = messages[language];
+     return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", tried: tried.map((row) => fill(catalogue[row.name], row.values)).join(""), limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }) });
+@@ -214,6 +215,15 @@
+     try { outcome = await ports.retire({ needBytes: gate.shortBytes }); } catch { ports.check(); }
+     ports.check();
+     tried.push(outcome.runs > 0 ? { name: "retired", values: { runs: outcome.runs, freed: mebibytes(outcome.freedBytes) } } : { name: "retiredNone", values: {} });
++    gate = read(); if (gate.admitted) return admit(gate);
++  }
++  if (ports.supersede) {
++    ports.log(describeStorageGateV1("superseding", values(gate)));
++    let outcome = { directories: 0, freedBytes: 0 };
++    try { outcome = ports.supersede(); } catch { ports.check(); }
++    ports.check();
++    tried.push(outcome.directories > 0 ? { name: "superseded", values: { directories: outcome.directories, freed: mebibytes(outcome.freedBytes) } } : { name: "supersededNone", values: {} });
++    ports.reconcile?.();
+     gate = read(); if (gate.admitted) return admit(gate);
+   }
+   if (ports.reclaim) { ports.log(describeStorageGateV1("reclaiming", values(gate))); await ports.reclaim({ needBytes: gate.shortBytes }); ports.check(); gate = read(); if (gate.admitted) return admit(gate); }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧬️schema/🔣️.json
+@@ -174,6 +174,9 @@
+           "retiring": "{pass}: {short} MiB short of its predicted footprint; trimming proven ended component runs outside the current generation",
+           "growing": "{pass}: {short} MiB still short; growing the image while the host disk has room above its watermarks",
+           "retired": "; retired {runs} stale component run(s) freeing {freed} MiB",
++          "superseding": "{pass}: {short} MiB short of its predicted footprint; removing superseded versions of crates whose planned version is verified in the lane",
++          "superseded": "; removed {directories} superseded unit directorie(s) freeing {freed} MiB",
++          "supersededNone": "; the lane holds no superseded unit version",
+           "retiredNone": "; no stale component run was left to retire",
+           "grown": "; grew the image by {grown} MiB",
+           "growRefused": "; growing the image was refused ({detail})",
+@@ -189,6 +192,9 @@
+           "retiring": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; nachweislich beendete Komponentenläufe außerhalb der aktuellen Generation werden bereinigt",
+           "growing": "{pass}: {short} MiB fehlen weiterhin; das Image wächst, solange die Host-Platte oberhalb ihrer Wasserzeichen Platz hat",
+           "retired": "; {runs} veraltete Komponentenläufe entfernt, {freed} MiB frei",
++          "superseding": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; abgelöste Versionen von Crates, deren geplante Version in der Lane belegt ist, werden entfernt",
++          "superseded": "; {directories} abgelöste Unit-Verzeichnisse entfernt, {freed} MiB frei",
++          "supersededNone": "; die Lane hält keine abgelöste Unit-Version",
+           "retiredNone": "; kein veralteter Komponentenlauf war mehr zu entfernen",
+           "grown": "; das Image um {grown} MiB vergrößert",
+           "growRefused": "; das Vergrößern des Images wurde abgelehnt ({detail})",
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
+@@ -52,7 +52,7 @@
+ import { AsyncLocalStorage } from "node:async_hooks";
+ import { execFile, spawn, type ChildProcess } from "node:child_process";
+ import { createHash, randomBytes } from "node:crypto";
+-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
++import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+ import {copyLinkedComponentV1} from "./📋️linked-copy/🟦️.ts";
+ import {nativeImageBackingFilenameV1,nativeStatfsSyncV1} from "../💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {volumeMountOfV1} from "../../../🆓️free-space/💽️disk-full/🟦️.ts";
+@@ -68,11 +68,12 @@
+ import { acquireCargoBuildLeaseV1 } from "../🔒️lease/🟦️.ts";
+ import {announcedCargoSourceChecksumsV1,CargoSourceAttemptV1,CargoSourceWitnessV1} from "../🧾️receipt/📎️source-witness/🟦️.ts";
+ import { BoundedDiagnosticsV1, CargoProvenanceSessionV1, cargoArtifactTempfailEvidenceV1, cargoConfigurationArgumentsV1, cargoProvenancePhysicalControlV1, cargoProvenanceProgressSinkV1, sharedProvenanceCustodyV1, type CargoProvenanceStagedV1 } from "../🟦️.ts";
+-import { cargoComponentInvocationInputsV1, cargoInvocationLeafV1, cargoBuildRunLeafV1, cargoProvenanceMerkleRootV1, cargoProvenanceRowsDigestV1, cargoProvenanceSourceV1, cargoUnitIdentityV1, cargoUnitLeafV1, type CargoDepInfoChecksumV1, type CargoProvenanceRootsV1, type CargoUnitObservationV1 } from "../🧾️receipt/🟦️.ts";
++import { cargoDepInfoSourcesV1, cargoComponentInvocationInputsV1, cargoInvocationLeafV1, cargoBuildRunLeafV1, cargoProvenanceMerkleRootV1, cargoProvenanceRowsDigestV1, cargoProvenanceSourceV1, cargoUnitIdentityV1, cargoUnitLeafV1, type CargoDepInfoChecksumV1, type CargoProvenanceRootsV1, type CargoUnitObservationV1 } from "../🧾️receipt/🟦️.ts";
+ import { ADMISSION_POLICY_V1, NATIVE_BUILD_UNIT_CACHE_LANE_V1, decideGrantGrowthV1, admissionMemoryBytesV1, appendUnitHistoryV1, unitOutputNamesV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, requireAdmissionProtocolAtManifestV1, unitHistoryPathV1, unitHistoryProfileV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
+ import { grantGrowthPortV1 } from "../🎟️admission/🌱️growth-port/🟦️.ts";
+ import { cargoArtifactProfileLtoV1 } from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+-import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1 } from "./💾️storage-gate/🟦️.ts";
++import { carriedAttemptV1, carriedFileDigestV1, carriedNodesV1, carriedSourcePathV1, carriedUnitsOfV1, freshUnitRecordsV1, readCarriedLedgerV1, reclaimSupersededUnitsV1, writeCarriedLedgerV1, type CarriedNodeV1, type CarriedPlanUnitV1, type CarriedUnitV1 } from "./💾️storage-gate/🗄️carried/🟦️.ts";
++import { mergeRetainedAttemptV1, admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1 } from "./💾️storage-gate/🟦️.ts";
+ import { declareHostCapacityNeedV1 } from "../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ import { CargoAttemptScopeV1, componentFleetChargeV1, componentFleetRemoteV1, serialFinalUnitGrowthV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
+ import { cargoJobsV1, createJobserverV1, defaultJobserverStyleV1, localCargoJobserverTokensV1, withoutJobserverEnvironmentV1, type JobSlotV1 } from "../🎰️jobserver/🟦️.ts";
+@@ -251,6 +252,11 @@
+   return unitKeyV1({ package: cargoUnitPackageNameV1(unit.pkg_id), version: cargoUnitPackageVersionV1(unit.pkg_id), crate: unit.target.name.replaceAll("-", "_"), target: unit.platform ?? "host", crateTypes: unit.target.crate_types, codegenUnits: unit.profile.codegen_units ?? undefined }, profile);
+ }
+ 
++/** 🧬️ One unit graph as the carried ledger keys it: per unit its history key, everything the plan fixes about it and its dependencies. */
++export function carriedPlanUnitsV1(graph: CargoUnitGraphV1, profile: string): readonly CarriedPlanUnitV1[] {
++  return graph.units.map((unit) => ({ key: unitGraphHistoryKeyV1(unit, profile), facts: JSON.stringify([unit.mode, unit.platform, unit.target.crate_types, [...unit.features].sort(), unit.profile]), dependencies: unit.dependencies.map((row) => row.index) }));
++}
++
+ /** 📦️ One batch of a pass: the components it links, the output footprint predicted for their joint unit closure and whether every unit of it was measured. */
+ export type ComponentBatchV1 = Readonly<{ pass: NativeBuildPassV1; parent: string; bytes: number; measured: boolean; charges: readonly RetainedChargeV1[] }>;
+ 
+@@ -454,7 +460,7 @@
+   serialPassFallback?: true;
+   reclaimStorage?: (request: Readonly<{ needBytes: number }>) => Promise<void>;
+   growStorage?: StorageGrowPortV1;
+-  retained?: Readonly<{ ledger: RetainedLedgerV1; source: string; toolchain: string }>;
++  retained?: Readonly<{ ledger: RetainedLedgerV1; source: string; toolchain: string; root: string }>;
+   scheduler?: string;
+   cargo?: Readonly<{ command: string; args: readonly string[] }>;
+   stallMs?: number;
+@@ -1024,7 +1030,19 @@
+     return retained === undefined || retainedContext === undefined ? row : { ...row, bytes: retainedBatchBytesV1(row, retainedContext, retained.ledger.attempt, observeRetainedFileV1).bytes };
+   };
+   const supersededUnits = new Set<object>();
+-  const retainRunUnits = (): void => { if (options.retained !== undefined && retainedWitness !== undefined) retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits); };
++  let carriedNodes: ReadonlyMap<string, CarriedNodeV1> = new Map(), carriedVerified: ReadonlyMap<string, CarriedUnitV1> = new Map();
++  const carriedDigest = carriedFileDigestV1();
++  let announcedKeys: ReadonlyMap<string, string | null> = new Map();
++  const announced: Record<string, unknown>[] = [];
++  const retainRunUnits = (): void => {
++    if (options.retained === undefined || retainedWitness === undefined) return;
++    retainRunUnitsV1(options.retained.ledger, retainedWitness, freshUnitRecordsV1(options.shared.build, announced.splice(0), (message) => announcedKeys.get(announcedUnitIdentityV1(message, generation.target))), new Set());
++    retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits);
++    const attempt = options.retained.ledger.attempt;
++    if (attempt === undefined) return;
++    writeCarriedLedgerV1(options.shared.build, retainedWitness.toolchain, carriedUnitsOfV1(options.retained.root, carriedNodes, attempt.units, carriedVerified, (path) => cargoDepInfoSourcesV1(readFileSync(path, "utf8")), carriedDigest));
++  };
++  const supersede = (): Readonly<{ directories: number; freedBytes: number }> => reclaimSupersededUnitsV1(carriedNodes, options.retained?.ledger.attempt?.units ?? []);
+   const componentKey = (pass: Pick<NativeBuildPassV1, "id">, name: string): string => `${batches.find((row) => row.pass.id === pass.id)?.parent ?? pass.id}/${name}`;
+   const measureOutputs = (pass?: string): void => {
+     const listed = new Map<string, readonly string[]>();
+@@ -1121,7 +1139,7 @@
+       passWritten.delete(pass.id);
+       const predicted = netBatch(planned), carried = batches.find((row) => row.pass.id === pass.id)!.bytes - predicted.bytes;
+       if (carried > 0) log(`[native-build] ${pass.id}: ${(carried / 1024 ** 2).toFixed(0)} MiB more are outputs this run has finished or restored, so they are not charged again / ${(carried / 1024 ** 2).toFixed(0)} MiB weitere sind Ausgaben, die dieser Lauf fertiggestellt oder wiederhergestellt hat, und werden nicht erneut berechnet`);
+-      await admitPassStorageV1({ pass: pass.id, predictedBytes: predicted.bytes, measured: predicted.measured, reserveBytes, headroom: headroomBytes, running: () => runningRows(), settled: () => [...[...inflight.values()].map((row) => row.settled), ...pendingReclaims], laneShortfall, limit: writeLimit, reconcile: () => { checkPassStart(); passAvailability.reconcile(); checkPassStart(); }, retire: () => retireStaleRunsV1(join(options.cacheRoot, policy.warmRoot), [basename(generation.root)], Date.now(), signal), hold: () => { inflight.set(pass.id, { bytes: predicted.bytes, settled }); }, ...(options.reclaimStorage ? { reclaim: options.reclaimStorage } : {}), ...(options.growStorage ? { grow: options.growStorage } : {}), check: checkPassStart, log, now: Date.now, sleep: (milliseconds) => new Promise<void>((accept) => setTimeout(accept, milliseconds)) });
++      await admitPassStorageV1({ pass: pass.id, predictedBytes: predicted.bytes, measured: predicted.measured, reserveBytes, headroom: headroomBytes, running: () => runningRows(), settled: () => [...[...inflight.values()].map((row) => row.settled), ...pendingReclaims], laneShortfall, limit: writeLimit, reconcile: () => { checkPassStart(); passAvailability.reconcile(); checkPassStart(); }, retire: () => retireStaleRunsV1(join(options.cacheRoot, policy.warmRoot), [basename(generation.root)], Date.now(), signal), supersede, hold: () => { inflight.set(pass.id, { bytes: predicted.bytes, settled }); }, ...(options.reclaimStorage ? { reclaim: options.reclaimStorage } : {}), ...(options.growStorage ? { grow: options.growStorage } : {}), check: checkPassStart, log, now: Date.now, sleep: (milliseconds) => new Promise<void>((accept) => setTimeout(accept, milliseconds)) });
+       checkPassStart();
+       startedPasses++;
+       await runAdmittedPass(pass, held, releaseScope);
+@@ -1249,7 +1267,7 @@
+                   const component = componentArtifactV1(message, pass, generation.target);
+                   if(component)linkAnnounced=true;
+                   reusedUnits += nativeBuildReusedUnitsV1([message]);if(message.fresh===false)recordFinishedUnitsV1(1);
+-                  units.push({ message, evidence: { version: 1, kind: "discovery", paths: [], producer: null } });
++                  units.push({ message, evidence: { version: 1, kind: "discovery", paths: [], producer: null } });if(message.fresh===true)announced.push(message);
+                   const filenames: unknown = message.filenames;
+                   const capture = message.fresh === false || (message.fresh === true && sourceAttempt) ? sourceCapture : undefined;
+                   if ((capture || sourceAttempt && !sourceAttempt.conflict) && typeof message.package_id === "string" && message.package_id.startsWith("path+file:") && Array.isArray(filenames) && filenames.every(file => typeof file === "string")) {
+@@ -1488,6 +1506,7 @@
+       measureOutputs(pass.id);
+       recordStorageGrowthV1(options.cacheRoot, storageGrowthKeyV1(pass), passCompiled.get(pass.id) ?? 0, Date.now());
+       finishedPasses.add(pass.id);
++      retainRunUnits();
+       reclaimPass(pass, units.map((row) => row.message));
+     } finally { slot?.release(); }
+   },inputs.control.signal)).then(()=>{if(placementFailed)throw new FleetPlacementFailedErrorV1(pass.id);});
+@@ -1503,6 +1522,19 @@
+       for (const row of componentBatchesV1(pass, await unitGraphs.get(pass.id)!, history, budget - reserveBytes, { quantile: ADMISSION_POLICY_V1.quantile, poolQuantile: policy.unitFootprintPoolQuantile, bounds: policy.unitFootprintBoundsBytes }, present.get(lane), historyProfile)) planned.push({ ...row, ...learnedBatchBytesV1(row, growth.get(storageGrowthKeyV1(row.pass))) });
+     }
+     retainedWitness = options.retained === undefined ? undefined : { lane: options.shared.build, source: options.retained.source, toolchain: options.retained.toolchain };
++    if (options.retained !== undefined && retainedWitness !== undefined) {
++      const root = options.retained.root, stored = readCarriedLedgerV1(options.shared.build);
++      const graphs = await Promise.all(plan.passes.map(async (pass) => ({ graph: await unitGraphs.get(pass.id)!, profile: passHistoryProfileV1(options.cwd, pass) })));
++      carriedNodes = carriedNodesV1(graphs.map((row) => carriedPlanUnitsV1(row.graph, row.profile)));
++      announcedKeys = new Map(graphs.flatMap((row) => row.graph.units.map((unit) => [unitGraphIdentityV1(unit), unitGraphHistoryKeyV1(unit, row.profile)] as const)));
++      const carried = carriedAttemptV1(retainedWitness, stored, carriedNodes, carriedFileDigestV1((token) => carriedSourcePathV1(root, token)));
++      if (carried !== undefined) {
++        const keys = new Set(carried.units.map((unit) => unit.key));
++        carriedVerified = new Map(stored!.units.filter((unit) => keys.has(unit.key)).map((unit) => [unit.key, unit]));
++        options.retained.ledger.attempt = options.retained.ledger.attempt === undefined ? carried : mergeRetainedAttemptV1(carried, options.retained.ledger.attempt);
++        log(`[native-build] ${keys.size} finished unit(s) of an earlier process have the planned content key / ${keys.size} fertige Einheit(en) eines früheren Prozesses haben den geplanten Inhaltsschlüssel`);
++      }
++    }
+     plannedBatches = planned;
+     batches = planned.map((row) => {
+       const net = netBatch(row), credit = row.bytes - net.bytes;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts
+@@ -343,7 +343,7 @@
+     const hub="../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/",[{diskPhaseStoreV1},{releaseJobSourceDigestV1,withReleaseJobPhasesV1}]=await Promise.all([import(hub+"💾️disk-store/🟦️.ts"),import(hub+"🕸️node-gate/🚀️release-jobs/🟦️.ts")]),lockfile=resolve(repoRoot,"Cargo.lock");
+     return withReleaseJobPhasesV1({jobs:sourcePlan.jobs,store:diskPhaseStoreV1(join(store.root,"components","job-phases")),generationId:`release:${store.toolchain.root}`,toolchain:store.toolchain.root,lockfileSha256:createHash("sha256").update(existsSync(lockfile)?readFileSync(lockfile):"").digest("hex"),sourceDigest:releaseJobSourceDigestV1(repoRoot),outputRoot:machinePathV1(repoRoot,".cache","b","p","m"),control:{cancelled:()=>control.signal.aborted}},body);
+    },{signal:control.signal,laneDevice:()=>{try{return String(statSync(lane.build).dev);}catch{return undefined;}},recover:minimum=>lane.recoverStorage(minimum)});
+-   return phased(jobPhases=>retryComponentPassWardenV1(()=>retryArtifactCompilerTempfailV1(()=>retryAfterOutOfSpaceV1({store:store.root,language,report:say,retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)},()=>withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>runContainedComponentPassV1(control,control=>withRepositoryCargoPassInputsV1({...passInputs,control},requests(control),inputs=>runNativeBuildDriverV1({scheduler,storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs:withCargoInputs(control),withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,growStorage:request=>lane.growStorage(request),...(options.snapshotDigest===undefined?{}:{retained:{ledger:retainedUnits,source:options.snapshotDigest,toolchain:store.toolchain.digest}}),serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),...schedulerSource,compilerWorkspace:()=>componentCompilerWorkspaceV1(options.invocation,options.control,repoRoot),cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,sourceRoot,invocation:options.invocation,preparedCut:options.preparedCut,retainedClaim:options.retainedClaim,retainedFactoryClaim:options.retainedFactoryClaim,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},async publisher=>{completedFactories.clear();factoryEmissions.clear();const outcome=await compile(facts,held,publisher);await completeFactories(held);return outcome;});}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>relieveUnitCacheHeadroomV1(store.storage,needBytes,undefined,{signal:inputs.signal,say:(line:string)=>(options.log??console.log)(line)}).then(()=>undefined),stages:buildStages,...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{}),...(jobPhases?{jobPhases}:{})}))))),{check:()=>checkResourceLeaseControl(control),signal:control.signal,report:say}),{signal:control.signal,report:say}));
++   return phased(jobPhases=>retryComponentPassWardenV1(()=>retryArtifactCompilerTempfailV1(()=>retryAfterOutOfSpaceV1({store:store.root,language,report:say,retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)},()=>withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>runContainedComponentPassV1(control,control=>withRepositoryCargoPassInputsV1({...passInputs,control},requests(control),inputs=>runNativeBuildDriverV1({scheduler,storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs:withCargoInputs(control),withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,growStorage:request=>lane.growStorage(request),...(options.snapshotDigest===undefined?{}:{retained:{ledger:retainedUnits,source:options.snapshotDigest,toolchain:store.toolchain.digest,root:sourceRoot}}),serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),...schedulerSource,compilerWorkspace:()=>componentCompilerWorkspaceV1(options.invocation,options.control,repoRoot),cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,sourceRoot,invocation:options.invocation,preparedCut:options.preparedCut,retainedClaim:options.retainedClaim,retainedFactoryClaim:options.retainedFactoryClaim,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},async publisher=>{completedFactories.clear();factoryEmissions.clear();const outcome=await compile(facts,held,publisher);await completeFactories(held);return outcome;});}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>relieveUnitCacheHeadroomV1(store.storage,needBytes,undefined,{signal:inputs.signal,say:(line:string)=>(options.log??console.log)(line)}).then(()=>undefined),stages:buildStages,...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{}),...(jobPhases?{jobPhases}:{})}))))),{check:()=>checkResourceLeaseControl(control),signal:control.signal,report:say}),{signal:control.signal,report:say}));
+    });
+    },options.releaseWorkUnits ?? nativeReleaseWorkUnitsV1(plan),false,undefined,sourceRoot);
+   });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts
+@@ -43,7 +43,7 @@
+ /** 🧲️ The affinity of a lane: its workspace key and its crate key joined, so incremental state of one workspace is never warm for another; without a workspace key it is the crate key alone, without a crate key a lane has none. */
+ export function laneAffinityV1(workspace:string|undefined,crateKey:string|undefined):string|undefined{return crateKey===undefined?undefined:workspace===undefined||workspace===""?crateKey:workspace+"/"+crateKey;}
+ 
+-/** 📖️ A lane's metadata file; `workspace` is the key of the Cargo workspace and `crateKey` the affinity key of the crate set the lane's incremental state was last built for. `origin` is the digest of the physical source root the lane was born for (see `componentOriginIdentityV1`): it never changes, and a lane without one is never taken for a request with one. */
++/** 📖️ A lane's metadata file; `workspace` is the key of the Cargo workspace and `crateKey` the affinity key of the crate set the lane's incremental state was last built for. `origin` is the digest of the physical source root the lane was born for (see `componentOriginIdentityV1`): it changes only when the pool hands an idle lane of the same owner and crate set to another snapshot (`adopt`), and a lane without one is never taken for a request with one. */
+ export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?:string;agent?:string;workspace?:string;crateKey?:string;crates?:readonly string[];holdUntilMs?:number;usedMs?:number;flavour?:string;origin?:string}>;
+ 
+ /** 📚️ Reads a lane's metadata file. */
+@@ -127,9 +127,9 @@
+ export const laneRecoveryClaimNameV1=(id:string):string=>"lane-recovery-"+id;
+ 
+ /** 🚪️ Registers one running command in its lane and records who uses it for which crate set. The marker is kept fresh by a heartbeat and removed on release (a lane image that failed under the command keeps its marker: the release never turns the command's own result into an internal error, a dead holder frees the lane anyway); garbage collection never touches a lane with a fresh marker. */
+-export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string,origin?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
++export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string,origin?:string,adopt:boolean=false):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
+  const paths=lanePathsV1(root,id),existing=readLaneV1(root,id);
+- if(existing!==undefined&&existing.origin!==origin)throw Error("Cargo lane origin cannot change");
++ if(existing!==undefined&&existing.origin!==origin&&!(adopt&&existing.origin!==undefined&&origin!==undefined))throw Error("Cargo lane origin cannot change");
+  for(const directory of[paths.target,paths.build,paths.live,paths.stamps])mkdirSync(directory,{recursive:true});
+  const before=readLaneV1(root,id),names=crates===undefined?before?.crates:[...new Set(crates)].sort(),who=owner??(before?.session===undefined?undefined:{session:before.session,agent:before.agent!});
+  const kept=flavour??before?.flavour,place=workspace===undefined?before?.workspace:workspaceKeyV1(workspace);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
+@@ -17,8 +17,8 @@
+ export type PoolLaneV1=Readonly<{id:string;claimed:boolean;lastUsedMs:number;workspace?:string;crateKey:string;bytes:number|null;owner?:string;product?:boolean;retained?:boolean;held?:boolean;recent?:boolean;flavour?:string;origin?:string}>;
+ /** 📐️ The bounds of the pool: the idle lanes are trimmed to `maximumLanes` lanes and `quotaBytes` recorded bytes, live lanes may exceed them up to `maximumLiveLanes`. */
+ export type PoolBoundsV1=Readonly<{maximumLanes:number;maximumLiveLanes:number;quotaBytes:number}>;
+-/** 🎯️ What an acquisition does: take the newest free lane of the same crate set (`warm`), take the newest free lane of the same workspace and flavour whatever it was built for (`kin`), start a lane (`new`), take the least recently used free lane (`lru`) or wait (`busy`). */
+-export type PoolChoiceV1=Readonly<{kind:"warm"|"kin"|"lru"|"new"|"busy";id?:string}>;
++/** 🎯️ What an acquisition does: take the newest free lane of the same crate set (`warm`), hand the newest free lane this owner built for the same crate set and flavour from another source snapshot to this one (`adopt`), take the newest free lane of the same workspace and flavour whatever it was built for (`kin`), start a lane (`new`), take the least recently used free lane (`lru`) or wait (`busy`). */
++export type PoolChoiceV1=Readonly<{kind:"warm"|"adopt"|"kin"|"lru"|"new"|"busy";id?:string}>;
+ /** 🪪️ The owner key of a lane: its session and agent, so two lanes of the same owner can be told apart from lanes of other sessions. */
+ export const poolOwnerKeyV1=(owner:LaneOwnerV1):string=>owner.session+"|"+owner.agent;
+ 
+@@ -52,6 +52,8 @@
+  if(warm)return{kind:"warm",id:warm.id};
+  const twin=request.owner===undefined||request.crateKey===""?undefined:lanes.find(lane=>lane.claimed&&!lane.product&&lane.owner===request.owner&&sameFocus(lane,request)&&lane.flavour===request.flavour);
+  if(twin)return{kind:"busy",id:twin.id};
++ const handed=request.owner===undefined||request.crateKey===""||request.origin===undefined?undefined:lanes.filter(lane=>!lane.claimed&&!lane.product&&!unavailable?.has(lane.id)&&lane.owner===request.owner&&lane.origin!==undefined&&!sameOrigin(lane,request)&&sameFocus({...lane,origin:request.origin},request)&&lane.flavour===request.flavour).sort(newest)[0];
++ if(handed)return{kind:"adopt",id:handed.id};
+  if(request.share===true){const kin=free.filter(lane=>lane.held!==true&&lane.crateKey!==""&&(lane.workspace??"")===(request.workspace??"")&&lane.flavour===request.flavour).sort(newest)[0];if(kin)return{kind:"kin",id:kin.id};}
+  const counted=lanes.filter(lane=>lane.held!==true);
+  if(counted.length<bounds.maximumLanes&&recorded(counted)<=bounds.quotaBytes)return{kind:"new"};
+@@ -215,7 +217,7 @@
+ }
+ 
+ /** 🎒️ A lane taken from the pool: its directories, how it was chosen, the recovery of host space by evicting idle lanes (the held lane is never a victim) and the release that frees it. */
+-export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"kin"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
++export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"adopt"|"kin"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
+ 
+ /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
+  * A reused lane with insufficient writable space is excluded for this acquisition.
+@@ -265,7 +267,7 @@
+     }
+     if(freeBytes<request.minimumFreeBytes)throw Object.assign(refuseCachingV1("failed","cargo.compiler-lane-has-mib-free-and-requires",{id:String(id),floor:String(Math.floor(freeBytes/1048576)),ceil:String(Math.ceil(request.minimumFreeBytes/1048576))}),{code:"ENOSPC"});
+    }
+-   entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace,request.origin);
++   entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace,request.origin,choice.kind==="adopt");
+   }catch(error){
+    claim.release();
+    if(choice.kind==="new"||!(error instanceof Error)||!("code" in error)||error.code!=="ENOSPC")throw error;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts
+@@ -42,7 +42,7 @@
+  const root=options.storage.backing.root;requireNativeStoragePathV1(root,options.cacheRoot);mkdirSync(options.cacheRoot,{recursive:true});
+  const session=currentAgentSessionV1({environment:options.environment}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],options.environment).language,quotaBytes=await compilerLaneQuotaBytesV1(options.workspace,options.environment,options.capacityBytes),classes=options.classes??["lane"],flavour=laneFlavourV1(options.sharedBuild);
+  const owner={session:agentSessionAddressV1(session),agent:session.agent.id};
+- const warm=options.fresh!==true&&planPoolAcquireV1(readPoolV1(options.cacheRoot,Date.now()),{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin}},poolBoundsV1(quotaBytes)).kind==="warm";
++ const planned=options.fresh===true?undefined:planPoolAcquireV1(readPoolV1(options.cacheRoot,Date.now()),{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin}},poolBoundsV1(quotaBytes)).kind,warm=planned==="warm"||planned==="adopt";
+  const softRule=rustImageAdmissionReclaimRuleV1(options.capacityBytes,measureVolumeV1(options.cacheRoot,options.capacityBytes));
+  const headroom=await admitNativeLeaseV1({root:options.cacheRoot,capacityBytes:options.capacityBytes,classes,temperature:warm?"warm":"cold",label:classes[classes.length-1]!,language,report:line=>{process.stderr.write(line+"\n");},signal:options.control.signal,...(options.minimumFreeBytes===undefined?{}:{minimumBytes:options.minimumFreeBytes}),...(softRule===undefined?{}:{softRule})});
+  let freshId:string|undefined;
+@@ -57,8 +57,8 @@
+      const uncontended=await headroom.imageWriteUncontended(),laneGrowth=measureLaneBytesV1(options.cacheRoot,lane.paths.id)-before,usedAfter=usedBefore!==null&&uncontended?imageUsedBytesV1(options.cacheRoot):null;
+      return commandWriteBytesV1(laneGrowth,usedBefore,usedAfter,uncontended,Date.now()-startedMs);
+     };
+-   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes),growStorage:async request=>{const free=()=>{try{const row=nativeStatfsSyncV1(lane.paths.base);return Number(row.bavail)*row.bsize;}catch{return 0;}},before=free(),made=await growLaneImageV1(options.cacheRoot,lane.paths.id,before+request.needBytes,options.control.signal);return Object.freeze({grownBytes:made.grown?Math.max(0,free()-before):0,detail:made.detail});}}));completed=true;return result;
+-  }finally{if(!completed)holdLaneV1(options.cacheRoot,lane.paths.id,Date.now());const failedGrowth=!completed&&grown?await grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"?"warm":"cold");}
++   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm"&&lane.choice!=="adopt",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes),growStorage:async request=>{const free=()=>{try{const row=nativeStatfsSyncV1(lane.paths.base);return Number(row.bavail)*row.bsize;}catch{return 0;}},before=free(),made=await growLaneImageV1(options.cacheRoot,lane.paths.id,before+request.needBytes,options.control.signal);return Object.freeze({grownBytes:made.grown?Math.max(0,free()-before):0,detail:made.detail});}}));completed=true;return result;
++  }finally{if(!completed)holdLaneV1(options.cacheRoot,lane.paths.id,Date.now());const failedGrowth=!completed&&grown?await grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"||lane.choice==="adopt"?"warm":"cold");}
+   });
+  }finally{await headroom.release();if(freshId!==undefined)removeLaneV1(options.cacheRoot,freshId,"lane",Date.now(),paths=>{retainRemovedLaneV1(paths);});}
+ }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/carried-units.test.ts
+@@ -0,0 +1,116 @@
++/** 🗄️ Contract: a later process credits exactly the outputs whose planned content key is the recorded one, in any snapshot root, never a stale version, and removes superseded versions before the gate refuses.
++ * @see ../🗄️carried/🟦️.ts */
++import { expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { testPythonV1 } from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
++import { admitPassStorageV1, retainedBatchBytesV1, retainedUnitOfV1, type RetainedUnitV1 } from "../🟦️.ts";
++import { carriedAttemptV1, carriedFileDigestV1, carriedNodesV1, carriedSourcePathV1, carriedUnitsOfV1, freshUnitRecordsV1, readCarriedLedgerV1, reclaimSupersededUnitsV1, writeCarriedLedgerV1 } from "../🗄️carried/🟦️.ts";
++import fixtures from "./🧫️fixtures/carried-units.json" with { type: "json" };
++
++const MiB = 1024 ** 2, oracle = fileURLToPath(new URL("./🐍️carried-oracle/🐍️.py", import.meta.url));
++type Case = (typeof fixtures.cases)[number];
++const planned = (facts: Readonly<Record<string, string>>) => fixtures.plan.map((unit) => ({ ...unit, facts: (unit.key && facts[unit.key]) || unit.facts }));
++const put = (path: string, text: string): void => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); };
++const sourcesOf = (depInfo: string): readonly string[] => readFileSync(depInfo, "utf8").split("\n")[0]!.split(": ")[1]!.split(" ");
++
++/** 🏗️ One finished attempt: snapshot `a`, its outputs in a lane and the ledger written beside them. */
++function attempt(bytes: (key: string) => number) {
++  const root = mkdtempSync(join(tmpdir(), "carried-")), first = join(root, "c", "a"), build = join(root, "lane");
++  for (const [name, text] of Object.entries(fixtures.files)) put(join(first, name), text);
++  const finished: RetainedUnitV1[] = Object.entries(fixtures.sources).map(([key, names]) => {
++    const out = join(build, "build", key, "0000000000000001", "out"), stem = `${key}-0000000000000001`;
++    put(join(out, `lib${stem}.rlib`), "");
++    truncateSync(join(out, `lib${stem}.rlib`), bytes(key));
++    put(join(out, `${stem}.d`), `${join(out, stem)}.d: ${names.map((name) => join(first, name)).join(" ")}\n`);
++    return retainedUnitOfV1(key, out, [`lib${stem}.rlib`, `${stem}.d`])!;
++  });
++  writeCarriedLedgerV1(build, fixtures.toolchain, carriedUnitsOfV1(first, carriedNodesV1([planned({})]), finished, new Map(), sourcesOf, carriedFileDigestV1()));
++  return { root, first, build, finished };
++}
++
++/** 🔁️ The next process: another snapshot root with the case's edits, reading only the lane. */
++function next(world: ReturnType<typeof attempt>, row: Case) {
++  const second = join(world.root, "c", "b"), changed = row.changed as Readonly<Record<string, string | null>>;
++  rmSync(second, { recursive: true, force: true });
++  mkdirSync(second, { recursive: true });
++  for (const [name, text] of Object.entries(fixtures.files)) if (changed[name] !== null) put(join(second, name), changed[name] ?? text);
++  const context = { lane: world.build, source: "snapshot-b", toolchain: row.toolchain }, nodes = carriedNodesV1([planned(row.facts as Record<string, string>)]);
++  return { context, nodes, second, attempt: carriedAttemptV1(context, readCarriedLedgerV1(world.build), nodes, carriedFileDigestV1((token) => carriedSourcePathV1(second, token))) };
++}
++
++test("content keys agree with the independent Python fixed point over every case", () => {
++  const world = attempt(() => 10);
++  try {
++    const run = spawnSync(testPythonV1() ?? "python3", ["-I", oracle], { input: JSON.stringify(fixtures), encoding: "utf8" });
++    expect(run.status, run.stderr).toBe(0);
++    const reference = JSON.parse(run.stdout) as string[][];
++    fixtures.cases.forEach((row, index) => {
++      const credited = (next(world, row).attempt?.units ?? []).map((unit) => unit.key).sort();
++      expect(credited, row.name).toEqual(row.credited);
++      expect(reference[index], row.name).toEqual(row.credited);
++    });
++  } finally { rmSync(world.root, { recursive: true, force: true }); }
++});
++
++test("an output rewritten after it was recorded earns nothing", () => {
++  const world = attempt(() => 10);
++  try {
++    truncateSync(world.finished.find((unit) => unit.key === "log")!.files[0]!.path, 11);
++    const after = next(world, fixtures.cases[0]!);
++    expect(retainedBatchBytesV1({ bytes: 40, charges: [{ key: "log", bytes: 10 }] }, after.context, after.attempt, (path) => ({ size: path.endsWith(".rlib") ? 11 : 0, modifiedNs: "0" }))).toEqual({ bytes: 40, credit: 0 });
++  } finally { rmSync(world.root, { recursive: true, force: true }); }
++});
++
++for (const row of fixtures.admissions) {
++  test(`${row.log}: refused without the carried credit, admitted with it`, async () => {
++    const units = Object.keys(fixtures.sources).length, each = Math.floor((row.carriedMiB * MiB) / units), world = attempt(() => each);
++    try {
++      const after = next(world, fixtures.cases[0]!), charges = Object.keys(fixtures.sources).map((key) => ({ key, bytes: each }));
++      const batch = retainedBatchBytesV1({ bytes: row.predictedMiB * MiB, charges }, after.context, after.attempt, (path) => retainedUnitOfV1("x", dirname(path), [path.slice(dirname(path).length + 1)])?.files[0]);
++      const admit = (predictedBytes: number) => admitPassStorageV1({ pass: "prototype-00-lean", predictedBytes, measured: false, reserveBytes: row.reserveMiB * MiB, headroom: () => row.freeMiB * MiB, running: () => [], settled: () => [], check: () => {}, log: () => {}, now: () => 0, sleep: async () => {} });
++      await expect(admit(row.predictedMiB * MiB)).rejects.toThrow("Native build storage refused");
++      expect((await admit(batch.bytes)).admitted).toBe(true);
++    } finally { rmSync(world.root, { recursive: true, force: true }); }
++  });
++}
++
++test("the gate removes a superseded version of a verified crate before it refuses, and keeps hard links and unverified crates", async () => {
++  const world = attempt(() => 10);
++  try {
++    const nodes = carriedNodesV1([planned({})]), directory = (key: string, hash: string) => join(world.build, "build", key, hash);
++    const stale = join(directory("value", "0000000000000002"), "out", "libvalue-0000000000000002.rlib"), other = join(directory("value", "0000000000000003"), "out", "libother-0000000000000003.rlib"), alias = join(directory("log", "0000000000000002"), "out", "liblog-0000000000000002.rlib");
++    put(stale, ""); truncateSync(stale, 120 * MiB);
++    put(other, "kept");
++    mkdirSync(dirname(alias), { recursive: true });
++    linkSync(world.finished.find((unit) => unit.key === "log")!.files[0]!.path, alias);
++    let headroom = 0;
++    const gate = await admitPassStorageV1({ pass: "p", predictedBytes: 100 * MiB, measured: true, reserveBytes: 0, headroom: () => headroom, running: () => [], settled: () => [], check: () => {}, log: () => {}, now: () => 0, sleep: async () => {}, supersede: () => { const outcome = reclaimSupersededUnitsV1(nodes, world.finished); headroom += outcome.freedBytes; return outcome; } });
++    expect(gate.admitted).toBe(true);
++    expect([existsSync(stale), existsSync(other), existsSync(alias), existsSync(world.finished.find((unit) => unit.key === "value")!.files[0]!.path)]).toEqual([false, true, true, true]);
++  } finally { rmSync(world.root, { recursive: true, force: true }); }
++});
++
++test("a crate with two planned variants keeps every version", () => {
++  const world = attempt(() => 10);
++  try {
++    const stale = join(world.build, "build", "value", "0000000000000002", "out", "libvalue-0000000000000002.rlib");
++    put(stale, "x");
++    expect(reclaimSupersededUnitsV1(carriedNodesV1([planned({}), planned({ value: "lib+fleet" })]), world.finished).directories).toBe(0);
++    expect(existsSync(stale)).toBe(true);
++  } finally { rmSync(world.root, { recursive: true, force: true }); }
++});
++
++test("a fresh unit is recorded from its announcement; a rebuilt one and one outside the lane are not", () => {
++  const out = join("/lane", "build", "serde_core", "0000000000000001", "out");
++  const messages = [
++    { fresh: true, target: { kind: ["lib"] }, filenames: [join(out, "libserde_core-01.rlib")] },
++    { fresh: true, target: { kind: ["custom-build"] }, filenames: [join(out, "build-script-build")] },
++    { fresh: false, target: { kind: ["lib"] }, filenames: [join(out, "libserde_core-02.rlib")] },
++    { fresh: true, target: { kind: ["cdylib"] }, filenames: ["/target/release/component.wasm"] },
++  ];
++  expect(freshUnitRecordsV1("/lane", messages, () => "k").map((row) => row.artifact)).toEqual([join(out, "serde_core-01"), join(out, "build_script_build")]);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/🧫️fixtures/carried-units.json
+@@ -0,0 +1,26 @@
++{
++  "toolchain": "rustc-a",
++  "plan": [
++    { "key": "value", "facts": "lib", "dependencies": [] },
++    { "key": "actor", "facts": "lib", "dependencies": [0] },
++    { "key": null, "facts": "run", "dependencies": [0] },
++    { "key": "bim", "facts": "cdylib", "dependencies": [1, 2] },
++    { "key": "log", "facts": "lib", "dependencies": [] }
++  ],
++  "sources": { "value": ["value.rs"], "actor": ["actor.rs"], "bim": ["bim.rs", "shared.rs"], "log": ["log.rs"] },
++  "files": { "value.rs": "value 1", "actor.rs": "actor 1", "bim.rs": "bim 1", "shared.rs": "shared 1", "log.rs": "log 1" },
++  "cases": [
++    { "name": "the same content under another snapshot root", "changed": {}, "facts": {}, "toolchain": "rustc-a", "credited": ["actor", "bim", "log", "value"] },
++    { "name": "one edited source of the final unit", "changed": { "shared.rs": "shared 2" }, "facts": {}, "toolchain": "rustc-a", "credited": ["actor", "log", "value"] },
++    { "name": "an edited dependency takes its dependents with it", "changed": { "value.rs": "value 2" }, "facts": {}, "toolchain": "rustc-a", "credited": ["log"] },
++    { "name": "a removed source", "changed": { "actor.rs": null }, "facts": {}, "toolchain": "rustc-a", "credited": ["log", "value"] },
++    { "name": "other features of one unit", "changed": {}, "facts": { "actor": "lib+fleet" }, "toolchain": "rustc-a", "credited": ["log", "value"] },
++    { "name": "another toolchain", "changed": {}, "facts": {}, "toolchain": "rustc-b", "credited": [] }
++  ],
++  "admissions": [
++    { "log": "components-104", "predictedMiB": 3781, "reserveMiB": 2048, "freeMiB": 5116, "carriedMiB": 3697 },
++    { "log": "components-105", "predictedMiB": 3781, "reserveMiB": 2048, "freeMiB": 5780, "carriedMiB": 3697 },
++    { "log": "components-107", "predictedMiB": 3792, "reserveMiB": 2048, "freeMiB": 5402, "carriedMiB": 3697 },
++    { "log": "components-109", "predictedMiB": 3792, "reserveMiB": 2048, "freeMiB": 5747, "carriedMiB": 3697 }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/🐍️carried-oracle/🐍️.py
+@@ -0,0 +1,26 @@
++"""Which recorded units keep their content in the next snapshot: a fixed point over plain source texts, no digests."""
++import json, sys
++
++def credited(corpus, case):
++    if case["toolchain"] != corpus["toolchain"]:
++        return []
++    plan = corpus["plan"]
++    def below(index):
++        out = []
++        for next_ in plan[index]["dependencies"]:
++            out += below(next_) if plan[next_]["key"] is None else [plan[next_]["key"]]
++        return out
++    after = dict(corpus["files"])
++    after.update(case["changed"])
++    good = {row["key"] for row in plan if row["key"] is not None
++            and row["key"] not in case["facts"]
++            and all(after.get(name) == corpus["files"][name] for name in corpus["sources"][row["key"]])}
++    requires = {row["key"]: below(index) for index, row in enumerate(plan) if row["key"] is not None}
++    while True:
++        keep = {key for key in good if all(next_ in good for next_ in requires[key])}
++        if keep == good:
++            return sorted(good)
++        good = keep
++
++corpus = json.load(sys.stdin)
++json.dump([credited(corpus, case) for case in corpus["cases"]], sys.stdout)
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/warm-batch-credit.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/warm-batch-credit.test.ts
+@@ -55,5 +55,5 @@
+ 
+ test("only a content-addressed source snapshot and the toolchain digest witness an earlier attempt", () => {
+   const stages = readFileSync(new URL("../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts", import.meta.url), "utf8");
+-  expect(stages).toContain("options.snapshotDigest===undefined?{}:{retained:{ledger:retainedUnits,source:options.snapshotDigest,toolchain:store.toolchain.digest}}");
++  expect(stages).toContain("options.snapshotDigest===undefined?{}:{retained:{ledger:retainedUnits,source:options.snapshotDigest,toolchain:store.toolchain.digest,root:sourceRoot}}");
+ });
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🤝️handover/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "request": { "workspace": "w", "crateKey": "bim", "owner": "s|agent", "flavour": "p", "origin": "snapshot-b" },
++  "bounds": { "maximumLanes": 3, "maximumLiveLanes": 5, "quotaBytes": 1000 },
++  "lane": { "id": "p4caeb1", "claimed": false, "lastUsedMs": 1, "workspace": "w", "crateKey": "bim", "owner": "s|agent", "flavour": "p", "origin": "snapshot-a", "bytes": 10, "held": true },
++  "cases": [
++    { "name": "the idle lane of an older snapshot is handed over", "change": {}, "expect": { "kind": "adopt", "id": "p4caeb1" } },
++    { "name": "a lane of this snapshot is warm", "change": { "origin": "snapshot-b" }, "expect": { "kind": "warm", "id": "p4caeb1" } },
++    { "name": "a lane a process holds is not taken", "change": { "claimed": true }, "expect": { "kind": "new" } },
++    { "name": "another owner keeps its lane", "change": { "owner": "s|other" }, "expect": { "kind": "new" } },
++    { "name": "another crate set starts a lane", "change": { "crateKey": "gis" }, "expect": { "kind": "new" } },
++    { "name": "another flavour starts a lane", "change": { "flavour": "r" }, "expect": { "kind": "new" } },
++    { "name": "a lane born without a source identity is never handed over", "change": { "origin": null }, "expect": { "kind": "new" } }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🤝️handover/🟦️.test.ts
+@@ -0,0 +1,32 @@
++/** 🤝️ Contract: an idle lane passes to the next source snapshot of the same owner, workspace, crate set and flavour, and no other lane does.
++ * @see ../../🟦️.ts */
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import { mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { planPoolAcquireV1, type PoolChoiceV1, type PoolLaneV1 } from "../../🟦️.ts";
++import { enterLaneV1, readLaneV1 } from "../../../🟦️.ts";
++import fixtures from "./🔣️.json" with { type: "json" };
++
++const lane = (change: Readonly<Record<string, unknown>>): PoolLaneV1 => Object.fromEntries(Object.entries({ ...fixtures.lane, ...change }).filter(([, value]) => value !== null)) as PoolLaneV1;
++
++for (const row of fixtures.cases) {
++  test(row.name, () => {
++    const found = lane(row.change), request = fixtures.request;
++    expect(planPoolAcquireV1([found], request, fixtures.bounds)).toEqual(row.expect as PoolChoiceV1);
++    using db = new Database(":memory:");
++    const reference = db.query("SELECT CASE WHEN ?1 = 0 AND ?2 = ?3 AND ?4 = ?5 AND ?6 = ?7 AND ?8 IS NOT NULL THEN (CASE WHEN ?8 = ?9 THEN 'warm' ELSE 'adopt' END) ELSE 'new' END AS kind").get(Number(found.claimed), found.owner!, request.owner, found.crateKey, request.crateKey, found.flavour!, request.flavour, found.origin ?? null, request.origin) as { kind: string };
++    expect(reference.kind).toBe(row.expect.kind);
++  });
++}
++
++test("entering a lane changes its source identity only for a hand-over", () => {
++  const root = mkdtempSync(join(tmpdir(), "handover-")), enter = (origin: string, adopt?: boolean) => enterLaneV1(root, "p4caeb1", undefined, ["bim"], "p", "w", origin, adopt).release();
++  try {
++    enter("snapshot-a");
++    expect(() => enter("snapshot-b")).toThrow("Cargo lane origin cannot change");
++    enter("snapshot-b", true);
++    expect(readLaneV1(root, "p4caeb1")?.origin).toBe("snapshot-b");
++  } finally { rmSync(root, { recursive: true, force: true }); }
++});

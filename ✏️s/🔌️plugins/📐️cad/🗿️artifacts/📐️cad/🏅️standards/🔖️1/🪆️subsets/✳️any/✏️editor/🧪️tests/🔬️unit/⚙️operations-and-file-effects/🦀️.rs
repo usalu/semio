@@ -402,6 +402,11 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
     for format in cad_export_formats() {
         let emit = drive_in_window(&app, &scene, "saveCurrent", Some(json!({ "format": format.id })), &config, "building-right", building::WINDOW_KIND_ID).unwrap_or_else(|fault| panic!("{}: {fault:?}", format.id));
         assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
+        if format.export == Some(CadExportFidelity::Drawing) {
+            let [Effect::IconRenderExport { items }, notices @ ..] = emit.effects.as_slice() else { panic!("{}: expected a host drawing first", format.id) };
+            assert!(items.len() == 1 && items[0].filename.ends_with(".svg") && !notices.is_empty(), "{}", format.id);
+            continue;
+        }
         let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }, notices @ ..] = emit.effects.as_slice() else { panic!("{}: expected a download effect first", format.id) };
         assert_eq!(notices.is_empty(), format.export == Some(CadExportFidelity::Exact), "{}: a lossy file is announced", format.id);
         assert!(notices.iter().all(|notice| matches!(notice, Effect::Notify { .. })), "{}", format.id);
@@ -411,6 +416,11 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
         assert_eq!(encoding.as_deref(), format.binary.then_some("base64"), "{}: binary formats travel as base64, text formats as text", format.id);
         if format.binary {
             assert!(!base64_codec::base64_standard_decode(data).expect("base64 payload").is_empty());
+        }
+        if format.id == "json" {
+            let document: serde_json::Value = serde_json::from_str(data).expect("serde_json reads the model-space export");
+            assert_eq!(document["schema"].as_str(), Some("spatial.modelspace"));
+            assert_eq!(document["models"].as_array().map(Vec::len), Some(1), "the current pane's model");
         }
     }
     let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");

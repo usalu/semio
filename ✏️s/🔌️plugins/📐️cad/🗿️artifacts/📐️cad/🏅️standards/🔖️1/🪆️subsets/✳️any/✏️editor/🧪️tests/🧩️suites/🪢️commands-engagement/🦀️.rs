@@ -14,3 +14,7 @@ mod engagement_and_import;
 mod engagement_commit_and_render_probes;
 #[path = "../../🔬️unit/🧱️hosted-openings/🦀️.rs"]
 mod hosted_openings;
+#[path = "../../🔬️unit/🧠️caches-and-faults/🦀️.rs"]
+mod caches_and_faults;
+#[path = "../../🔬️unit/📋️visibility-and-clipboard/🦀️.rs"]
+mod visibility_and_clipboard;

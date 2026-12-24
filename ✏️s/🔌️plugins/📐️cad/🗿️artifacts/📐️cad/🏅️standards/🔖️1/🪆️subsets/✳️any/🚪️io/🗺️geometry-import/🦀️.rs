@@ -1,7 +1,14 @@
 //! 📥️ Native mesh and fixture projection into owned CAD geometry.
 
+#[path = "🏠️house/🦀️.rs"]
+pub mod house;
+
 #[path = "🌍️world-scene/🦀️.rs"]
 pub mod world_scene;
+
+#[path = "🗄️pane-cache/🦀️.rs"]
+mod pane_cache;
+pub use pane_cache::{cad_composed_pane_count, cad_pane_revision_key, cad_tessellated_brep_count, cad_unreadable_child, CadChildRead, CadPaneFault};
 
 use semio_s_artifact_cad_cad_model::{snapshot::CadSnapshot, snapshot::CAD_DRAWINGS_SLOT, snapshot::CadPaneId, snapshot::CadWorkingScene, snapshot::cad_empty_pane_child, snapshot::cad_pane_model, snapshot::cad_pane_model_slot, snapshot::cad_scene_pane_geometry, snapshot::cad_scene_pane_objects};
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
@@ -20,7 +27,7 @@ pub fn cad_object_from_mesh(kernel: &mut Brep, id: impl Into<String>, label: imp
     let extent = mesh_extent(mesh);
     let solid_handle = mesh_to_obj_text(mesh).and_then(|text| kernel.import_obj(&text, semio_framework_3d_brep_engine::AUTOMATIC_WELD).ok()).map(|handle| handle.0);
     let primitives = solid_handle.clone().map(|primitive_id| vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id, kind: "solid".into() }]).unwrap_or_default();
-    CadObject { id: id.into(), label: CadObjectName::literal(label), typology: typology.into(), visible: true, locked: false, origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent, solid_handle, primitives }
+    CadObject { id: id.into(), label: CadObjectName::literal(label), typology: typology.into(), visible: true, locked: false, origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent, solid_handle, primitives, styling: Default::default() }
 }
 
 use semio_s_artifact_cad_cad_inferences::cad_brep_kernel;
@@ -106,7 +113,8 @@ pub fn cad_bundled_pane_scene(child_id: &str) -> Option<std::sync::Arc<CadWorkin
             let forest = semio_s_artifact_cad_cad_inferences::forest_play_scene();
             let empty = std::sync::Arc::new(CadWorkingScene::default());
             let bundled = CadPaneId::all().into_iter().filter_map(|pane| Some((cad_pane_model(&forest, pane)?.child_id.clone(), crate::forest_pane_scene(pane))));
-            bundled.chain(CadPaneId::all().into_iter().map(|pane| (cad_empty_pane_child(pane).child_id, empty.clone()))).collect()
+            let house = CadPaneId::all().into_iter().map(|pane| (semio_s_artifact_cad_cad_model::snapshot::cad_named_pane_child(house::CAD_HOUSE_DOCUMENT_ID, pane).child_id, house::house_pane_scene(pane)));
+            bundled.chain(house).chain(CadPaneId::all().into_iter().map(|pane| (cad_empty_pane_child(pane).child_id, empty.clone()))).collect()
         })
         .iter()
         .find(|(id, _)| id == child_id)
@@ -318,6 +326,10 @@ pub struct CadComposedPane {
     pub objects: Vec<semio_s_artifact_cad_cad_model::geometry::CadObject>,
     pub(crate) owned_geometry: Option<semio_s_artifact_cad_cad_model::geometry::CadGeometry>,
     pub genesis: Option<std::sync::Arc<CadWorkingScene>>,
+    /// 🚨️ The live child this pane could not read; such a pane shows nothing and refuses commits.
+    pub fault: Option<CadPaneFault>,
+    brep_revisions: std::collections::HashMap<String, [u8; 32]>,
+    geometry_stamp: u64,
 }
 fn pane_geometry(original: Option<&semio_s_artifact_cad_cad_model::geometry::CadGeometry>, topology: Option<&semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>) -> semio_s_artifact_cad_cad_model::geometry::CadGeometry {
     match (original, topology) {
@@ -345,18 +357,9 @@ mod spatial_topology_tests {
     }
 }
 impl CadComposedPane {
-    /// 🧲️ Composes one pane from its live child, falling back to its bundled genesis.
+    /// 🧲️ Composes one pane from its live child, falling back to its bundled genesis only for a child that is absent.
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Self {
-        let slot = cad_pane_model_slot(pane);
-        Self::compose_from(
-            snapshot,
-            pane,
-            |child_id| {
-                let modelled = children.dialect(slot, child_id).is_some_and(|dialect| dialect.artifact_kind == "s.stdio.semio" && dialect.standard == "v1" && dialect.subset == "model");
-                modelled.then(|| children.typed_read::<SemioModelSnapshot>(slot, child_id).ok()).flatten()
-            },
-            |child_id| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", child_id).ok(),
-        )
+        Self::compose_live(snapshot, children, pane, None)
     }
 
     /// 🧩️ [`Self::compose`] over any reader of the pane's model child and the brep children, so a conversion reading a document
@@ -366,31 +369,80 @@ impl CadComposedPane {
         M: std::ops::Deref<Target = SemioModelSnapshot>,
         B: std::ops::Deref<Target = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>,
     {
+        Self::compose_read(snapshot, pane, |child_id| model(child_id).map_or(CadChildRead::Absent, CadChildRead::Content), |child_id| topology(child_id).map_or(CadChildRead::Absent, CadChildRead::Content), |_| None, None)
+    }
+
+    /// 🧮️ [`Self::compose_from`] that tells an absent child from an unreadable one, and reuses the tessellation of every
+    /// brep `previous` holds at the revision `revision_of` names.
+    pub fn compose_read<M, B>(snapshot: &CadSnapshot, pane: CadPaneId, model: impl FnOnce(&str) -> CadChildRead<M>, topology: impl Fn(&str) -> CadChildRead<B>, revision_of: impl Fn(&str) -> Option<[u8; 32]>, previous: Option<&Self>) -> Self
+    where
+        M: std::ops::Deref<Target = SemioModelSnapshot>,
+        B: std::ops::Deref<Target = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>,
+    {
         use semio_s_artifact_cad_cad_model::geometry::objects_from_model_snapshot;
         let Some(handle) = cad_pane_model(snapshot, pane) else { return Self::default() };
+        let unreadable = |slot: &str, child_id: &str| Self { fault: Some(CadPaneFault { pane, slot: slot.to_string(), child_id: child_id.to_string() }), ..Self::default() };
         let genesis = cad_bundled_pane_scene(&handle.child_id);
         let objects = match model(&handle.child_id) {
-            Some(content) => objects_from_model_snapshot(&content),
-            None => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
+            CadChildRead::Content(content) => objects_from_model_snapshot(&content),
+            CadChildRead::Absent => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
+            CadChildRead::Unreadable => return unreadable(cad_pane_model_slot(pane), &handle.child_id),
         };
-        let bound: Vec<_> = snapshot.breps.iter().filter(|child| objects.iter().any(|object| object.solid_handle.as_ref() == Some(&child.child_id))).collect();
+        let handles: std::collections::HashSet<&str> = objects.iter().filter_map(|object| object.solid_handle.as_deref()).collect();
+        let bound: Vec<_> = snapshot.breps.iter().filter(|child| handles.contains(child.child_id.as_str())).collect();
         let topology_id = semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&handle.child_id);
-        let edited_topology = snapshot.breps.iter().find(|child| child.child_id == topology_id).and_then(|child| topology(&child.child_id)).filter(|content| cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != **content));
-        let owned_geometry = (!bound.is_empty() || edited_topology.is_some()).then(|| {
+        let mut edited_topology = None;
+        if let Some(child) = snapshot.breps.iter().find(|child| child.child_id == topology_id) {
+            match topology(&child.child_id) {
+                CadChildRead::Content(content) => edited_topology = cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != *content).then_some(content),
+                CadChildRead::Absent => {}
+                CadChildRead::Unreadable => return unreadable("breps", &child.child_id),
+            }
+        }
+        let mut brep_revisions = std::collections::HashMap::new();
+        let mut owned_geometry = None;
+        if !bound.is_empty() || edited_topology.is_some() {
             let original = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane));
             let mut geometry = pane_geometry(original, edited_topology.as_deref());
-            for child in bound {
-                geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
-                if let Some(content) = topology(&child.child_id) {
-                    geometry.owned_breps.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new((*content).clone())));
-                    if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&content) {
-                        geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
+            for child in &bound {
+                let id = &child.child_id;
+                let revision = revision_of(id);
+                if let Some(revision) = revision {
+                    brep_revisions.insert(id.clone(), revision);
+                    let held = previous.filter(|previous| previous.brep_revisions.get(id) == Some(&revision)).and_then(|previous| previous.owned_geometry.as_ref());
+                    if let Some((brep, mesh)) = held.and_then(|held| Some((held.owned_breps.get(id)?.clone(), held.owned_meshes.get(id)?.clone()))) {
+                        geometry.owned_breps.insert(id.clone(), brep);
+                        geometry.owned_meshes.insert(id.clone(), mesh);
+                        continue;
                     }
                 }
+                geometry.owned_meshes.insert(id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
+                match topology(id) {
+                    CadChildRead::Content(content) => {
+                        geometry.owned_breps.insert(id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new((*content).clone())));
+                        pane_cache::count_tessellated_brep();
+                        if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&content) {
+                            geometry.owned_meshes.insert(id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
+                        }
+                    }
+                    CadChildRead::Absent => {}
+                    CadChildRead::Unreadable => return unreadable("breps", id),
+                }
             }
-            geometry
-        });
-        Self { objects, genesis, owned_geometry }
+            owned_geometry = Some(geometry);
+        }
+        let geometry_stamp = pane_cache::geometry_stamp(revision_of(&topology_id));
+        Self { objects, genesis, owned_geometry, fault: None, brep_revisions, geometry_stamp }
+    }
+
+    /// 🧱️ A pane of exactly `objects`, without genesis or owned geometry.
+    pub fn of_objects(objects: Vec<semio_s_artifact_cad_cad_model::geometry::CadObject>) -> Self {
+        Self { objects, ..Self::default() }
+    }
+
+    /// 🔏️ Changes whenever the edited topology the pane's primitives are read from does.
+    pub fn geometry_stamp(&self) -> u64 {
+        self.geometry_stamp
     }
 
     /// 📐️ The pane's raw genesis geometry, when its child id names a bundled scene.
@@ -403,11 +455,27 @@ impl CadComposedPane {
 /// child store has it; a pane whose child is not composed yet reads the genesis content its stable id names, and a pane
 /// without a handle has no objects.
 #[derive(Clone, Debug, Default)]
-pub struct CadComposedPanes([CadComposedPane; 4]);
+pub struct CadComposedPanes([std::sync::Arc<CadComposedPane>; 4]);
 impl CadComposedPanes {
-    /// 🧲️ Composes `snapshot`'s pane handles with their live child content; the genesis geometry is cloned only for a pane that binds a brep child.
+    /// 🧲️ Composes `snapshot`'s pane handles with their live child content, each pane once per child revision
+    /// ([`CadComposedPane::compose_cached`]).
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView) -> Self {
-        Self(CadPaneId::all().map(|pane| CadComposedPane::compose(snapshot, children, pane)))
+        Self(CadPaneId::all().map(|pane| CadComposedPane::compose_cached(snapshot, children, pane)))
+    }
+
+    /// 🧱️ Exactly these panes, in [`CadPaneId::all`] order.
+    pub fn from_panes(panes: [std::sync::Arc<CadComposedPane>; 4]) -> Self {
+        Self(panes)
+    }
+
+    /// 🔗️ `pane` as composed, shared; its allocation identifies the content it was composed from.
+    pub fn shared(&self, pane: CadPaneId) -> &std::sync::Arc<CadComposedPane> {
+        &self.0[pane.index()]
+    }
+
+    /// 🚨️ The first pane child that is live but unreadable.
+    pub fn fault(&self) -> Option<&CadPaneFault> {
+        self.0.iter().find_map(|pane| pane.fault.as_ref())
     }
 
     /// 🔎️ `pane` as composed.

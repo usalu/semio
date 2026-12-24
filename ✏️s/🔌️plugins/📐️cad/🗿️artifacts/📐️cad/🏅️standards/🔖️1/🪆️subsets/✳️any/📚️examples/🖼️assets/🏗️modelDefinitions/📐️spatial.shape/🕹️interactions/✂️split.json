@@ -3,7 +3,7 @@
   "id": "edit.split",
   "version": "1.0.0",
   "label": {"native": {"en": "Split", "de": "Teilen"}, "reuse": {"en": "Split", "de": "Teilen"}},
-  "key": "5",
+  "key": "sp",
   "produces": {"typology": "spatial.shape.edit.split"},
   "definitions": [
     {
@@ -299,12 +299,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Step 1 of 2: select the curves, faces or solids to split, then press Enter",
-                "de": "Schritt 1 von 2: zu teilende Kurven, Flächen oder Körper auswählen, dann Enter"
+                "en": "Select the objects to split, then press Enter",
+                "de": "Zu teilende Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Step 1 of 2: select the curves, faces or solids to split, then press Enter",
-                "de": "Schritt 1 von 2: zu teilende Kurven, Flächen oder Körper auswählen, dann Enter"
+                "en": "Select the objects to split, then press Enter",
+                "de": "Zu teilende Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -382,12 +382,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Step 2 of 2: select the cutting planes or curves, then press Enter. All pieces are kept. u back",
-                "de": "Schritt 2 von 2: Schneidebenen oder -kurven auswählen, dann Enter. Alle Teile bleiben. u zurück"
+                "en": "Select the cutting planes or curves, then press Enter",
+                "de": "Schnittebenen oder Schnittkurven wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Step 2 of 2: select the cutting planes or curves, then press Enter. All pieces are kept. u back",
-                "de": "Schritt 2 von 2: Schneidebenen oder -kurven auswählen, dann Enter. Alle Teile bleiben. u zurück"
+                "en": "Select the cutting planes or curves, then press Enter",
+                "de": "Schnittebenen oder Schnittkurven wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -502,6 +502,54 @@
                 "tone": {"kind": "definition", "name": "cutterTone"}
               }
             ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "length"}]},
+                "quantity": "length"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "definition", "name": "cuttersReady"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
           }
         ]
       }
@@ -519,8 +567,11 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "edit.split"}, "resultKind": {"kind": "const", "value": "split"}}
+      "action": "edit.split",
+      "params": {
+        "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "splitObjects"}]},
+        "cutters": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cutters"}]}
+      }
     }
   }
 }

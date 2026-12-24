@@ -3,9 +3,10 @@
   "id": "edit.chamfer",
   "version": "1.0.0",
   "label": {"native": {"en": "Chamfer", "de": "Fase"}, "reuse": {"en": "Chamfer", "de": "Fase"}},
-  "key": "9",
+  "key": "ch",
   "produces": {"typology": "spatial.shape.edit.chamfer"},
   "definitions": [
+    {"name": "solidPicked", "value": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]}}},
     {
       "name": "pickedCount",
       "value": {
@@ -19,9 +20,14 @@
       "name": "selectedCurveCount",
       "value": {
         "kind": "if",
-        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
-        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}]},
-        "else": {"kind": "const", "value": 0}
+        "condition": {"kind": "definition", "name": "solidPicked"},
+        "then": {"kind": "const", "value": null},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}]},
+          "else": {"kind": "const", "value": 0}
+        }
       }
     },
     {
@@ -677,6 +683,220 @@
         },
         "right": {"kind": "const", "value": 1000}
       }
+    },
+    {
+      "name": "cornerSizeFits",
+      "value": {
+        "kind": "any",
+        "args": [
+          {
+            "kind": "all",
+            "args": [
+              {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+              {
+                "kind": "binop",
+                "operation": ">",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                "right": {"kind": "const", "value": 0}
+              },
+              {"kind": "not", "arg": {"kind": "definition", "name": "cornerIsBroken"}},
+              {"kind": "not", "arg": {"kind": "definition", "name": "sizeIsTooLarge"}}
+            ]
+          },
+          {
+            "kind": "all",
+            "args": [
+              {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}}},
+              {"kind": "definition", "name": "cornerIsUsable"},
+              {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "defaultSize"}, "right": {"kind": "const", "value": 0}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "blendLargest",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}
+    },
+    {
+      "name": "largestEdgeSize",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {
+          "kind": "call",
+          "function": "floor",
+          "args": [
+            {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "blendLargest"}, "right": {"kind": "const", "value": 1000}},
+              "right": {"kind": "const", "value": 1e-06}
+            }
+          ]
+        },
+        "right": {"kind": "const", "value": 1000}
+      }
+    },
+    {
+      "name": "startingSize",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}},
+        "then": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {"kind": "const", "value": 0.1},
+            {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "blendLargest"}, "right": {"kind": "const", "value": 2}}
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "sizeStep",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "blendLargest"}, "right": {"kind": "const", "value": 0.2}},
+        "then": {"kind": "const", "value": 0.01},
+        "else": {"kind": "const", "value": 0.001}
+      }
+    },
+    {
+      "name": "draggedSize",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "<",
+          "left": {"kind": "definition", "name": "blendLargest"},
+          "right": {"kind": "definition", "name": "sizeStep"}
+        },
+        "then": {"kind": "definition", "name": "blendLargest"},
+        "else": {
+          "kind": "call",
+          "function": "clamp",
+          "args": [
+            {
+              "kind": "call",
+              "function": "snapTo",
+              "args": [
+                {
+                  "kind": "binop",
+                  "operation": "/",
+                  "left": {
+                    "kind": "call",
+                    "function": "dot",
+                    "args": [
+                      {
+                        "kind": "call",
+                        "function": "sub",
+                        "args": [
+                          {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                          {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "origin"}]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "direction"}]
+                      }
+                    ]
+                  },
+                  "right": {
+                    "kind": "path",
+                    "root": "context",
+                    "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "perSize"}]
+                  }
+                },
+                {"kind": "definition", "name": "sizeStep"}
+              ]
+            },
+            {"kind": "definition", "name": "sizeStep"},
+            {"kind": "definition", "name": "blendLargest"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "chosenSize",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "typed"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+        "else": {"kind": "definition", "name": "draggedSize"}
+      }
+    },
+    {
+      "name": "edgeSizeIsTooLarge",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}},
+          {
+            "kind": "binop",
+            "operation": ">",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+            "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "blendLargest"}, "right": {"kind": "const", "value": 1e-09}}
+          }
+        ]
+      }
+    },
+    {
+      "name": "edgeSizeFits",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}},
+          {
+            "kind": "binop",
+            "operation": ">",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+            "right": {"kind": "const", "value": 0}
+          },
+          {"kind": "not", "arg": {"kind": "definition", "name": "edgeSizeIsTooLarge"}}
+        ]
+      }
+    },
+    {
+      "name": "borderPoint",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {
+            "kind": "path",
+            "root": "context",
+            "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "origin"}]
+          },
+          {
+            "kind": "call",
+            "function": "scale",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "direction"}]
+              },
+              {
+                "kind": "binop",
+                "operation": "*",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                "right": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "perSize"}]
+                }
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "guards": [
@@ -782,34 +1002,59 @@
     },
     {"name": "noDrag", "expr": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "dragFrom"}]}}}},
     {"name": "dragging", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "dragFrom"}]}}},
+    {"name": "sizeFits", "expr": {"kind": "definition", "name": "cornerSizeFits"}},
     {
-      "name": "sizeFits",
+      "name": "picksSolidEdges",
       "expr": {
-        "kind": "any",
+        "kind": "all",
         "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedCount"}, "right": {"kind": "const", "value": 1}},
           {
-            "kind": "all",
-            "args": [
-              {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
-              {
-                "kind": "binop",
-                "operation": ">",
-                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
-                "right": {"kind": "const", "value": 0}
-              },
-              {"kind": "not", "arg": {"kind": "definition", "name": "cornerIsBroken"}},
-              {"kind": "not", "arg": {"kind": "definition", "name": "sizeIsTooLarge"}}
-            ]
-          },
-          {
-            "kind": "all",
-            "args": [
-              {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}}},
-              {"kind": "definition", "name": "cornerIsUsable"},
-              {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "defaultSize"}, "right": {"kind": "const", "value": 0}}
-            ]
+            "kind": "binop",
+            "operation": "==",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "ownerKind"}]
+            },
+            "right": {"kind": "const", "value": "solid"}
           }
         ]
+      }
+    },
+    {"name": "solidChosen", "expr": {"kind": "definition", "name": "solidPicked"}},
+    {
+      "name": "edgesReady",
+      "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}}
+    },
+    {"name": "sizeTyped", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "typed"}]}}},
+    {
+      "name": "chosenSizeFits",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "largest"}]}},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "chosenSize"}, "right": {"kind": "const", "value": 0}},
+          {
+            "kind": "not",
+            "arg": {
+              "kind": "binop",
+              "operation": ">",
+              "left": {"kind": "definition", "name": "chosenSize"},
+              "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "blendLargest"}, "right": {"kind": "const", "value": 1e-09}}
+            }
+          }
+        ]
+      }
+    },
+    {"name": "edgeSizeFits", "expr": {"kind": "definition", "name": "edgeSizeFits"}},
+    {
+      "name": "commitFits",
+      "expr": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "solidPicked"},
+        "then": {"kind": "definition", "name": "edgeSizeFits"},
+        "else": {"kind": "definition", "name": "cornerSizeFits"}
       }
     }
   ],
@@ -846,7 +1091,10 @@
                   {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "secondCurve"}]}},
                   {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
                   {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
-                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "dragFrom"}]}}
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "dragFrom"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "typed"}]}}
                 ]
               }
             ]
@@ -856,17 +1104,41 @@
       {
         "name": "select_first_curve_to_chamfer",
         "selection": {
-          "accept": ["edge", "wire"],
-          "multiple": false,
+          "accept": ["edge", "wire", "face"],
+          "multiple": true,
           "prompt": {
-            "native": {"en": "Select the first curve", "de": "Erste Kurve auswählen"},
-            "reuse": {"en": "Select the first curve", "de": "Erste Kurve auswählen"}
+            "native": {"en": "Select edges of a solid, or the first curve", "de": "Kanten eines Körpers oder die erste Kurve auswählen"},
+            "reuse": {"en": "Select edges of a solid, or the first curve", "de": "Kanten eines Körpers oder die erste Kurve auswählen"}
           }
         },
         "on": [
           {
             "event": "selection.changed",
             "transitions": [
+              {
+                "guard": "picksSolidEdges",
+                "key": "s",
+                "label": {"native": {"en": "Pick edges", "de": "Kanten wählen"}, "reuse": {"en": "Pick edges", "de": "Kanten wählen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "firstCurve"}]}},
+                  {
+                    "mutation": "scene.edgeBlend",
+                    "selection": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+                    "shape": "chamfer",
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "blend"}]}
+                  }
+                ]
+              },
               {
                 "target": "select_second_curve_to_chamfer",
                 "guard": "hasPick",
@@ -882,7 +1154,24 @@
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
                     "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
-                  }
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}]}}
                 ]
               }
             ]
@@ -890,6 +1179,24 @@
           {
             "event": "confirm",
             "transitions": [
+              {
+                "target": "set_edge_distance",
+                "guard": "edgesReady",
+                "key": "f",
+                "label": {"native": {"en": "Set distance", "de": "Abstand festlegen"}, "reuse": {"en": "Set distance", "de": "Abstand festlegen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                      "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                      "else": {"kind": "definition", "name": "startingSize"}
+                    }
+                  }
+                ]
+              },
               {
                 "target": "select_second_curve_to_chamfer",
                 "guard": "hasFirst",
@@ -911,7 +1218,9 @@
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
                     "value": {"kind": "const", "value": []}
-                  }
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "edges"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "blend"}]}}
                 ]
               }
             ]
@@ -1175,6 +1484,126 @@
           }
         ]
       },
+      {
+        "name": "set_edge_distance",
+        "pointerAxis": {
+          "origin": {
+            "kind": "path",
+            "root": "context",
+            "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "origin"}]
+          },
+          "direction": {
+            "kind": "path",
+            "root": "context",
+            "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "direction"}]
+          }
+        },
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "guard": "sizeTyped",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "draggedSize"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "chosenSizeFits",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "chosenSize"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.distance",
+            "transitions": [
+              {
+                "guard": "positiveSize",
+                "key": "n",
+                "label": {"native": {"en": "Typed Distance", "de": "Abstand eingeben"}, "reuse": {"en": "Typed Distance", "de": "Abstand eingeben"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "typed"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "edgeSizeFits",
+                "key": "f",
+                "label": {"native": {"en": "Chamfer", "de": "Fasen"}, "reuse": {"en": "Chamfer", "de": "Fasen"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_first_curve_to_chamfer",
+                "key": "u",
+                "label": {"native": {"en": "Pick edges again", "de": "Kanten neu wählen"}, "reuse": {"en": "Pick edges again", "de": "Kanten neu wählen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "typed"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
       {"name": "committed", "final": true}
     ]
   },
@@ -1185,11 +1614,42 @@
         "items": [
           {
             "kind": "label",
+            "id": "select_first_curve_to_chamfer-ready",
+            "role": "prompt",
+            "when": "edgesReady",
+            "text": {
+              "native": {
+                "en": "Pick the edges, then press Enter",
+                "de": "Kanten wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the edges, then press Enter",
+                "de": "Kanten wählen, dann Enter drücken"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "select_first_curve_to_chamfer-change",
+            "role": "prompt",
+            "when": "solidChosen",
+            "text": {
+              "native": {"en": "Change the picked edges", "de": "Gewählte Kanten ändern"},
+              "reuse": {"en": "Change the picked edges", "de": "Gewählte Kanten ändern"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
             "id": "select_first_curve_to_chamfer-prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Curve 1 of 2: select the first edge or curve of the corner", "de": "Kurve 1 von 2: erste Kante oder Kurve der Ecke auswählen"},
-              "reuse": {"en": "Curve 1 of 2: select the first edge or curve of the corner", "de": "Kurve 1 von 2: erste Kante oder Kurve der Ecke auswählen"}
+              "native": {
+                "en": "Select edges of a solid, or the first curve of a corner",
+                "de": "Kanten eines Körpers oder die erste Kurve einer Ecke auswählen"
+              },
+              "reuse": {"en": "Select edges of a solid, or the first curve of a corner", "de": "Kanten eines Körpers oder die erste Kurve einer Ecke auswählen"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -1209,8 +1669,8 @@
             "id": "nothing-selected",
             "role": "info",
             "text": {
-              "native": {"en": "Select the first curve", "de": "Erste Kurve auswählen"},
-              "reuse": {"en": "Select the first curve", "de": "Erste Kurve auswählen"}
+              "native": {"en": "Select edges of a solid, or the first curve", "de": "Kanten eines Körpers oder die erste Kurve auswählen"},
+              "reuse": {"en": "Select edges of a solid, or the first curve", "de": "Kanten eines Körpers oder die erste Kurve auswählen"}
             },
             "position": {
               "kind": "if",
@@ -1236,6 +1696,68 @@
                 "quantity": "count"
               }
             ]
+          },
+          {
+            "kind": "blend-outline",
+            "id": "edge-outline",
+            "role": "preview",
+            "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+            "shape": "chamfer",
+            "size": {"kind": "definition", "name": "startingSize"}
+          },
+          {
+            "kind": "label",
+            "id": "blend-refused",
+            "role": "info",
+            "text": {"native": {"en": "{why}", "de": "{why}"}, "reuse": {"en": "{why}", "de": "{why}"}},
+            "position": {"kind": "const", "value": [0, 0.25, 1.3]},
+            "values": {
+              "why": {
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "reason"}]},
+                "quantity": "plain"
+              }
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "edge-readout",
+            "rows": [
+              {
+                "id": "edges",
+                "label": {"native": {"en": "Edges", "de": "Kanten"}, "reuse": {"en": "Edges", "de": "Kanten"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "count"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "length",
+                "label": {"native": {"en": "Edge length", "de": "Kantenlänge"}, "reuse": {"en": "Edge length", "de": "Kantenlänge"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "length"}]},
+                "quantity": "length"
+              },
+              {
+                "id": "inward",
+                "label": {"native": {"en": "Inward edges", "de": "Innenkanten"}, "reuse": {"en": "Inward edges", "de": "Innenkanten"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "inward"}]},
+                    "right": {"kind": "const", "value": 0}
+                  },
+                  "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "inward"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "count"
+              },
+              {
+                "id": "limit",
+                "label": {"native": {"en": "Largest distance", "de": "Größter Abstand"}, "reuse": {"en": "Largest distance", "de": "Größter Abstand"}},
+                "value": {"kind": "definition", "name": "blendLargest"},
+                "quantity": "length"
+              }
+            ]
           }
         ]
       },
@@ -1248,12 +1770,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Curve 2 of 2: select the curve that meets the first one. u back",
-                "de": "Kurve 2 von 2: die anschliessende Kurve auswählen. u zurück"
+                "en": "Select the curve that meets the first one",
+                "de": "Kurve wählen, die die erste trifft"
               },
               "reuse": {
-                "en": "Curve 2 of 2: select the curve that meets the first one. u back",
-                "de": "Kurve 2 von 2: die anschliessende Kurve auswählen. u zurück"
+                "en": "Select the curve that meets the first one",
+                "de": "Kurve wählen, die die erste trifft"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1314,12 +1836,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the distance or click two points to drag it, then press Enter. u back",
-                "de": "Abstand eingeben oder mit zwei Klicks aufziehen, dann Enter. u zurück"
+                "en": "Type the distance or click two points, then press Enter",
+                "de": "Abstand eingeben oder zwei Punkte anklicken, dann Enter drücken"
               },
               "reuse": {
-                "en": "Type the distance or click two points to drag it, then press Enter. u back",
-                "de": "Abstand eingeben oder mit zwei Klicks aufziehen, dann Enter. u zurück"
+                "en": "Type the distance or click two points, then press Enter",
+                "de": "Abstand eingeben oder zwei Punkte anklicken, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1578,8 +2100,238 @@
               {
                 "id": "length",
                 "label": {"native": {"en": "Resulting length", "de": "Ergebnislänge"}, "reuse": {"en": "Resulting length", "de": "Ergebnislänge"}},
-                "value": {"kind": "definition", "name": "resultLength"},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "exists", "target": {"root": "result", "segments": [{"kind": "field", "name": "length"}]}},
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "length"}]},
+                  "else": {"kind": "definition", "name": "resultLength"}
+                },
                 "quantity": "length"
+              }
+            ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                      {"kind": "definition", "name": "cornerSizeFits"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "set_edge_distance",
+        "items": [
+          {
+            "kind": "label",
+            "id": "set_edge_distance-typed",
+            "role": "prompt",
+            "when": "sizeTyped",
+            "text": {
+              "native": {"en": "Press Enter to apply the distance", "de": "Enter drücken, um den Abstand anzuwenden"},
+              "reuse": {"en": "Press Enter to apply the distance", "de": "Enter drücken, um den Abstand anzuwenden"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "set_edge_distance-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Move to set the distance and click, or type it",
+                "de": "Zeiger bewegen und klicken oder Abstand eingeben"
+              },
+              "reuse": {
+                "en": "Move to set the distance and click, or type it",
+                "de": "Zeiger bewegen und klicken oder Abstand eingeben"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "blend-outline",
+            "id": "edge-outline",
+            "role": "preview",
+            "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+            "shape": "chamfer",
+            "size": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "edgeSizeIsTooLarge"},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "neutral"}
+            }
+          },
+          {
+            "kind": "blend-outline",
+            "id": "largest-outline",
+            "role": "preview",
+            "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+            "shape": "chamfer",
+            "size": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "edgeSizeIsTooLarge"},
+              "then": {"kind": "definition", "name": "blendLargest"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "dimension",
+            "id": "reach",
+            "role": "info",
+            "from": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "grip"}, {"kind": "field", "name": "origin"}]
+            },
+            "to": {"kind": "definition", "name": "borderPoint"},
+            "offset": {"kind": "const", "value": 0.15},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "edge-size",
+            "role": "info",
+            "text": {"native": {"en": "Distance {v}", "de": "Abstand {v}"}, "reuse": {"en": "Distance {v}", "de": "Abstand {v}"}},
+            "position": {"kind": "definition", "name": "borderPoint"},
+            "values": {"v": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}, "quantity": "length"}},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "edgeSizeIsTooLarge"},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "neutral"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "edge-too-large",
+            "role": "info",
+            "text": {
+              "native": {"en": "The distance must be at most {largest}", "de": "Der Abstand darf höchstens {largest} sein"},
+              "reuse": {"en": "The distance must be at most {largest}", "de": "Der Abstand darf höchstens {largest} sein"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "edgeSizeIsTooLarge"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {"largest": {"value": {"kind": "definition", "name": "largestEdgeSize"}, "quantity": "length", "precision": 3}},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "edge-readout",
+            "rows": [
+              {
+                "id": "distance",
+                "label": {"native": {"en": "Distance", "de": "Abstand"}, "reuse": {"en": "Distance", "de": "Abstand"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                "quantity": "length",
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "edgeSizeIsTooLarge"},
+                  "then": {"kind": "const", "value": "error"},
+                  "else": {"kind": "const", "value": "neutral"}
+                }
+              },
+              {
+                "id": "limit",
+                "label": {"native": {"en": "Largest distance", "de": "Größter Abstand"}, "reuse": {"en": "Largest distance", "de": "Größter Abstand"}},
+                "value": {"kind": "definition", "name": "blendLargest"},
+                "quantity": "length"
+              },
+              {
+                "id": "edges",
+                "label": {"native": {"en": "Edges", "de": "Kanten"}, "reuse": {"en": "Edges", "de": "Kanten"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "count"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "length",
+                "label": {"native": {"en": "Edge length", "de": "Kantenlänge"}, "reuse": {"en": "Edge length", "de": "Kantenlänge"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "blend"}, {"kind": "field", "name": "length"}]},
+                "quantity": "length"
+              }
+            ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "volumeChange",
+                "label": {"native": {"en": "Volume change", "de": "Volumenänderung"}, "reuse": {"en": "Volume change", "de": "Volumenänderung"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volumeChange"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "definition", "name": "edgeSizeFits"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
               }
             ]
           }
@@ -1589,8 +2341,8 @@
   },
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": ["idle", "select_first_curve_to_chamfer", "select_second_curve_to_chamfer", "committed"],
-    "groundPointerMoveStates": ["set_distance"],
+    "pickDisabledStates": ["idle", "select_first_curve_to_chamfer", "select_second_curve_to_chamfer", "set_edge_distance", "committed"],
+    "groundPointerMoveStates": ["set_distance", "set_edge_distance"],
     "heightDragStates": [],
     "verticalRodStates": [],
     "heightConfirmState": null
@@ -1599,9 +2351,29 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "edit.chamfer"}, "resultKind": {"kind": "const", "value": "chamfer"}}
+      "action": "edit.chamfer",
+      "params": {
+        "edges": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "solidPicked"},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "edges"}]},
+          "else": {
+            "kind": "call",
+            "function": "flatten",
+            "args": [
+              {
+                "kind": "list",
+                "items": [
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstCurve"}]},
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondCurve"}]}
+                ]
+              }
+            ]
+          }
+        },
+        "distance": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}
+      }
     },
-    "when": "sizeFits"
+    "when": "commitFits"
   }
 }

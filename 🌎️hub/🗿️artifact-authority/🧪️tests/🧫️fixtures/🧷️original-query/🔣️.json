@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "case": "a kind without authored originals knows no link",
+      "resolves": false,
+      "packBytes": 4,
+      "sprBytes": 4,
+      "maximumBytes": 8,
+      "outcome": "none"
+    },
+    {
+      "case": "a kind without authored originals reads no pair",
+      "resolves": false,
+      "packBytes": 4,
+      "sprBytes": 4,
+      "maximumBytes": 1,
+      "outcome": "none"
+    },
+    {
+      "case": "a resolving kind answers within budget",
+      "resolves": true,
+      "packBytes": 4,
+      "sprBytes": 4,
+      "maximumBytes": 8,
+      "outcome": "missing"
+    },
+    {
+      "case": "a pair over budget is refused before the kind reads it",
+      "resolves": true,
+      "packBytes": 4,
+      "sprBytes": 5,
+      "maximumBytes": 8,
+      "outcome": "refused"
+    }
+  ]
+}

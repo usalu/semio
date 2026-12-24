@@ -42,11 +42,11 @@ test("a timeout that repeats, a timeout on a host without load and a failure bes
  const again=await split(failure(["slow one"],["slow one"]),busy,[false]);
  expect(again.refused.map(row=>row.file)).toEqual([FILE]);expect(again.loadTimeouts).toEqual([]);expect(again.warnings).toEqual([]);
  expect(again.suffix.get(FILE)).toContain("green on the live tree: caused by this stage");expect(again.suffix.get(FILE)).toContain("timed out again on a second run against the same stage (80 runnable on 10 CPUs)");
- const quiet=await split(failure(["slow one"],["slow one"]),idle,[true]);
- expect(quiet.asked).toEqual([]);expect(quiet.refused.map(row=>row.file)).toEqual([FILE]);expect(quiet.suffix.get(FILE)).toContain("timed out while the host was not loaded (3 runnable on 10 CPUs)");
- const german=await split(failure(["slow one"],["slow one"]),idle,[true],"de");expect(german.suffix.get(FILE)).toContain("Zeitüberschreitung bei unbelastetem Rechner (3 lauffähig auf 10 CPUs)");
- const mixed=await split(failure(["slow one","real one"],["slow one"]),busy,[true]);
- expect(mixed.asked).toEqual([]);expect(mixed.refused.map(row=>row.file)).toEqual([FILE]);expect(mixed.loadTimeouts).toEqual([]);
+ const quiet=await split(failure(["slow one"],["slow one"]),idle,[false,false]);
+ expect(quiet.asked).toEqual([[FILE],[FILE]]);expect(quiet.refused.map(row=>row.file)).toEqual([FILE]);expect(quiet.suffix.get(FILE)).toContain("timed out while the host was not loaded (3 runnable on 10 CPUs)");
+ const german=await split(failure(["slow one"],["slow one"]),idle,[false,false],"de");expect(german.suffix.get(FILE)).toContain("Zeitüberschreitung bei unbelastetem Rechner (3 lauffähig auf 10 CPUs)");
+ const mixed=await split(failure(["slow one","real one"],["slow one"]),busy,[false,false]);
+ expect(mixed.asked).toEqual([[FILE],[FILE]]);expect(mixed.refused.map(row=>row.file)).toEqual([FILE]);expect(mixed.loadTimeouts).toEqual([]);
 });
 
 test("a timeout that the live tree shares is a live red and is never run again, a timeout without a retry port is refused",async()=>{

@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/change-group-members/schema.json",
+  "title": "ChangeGroupMembers",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "members"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "target",
+        "label": {
+          "en": "Group",
+          "de": "Gruppe"
+        },
+        "description": {
+          "en": "The group this mutation addresses.",
+          "de": "Die Gruppe, die diese Mutation adressiert."
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Members",
+          "de": "Mitglieder"
+        }
+      }
+    }
+  }
+}

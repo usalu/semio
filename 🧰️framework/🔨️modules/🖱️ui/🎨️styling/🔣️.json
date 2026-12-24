@@ -824,13 +824,13 @@
           "token": "gray"
         },
         "borderNormal": {
-          "token": "gray"
+          "token": "dark-5-9"
         },
         "borderEmphasized": {
           "token": "dark"
         },
         "borderElement": {
-          "token": "gray"
+          "token": "dark-5-9"
         }
       },
       "outcome": {

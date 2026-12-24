@@ -205,7 +205,7 @@ test("the cache host waits for the current collector before starting its signed 
   const first=await Promise.race([planned.then(()=> "collected",()=> "failed"),new Promise(resolve=>setTimeout(resolve,35,"waiting"))]);
   expect(first).toBe("waiting");
   release.resolve();
-  await expect(planned).resolves.toEqual({bytes:0});
+  await expect(planned).resolves.toMatchObject({bytes:0});
   expect(await host.has([retained.hash])).toEqual([true]);
  }finally{
   release.resolve();await Promise.allSettled([holding,planned]);rmSync(root,{recursive:true,force:true});

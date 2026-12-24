@@ -144,6 +144,37 @@ describe("root border compositor", () => {
       dom.window.close();
     }
   });
+  test("keeps the overlay of a table row behind cells added later, so every cell stays under its header", async () => {
+    const scope = document.createElement("div");
+    scope.className = "semio-scope";
+    document.body.append(scope);
+    const callbacks: FrameRequestCallback[] = [];
+    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => callbacks.push(callback));
+    const flush = () => callbacks.splice(0).forEach(callback => callback(0));
+    const root = createRoot(scope);
+    const draw = (columns: readonly string[]) => React.createElement("table", null, React.createElement("tbody", null, React.createElement("tr", { "data-shared-border-frame": "", "data-shared-border-edges": "bottom", "data-shared-border-delegate": "self" }, columns.map(column => React.createElement("td", { key: column }, column)))));
+    const lease = retainSharedBorderRoot(scope);
+    const order = () => [...scope.querySelector("tr")!.children].map(child => child.hasAttribute("data-shared-border-overlay") ? "overlay" : child.textContent);
+    try {
+      await React.act(async () => root.render(draw([])));
+      scope.querySelector("tr")!.getBoundingClientRect = () => new DOMRect(0, 0, 300, 30);
+      flush();
+      expect(order()).toEqual(["overlay"]);
+      await React.act(async () => root.render(draw(["name", "type", "width"])));
+      lease.compositor.scheduleGeometry();
+      flush();
+      expect(order()).toEqual(["name", "type", "width", "overlay"]);
+      await React.act(async () => root.render(draw(["name", "type", "width", "height"])));
+      lease.compositor.scheduleGeometry();
+      flush();
+      expect(order()).toEqual(["name", "type", "width", "height", "overlay"]);
+    } finally {
+      lease.release();
+      await React.act(async () => root.unmount());
+      request.mockRestore();
+      scope.remove();
+    }
+  });
   test("reattaches the owned overlay after a translated text-only button updates", async () => {
     const scope = document.createElement("div");
     scope.className = "semio-scope";

@@ -21,6 +21,16 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         self.handle_pointer_button_for(ui_render::PointerId(1), x, y, down, button, input, theme).await
     }
 
+    /// 🖱️ What a right-click at `(x, y)` does to the tool running in the world viewport there, `None` without one:
+    /// the option its engagement binds to the click, else its abort.
+    fn engagement_context_action(&self, x: f32, y: f32) -> Option<ActionDescriptor> {
+        let (window_id, body) = self.input.retained_context_menu_window(x, y)?;
+        self.surfaces.world3d_state_for_window(&window_id).filter(|_| body.contains(x, y))?;
+        let engagement = self.windows.window_engagements.get(&window_id).filter(|engagement| engagement.session_active.unwrap_or(false))?;
+        let options = engagement.possible_engagements.as_deref().unwrap_or(&[]);
+        semio_ui_declaration::layout::engagement_keys::engagement_context_option(options).and_then(|option| option.action.clone()).or_else(|| engagement.input.as_ref().and_then(|input| input.on_abort.clone()))
+    }
+
     /// 📑️ React's tab label is a `<button onClick={() => onSelectTab(tab.id)}>`: the select
     /// lands on RELEASE over the same label, and it is addressed by window ID, never by the
     /// stack path the chip happens to be painted at — the mobile flat stack renders every tab
@@ -66,6 +76,15 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         input.pointer_down = down;
         input.pointer_button = button;
         if !down {
+            if button == 2 {
+                let press = std::mem::take(&mut self.input.right_click);
+                if press.engagement && (x - press.x).hypot(y - press.y) <= RIGHT_CLICK_SLOP_PX {
+                    if let Some(action) = self.engagement_context_action(press.x, press.y) {
+                        self.as_actions().dispatch_action(action).await?;
+                        self.settle.owe_settle();
+                    }
+                }
+            }
             if self.input.chrome_pointer_owner == Some(pointer_id) {
                 self.input.chrome_pointer_owner = None;
             }
@@ -165,22 +184,27 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         if button == 2 {
             let hit = input.hit_at(x, y).cloned();
             if input.modifiers.alt && self.input.claim_text_editor_alt_completions(x, y) {
-                self.input.right_click = RightClickState { pending: true, x, y };
+                self.input.right_click = RightClickState { pending: true, x, y, engagement: false };
                 return Ok(());
             }
             if let Some(suggestions) = self.input.world3d_suggestions_request(x, y, self.surfaces, input.modifiers.alt) {
                 if let Some(action) = suggestions {
                     self.as_actions().dispatch_action(action).await?;
                 }
-                self.input.right_click = RightClickState { pending: true, x, y };
+                self.input.right_click = RightClickState { pending: true, x, y, engagement: false };
                 return Ok(());
             }
             if let Some((window_id, body)) = hit.as_ref().and_then(|hit| self.input.retained_canvas2d_hit_window(hit, x, y)) {
                 let scene_hit = hit.as_ref().expect("the retained Canvas2d owner was resolved from this hit");
                 self.as_pointer().route_retained_pointer_press(&window_id, body, x, y, true, button, scene_hit.kind, scene_hit.event.clone(), pointer_id, input).await?;
             }
+            let modified = input.modifiers.shift || input.modifiers.ctrl || input.modifiers.alt || input.modifiers.meta;
+            if !modified && self.engagement_context_action(x, y).is_some() {
+                self.input.right_click = RightClickState { pending: true, x, y, engagement: true };
+                return Ok(());
+            }
             self.as_pointer().open_context_menu(x, y, hit).await;
-            self.input.right_click = RightClickState { pending: true, x, y };
+            self.input.right_click = RightClickState { pending: true, x, y, engagement: false };
             return Ok(());
         }
         if self.commands.dismiss_overlays(x, y, input, &mut self.input) {

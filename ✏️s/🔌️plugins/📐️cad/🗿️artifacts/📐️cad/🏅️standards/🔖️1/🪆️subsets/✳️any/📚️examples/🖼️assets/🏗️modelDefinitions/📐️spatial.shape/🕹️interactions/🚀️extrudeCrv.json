@@ -3,7 +3,7 @@
   "id": "surface.extrudeCrv",
   "version": "1.0.0",
   "label": {"native": {"en": "ExtrudeCrv", "de": "Kurve extrudieren"}, "reuse": {"en": "ExtrudeCrv", "de": "Kurve extrudieren"}},
-  "key": "0",
+  "key": "ex",
   "produces": {"typology": "spatial.shape.surface.extrude-crv"},
   "definitions": [
     {
@@ -825,12 +825,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the curves to extrude into surfaces, then press Enter or right-click",
-                "de": "Zu Flächen zu extrudierende Kurven auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the curves to extrude, then press Enter",
+                "de": "Zu extrudierende Kurven wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the curves to extrude into surfaces, then press Enter or right-click",
-                "de": "Zu Flächen zu extrudierende Kurven auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the curves to extrude, then press Enter",
+                "de": "Zu extrudierende Kurven wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -885,12 +885,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the height or type it. r flips, d picks a direction, u back. The curves stay",
-                "de": "Höhe anklicken oder eingeben. r kehrt um, d wählt eine Richtung, u zurück. Die Kurven bleiben"
+                "en": "Click the height or type it",
+                "de": "Höhe anklicken oder eingeben"
               },
               "reuse": {
-                "en": "Click the height or type it. r flips, d picks a direction, u back. The curves stay",
-                "de": "Höhe anklicken oder eingeben. r kehrt um, d wählt eine Richtung, u zurück. Die Kurven bleiben"
+                "en": "Click the height or type it",
+                "de": "Höhe anklicken oder eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -1231,12 +1231,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click a point to set the extrusion direction from the curve centre. x back",
-                "de": "Punkt anklicken, um die Richtung von der Kurvenmitte aus festzulegen. x zurück"
+                "en": "Click the extrusion direction",
+                "de": "Extrusionsrichtung anklicken"
               },
               "reuse": {
-                "en": "Click a point to set the extrusion direction from the curve centre. x back",
-                "de": "Punkt anklicken, um die Richtung von der Kurvenmitte aus festzulegen. x zurück"
+                "en": "Click the extrusion direction",
+                "de": "Extrusionsrichtung anklicken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

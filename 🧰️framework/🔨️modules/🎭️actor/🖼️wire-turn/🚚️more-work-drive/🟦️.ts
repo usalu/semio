@@ -30,7 +30,7 @@ export type ShardTurnCarriers = {
  * `more-work` on the far side of a Worker boundary means "pump me again" — which the worker can do
  * itself. `fuelUsed` is the single `turn-result` field with no host reader and is therefore the one
  * omission, stated rather than implied. */
-export function shardTurnCarriesNothingV1(result: ShardTurnCarriers | null | undefined): boolean {
+export function shardTurnCarriesNothingV1(result: ShardTurnCarriers | null | undefined, heldCommand = false): boolean {
   if (!result || typeof result !== "object") return false;
   if (!Array.isArray(result.uiPatches) || result.uiPatches.length !== 0) return false;
   if (!Array.isArray(result.effects) || result.effects.length !== 0) return false;
@@ -38,7 +38,7 @@ export function shardTurnCarriesNothingV1(result: ShardTurnCarriers | null | und
   if (result.nextWake !== null && result.nextWake !== undefined) return false;
   if (result.lifecycleReceipt !== undefined && result.lifecycleReceipt !== null) return false;
   if (result.uiPatchReceipt !== undefined && result.uiPatchReceipt !== null) return false;
-  if (!isIdleIngress(result.commandIngress)) return false;
+  if (!isIdleIngress(result.commandIngress) && !(heldCommand && isHeldCommandIngress(result.commandIngress))) return false;
   if (!isIdleIngress(result.coldPairIngress)) return false;
   return true;
 }
@@ -53,6 +53,12 @@ export async function continueOpeningTurns<T>(first: T, opening: () => boolean, 
     turn = await poll();
   }
   return turn;
+}
+
+/** ⏳️ `command-pending` says only that the guest still holds the command it already took: the host answers it with one more
+ * empty poll, so a crossing that offered no command page may run that poll itself. */
+function isHeldCommandIngress(status: unknown): boolean {
+  return Boolean(status) && typeof status === "object" && (status as { readonly tag?: unknown }).tag === "command-pending";
 }
 
 function isIdleIngress(status: unknown): boolean {
@@ -134,6 +140,7 @@ export async function driveShardTurnMoreWorkV1(drive: {
   readonly live: () => boolean;
   readonly inputPending: () => boolean;
   readonly batched?: boolean;
+  readonly offeredCommandPage?: boolean;
   readonly steps: number;
   readonly budgetMs: number;
 }): Promise<{ readonly result: ShardTurnCarriers; readonly polls: number; readonly stopped: "carried" | "idle" | "input" | "steps" | "budget" | "closed" | "batched" }> {
@@ -142,7 +149,7 @@ export async function driveShardTurnMoreWorkV1(drive: {
   let polls = 0;
   for (;;) {
     if (wireTurnStatusTag(result.status) !== "more-work") return { result, polls, stopped: "idle" };
-    if (!shardTurnCarriesNothingV1(result)) return { result, polls, stopped: "carried" };
+    if (!shardTurnCarriesNothingV1(result, drive.offeredCommandPage !== true)) return { result, polls, stopped: "carried" };
     if (drive.batched === true) return { result, polls, stopped: "batched" };
     if (drive.inputPending()) return { result, polls, stopped: "input" };
     if (!drive.live()) return { result, polls, stopped: "closed" };

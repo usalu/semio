@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "nativeBytes": 1048576,
+  "nativeBytes": 16777216,
+  "composedMemberBytes": 524288,
   "cases": [
     {
       "id": "live",

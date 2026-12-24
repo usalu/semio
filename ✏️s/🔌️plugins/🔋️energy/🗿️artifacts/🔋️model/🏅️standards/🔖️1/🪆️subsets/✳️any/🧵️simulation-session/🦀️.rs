@@ -8,6 +8,7 @@
 #![allow(async_fn_in_trait)]
 #![allow(clippy::too_many_arguments)]
 
+extern crate semio_os_kernel as store;
 extern crate semio_s_plugin_energy_engine_kernel as kernel;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_results as results;
@@ -21,6 +22,7 @@ extern crate semio_s_artifact_energy_model_examples as examples;
 
 use crate::kernel::{SimulationConfig};
 use crate::model::{Model};
+use crate::model::ModelRule;
 use crate::sim_wire::{EnergyJobCursor, EnergyJobStage, EnergyNumericalBounds, EnergyQualityTier};
 use crate::snapshot::original::EnergyModelSnapshot;
 use semio_framework_job_payload::RetainedPayloadBuilder;
@@ -61,6 +63,7 @@ pub const ENERGY_SIMULATION_RUN_SETTINGS: [&str; 3] = ["/zoneTimestepMinutes", "
 /// window's own kind id and body key.
 pub const ENERGY_MODEL_3D_WINDOW_KIND_ID: &str = "energy.model.3d";
 pub const ENERGY_SIMULATION_WINDOW_KIND_ID: &str = "energy.simulation";
+pub const ENERGY_RESULTS_WINDOW_KIND_ID: &str = "energy.results";
 const MAXIMUM_CAPTURE_ITEMS: usize = 4_194_304;
 const MAXIMUM_CAPTURE_BYTES: usize = 512 * 1_024 * 1_024;
 const CAPTURE_LAST_LANE: u8 = 47;
@@ -178,13 +181,26 @@ pub enum EnergySimulationRunReason {
     CaptureRejected,
     AdmissionRejected,
     SimulationFaulted,
+    WeatherLinked,
+    WeatherDenver,
+    WeatherSynthetic,
+    WeatherHeatingDesign,
+    WeatherCoolingDesign,
+    WeatherStatistics,
+    RunSettings,
+    WeatherUnresolved,
+    WeatherUnreadable,
+    WeatherChronology,
+    WeatherRunHourMissing,
+    /// 🚫️ The model was refused before precompute; carries the id of the object that broke the rule.
+    ModelRefused(ModelRule),
 }
 
 impl EnergySimulationRunReason {
-    pub const ALL: [Self; 8] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted];
+    pub const ALL: [Self; 42] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon)];
 
     pub fn code(self) -> u16 {
-        self as u16
+        Self::ALL.iter().position(|reason| *reason == self).unwrap_or_default() as u16
     }
 
     pub fn from_code(code: u16) -> Option<Self> {
@@ -201,13 +217,49 @@ impl EnergySimulationRunReason {
             Self::CaptureRejected => "captureRejected",
             Self::AdmissionRejected => "admissionRejected",
             Self::SimulationFaulted => "simulationFaulted",
+            Self::WeatherLinked => "weatherLinked",
+            Self::WeatherDenver => "weatherDenver",
+            Self::WeatherSynthetic => "weatherSynthetic",
+            Self::WeatherHeatingDesign => "weatherHeatingDesign",
+            Self::WeatherCoolingDesign => "weatherCoolingDesign",
+            Self::WeatherStatistics => "weatherStatistics",
+            Self::RunSettings => "runSettings",
+            Self::WeatherUnresolved => "weatherUnresolved",
+            Self::WeatherUnreadable => "weatherUnreadable",
+            Self::WeatherChronology => "weatherChronology",
+            Self::WeatherRunHourMissing => "weatherRunHourMissing",
+            Self::ModelRefused(rule) => match rule {
+                ModelRule::CapacityExceeded => "modelCapacityExceeded",
+                ModelRule::DuplicateZone => "modelDuplicateZone",
+                ModelRule::NoZones => "modelNoZones",
+                ModelRule::DuplicateMaterial => "modelDuplicateMaterial",
+                ModelRule::DuplicateConstruction => "modelDuplicateConstruction",
+                ModelRule::DuplicateSurface => "modelDuplicateSurface",
+                ModelRule::ZoneVolume => "modelZoneVolume",
+                ModelRule::MaterialProperties => "modelMaterialProperties",
+                ModelRule::ConstructionEmpty => "modelConstructionEmpty",
+                ModelRule::ConstructionUnknownLayer => "modelConstructionUnknownLayer",
+                ModelRule::SurfaceInvalid => "modelSurfaceInvalid",
+                ModelRule::InterzoneMissing => "modelInterzoneMissing",
+                ModelRule::FenestrationHost => "modelFenestrationHost",
+                ModelRule::ZoneReference => "modelZoneReference",
+                ModelRule::PvThermal => "modelPvThermal",
+                ModelRule::GlazingProperties => "modelGlazingProperties",
+                ModelRule::GasProperties => "modelGasProperties",
+                ModelRule::FenestrationProperties => "modelFenestrationProperties",
+                ModelRule::FenestrationGlazing => "modelFenestrationGlazing",
+                ModelRule::ScheduleReference => "modelScheduleReference",
+                ModelRule::GlazingStack => "modelGlazingStack",
+                ModelRule::DuplicateZoneName => "modelDuplicateZoneName",
+                ModelRule::FenestrationPolygon => "modelFenestrationPolygon",
+            },
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::SteadyStateEstimate | Self::DesignDay | Self::CoarseTimestep | Self::Final | Self::WarmupConverged => ToolRunVerdict::Success,
-            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted => ToolRunVerdict::Danger,
+            Self::SteadyStateEstimate | Self::DesignDay | Self::CoarseTimestep | Self::Final | Self::WarmupConverged | Self::WeatherLinked | Self::WeatherDenver | Self::WeatherSynthetic | Self::WeatherHeatingDesign | Self::WeatherCoolingDesign | Self::WeatherStatistics | Self::RunSettings => ToolRunVerdict::Success,
+            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted | Self::WeatherUnresolved | Self::WeatherUnreadable | Self::WeatherChronology | Self::WeatherRunHourMissing | Self::ModelRefused(_) => ToolRunVerdict::Danger,
         }
     }
 
@@ -221,6 +273,42 @@ impl EnergySimulationRunReason {
             Self::CaptureRejected => LocalizedLabel::native("The model exceeds the capture capacity", "Das Modell überschreitet die Erfassungskapazität"),
             Self::AdmissionRejected => LocalizedLabel::native("The model exceeds the simulation capacity", "Das Modell überschreitet die Simulationskapazität"),
             Self::SimulationFaulted => LocalizedLabel::native("The simulation failed after {0} timesteps", "Die Simulation ist nach {0} Zeitschritten fehlgeschlagen"),
+            Self::WeatherLinked => LocalizedLabel::native("Weather from the linked EPW artifact: {0} hours, latitude {1}°, longitude {2}°, elevation {3} m", "Wetter aus dem verknüpften EPW-Artefakt: {0} Stunden, Breite {1}°, Länge {2}°, Höhe {3} m"),
+            Self::WeatherDenver => LocalizedLabel::native("Weather from Denver TMY3 (built in): {0} hours, latitude {1}°, longitude {2}°, elevation {3} m", "Wetter aus Denver TMY3 (mitgeliefert): {0} Stunden, Breite {1}°, Länge {2}°, Höhe {3} m"),
+            Self::WeatherSynthetic => LocalizedLabel::native("Synthetic test climate, not real weather", "Synthetisches Testklima, kein echtes Wetter"),
+            Self::WeatherHeatingDesign => LocalizedLabel::native("Heating design condition: constant -10 °C outdoor air without sun, not real weather", "Heizauslegung: konstant -10 °C Außenluft ohne Sonne, kein echtes Wetter"),
+            Self::WeatherCoolingDesign => LocalizedLabel::native("Cooling design condition: constant 35 °C outdoor air with sun from 08 to 17 h, not real weather", "Kühlauslegung: konstant 35 °C Außenluft mit Sonne von 08 bis 17 Uhr, kein echtes Wetter"),
+            Self::WeatherStatistics => LocalizedLabel::native("Outdoor air mean {0} °C, minimum {1} °C, maximum {2} °C; direct normal radiation {3} kWh/m²", "Außenluft Mittel {0} °C, Minimum {1} °C, Maximum {2} °C; direkte Normalstrahlung {3} kWh/m²"),
+            Self::RunSettings => LocalizedLabel::native("Run settings: zone step {0} min, system step {1} min, {2} warmup days", "Laufeinstellungen: Zonenschritt {0} min, Anlagenschritt {1} min, {2} Einschwingtage"),
+            Self::WeatherUnresolved => LocalizedLabel::native("The linked weather artifact could not be resolved", "Das verknüpfte Wetterartefakt konnte nicht aufgelöst werden"),
+            Self::WeatherUnreadable => LocalizedLabel::native("The linked EPW file is not readable simulation weather: check its location, calendar and hourly values", "Die verknüpfte EPW-Datei ist kein lesbares Simulationswetter: Standort, Kalender und Stundenwerte prüfen"),
+            Self::WeatherChronology => LocalizedLabel::native("The hourly records of the weather file are not in chronological order", "Die Stundenwerte der Wetterdatei sind nicht chronologisch geordnet"),
+            Self::WeatherRunHourMissing => LocalizedLabel::native("The weather file does not cover every hour of the run period", "Die Wetterdatei deckt nicht jede Stunde des Simulationszeitraums ab"),
+            Self::ModelRefused(rule) => match rule {
+                ModelRule::CapacityExceeded => LocalizedLabel::native("The model is too large to validate", "Das Modell ist zu groß für die Prüfung"),
+                ModelRule::DuplicateZone => LocalizedLabel::native("Two zones share the id {0}", "Zwei Zonen haben dieselbe Kennung {0}"),
+                ModelRule::NoZones => LocalizedLabel::native("The model has no zone", "Das Modell hat keine Zone"),
+                ModelRule::DuplicateMaterial => LocalizedLabel::native("Two materials share the id {0}", "Zwei Materialien haben dieselbe Kennung {0}"),
+                ModelRule::DuplicateConstruction => LocalizedLabel::native("Two constructions share the id {0}", "Zwei Konstruktionen haben dieselbe Kennung {0}"),
+                ModelRule::DuplicateSurface => LocalizedLabel::native("Two surfaces share the id {0}", "Zwei Flächen haben dieselbe Kennung {0}"),
+                ModelRule::ZoneVolume => LocalizedLabel::native("Zone {0} needs a positive volume", "Zone {0} braucht ein positives Volumen"),
+                ModelRule::MaterialProperties => LocalizedLabel::native("Material {0} needs a positive thickness and conductivity and no negative density or specific heat", "Material {0} braucht eine positive Dicke und Wärmeleitfähigkeit und keine negative Dichte oder Wärmekapazität"),
+                ModelRule::ConstructionEmpty => LocalizedLabel::native("Construction {0} has no layers", "Konstruktion {0} hat keine Schichten"),
+                ModelRule::ConstructionUnknownLayer => LocalizedLabel::native("Construction {0} uses a material the model does not have", "Konstruktion {0} verwendet ein Material, das das Modell nicht enthält"),
+                ModelRule::SurfaceInvalid => LocalizedLabel::native("Surface {0} needs a known zone and construction and an outline that encloses an area", "Fläche {0} braucht eine bekannte Zone und Konstruktion und einen Umriss mit Flächeninhalt"),
+                ModelRule::InterzoneMissing => LocalizedLabel::native("Surface {0} adjoins a surface the model does not have", "Fläche {0} grenzt an eine Fläche, die das Modell nicht enthält"),
+                ModelRule::FenestrationHost => LocalizedLabel::native("Window {0} sits in a surface the model does not have", "Fenster {0} liegt in einer Fläche, die das Modell nicht enthält"),
+                ModelRule::ZoneReference => LocalizedLabel::native("Object {0} refers to a zone the model does not have", "Objekt {0} verweist auf eine Zone, die das Modell nicht enthält"),
+                ModelRule::PvThermal => LocalizedLabel::native("Photovoltaic system {0} has invalid thermal parameters", "Photovoltaikanlage {0} hat ungültige thermische Kennwerte"),
+                ModelRule::GlazingProperties => LocalizedLabel::native("Glazing material {0} has invalid thermal or optical properties", "Verglasungsmaterial {0} hat ungültige thermische oder optische Kennwerte"),
+                ModelRule::GasProperties => LocalizedLabel::native("Gas gap {0} needs a positive thickness", "Gasschicht {0} braucht eine positive Dicke"),
+                ModelRule::FenestrationProperties => LocalizedLabel::native("Window {0} needs a positive area, height and U-value and an SHGC from 0 to 1", "Fenster {0} braucht eine positive Fläche, Höhe und einen positiven U-Wert sowie einen g-Wert von 0 bis 1"),
+                ModelRule::FenestrationGlazing => LocalizedLabel::native("Window {0} uses a glazing construction the model does not have", "Fenster {0} verwendet einen Verglasungsaufbau, den das Modell nicht enthält"),
+                ModelRule::ScheduleReference => LocalizedLabel::native("Object {0} uses a schedule the model does not define", "Objekt {0} verwendet einen Zeitplan, den das Modell nicht definiert"),
+                ModelRule::GlazingStack => LocalizedLabel::native("Glazing construction {0} must alternate one to four panes with gas gaps", "Verglasungsaufbau {0} muss ein bis vier Scheiben mit Gasschichten abwechseln"),
+                ModelRule::DuplicateZoneName => LocalizedLabel::native("Zone {0} has the same name as another zone", "Zone {0} heißt wie eine andere Zone"),
+                ModelRule::FenestrationPolygon => LocalizedLabel::native("The outline of window {0} is not a polygon in the plane of its surface", "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"),
+            },
         }
     }
 
@@ -250,65 +338,21 @@ pub fn energy_simulation_run_definition() -> ToolRunDefinition {
         run_job: JobKindId::new(ENERGY_SIMULATION_RUN_JOB_KIND),
         revalidate_job: None,
         settings: ToolRunSettingsReads { config: ENERGY_SIMULATION_RUN_SETTINGS.iter().map(|pointer| pointer.to_string()).collect(), window_config: Default::default() },
-        windows: vec![ENERGY_MODEL_3D_WINDOW_KIND_ID.into(), ENERGY_SIMULATION_WINDOW_KIND_ID.into()],
+        windows: vec![ENERGY_MODEL_3D_WINDOW_KIND_ID.into(), ENERGY_SIMULATION_WINDOW_KIND_ID.into(), ENERGY_RESULTS_WINDOW_KIND_ID.into()],
         member: None,
     }
 }
 //#endregion 🔖️Contract
 
-//#region 🧱️SurfacePayload
-/// 🧱️ The per-surface energy map a tick carries in `ToolRunTick::payload`, read back by a window
-/// through `ToolRunView::payload`. This is the ONLY channel per-surface physics reaches a window on:
-/// the framework tool-run driver closes the settled `Complete` candidate's payload pages unread, so
-/// the numerical `Results` never leaves the job.
+//#region 🧱️ResultPayload
+/// 🧱️ The fewest computed timesteps between two result publications of a run, beside its tier boundaries and
+/// completion. The gap then grows with the hours done, so a long run republishes its ledger a bounded number
+/// of times.
 ///
-/// Wire format, little-endian throughout:
-/// `"ESF1"` (4 B) · row count `u32` (4 B) · then one 20-byte row per surface —
-/// `id: u32`, `conduction_loss_kwh: f32`, `conduction_gain_kwh: f32`, `solar_transmitted_kwh: f32`,
-/// `solar_absorbed_kwh: f32`. `f32` halves the byte cost and is far finer than the colour ramp's 8
-/// bands. Hand-rolled rather than `pack::encode_json_value`, which builds a whole `.spk` container
-/// for what is a fixed-width array here.
-pub const ENERGY_SURFACE_PAYLOAD_MAGIC: [u8; 4] = *b"ESF1";
-pub const ENERGY_SURFACE_PAYLOAD_HEADER_BYTES: usize = 8;
-pub const ENERGY_SURFACE_PAYLOAD_ROW_BYTES: usize = 20;
-/// 🧱️ Hard ceiling on published rows. 8 192 rows = 163 848 B, which leaves ~96 KiB of the
-/// `TOOL_RUN_TICK_BYTES_MAX` (262 144 B) tick budget for the progress record and the step ring. A
-/// model with more surfaces than this publishes its first 8 192 rows rather than failing the tick.
-pub const ENERGY_SURFACE_PAYLOAD_MAXIMUM_ROWS: usize = 8_192;
-
-/// 🧱️ How many computed timesteps may pass before the map is republished, on top of the tier
-/// boundaries and the completing tick.
-///
-/// 🌱️ Tier boundaries alone are NOT enough and this constant is the fix for why: the first (and for a
-/// design-day run the only intermediate) tier fires at `EnergyJobStage::StartRun`, i.e. BEFORE a single
-/// run timestep has been integrated, so the map published there is all zeros — every surface equal,
-/// every surface on the same colour band, frozen for the rest of the run. That is exactly what the
-/// browser timeline recorded (48 vertices in one bucket, stable for the whole run). Republishing every
-/// 16 timesteps keeps the map live at ~40 KB per refresh for a 2 000-surface model.
-pub const ENERGY_SURFACE_PAYLOAD_TICK_INTERVAL: u64 = 16;
-
-/// 🧱️ Byte length of a payload carrying `rows` rows.
-pub const fn energy_surface_payload_bytes(rows: usize) -> usize {
-    ENERGY_SURFACE_PAYLOAD_HEADER_BYTES + rows * ENERGY_SURFACE_PAYLOAD_ROW_BYTES
-}
-
-/// 🧱️ Encodes the live per-surface table into the tick payload's wire format.
-pub fn encode_surface_energy_payload(rows: impl Iterator<Item = crate::results::SurfaceEnergySummary>) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    let mut count: u32 = 0;
-    bytes.extend_from_slice(&ENERGY_SURFACE_PAYLOAD_MAGIC);
-    bytes.extend_from_slice(&0u32.to_le_bytes());
-    for row in rows.take(ENERGY_SURFACE_PAYLOAD_MAXIMUM_ROWS) {
-        bytes.extend_from_slice(&row.id.0.to_le_bytes());
-        for value in [row.conduction_loss_kwh, row.conduction_gain_kwh, row.solar_transmitted_kwh, row.solar_absorbed_kwh] {
-            bytes.extend_from_slice(&(value as f32).to_le_bytes());
-        }
-        count += 1;
-    }
-    bytes[4..8].copy_from_slice(&count.to_le_bytes());
-    bytes
-}
-//#endregion 🧱️SurfacePayload
+/// 🔗️ The payload is the `ESF2` surface index followed by the result ledger, the only channel numerical
+/// results reach a window on: the framework tool-run driver closes the settled candidate's payload unread.
+pub const ENERGY_PAYLOAD_TICK_INTERVAL: u64 = 24;
+//#endregion 🧱️ResultPayload
 
 //#region 🔖️ContractHelpers
 
@@ -369,10 +413,20 @@ use retained_input::{CaptureCensus, ModelCapture};
 
 #[path="📮️publication/🦀️.rs"]
 mod publication;
-use publication::EnergyTickPublication;
+use publication::{EnergyTickPublication, ResultSources};
 
 #[path = "🌦️weather/🦀️.rs"]
 mod weather;
+
+#[path = "🌦️weather/📚️sources/🦀️.rs"]
+pub mod weather_sources;
+pub use weather_sources::{denver_summary, EnergyWeatherSource};
+pub use semio_s_plugin_energy_epw::{summarize, WeatherSummary};
+
+#[path = "🧾️record/🦀️.rs"]
+mod record;
+pub(crate) use record::write_run_record;
+pub use record::{results_staleness, run_record, EnergyResultsStaleness, EnergyRunRecord, EnergyRunSettings, EnergyRunWeather};
 
 #[path = "🧵️run-job/🦀️.rs"]
 mod run_job;

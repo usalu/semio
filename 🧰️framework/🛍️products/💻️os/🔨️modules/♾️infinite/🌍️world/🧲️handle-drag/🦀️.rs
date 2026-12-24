@@ -21,6 +21,8 @@ pub struct WorldHandleBindings {
     pub delta: Option<ActionDescriptor>,
     pub commit: Option<ActionDescriptor>,
     pub abort: Option<ActionDescriptor>,
+    /// 👆️ A click on a handle without travel; a node that does not bind it keeps such a click silent.
+    pub activate: Option<ActionDescriptor>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +30,7 @@ pub enum WorldHandleTrigger {
     Delta,
     Commit,
     Abort,
+    Activate,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -71,7 +74,7 @@ pub struct WorldHandleDragStep {
 
 impl WorldHandleBindings {
     pub fn binds_any(&self) -> bool {
-        self.delta.is_some() || self.commit.is_some() || self.abort.is_some()
+        self.delta.is_some() || self.commit.is_some() || self.abort.is_some() || self.activate.is_some()
     }
 
     pub fn action(&self, trigger: WorldHandleTrigger) -> Option<&ActionDescriptor> {
@@ -79,6 +82,7 @@ impl WorldHandleBindings {
             WorldHandleTrigger::Delta => self.delta.as_ref(),
             WorldHandleTrigger::Commit => self.commit.as_ref(),
             WorldHandleTrigger::Abort => self.abort.as_ref(),
+            WorldHandleTrigger::Activate => self.activate.as_ref(),
         }
     }
 }

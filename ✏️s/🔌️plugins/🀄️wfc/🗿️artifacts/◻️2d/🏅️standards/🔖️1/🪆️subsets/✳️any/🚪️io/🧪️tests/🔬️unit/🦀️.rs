@@ -8,11 +8,13 @@ use protocol::{OpBinary, OpText};
 use pack::snapshot::ArtifactDsl;
 
 #[test]
-fn io_declares_its_stdio_hops_and_a_native_codec() {
-    assert_eq!(import_stdio_kinds(), &["stdio.txt"]);
-    assert_eq!(export_stdio_kinds(), &["stdio.txt"]);
+fn io_declares_its_stdio_hops_the_hub_rows_and_a_native_codec() {
+    assert_eq!(import_stdio_kinds(), ["stdio.json", "stdio.txt"]);
+    assert_eq!(export_stdio_kinds(), ["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"]);
+    assert_eq!(crate::artifact_kind().export_stdio_kinds, export_stdio_kinds());
+    assert_eq!(crate::artifact_kind().import_stdio_kinds, import_stdio_kinds());
     let declaration = io();
-    assert_eq!(declaration.entries.len(), 4);
+    assert_eq!(declaration.entries.len(), import_stdio_kinds().len() + export_stdio_kinds().len() + 2);
     assert!(declaration.native.snapshot.text.is_some());
     assert!(declaration.native.snapshot.binary.is_some());
     assert!(declaration.native.mutations.text.is_some());

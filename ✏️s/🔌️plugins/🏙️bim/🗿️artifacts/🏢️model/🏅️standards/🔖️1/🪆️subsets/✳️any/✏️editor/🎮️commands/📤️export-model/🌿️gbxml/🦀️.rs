@@ -3,7 +3,7 @@
 use super::*;
 use semio_framework_value::RetainedCloneProgress;
 use semio_plugin::{ArtifactInstanceOperationOwnerHandle, InteractionState, app::{ArtifactDownloadOutput, ArtifactOutputChunks}};
-use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::OriginalGbxml;
+use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::{GbxmlNoteScan, OriginalGbxml};
 
 type App = EditorApp<BimModelApp>;
 const MIME: &str = "application/xml";
@@ -15,6 +15,7 @@ struct Owners {
     instance: ArtifactInstanceOperationOwnerHandle,
     filename: String,
     mime: String,
+    scan: GbxmlNoteScan,
 }
 
 struct Filename {
@@ -69,7 +70,7 @@ impl GbxmlExportWork {
     /// 🏗️ Sets up the fixed-size work frame for the admitted document instance.
     pub fn new(tool_id: &'static str, instance: ArtifactInstanceOperationOwnerHandle) -> Self {
         Self {
-            tool_id, owners: ControlledRetirement::retain(Owners { instance, filename: String::new(), mime: String::new() }), access: Default::default(),
+            tool_id, owners: ControlledRetirement::retain(Owners { instance, filename: String::new(), mime: String::new(), scan: Default::default() }), access: Default::default(),
             original: Default::default(), filename: Filename { bytes: [0; NAME_BYTES], len: 0, source: 0, separator: false },
             named: false, sealed: false, complete: false, closing: false,
         }
@@ -86,7 +87,7 @@ impl GbxmlExportWork {
         else { ArtifactCommandWorkStep::Progress { stage, preview } }
     }
 
-    fn publish(&mut self, cx: &mut StepContext<'_>) -> Result<Option<ArtifactDownloadOutput>, OriginalTurnFailure> {
+    fn publish(&mut self, locale: Option<&str>, cx: &mut StepContext<'_>) -> Result<Option<ArtifactDownloadOutput>, OriginalTurnFailure> {
         let demand = self.metadata_demand();
         let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("gbXML metadata is retiring"))?;
         if owners.mime.is_empty() {
@@ -111,7 +112,8 @@ impl GbxmlExportWork {
             return Ok(None);
         }
         let Some(chunks) = self.original.take(cx)? else { return Ok(None); };
-        let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), None, chunks)?;
+        let report = super::report(&owners.filename, &owners.scan.take(), locale);
+        let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), None, chunks)?.with_report(report);
         self.complete = true;
         Ok(Some(download))
     }
@@ -160,9 +162,16 @@ impl ArtifactCommandWork<App> for GbxmlExportWork {
             self.named = self.filename.advance(&input.snapshot.project.name, cx)?;
         } else if self.sealed {
             let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("gbXML projection is retiring"))?;
-            let exact = Analysis::read_rendered(&owners.instance, &mut self.access, input.operation.canonical_base_revision, cx, |_, _| ())?;
-            if exact.is_some() {
-                if let Some(download) = self.publish(cx)? {
+            let scanned = Analysis::read_rendered(&owners.instance, &mut self.access, input.operation.canonical_base_revision, cx, |inferred, cx| {
+                for _ in 0..MOUNTED_WORK_UNITS {
+                    if !cx.charge_work_unit() { break; }
+                    if owners.scan.advance(input.snapshot, inferred) { return true; }
+                }
+                false
+            }).map_err(super::outdated)?;
+            if scanned == Some(true) {
+                let BimCommand::ExportModel(command) = input.command else { return Err(ValueError::invariant("BIM gbXML export command changed").into()); };
+                if let Some(download) = self.publish(command.locale.as_deref(), cx)? {
                     return Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() });
                 }
             }
@@ -175,7 +184,7 @@ impl ArtifactCommandWork<App> for GbxmlExportWork {
                     if cx.fuel_remaining() == fuel || cx.should_yield() || self.original.stage() != stage { break; }
                 }
                 Ok(false)
-            })?.transpose()?.unwrap_or(false);
+            }).map_err(super::outdated)?.transpose()?.unwrap_or(false);
         }
         Ok(Self::progress(stage, fuel, cx))
     }

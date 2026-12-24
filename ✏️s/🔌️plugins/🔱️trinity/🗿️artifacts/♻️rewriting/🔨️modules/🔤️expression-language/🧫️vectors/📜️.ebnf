@@ -1,0 +1,38 @@
+(* 🔤️ Rule expression language. Byte offsets refer to UTF-8. Whitespace (space, tab, CR, LF) may separate any two tokens.
+   Words of "keyword" ignore case; function names do not. At most 4096 bytes, 512 tokens and a nesting depth of 32:
+   brackets, calls, lists and prefix operators around one operand count, operator chains and the sign of a number do not. *)
+
+expression = disjunction ;
+disjunction = conjunction, { "or", conjunction } ;
+conjunction = negation, { "and", negation } ;
+negation = "not", negation | comparison ;
+comparison = sum, [ compare, sum | "in", list ] ;
+compare = "=" | "!=" | "<" | "<=" | ">" | ">=" ;
+sum = product, { ( "+" | "-" ), product } ;
+product = unary, { ( "*" | "/" | "%" ), unary } ;
+unary = "-", unary | primary ;
+(* "-" followed by a number token is that negative number, not a negation: -1 is a literal, -(1) negates one. *)
+primary = number | text | "true" | "false" | "null" | parameter | property | port property | call | "(", expression, ")" ;
+property = variable, ".", member ;
+port property = variable, ".", member, ".", member ;
+call = "degree", "(", variable, ")" | function, "(", expression, { ",", expression }, ")" ;
+list = "[", [ expression, { ",", expression } ], "]" ;
+
+(* Argument counts: abs floor ceil round sin cos length take 1; contains startsWith endsWith take 2; min max coalesce take 1 or more. *)
+function = "min" | "max" | "abs" | "floor" | "ceil" | "round" | "sin" | "cos" | "length" | "contains" | "startsWith" | "endsWith" | "coalesce" ;
+keyword = "and" | "or" | "not" | "in" | "true" | "false" | "null" ;
+
+variable = identifier - keyword | quoted ;
+member = identifier | quoted ;
+parameter = "$", ( identifier | quoted ) ;
+identifier = ( letter | "_" ), { letter | digit | "_" } ;
+quoted = "`", quotedchar, { quotedchar }, "`" ;
+quotedchar = ? any character but "`" ? | "``" ;
+
+number = digit, { digit }, [ ".", digit, { digit } ], [ ( "e" | "E" ), [ "+" | "-" ], digit, { digit } ] ;
+(* A number must be finite and may not be followed by a letter, digit, "_" or ".". *)
+text = "'", { character - "'" | escape }, "'" | '"', { character - '"' | escape }, '"' ;
+character = ? any character but "\" ? ;
+escape = "\", ( "\" | "'" | '"' | "n" | "r" | "t" ) ;
+letter = ? A to Z and a to z ? ;
+digit = ? 0 to 9 ? ;

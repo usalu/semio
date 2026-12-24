@@ -1634,12 +1634,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Line element: click the first node (p two nodes, w line)",
-                "de": "Linienelement: ersten Knoten anklicken (p zwei Knoten, w Linie)"
+                "en": "Line element: click the first node",
+                "de": "Stabelement: ersten Knoten anklicken"
               },
               "reuse": {
-                "en": "Line element: click the first node (p two nodes, w line)",
-                "de": "Linienelement: ersten Knoten anklicken (p zwei Knoten, w Linie)"
+                "en": "Line element: click the first node",
+                "de": "Stabelement: ersten Knoten anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -1662,12 +1662,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Line element: click the second node; type length, or a height for the rise",
-                "de": "Linienelement: zweiten Knoten anklicken; Länge oder Höhe eingeben"
+                "en": "Line element: click the second node or type the length",
+                "de": "Stabelement: zweiten Knoten anklicken oder Länge eingeben"
               },
               "reuse": {
-                "en": "Line element: click the second node; type length, or a height for the rise",
-                "de": "Linienelement: zweiten Knoten anklicken; Länge oder Höhe eingeben"
+                "en": "Line element: click the second node or type the length",
+                "de": "Stabelement: zweiten Knoten anklicken oder Länge eingeben"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -1761,12 +1761,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Mesh: [ ] or type the number of elements, o order, f continues",
-                "de": "Netz: [ ] oder Anzahl Elemente eingeben, o Ordnung, f weiter"
+                "en": "Type the number of elements, then press Enter",
+                "de": "Anzahl Elemente eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "Mesh: [ ] or type the number of elements, o order, f continues",
-                "de": "Netz: [ ] oder Anzahl Elemente eingeben, o Ordnung, f weiter"
+                "en": "Type the number of elements, then press Enter",
+                "de": "Anzahl Elemente eingeben, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "elementPromptAnchor"}
@@ -1894,8 +1894,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Section: s preset or type the side, f continues", "de": "Querschnitt: s Vorgabe oder Seite eingeben, f weiter"},
-              "reuse": {"en": "Section: s preset or type the side, f continues", "de": "Querschnitt: s Vorgabe oder Seite eingeben, f weiter"}
+              "native": {"en": "Type the section side, then press Enter", "de": "Querschnittsseite eingeben, dann Enter drücken"},
+              "reuse": {"en": "Type the section side, then press Enter", "de": "Querschnittsseite eingeben, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "elementPromptAnchor"}
           },
@@ -2009,8 +2009,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Supports: a start, e end, f creates", "de": "Lager: a Anfang, e Ende, f erstellt"},
-              "reuse": {"en": "Supports: a start, e end, f creates", "de": "Lager: a Anfang, e Ende, f erstellt"}
+              "native": {"en": "Set the supports, then press Enter", "de": "Auflager festlegen, dann Enter drücken"},
+              "reuse": {"en": "Set the supports, then press Enter", "de": "Auflager festlegen, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "elementPromptAnchor"}
           },

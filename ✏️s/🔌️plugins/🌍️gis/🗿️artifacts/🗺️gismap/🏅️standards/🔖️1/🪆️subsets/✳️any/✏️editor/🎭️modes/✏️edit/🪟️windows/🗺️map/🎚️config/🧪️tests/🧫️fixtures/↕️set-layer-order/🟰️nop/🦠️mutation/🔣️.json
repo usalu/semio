@@ -1,0 +1,8 @@
+{
+  "operation": "setLayerOrder",
+  "order": [
+    "routes",
+    "regions",
+    "positions"
+  ]
+}

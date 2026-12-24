@@ -367,6 +367,7 @@
       },
       {
         "name": "radius",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -694,8 +695,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the center of the base", "de": "Mittelpunkt der Grundfläche anklicken"},
-              "reuse": {"en": "Click the center of the base", "de": "Mittelpunkt der Grundfläche anklicken"}
+              "native": {
+                "en": "Click or drag from the center of the base. Alt: no snap",
+                "de": "Mittelpunkt der Grundfläche anklicken oder von dort ziehen. Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Click or drag from the center of the base. Alt: no snap",
+                "de": "Mittelpunkt der Grundfläche anklicken oder von dort ziehen. Alt: ohne Fang"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -717,12 +724,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click a point on the base circle, or type radius (N) or diameter (D)",
-                "de": "Punkt auf dem Grundkreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
+                "en": "Click a point on the base circle or type the radius",
+                "de": "Punkt auf dem Grundkreis anklicken oder Radius eingeben"
               },
               "reuse": {
-                "en": "Click a point on the base circle, or type radius (N) or diameter (D)",
-                "de": "Punkt auf dem Grundkreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
+                "en": "Click a point on the base circle or type the radius",
+                "de": "Punkt auf dem Grundkreis anklicken oder Radius eingeben"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -797,8 +804,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Move up and click to set the height, or type it (H)", "de": "Nach oben ziehen und Höhe anklicken oder eingeben (H)"},
-              "reuse": {"en": "Move up and click to set the height, or type it (H)", "de": "Nach oben ziehen und Höhe anklicken oder eingeben (H)"}
+              "native": {"en": "Click the height or type it", "de": "Höhe anklicken oder eingeben"},
+              "reuse": {"en": "Click the height or type it", "de": "Höhe anklicken oder eingeben"}
             },
             "position": {
               "kind": "if",

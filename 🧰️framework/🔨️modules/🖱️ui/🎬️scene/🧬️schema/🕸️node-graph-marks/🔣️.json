@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ui.scene.node-graph-marks.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "marks": {"type": "array", "items": {"$ref": "#/definitions/mark"}},
+    "editRows": {"$ref": "#/definitions/editRows"}
+  },
+  "definitions": {
+    "tone": {"enum": ["focused", "forbidden", "removed", "added", "matched", "kept", "muted"]},
+    "id": {"type": "string", "minLength": 1},
+    "mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "tone"],
+      "properties": {"target": {"$ref": "#/definitions/id"}, "tone": {"$ref": "#/definitions/tone"}, "label": {"type": "string"}}
+    },
+    "editRows": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "insert": {"type": "boolean"},
+        "insertWired": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["neuronKind"],
+          "properties": {"neuronKind": {"$ref": "#/definitions/id"}, "inputPortId": {"$ref": "#/definitions/id"}, "outputPortId": {"$ref": "#/definitions/id"}}
+        },
+        "delete": {"type": "boolean"}
+      }
+    }
+  }
+}

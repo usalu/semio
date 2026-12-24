@@ -124,10 +124,10 @@ async fn the_new_view_is_selected_and_bound_to_the_addressed_window() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn an_unknown_kind_and_a_missing_building_are_refused_with_a_stable_code() {
+async fn an_unknown_kind_is_refused_and_a_missing_building_is_made() {
     assert_eq!(create("teapot", "", "", &[], false).err().map(|fault| fault.code.0), Some("bim.view.kind-unknown".to_string()));
     let empty = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot::default();
     let mut ctx = ctx(&[]);
-    let refused = run(&empty, |doc, cfg| handle(&CreateView { kind: "section".into(), parent: String::new(), name: String::new() }, doc, cfg, &mut ctx));
-    assert_eq!(refused.err().map(|fault| fault.code.0), Some("bim.view.building-missing".to_string()));
+    let made = run(&empty, |doc, cfg| handle(&CreateView { kind: "section".into(), parent: String::new(), name: String::new() }, doc, cfg, &mut ctx));
+    assert_eq!(made.expect("creates").artifact_mutations.len(), 3);
 }

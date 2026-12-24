@@ -1,0 +1,547 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree:missing-half:v1",
+  "title": "Missing half",
+  "description": "EN: A change that reached live only in part: a source file names a file or an export that live does not have. The record names the importer, the put that brought it, its machine and the machines that hold the other half. DE: Eine nur zur Hälfte angekommene Änderung: eine Quelldatei nennt eine Datei oder einen Export, den live nicht hat. Der Eintrag nennt die importierende Datei, ihren Put, ihren Rechner und die Rechner mit der fehlenden Hälfte.",
+  "definitions": {
+    "Sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Kind": {
+      "enum": [
+        "missing-file",
+        "missing-export",
+        "missing-feature",
+        "workspace-load"
+      ]
+    },
+    "Missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "names",
+        "importer"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/Kind"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "importer": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Put": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "hlc",
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hlc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/Sha"
+        },
+        "set": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "size"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "Holder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "sha256",
+        "writtenMs"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/Sha"
+        },
+        "writtenMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "missing",
+        "sinceMs",
+        "put",
+        "holder",
+        "stage",
+        "message"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "missing": {
+          "$ref": "#/definitions/Missing"
+        },
+        "sinceMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "put": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Put"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "holder": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Holder"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "en",
+            "de"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "findings",
+        "machines"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Finding"
+          }
+        },
+        "machines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Machine"
+          }
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "intervalMs",
+        "settleMs",
+        "lookbackMs",
+        "excludedSegments",
+        "messages",
+        "storeRoots",
+        "askMs",
+        "stateDirectory",
+        "unpublishedAfterMs",
+        "sweepEveryMs",
+        "sweepFolders",
+        "sweepRoots",
+        "askOrigins",
+        "askParallel",
+        "completePerTick",
+        "servingQuietMs",
+        "servingStaleMs",
+        "repeatMs",
+        "newFolderQuietMs",
+        "folderCandidates",
+        "alarmOrigin",
+        "unfinishedRepeatMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "intervalMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lookbackMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excludedSegments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "messages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "en",
+              "de"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "storeRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "askMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "stateDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unpublishedAfterMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sweepEveryMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sweepFolders": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sweepRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "askOrigins": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "askParallel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "completePerTick": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "servingQuietMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "servingStaleMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "repeatMs": {
+          "type": "integer"
+        },
+        "newFolderQuietMs": {
+          "type": "integer"
+        },
+        "folderCandidates": {
+          "type": "integer"
+        },
+        "alarmOrigin": {
+          "type": "string"
+        },
+        "unfinishedRepeatMs": {
+          "type": "integer"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "files",
+        "changed",
+        "expected",
+        "candidates",
+        "holder"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Missing"
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "writtenMs",
+              "text"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "writtenMs": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "holder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "bytes",
+        "writtenMs"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "writtenMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "receiveOnly",
+        "lastPutMs",
+        "files",
+        "folders",
+        "complete"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string"
+        },
+        "receiveOnly": {
+          "type": "boolean"
+        },
+        "lastPutMs": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Entry"
+          }
+        },
+        "folders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Alarm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "line",
+        "raisedMs",
+        "rangMs",
+        "rings"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "line": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "en",
+            "de"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
+        },
+        "raisedMs": {
+          "type": "integer"
+        },
+        "rangMs": {
+          "type": "integer"
+        },
+        "rings": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confirmedMs": {
+          "type": "integer"
+        },
+        "unfinished": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

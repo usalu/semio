@@ -4,7 +4,17 @@ Code: `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep`
 
 ## 🚦️ Status
 
-**TypeScript run done; Rust not yet verified.** The Rust run of `semio-s-plugin-flow-brep`, `-mesh` and `-tests` is queued for machine memory (log `🗑️generated/rust-local/ext-brep.log`), so no Rust test has passed or failed yet.
+**TypeScript run done; Rust blocked outside Brep.** The Rust run stops on a compile error in a dependency, before any Brep crate is built. No Rust test has passed or failed.
+
+## 🚧️ Blocker outside this folder
+
+- Fixed by the coordinator: missing `notices` in `…/🔌️plugin/📜️declaration/🎞️media/🦀️.rs:367`.
+- Open (run of 24 December): `error[E0432]` in `semio-s-artifact-stdio-semio-base`, `…/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🦀️.rs:330` imports `IoFidelity`, `Notice`, `Noticed` from the root of `semio_plugin`, which does not export them.
+- Suggested change: in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` after line 85 add `pub use semio_plugin_abi::{IoFidelity, Notice, Noticed};`.
+
+## 🔒️ Lock file
+
+The first Rust run stopped on `--locked`: `Cargo.lock` of this extension lacked `semio-plugin-media-artifact`. `repo cargo … update --workspace --offline` added that one package.
 
 ## 🧭️ Design
 
@@ -87,6 +97,7 @@ Every operator has at least one case. "Refusals pinned" lists the operators with
 ## 🔍️ Review of 23 December
 
 - Deleted nine stale copies of source files at the extension root (`🔪️booleans-and-transforms`, `🧲️features-intersect-evaluate-and-topology`, `📏️measure-utilities-and-io`, `🔶️primitives-curves-surfaces-and-sweeps`, `⏳️staged`, `🗺️planes`, `〽️paths`, `🧲️selection`, `🍰️slicing`). No manifest or `#[path]` referred to them; the live files are under `🛠️operators` and `🧭️modelling`.
+- `Cargo.lock`: added `semio-plugin-media-artifact`.
 - `🧭️modelling/🍰️slicing`: `intersect.contours` refuses more than 4096 heights; `surf.grid` takes the normal just inside the grid at a singular point and refuses where there is none, instead of returning a zero vector.
 - `🌐️translations/🔣️.json`: removed the entry of the unregistered `brep.text`.
 - Fixture: new case "grid on a sphere reaches the poles".
@@ -96,5 +107,5 @@ Every operator has at least one case. "Refusals pinned" lists the operators with
 
 ## 📌️ Open
 
-- Compile and run the Rust tests; fix failures.
+- Fix the blocker above, then compile and run the Rust tests; fix failures. The new `🍰️slicing` code and the sphere grid case are not compiled or run yet.
 - Regenerate `🧩️component/🔣️.json` (needs a component build), then rerun the two TypeScript files.

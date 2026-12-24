@@ -1,0 +1,474 @@
+diff --git a/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts b/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts
+index 1968610..e1b80b4 100644
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts
+@@ -107,6 +107,10 @@ export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
+     out.push(APP_COMMAND_TAGS.PollDocumentArchiveLoad);
+     writeVarintU64(out, cmd.PollDocumentArchiveLoad.seq);
+     writeVarintU64(out, cmd.PollDocumentArchiveLoad.operation);
++  } else if ("CopyDocumentArchive" in cmd) {
++    out.push(APP_COMMAND_TAGS.CopyDocumentArchive);
++    writeVarintU64(out, cmd.CopyDocumentArchive.seq);
++    writeVarintU64(out, cmd.CopyDocumentArchive.nonce);
+   } else if ("CancelDocumentArchiveLoad" in cmd) {
+     out.push(APP_COMMAND_TAGS.CancelDocumentArchiveLoad);
+     writeVarintU64(out, cmd.CancelDocumentArchiveLoad.seq);
+@@ -295,6 +299,8 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
+       return { ReadDocumentArchive: { seq: readVarintU64(bytes, pos) } };
+     case APP_COMMAND_TAGS.PollDocumentArchiveLoad:
+       return { PollDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64(bytes, pos) } };
++    case APP_COMMAND_TAGS.CopyDocumentArchive:
++      return { CopyDocumentArchive: { seq: readVarintU64(bytes, pos), nonce: readVarintU64(bytes, pos) } };
+     case APP_COMMAND_TAGS.CancelDocumentArchiveLoad:
+       return { CancelDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64(bytes, pos) } };
+     case APP_COMMAND_TAGS.AcknowledgeDocumentArchiveLoad:
+diff --git a/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts b/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts
+index 930c410..6f259cc 100644
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts
+@@ -88,7 +88,7 @@ export const APP_COMMAND_TAGS = {
+   transactionPrepare: 17, transactionCommit: 18, transactionRollback: 19, transactionUndo: 20, transactionRedo: 21,
+   openArtifact: 22, setDefaultApp: 23, clearDefaultApp: 24,
+   setMergePolicy: 25, resolveConflict: 26, readConflicts: 27,
+-  presence: 28, LocalInteractionQuery: 29, LoadWindowConfig: 30, ReadWindowConfigs: 31, LoadDocumentArchive: 32, ReadDocumentArchive: 33,
++  presence: 28, LocalInteractionQuery: 29, LoadWindowConfig: 30, ReadWindowConfigs: 31, LoadDocumentArchive: 32, ReadDocumentArchive: 33, CopyDocumentArchive: 52,
+   PollDocumentArchiveLoad: 34, CancelDocumentArchiveLoad: 35, AcknowledgeDocumentArchiveLoad: 36,
+   SubmitMediaExport: 37, PollMediaExport: 38, CancelMediaExport: 39, TakeMediaExportChunk: 40, ReadDocumentIdentity: 41, ReadChildHeads: 42, MergeDocumentArchive: 43,
+   BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
+diff --git a/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts b/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
+index f989b3b..00ad667 100644
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
+@@ -222,8 +222,9 @@ export class AppChannelClient {
+   }
+ 
+   /** 🧳️ Reads the generation-fenced document archive; see {@link ArchiveTransfer.read}. */
+-  readDocumentArchive(): Promise<DocumentArchivePack> {
+-    return this.archives.read();
++  /** 🧬️ With `copyNonce`, the document under the new identity `copy-<nonce>`. */
++  readDocumentArchive(copyNonce?: number): Promise<DocumentArchivePack> {
++    return this.archives.read(copyNonce);
+   }
+ 
+   /** 📤️ Produces one OUT port's current bytes; see {@link MediaCommands.mediaOut}. */
+diff --git a/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts b/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
+index 510d89e..44f4b6a 100644
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
+@@ -93,9 +93,9 @@ export class ArchiveTransfer {
+   }
+ 
+   /** 📥️ Reads one generation-fenced root envelope and its complete recursive owned-member closure. */
+-  async read(): Promise<DocumentArchivePack> {
++  async read(copyNonce?: number): Promise<DocumentArchivePack> {
+     const seq = this.ledger.nextSeq();
+-    const frames = await this.ledger.send({ ReadDocumentArchive: { seq } });
++    const frames = await this.ledger.send(copyNonce === undefined ? { ReadDocumentArchive: { seq } } : { CopyDocumentArchive: { seq, nonce: copyNonce } });
+     const label = channelLabel("readDocumentArchive", this.appId);
+     throwOnFault(frames, label);
+     const response = frames.find(
+@@ -103,7 +103,7 @@ export class ArchiveTransfer {
+         "DocumentArchive" in frame && frame.DocumentArchive.in_reply_to === seq,
+     );
+     if (!response) throw new Error(`${label}: missing DocumentArchive frame for seq ${seq}`);
+-    this.cache.remember(Uint8Array.from(response.DocumentArchive.archive.parent_pack), Uint8Array.from(response.DocumentArchive.archive.parent_spr));
++    if (copyNonce === undefined) this.cache.remember(Uint8Array.from(response.DocumentArchive.archive.parent_pack), Uint8Array.from(response.DocumentArchive.archive.parent_spr));
+     return {
+       parent_pack: Uint8Array.from(response.DocumentArchive.archive.parent_pack),
+       parent_spr: Uint8Array.from(response.DocumentArchive.archive.parent_spr),
+diff --git a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+index 280a296..ef2ed17 100644
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -105,6 +105,7 @@ export type AppCommandValue =
+   | { readonly LoadDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+   | { readonly MergeDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+   | { readonly ReadDocumentArchive: { readonly seq: number } }
++  | { readonly CopyDocumentArchive: { readonly seq: number; readonly nonce: number } }
+   | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+   | { readonly CancelDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+   | { readonly AcknowledgeDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/🦀️.rs
+index 24d90f7..2a90dee 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/🦀️.rs
+@@ -19,6 +19,7 @@ pub fn app_command_seq_mut(command: &mut store::AppCommand) -> &mut u64 {
+         | store::AppCommand::ReadDocument { seq }
+         | store::AppCommand::LoadDocumentArchive { seq, .. }
+         | store::AppCommand::ReadDocumentArchive { seq }
++        | store::AppCommand::CopyDocumentArchive { seq, .. }
+         | store::AppCommand::PollDocumentArchiveLoad { seq, .. }
+         | store::AppCommand::CancelDocumentArchiveLoad { seq, .. }
+         | store::AppCommand::AcknowledgeDocumentArchiveLoad { seq, .. }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
+index e9904ce..f58c45f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
+@@ -902,6 +902,7 @@ fn app_command_seq(command: &AppCommand) -> u64 {
+         | AppCommand::ReadDocument { seq }
+         | AppCommand::LoadDocumentArchive { seq, .. }
+         | AppCommand::ReadDocumentArchive { seq }
++        | AppCommand::CopyDocumentArchive { seq, .. }
+         | AppCommand::PollDocumentArchiveLoad { seq, .. }
+         | AppCommand::CancelDocumentArchiveLoad { seq, .. }
+         | AppCommand::AcknowledgeDocumentArchiveLoad { seq, .. }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
+index ba8d886..b193e13 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
+@@ -29,6 +29,52 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
+     semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+ }
+ 
++async fn copy_read(spr: &[u8]) -> Result<semio_os_spr::HistoryLog, VcsError> {
++    semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))
++}
++
++async fn copy_write(log: &semio_os_spr::HistoryLog) -> Result<Vec<u8>, VcsError> {
++    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
++    semio_os_spr::encode_history(log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
++}
++
++/// 🧬️ `archive` as a new document called `document_id`: the same snapshot, edits and members. Only the root identity and the
++/// owner the direct members name change.
++pub async fn copy_document_archive(mut archive: semio_os_spr::DocumentArchivePack, document_id: &str) -> Result<semio_os_spr::DocumentArchivePack, VcsError> {
++    let mut log = copy_read(&archive.parent_spr).await?;
++    let source = std::mem::replace(&mut log.doc_id, document_id.to_string());
++    if source == document_id {
++        return Err(VcsError::Deserialize("a copy needs an identity of its own".to_string()));
++    }
++    archive.parent_spr = copy_write(&log).await?;
++    for member in &mut archive.members {
++        if member.owner.parent.artifact_id != source {
++            continue;
++        }
++        member.owner.parent.artifact_id = document_id.to_string();
++        let (pack, spr) = crate::decode_document_pack_bytes(&member.envelope_pack).await?;
++        let mut member_log = copy_read(&spr).await?;
++        if let Some(owner) = member_log.composition.as_mut().and_then(|composition| composition.owner.as_mut()) {
++            owner.0 = owner.0.replacen(&source, document_id, 1);
++        }
++        member.envelope_pack = crate::encode_document_pack_bytes(&pack, &copy_write(&member_log).await?).await;
++    }
++    archive.members.sort_by(|left, right| {
++        (&left.owner.parent.artifact_id, &left.owner.slot, &left.owner.child_id, &left.reference.artifact_kind, &left.reference.standard, &left.reference.subset).cmp(&(
++            &right.owner.parent.artifact_id,
++            &right.owner.slot,
++            &right.owner.child_id,
++            &right.reference.artifact_kind,
++            &right.reference.standard,
++            &right.reference.subset,
++        ))
++    });
++    for (ordinal, member) in archive.members.iter_mut().enumerate() {
++        member.ordinal = u32::try_from(ordinal).map_err(|_| VcsError::Deserialize("member ordinal exceeds u32".to_string()))?;
++    }
++    Ok(archive)
++}
++
+ /// 🌱️ A brand-new owned member's full envelope pack — `initial_pack` plus an edit-free `.spr`
+ /// stamped with the child's id, `schema`, `dialect` and `owner` through the same
+ /// `stamp_document_spr_identity` path a parent's own whole-document load takes — in exactly the
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+index b72fb0d..b68f874 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+@@ -62,7 +62,7 @@ mod document_spr_pack_and_history_composition;
+ pub use document_spr_pack_and_history_composition::{
+     append_history_events_to_spr, apply_history_composition, empty_document_spr,
+     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
+-    parse_document_spr, print_document_pack, print_document_spr, stamp_document_spr_identity,
++    parse_document_spr, print_document_pack, print_document_spr, copy_document_archive, stamp_document_spr_identity,
+ };
+ 
+ #[path = "🔁️replay-ops-and-document-parsing/🦀️.rs"]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📨️app-command/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📨️app-command/🦀️.rs
+index 9899022..9e9d7f4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📨️app-command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📨️app-command/🦀️.rs
+@@ -208,6 +208,12 @@ pub enum AppCommand {
+     ReadDocumentArchive {
+         seq: u64,
+     },
++    /// 🧬️ Reads the archive as a new document: the same content and history under the identity `copy-<nonce>`, so it can be
++    /// kept beside the original and never over it. Answers `AppFrame::DocumentArchive`.
++    CopyDocumentArchive {
++        seq: u64,
++        nonce: u64,
++    },
+     /// 📊️ Reads one retained archive operation without transferring or releasing its owner.
+     PollDocumentArchiveLoad {
+         seq: u64,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🦀️.rs
+index 36f02f7..c42e545 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🦀️.rs
+@@ -230,6 +230,11 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
+             out.byte(33)?;
+             out.varint(*seq)?;
+         }
++        AppCommand::CopyDocumentArchive { seq, nonce } => {
++            out.byte(52)?;
++            out.varint(*seq)?;
++            out.varint(*nonce)?;
++        }
+         AppCommand::PollDocumentArchiveLoad { seq, operation } => {
+             out.byte(34)?;
+             out.varint(*seq)?;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📥️command-decoder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📥️command-decoder/🦀️.rs
+index 32e9740..8345f13 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📥️command-decoder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📥️command-decoder/🦀️.rs
+@@ -98,6 +98,7 @@ pub async fn decode_app_command(bytes: &[u8]) -> Result<AppCommand, protocol::Pr
+         31 => AppCommand::ReadWindowConfigs { seq: protocol::read_varint_u64(bytes, &mut pos)? },
+         32 => AppCommand::LoadDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
+         33 => AppCommand::ReadDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)? },
++        52 => AppCommand::CopyDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, nonce: protocol::read_varint_u64(bytes, &mut pos)? },
+         34 => AppCommand::PollDocumentArchiveLoad { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+         35 => AppCommand::CancelDocumentArchiveLoad { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+         36 => AppCommand::AcknowledgeDocumentArchiveLoad { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🏗️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🏗️.rs
+index 2c5d140..2c081a3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🏗️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🏗️.rs
+@@ -16,7 +16,7 @@ impl OriginalCommandDecode{
+    18=>AppCommand::TransactionCommit{seq,txn_id:self.texts[0].take().unwrap()},19=>AppCommand::TransactionRollback{seq,txn_id:self.texts[0].take().unwrap()},20=>AppCommand::TransactionUndo{seq,group_id:self.texts[0].take().unwrap()},21=>AppCommand::TransactionRedo{seq,group_id:self.texts[0].take().unwrap()},
+    27=>AppCommand::ReadConflicts{seq},29=>AppCommand::LocalInteractionQuery{seq,command:self.query.take().unwrap()},
+    30=>AppCommand::LoadWindowConfig{seq,entry:WindowConfigPackEntry{window_id:self.texts[0].take().unwrap(),window_kind_id:self.texts[1].take().unwrap(),envelope_pack:self.bytes[0].take().unwrap()}},31=>AppCommand::ReadWindowConfigs{seq},
+-   32=>AppCommand::LoadDocumentArchive{seq,archive:std::mem::take(&mut self.archive)},43=>AppCommand::MergeDocumentArchive{seq,archive:std::mem::take(&mut self.archive)},33=>AppCommand::ReadDocumentArchive{seq},
++   32=>AppCommand::LoadDocumentArchive{seq,archive:std::mem::take(&mut self.archive)},43=>AppCommand::MergeDocumentArchive{seq,archive:std::mem::take(&mut self.archive)},33=>AppCommand::ReadDocumentArchive{seq},52=>AppCommand::CopyDocumentArchive{seq,nonce:self.numbers[0].unwrap()},
+    34=>AppCommand::PollDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},35=>AppCommand::CancelDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},36=>AppCommand::AcknowledgeDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},
+    37=>AppCommand::SubmitMediaExport{seq,port:self.texts[0].take().unwrap(),expected_parent_document_id:self.texts[1].take().unwrap(),expected_base_revision:self.numbers[0].unwrap(),checkpoint_id:self.texts[2].take()},
+    38..=40=>{let handle=MediaExportHandleWire{app_instance_id:self.numbers[0].unwrap()as u32,parent_document_id:self.texts[0].take().unwrap(),operation_id:self.numbers[1].unwrap(),base_revision:self.numbers[2].unwrap(),generation:self.numbers[3].unwrap()};match self.tag.unwrap(){38=>AppCommand::PollMediaExport{seq,handle},39=>AppCommand::CancelMediaExport{seq,handle},_=>AppCommand::TakeMediaExportChunk{seq,handle}}},
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🦀️.rs
+index 9b604e5..8e13c79 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🦀️.rs
+@@ -31,7 +31,7 @@ impl OriginalCommandDecode{
+   0|3|4|51=>if i==0{Bytes(0)}else{Finish},25=>if i==0{Ordinal(2)}else{Finish},26=>match i{0=>Text(0),1=>Ordinal(1),_=>Finish},1|8|13=>match i{0=>Bytes(0),1=>Bytes(1),_=>Finish},50=>match i{0=>Number(0),1=>Bytes(0),2=>Bytes(1),_=>Finish},2=>if i==0{Text(0)}else{Finish},
+   7|9|15|16|27|31|33|41|42|49=>Finish,10=>match i{0=>Text(0),1=>Bytes(0),2=>Bytes(1),_=>Finish},11=>match i{0=>Text(0),1=>Bytes(0),_=>Finish},12|18..=21=>if i==0{Text(0)}else{Finish},
+   17=>match i{0=>Text(0),1=>Text(1),2=>Bytes(0),3=>Ops,4=>Bytes(1),5=>Bytes(2),_=>Finish},29=>if i==0{Bytes(0)}else{Finish},30=>match i{0=>Text(0),1=>Text(1),2=>Bytes(0),_=>Finish},
+-  32|43=>if i==0{Archive}else{Finish},34..=36|45|47|48=>if i==0{Number(0)}else{Finish},44=>if i<5{Number(i)}else{Finish},46=>if i<3{Number(i)}else{Finish},37=>match i{0=>Text(0),1=>Text(1),2=>Number(0),3=>Ordinal(1),4 if self.selection==Some(1)=>Text(2),_=>Finish},38..=40=>match i{0=>Number(0),1=>Text(0),2=>Number(1),3=>Number(2),4=>Number(3),_=>Finish},
++  32|43=>if i==0{Archive}else{Finish},34..=36|45|47|48|52=>if i==0{Number(0)}else{Finish},44=>if i<5{Number(i)}else{Finish},46=>if i<3{Number(i)}else{Finish},37=>match i{0=>Text(0),1=>Text(1),2=>Number(0),3=>Ordinal(1),4 if self.selection==Some(1)=>Text(2),_=>Finish},38..=40=>match i{0=>Number(0),1=>Text(0),2=>Number(1),3=>Number(2),4=>Number(3),_=>Finish},
+   _=>return Err(invalid("command kind requires a distinct route-specific ingress"))
+  })}
+  fn number(&mut self,index:usize,reader:&mut PagedCommandReader,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.numbers[index].is_some(){return Ok(true)}let grant=cx.retained_grant();let work=cx.fuel_remaining();let turn=if self.varint.value().is_some(){self.varint.transfer_source_step(&mut self.numbers[index],grant,work)}else{self.varint.step(reader,grant,work)};debit(turn,cx)?;Ok(false)}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧭️command-cursor/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧭️command-cursor/🦀️.rs
+index 468400e..510ee21 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧭️command-cursor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧭️command-cursor/🦀️.rs
+@@ -43,7 +43,7 @@ impl PagedAppCommandDecodeCursor {
+                     25 => PagedAppCommandDecodeState::SetMergePolicy { seq },
+                     26 => PagedAppCommandDecodeState::ResolveConflictId { seq },
+                     50 => PagedAppCommandDecodeState::ViewOpsConfig { seq, held: self.reader.read_varint()? },
+-                    34..=36 => PagedAppCommandDecodeState::DocumentArchiveOperation { seq, kind: tag },
++                    34..=36 | 52 => PagedAppCommandDecodeState::DocumentArchiveOperation { seq, kind: tag },
+                     44..=48 => PagedAppCommandDecodeState::ProjectionCapture { seq, kind: tag },
+                     37 => PagedAppCommandDecodeState::MediaExportSubmitPort { seq },
+                     38..=40 => PagedAppCommandDecodeState::MediaExportHandle { seq, kind: tag, decode: PagedMediaExportHandleDecode::default() },
+@@ -274,6 +274,7 @@ impl PagedAppCommandDecodeCursor {
+                     34 => AppCommand::PollDocumentArchiveLoad { seq, operation },
+                     35 => AppCommand::CancelDocumentArchiveLoad { seq, operation },
+                     36 => AppCommand::AcknowledgeDocumentArchiveLoad { seq, operation },
++                    52 => AppCommand::CopyDocumentArchive { seq, nonce: operation },
+                     _ => unreachable!("archive operation command tag was admitted exactly"),
+                 })
+             }
+@@ -368,7 +369,7 @@ impl PagedAppCommandDecodeCursor {
+                     | AppCommand::ReadProjectionCapturePage { .. }
+                     | AppCommand::CancelProjectionCapture { .. }
+                     | AppCommand::AcknowledgeProjectionCapture { .. } => Vec::new(),
+-                    AppCommand::ReadDocumentArchive { .. } => Vec::new(),
++                    AppCommand::ReadDocumentArchive { .. } | AppCommand::CopyDocumentArchive { .. } => Vec::new(),
+                     AppCommand::ResolveConflict { conflict_id, .. } => vec![conflict_id.into_bytes()],
+                     AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } => document_archive_into_fields(archive),
+                     AppCommand::MediaIn { port, descriptor, data, .. } => vec![port.into_bytes(), descriptor, data],
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📨️app-command-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📨️app-command-laws/🦀️.rs
+index 1e55f18..a626235 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📨️app-command-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📨️app-command-laws/🦀️.rs
+@@ -112,6 +112,7 @@ async fn app_command_recursive_document_archive_round_trips() {
+     assert_command_round_trips(&AppCommand::LoadDocumentArchive { seq: 10, archive: sample_document_archive() }).await;
+     assert_command_round_trips(&AppCommand::MergeDocumentArchive { seq: 13, archive: sample_document_archive() }).await;
+     assert_command_round_trips(&AppCommand::ReadDocumentArchive { seq: 11 }).await;
++    assert_command_round_trips(&AppCommand::CopyDocumentArchive { seq: 11, nonce: (1 << 52) - 1 }).await;
+     assert_command_round_trips(&AppCommand::PollDocumentArchiveLoad { seq: 12, operation: 10 }).await;
+     assert_command_round_trips(&AppCommand::CancelDocumentArchiveLoad { seq: 13, operation: 10 }).await;
+     assert_command_round_trips(&AppCommand::AcknowledgeDocumentArchiveLoad { seq: 14, operation: 10 }).await;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+index 5e57d59..7831407 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -386,6 +386,20 @@ use semio_framework_value::ToValue;
+         }
+     }
+ 
++    /// 🧬️ The document under the new identity `copy-<nonce>`.
++    pub async fn copy_app_document_archive(client: &KernelClient, instance_id: u32, nonce: u64) -> Result<protocol::DocumentArchivePack, ProgramFault> {
++        let seq = next_seq();
++        let outcome = exchange(client, instance_id, vec![AppCommand::CopyDocumentArchive { seq, nonce }]).await?;
++        outcome
++            .frames
++            .into_iter()
++            .find_map(|frame| match frame {
++                AppFrame::DocumentArchive { in_reply_to, archive } if in_reply_to == seq => Some(archive),
++                _ => None,
++            })
++            .ok_or_else(|| ProgramFault::from(format!("plugin sent no DocumentArchive for seq {seq}")))
++    }
++
+     pub async fn read_app_document_archive(client: &KernelClient, instance_id: u32) -> Result<protocol::DocumentArchivePack, ProgramFault> {
+         let seq = next_seq();
+         let outcome = exchange(client, instance_id, vec![AppCommand::ReadDocumentArchive { seq }]).await?;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs
+index 28b3c7b..38be687 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs
+@@ -121,6 +121,7 @@ impl<'ctx> ActionsCtx<'ctx> {
+     pub async fn settle_boot(&mut self) -> Result<(), String> {
+         self.as_session().sync_dock();
+         self.as_session().sync_session_chrome();
++        self.as_session().resolve_session_example();
+         #[cfg(not(target_arch = "wasm32"))]
+         self.directory.bootstrap_identity();
+         #[cfg(target_arch = "wasm32")]
+@@ -145,7 +146,7 @@ impl<'ctx> ActionsCtx<'ctx> {
+     /// picker showed the dialect's first example while the guest still held its empty genesis document —
+     /// an empty board and a History with no row where React boots on "Set Active Example"
+     /// (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING, live fault F11).
+-    /// `sync_session_chrome` has already run `resolve_boot_example_id` for the instance's dialect (a
++    /// `resolve_session_example` has already run `resolve_boot_example_id` for the instance's dialect (a
+     /// query id the dialect does not author falls back, never a boot failure), so the id announced here
+     /// is exactly the one the navbar picker shows.
+     pub async fn announce_session_example(&mut self) -> Result<(), String> {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+index b504859..647c54d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+@@ -84,23 +84,37 @@ impl<'ctx> SessionCtx<'ctx> {
+         }
+     }
+ 
+-    /// 🧭️ The dock's tab sources are the session's own panel tabs, so every chrome sync rebuilds it.
+-    /// The persisted override layer is keyed by app id, so a NEW app additionally reloads that app's
+-    /// layer — reloading on every sync would clobber the reveal `apply_host_panel_selection` just made.
+-    pub fn sync_session_chrome(&mut self) {
++    fn session_example_ids(&self) -> Vec<String> {
+         let Some(session) = &self.docs.session else {
+-            return;
++            return Vec::new();
+         };
+-        let examples: Vec<String> = self.plugins
++        self.plugins
+             .plugins
+             .iter()
+             .find(|entry| entry.plugin_id == session.plugin_id)
+             .map(|entry| shell_offered_examples(&entry.manifest.examples, &session.app).into_iter().map(|example| example.id.clone()).collect())
+-            .unwrap_or_default();
+-        let resolved = resolve_boot_example_id(self.plugins.active_example_id.as_deref().unwrap_or(""), &examples, semio_renderer_wgpu_host_base::boot_app_example().as_deref());
++            .unwrap_or_default()
++    }
++
++    /// 📚️ Picks the example the boot announces. Only the boot does: a later app or role switch keeps the picker empty until a
++    /// document says otherwise, so it never names an example nothing loaded.
++    pub fn resolve_session_example(&mut self) {
++        let resolved = resolve_boot_example_id(self.plugins.active_example_id.as_deref().unwrap_or(""), &self.session_example_ids(), semio_renderer_wgpu_host_base::boot_app_example().as_deref());
+         self.plugins.active_example_id = (!resolved.is_empty()).then_some(resolved);
++    }
++
++    /// 🧭️ The dock's tab sources are the session's own panel tabs, so every chrome sync rebuilds it.
++    /// The persisted override layer is keyed by app id, so a NEW app additionally reloads that app's
++    /// layer — reloading on every sync would clobber the reveal `apply_host_panel_selection` just made.
++    pub fn sync_session_chrome(&mut self) {
++        let Some(session) = &self.docs.session else {
++            return;
++        };
++        let examples = self.session_example_ids();
+         let app_id = self.docs.dock_store_app_id();
+-        if self.dock.dock_loaded_app_id != app_id {
++        let app_changed = self.dock.dock_loaded_app_id != app_id;
++        self.plugins.active_example_id = self.plugins.active_example_id.take().filter(|id| !app_changed && examples.contains(id));
++        if app_changed {
+             self.dock.dock_loaded_app_id = app_id;
+             self.load_persisted_dock();
+         } else {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+index 23d83ea..73b876e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+@@ -215,6 +215,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
+     },
+     ...mediaTransportPort(requireChannel),
+     readAppDocumentArchive: (instanceId) => requireChannel(instanceId).readDocumentArchive(),
++    copyAppDocumentArchive: (instanceId, nonce) => requireChannel(instanceId).readDocumentArchive(nonce),
+     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
+     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
+     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+index 4fd1b4c..a2940c1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+@@ -180,6 +180,8 @@ export type PluginWasmHandle = {
+   readonly takeMediaExportChunk: (instanceId: number, handle: MediaExportHandle) => Promise<{ readonly handle: MediaExportHandle; readonly data: Uint8Array; readonly terminal: boolean }>;
+   /** 🗃️ Complete root plus recursive owned-member closure for durable document persistence. */
+   readonly readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
++  /** 🧬️ The same closure as a new document called `copy-<nonce, 14 hex digits>`. */
++  readonly copyAppDocumentArchive?: (instanceId: number, nonce: number) => Promise<DocumentArchivePack>;
+   /** 🪪️ The instance's own document identity — the id its store stamps on every envelope it publishes — without exporting
+    * its bytes; `parent_document_id` is `null` for an app without a document. */
+   readonly readAppDocumentIdentity: (instanceId: number) => Promise<AppDocumentIdentity>;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
+index 7dbb91e..bb24e09 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
+@@ -130,6 +130,29 @@ pub(super) async fn arm_read_document_identity<PA: PluginApp>(
+     Ok(())
+ }
+ 
++/// 🧬️ Reads the document archive under a new identity.
++pub(super) async fn arm_copy_document_archive<PA: PluginApp>(
++    runtime: &PluginRuntime<PA>,
++    instance_id: u32,
++    frames: &mut Vec<protocol::AppFrame>,
++    command: &mut protocol::AppCommand,
++) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++    let protocol::AppCommand::CopyDocumentArchive { seq, nonce } = command else { unreachable!("arm_copy_document_archive is dispatched only for its own command") };
++    let (seq, document_id) = (*seq, format!("copy-{:014x}", *nonce));
++    let read = with_instances_mut(runtime, |list| {
++        let instance = find_instance(list, instance_id)?;
++        ::semio_framework_async::poll::resolve_ready(instance.app.document_archive())
++    });
++    match read.await {
++        Ok(archive) => match semio_os_kernel::os_store::text_format::copy_document_archive(archive, &document_id).await {
++            Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }),
++            Err(error) => push_app_fault(frames, Some(seq), error.into_fault()).await,
++        },
++        Err(fault) => push_app_fault(frames, Some(seq), fault).await,
++    }
++    Ok(())
++}
++
+ /// 🗄️ Reads the document archive.
+ pub(super) async fn arm_read_document_archive<PA: PluginApp>(
+     runtime: &PluginRuntime<PA>,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
+index cf89069..dc2f329 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
+@@ -34,7 +34,7 @@ use document_and_child_commands::{arm_local_interaction_query, arm_context_menu,
+ 
+ #[path = "📦️document-archive-commands/🦀️.rs"]
+ mod document_archive_commands;
+-use document_archive_commands::{arm_load_document_archive, arm_merge_document_archive, arm_poll_document_archive_load, arm_cancel_document_archive_load, arm_acknowledge_document_archive_load, arm_read_document_identity, arm_read_document_archive};
++use document_archive_commands::{arm_load_document_archive, arm_merge_document_archive, arm_poll_document_archive_load, arm_cancel_document_archive_load, arm_acknowledge_document_archive_load, arm_copy_document_archive, arm_read_document_identity, arm_read_document_archive};
+ 
+ #[path = "📸️projection-commands/🦀️.rs"]
+ mod projection_commands;
+@@ -442,6 +442,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
+             protocol::AppCommand::CancelProjectionCapture { .. } | protocol::AppCommand::AcknowledgeProjectionCapture { .. } => if let Some(output) = arm_close_projection_capture(runtime, instance_id, identity, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-close-pending", None); return Ok(output); },
+             protocol::AppCommand::ReadDocumentIdentity { .. } => arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await?,
+             protocol::AppCommand::ReadDocumentArchive { .. } => arm_read_document_archive(runtime, instance_id, &mut frames, command).await?,
++            protocol::AppCommand::CopyDocumentArchive { .. } => arm_copy_document_archive(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadHistory { .. } => arm_read_history(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::LoadConfig { .. } => arm_load_config(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadConfig { .. } => arm_read_config(runtime, instance_id, &mut frames, command).await?,

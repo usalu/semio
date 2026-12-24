@@ -5,7 +5,7 @@ use protocol::{OpBinary, OpText};
 use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 
 fn pinned() -> BimSectionWindowConfig {
-    BimSectionWindowConfig { view: "v-section".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), viewport: store::Viewport2d { x: 4.0, y: -1.0, zoom: 30.0 } }
+    BimSectionWindowConfig { view: "v-section".into(), framed: true, isolated_elements: vec!["w-south".into()], hidden_elements: vec!["w-east".into()], selected_options: Vec::new(), workset_visibility: Vec::new(), cameras: vec![crate::editor::bim::kit::ViewPose { view: "v-other".into(), x: 1.0, y: 2.0, zoom: 25.0 }], viewport: store::Viewport2d { x: 4.0, y: -1.0, zoom: 30.0 } }
 }
 
 fn replace(config: BimSectionWindowConfig) -> BimSectionWindowConfigMutation {
@@ -20,4 +20,22 @@ async fn the_config_round_trips_through_text_pack_and_the_op_codecs() {
     let mutation = replace(config);
     assert_eq!(BimSectionWindowConfigMutation::parse_op(&mutation.print_op()).expect("op text"), mutation);
     assert_eq!(BimSectionWindowConfigMutation::decode_op(&mutation.encode_op().expect("encode")).expect("op binary"), mutation);
+}
+
+#[test]
+fn every_view_keeps_its_camera_across_view_changes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️view-cameras.json")).expect("the fixture is JSON");
+    let viewport = |row: &serde_json::Value| store::Viewport2d { x: row["x"].as_f64().unwrap(), y: row["y"].as_f64().unwrap(), zoom: row["zoom"].as_f64().unwrap() };
+    let start = &fixture["start"];
+    let mut config = BimSectionWindowConfig { view: start["view"].as_str().unwrap().into(), framed: start["framed"].as_bool().unwrap(), viewport: viewport(&start["viewport"]), ..BimSectionWindowConfig::default() };
+    for step in fixture["steps"].as_array().expect("steps") {
+        match step["show"].as_str() {
+            Some(view) => {
+                let shown = config.view.clone();
+                config = config.showing(Some(&shown), view);
+                assert_eq!((config.view.as_str(), config.framed, config.viewport), (view, step["framed"].as_bool().unwrap(), viewport(&step["viewport"])), "{step}");
+            }
+            None => (config.viewport, config.framed) = (viewport(&step["look"]), true),
+        }
+    }
 }

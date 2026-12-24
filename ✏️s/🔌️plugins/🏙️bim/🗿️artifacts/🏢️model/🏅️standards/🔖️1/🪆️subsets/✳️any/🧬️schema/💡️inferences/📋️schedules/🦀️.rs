@@ -53,6 +53,21 @@ impl ScheduleCell {
         Self::Number { value }
     }
 
+    /// 🖨️ The text a file or a sheet prints: the text itself, a number with at most six decimals and no trailing zeros, nothing for an empty cell.
+    pub fn printed(&self) -> String {
+        match self {
+            Self::Empty => String::new(),
+            Self::Text { value } => value.clone(),
+            Self::Number { value } => {
+                let fixed = format!("{value:.6}");
+                match fixed.trim_end_matches('0').trim_end_matches('.') {
+                    "" | "-0" => "0".to_string(),
+                    trimmed => trimmed.to_string(),
+                }
+            }
+        }
+    }
+
     /// 🔤️ The text a viewer reads: the text itself, a number in shortest round-trip form, nothing for an empty cell.
     pub fn display(&self) -> String {
         match self {

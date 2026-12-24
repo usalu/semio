@@ -99,18 +99,30 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
                 .with_factory_type::<EditorApp<Self>, window_config::job::RewritingWindowConfigJobFactory>()
             })
             .chain(documents)
+            .chain(REWRITING_IMPORT_TOOL_IDS.iter().map(|tool| {
+                semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(
+                    "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+                    "s.trinity.rewriting@1/*#editor",
+                    "RewritingImportJobFactory",
+                    tool,
+                    REWRITE_RULE_SCHEMA,
+                    rewriting_import_contract(),
+                )
+                .with_factory_type::<EditorApp<Self>, RewritingImportJobFactory>()
+            }))
             .collect()
     }
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(window_config::job::RewritingWindowConfigJobFactory::new(&controller))?;
-        registry.register(RewritingDocumentJobFactory::new(&controller))
+        registry.register(RewritingDocumentJobFactory::new(&controller))?;
+        registry.register(RewritingImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::app::ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if REWRITING_DOCUMENT_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if REWRITING_DOCUMENT_TOOL_IDS.contains(&original.tool_id.as_str()) || REWRITING_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return rewriting_build_document_tool_job(request, output, cx);
         }
         window_config::job::build_job(request, output, cx)
@@ -128,6 +140,15 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
             return Err(fault);
         }
         args_bridge::command_from_action(action, args.as_ref())
+    }
+
+    /// 📥️ A graph file arrives as one base64 payload.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importGraph" { crate::editor::rewriting::commands::graph_files::REWRITING_GRAPH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<TrinityRewritingCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, rewriting_command_maximum_raw_bytes))
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -214,7 +235,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
                     selection: [RULE_DOMAIN, GRAPH_DOMAIN].into_iter().map(|domain| (domain.to_owned(), interaction.selection(domain).clone())).collect(),
                     ..Default::default()
                 };
-                reduce(command, doc.snapshot, &state, Some(&doc.children), None, "")
+                reduce(command, doc.snapshot, &state, Some(&doc.children), None, "", view_state)
             }
         }
     }

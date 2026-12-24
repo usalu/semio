@@ -100,6 +100,9 @@ pub mod editor {
         #[path = "../../../🧪️select-tool-history/🦀️.rs"]
         pub mod select_tool_history_tests;
         #[cfg(test)]
+        #[path = "../../../🔬️rewrite-port/🦀️.rs"]
+        pub mod rewrite_port_tests;
+        #[cfg(test)]
         #[path = "../../../🧵️retained-wiring/🦀️.rs"]
         pub mod retained_wiring_tests;
         #[path = "."]

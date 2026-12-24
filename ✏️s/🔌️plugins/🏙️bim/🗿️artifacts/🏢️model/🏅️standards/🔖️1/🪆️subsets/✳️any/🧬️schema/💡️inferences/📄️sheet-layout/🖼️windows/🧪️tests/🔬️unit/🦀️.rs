@@ -49,7 +49,7 @@ fn an_uncropped_window_is_the_bounds_with_five_millimetres_of_air_at_the_scale()
     near(placed.map.max_y, 6.5);
     near(placed.map.mm, 10.0);
     assert!(!placed.cropped && !placed.empty);
-    assert_eq!((placed.view.as_str(), placed.label.as_str(), placed.kind, placed.scale), ("v-ground", "Ground plan", ViewKind::Plan, 100));
+    assert_eq!((placed.view.as_str(), placed.label.as_str(), placed.kind, placed.scale), ("v-ground", "Ground plan", Some(ViewKind::Plan), 100));
 }
 
 #[test]

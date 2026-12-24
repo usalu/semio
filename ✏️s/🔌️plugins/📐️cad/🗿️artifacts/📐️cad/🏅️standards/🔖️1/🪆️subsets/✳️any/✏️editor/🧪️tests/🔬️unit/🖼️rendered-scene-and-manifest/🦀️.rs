@@ -144,7 +144,9 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
         "engagementRepeatLast",
         "engagementAbort",
         "worldPointerDown",
+        "worldPointerUp",
         "worldPointerMove",
+        "previewResult",
         "setDislocateOption",
     ];
     for action_id in hidden_actions {
@@ -152,7 +154,7 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
         assert!(!in_palette, "internal verb {action_id} must have in_palette: false");
     }
 
-    let palette_user_actions = ["addObject", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection"];
+    let palette_user_actions = ["startTool", "addObject", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection"];
     for action_id in palette_user_actions {
         let in_palette = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).map(|action| action.in_palette).or_else(|| definition.commands.iter().find(|command| command.id == action_id).map(|command| command.in_palette)).unwrap_or_else(|| panic!("user verb {action_id} missing from manifest"));
         assert!(in_palette, "user verb {action_id} must have in_palette: true");
@@ -163,7 +165,7 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
 #[test]
 fn committing_engagement_actions_are_mutations() {
     let definition = create_cad_app();
-    for id in ["engagementSubmit", "engagementPossibleSelect", "worldPointerDown"] {
+    for id in ["engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp"] {
         let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == id).unwrap_or_else(|| panic!("missing {id}"));
         assert_eq!(action.kind, ActionKind::Mutation, "{id}");
     }
@@ -190,7 +192,7 @@ async fn the_engagement_hud_counts_the_threaded_cad_selection() {
         engagement.status.expect("cad status rows").into_iter().find(|row| row.id == "cad-status").expect("cad-status row").text
     };
     assert!(count_of(CadInteractionSnapshot::default()).starts_with('0'), "an empty cad domain must report zero selected");
-    let selected = CadInteractionSnapshot { granularity: "object".into(), ids: vec!["1".into(), "2".into()], anchor_id: None, hovered_ids: Vec::new() };
+    let selected = CadInteractionSnapshot { granularity: "object".into(), ids: vec!["1".into(), "2".into()], anchor_id: None, hovered_ids: Vec::new(), peers: Vec::new() };
     assert!(count_of(selected).starts_with('2'), "the HUD must count the threaded cad selection");
 }
 
@@ -302,3 +304,48 @@ async fn typology_extent_derives_from_authored_geometry() {
     assert_ne!(extent, CAD_DEFAULT_TYPOLOGY_EXTENT, "should differ from the universal fallback");
 }
 //#endregion 🔖️Render
+
+/// 🧰️ LAW: every catalogue row and every tool shortcut names a tool the addressed pane offers.
+#[test]
+fn every_catalogue_typology_and_tool_shortcut_has_a_tool() {
+    use semio_s_artifact_cad_cad_kit::{cad_tools, cad_typology_tool, TYPOLOGY_CATALOG};
+    for entry in TYPOLOGY_CATALOG {
+        assert!(CadPaneId::all().into_iter().any(|pane| cad_typology_tool(pane, entry.typology).is_some()), "{} has a drawing tool", entry.typology);
+    }
+    let tools = cad_tools();
+    for binding in create_cad_app().keybindings.iter().filter(|binding| binding.action.action == "startTool") {
+        let tool = binding.action.args.as_ref().and_then(|args| args.get("tool")).and_then(semio_framework_value::DslValue::as_str).expect("a tool shortcut names its tool");
+        assert!(tools.iter().any(|entry| entry.id == tool), "{} starts `{tool}`", binding.keys);
+    }
+}
+
+
+/// ⌨️ No declared shortcut is one the operating system, the browser or the shell keeps, none types another character on a
+/// German layout (Ctrl+Alt is AltGr there) and no two bindings share a chord.
+#[semio_framework_async_macros::async_test]
+async fn declared_shortcuts_collide_with_nothing() {
+    let parse = |text: &str| semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let fixture = parse(include_str!("../../../../🧪️tests/🧫️fixtures/⌨️shortcut-conflicts/🔣️.json"));
+    let shell = parse(include_str!("../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json"));
+    let words = |value: &semio_framework_value::DslValue| value.as_array().expect("a list").iter().filter_map(|entry| entry.as_str().map(str::to_string)).collect::<Vec<_>>();
+    let reserved = fixture.get("reserved").expect("reserved");
+    let taken: Vec<String> = ["macos", "windows", "linux", "browser"].into_iter().flat_map(|platform| words(reserved.get(platform).expect("platform"))).collect();
+    let held: Vec<String> = shell.as_array().expect("rows").iter().filter_map(|row| row.get("keys").and_then(|keys| keys.as_str())).flat_map(|keys| keys.split(',').map(|chord| chord.trim().to_string())).collect();
+    let alt_gr = words(fixture.get("altGr").and_then(|value| value.get("keys")).expect("alt gr keys"));
+    let mut seen = std::collections::BTreeMap::new();
+    for binding in &create_cad_app().keybindings {
+        for chord in binding.keys.split(',').map(str::trim) {
+            let what = format!("{:?}", binding.action);
+            if let Some(other) = seen.insert(chord.to_string(), what.clone()) {
+                assert_eq!(other, what, "{chord} is bound twice");
+            }
+            assert!(!taken.iter().any(|kept| kept == chord), "{chord} belongs to the system or the browser");
+            assert!(!held.iter().any(|kept| kept == chord), "{chord} belongs to the shell");
+            let parts: Vec<&str> = chord.split('+').collect();
+            if parts.contains(&"alt") && !parts.contains(&"shift") {
+                assert!(!alt_gr.iter().any(|key| parts.last() == Some(&key.as_str())), "{chord} types another character with AltGr");
+            }
+        }
+    }
+    assert!(seen.len() >= 39, "the CAD shortcuts are declared: {}", seen.len());
+}

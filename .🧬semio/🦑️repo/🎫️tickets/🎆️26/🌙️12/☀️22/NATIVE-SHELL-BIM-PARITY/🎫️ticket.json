@@ -1,0 +1,19 @@
+{
+  "title": "Native Shell BIM Parity",
+  "emoji": "🧊",
+  "status": "open",
+  "description": "Bring the wgpu shell to parity with the React shell abilities added for the BIM editor on 2026-12-22: gesture keys, touch, gesture bar, context pick, text editing in place, camera commit, scene content, held pictures, status line, window opening, import notices. Patches only, compiled in a frozen copy.",
+  "goal": "runningplugins",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 22:25:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Bring the wgpu shell to parity with the React shell abilities added for the BIM editor on 2026-12-22: gesture keys, touch, gesture bar, context pick, text editing in place, camera commit, scene content, held pictures, status line, window opening, import notices. Patches only, compiled in a frozen copy.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

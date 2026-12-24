@@ -83,6 +83,7 @@ include!("🪝️mounts/🧵️wp7-instance-tier2/🦀️.rs");
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 pub use semio_plugin_abi::wasip2;
 pub use semio_plugin_abi::{guest_fault, pure};
+pub use semio_plugin_abi::{IoFidelity, Notice, Noticed};
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 #[doc(hidden)]
 pub use semio_plugin_abi::__semio_export_component_guest;
@@ -350,6 +351,7 @@ pub use app::{
     composer_entry_of,
     delete_selection,
     deserializer_entry_of,
+    deserializer_io_entry_of,
     history_alternative_views,
     infer_artifact,
     inference_child,
@@ -398,6 +400,7 @@ pub use app::{
     selection_count_phrase,
     selection_domains_from_surface,
     serializer_entry_of,
+    serializer_io_entry_of,
     transient_store_disposer,
     wire_list_artifact_inference_services,
     ActionMeta,

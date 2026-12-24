@@ -517,3 +517,47 @@ async fn thermostat_zone_selector_round_trips_the_reference() {
     let crate::editor_commands::EnergyModelEditorCommand::SetThermostatSetpoints { zone, .. } = command else { panic!("zone selector must emit a thermostat command") };
     assert_eq!(u64::from(zone), law["replacement"].as_u64().unwrap());
 }
+
+//#region 🗂️SchemaDrivenForms
+fn with_humidistat() -> EnergyModelSnapshot {
+    let mut model = crate::examples::demo::model();
+    model.schedules.constants.push(crate::schedule::ConstantSchedule { id: crate::schedule::ScheduleId(900), value: 0.3 });
+    model.humidistats.push(crate::model::Humidistat { id: crate::model::EntityId(901), zone_id: crate::model::EntityId(1), humidifying_setpoint_schedule_id: crate::schedule::ScheduleId(900), dehumidifying_setpoint_schedule_id: crate::schedule::ScheduleId(900), humidifying_throttle_range: 0.05, dehumidifying_throttle_range: 0.05 });
+    snapshot_of(&model)
+}
+
+/// 🧬️ A family without a hand-written section gets its form from its rows and mutation schemas: references are
+/// pickers, the shown unit is the schema's, every control dispatches the one field verb, and delete is offered.
+#[semio_framework_async_macros::async_test]
+async fn a_family_without_a_hand_written_section_is_edited_from_its_schema() {
+    let json = panel(&with_humidistat(), &["901"], Locale::En);
+    assert_eq!(component_at(&json, "energy-model-inspection.entity.zone_id.select"), "select", "{json}");
+    assert_eq!(component_at(&json, "energy-model-inspection.entity.humidifying_setpoint_schedule_id.select"), "select");
+    assert_eq!(component_at(&json, "energy-model-inspection.entity.humidifying_throttle_range.input"), "input");
+    assert!(json.contains("(%)"), "the schema's display unit: {json}");
+    assert!(json.contains("set-entity-field"), "{json}");
+    assert!(json.contains("delete-entity"), "{json}");
+    let german = panel(&with_humidistat(), &["901"], Locale::De);
+    assert!(german.contains("Befeuchtungs-Proportionalbereich"), "{german}");
+}
+
+/// 🚦️ The simulation note follows the engine declaration.
+#[semio_framework_async_macros::async_test]
+async fn an_ignored_family_says_so_in_both_languages() {
+    assert!(panel(&with_humidistat(), &["901"], Locale::En).contains("Not yet used by the simulation"));
+    assert!(panel(&with_humidistat(), &["901"], Locale::De).contains("Noch nicht von der Simulation verwendet"));
+}
+
+/// 🩺️ The summary lists live problems, and a problem row picks the entity it names.
+#[semio_framework_async_macros::async_test]
+async fn a_problem_row_selects_the_offending_entity() {
+    let mut model = crate::examples::demo::model();
+    model.surfaces[0].construction_id = crate::model::EntityId(9_999);
+    let json = panel(&snapshot_of(&model), &[], Locale::En);
+    let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let row = node_at(&tree, "energy-model-inspection.problems.0").unwrap_or_else(|| panic!("{json}"));
+    assert!(row.to_string().contains("9999"), "{row}");
+    let target = row["component"]["target"].to_string();
+    assert!(target.contains("interactionSelect") && target.contains("surface") && target.contains("40"), "{target}");
+}
+//#endregion 🗂️SchemaDrivenForms

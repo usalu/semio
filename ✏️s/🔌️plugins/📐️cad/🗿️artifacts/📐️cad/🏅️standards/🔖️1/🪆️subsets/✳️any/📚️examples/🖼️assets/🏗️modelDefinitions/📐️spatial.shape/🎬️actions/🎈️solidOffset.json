@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.offset",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Offset Solid", "de": "Körper versetzen" },
+    "reuse": { "en": "Offset Solid", "de": "Körper versetzen" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

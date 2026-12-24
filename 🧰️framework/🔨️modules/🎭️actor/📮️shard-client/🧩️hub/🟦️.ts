@@ -31,6 +31,7 @@ export interface ShardRoutingRole {
 export interface ShardActivationsRole {
   activationIsActive(activation: ShardActivation): boolean;
   inboundActivation(slot: ShardSlot, actorId: string, generation: bigint | null): ShardActivation | undefined;
+  bury(activation: ShardActivation): void;
   disposeActivation(activation: ShardActivation): void;
   captureActorActivation(actorId: string): ShardActorActivationLease;
 }

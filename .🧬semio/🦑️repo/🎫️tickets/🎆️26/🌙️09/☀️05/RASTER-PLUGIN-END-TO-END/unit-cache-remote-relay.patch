@@ -1,0 +1,256 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏁️local.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏁️local.ts
+index a1aa12e08..c2f9f2d89 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏁️local.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏁️local.ts
+@@ -1,3 +1,3 @@
+ import {runUnitCacheMainV1} from "./📜️local.ts";
+ import {exitWithStatusOfV1} from "./🏁️exit/🟦️.ts";
+-exitWithStatusOfV1(()=>process.env.SEMIO_UNIT_CACHE_REMOTE==="off"?runUnitCacheMainV1(process.argv.slice(2),process.env,process.cwd()):Promise.resolve(1));
++exitWithStatusOfV1(()=>process.env.SEMIO_UNIT_CACHE_REMOTE==="off"?runUnitCacheMainV1(process.argv.slice(2),process.env,process.cwd()):Promise.reject(Error("This compiler wrapper only serves SEMIO_UNIT_CACHE_REMOTE=off and the variable is not set to off / Dieser Compiler-Wrapper bedient nur SEMIO_UNIT_CACHE_REMOTE=off, und die Variable steht nicht auf off")));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+index cf04c00c3..325c683bd 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+@@ -5,7 +5,7 @@ import{normalizeCargoLaunchEnvironmentV1}from"./🍎️sdk-environment/🟦️.t
+ import {checkoutSnapshotRootOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
+ import {checkoutSnapshotOfV1,checkoutSnapshotProtocolV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+-import {PARENT_MEMORY_EXIT_V1,compilerAttemptMeasurementsV1,settleRefusedUnitV1,trackLocalAttemptV1} from "./🔁️refused-unit/🟦️.ts";
++import {PARENT_MEMORY_EXIT_V1,compilerAttemptMeasurementsV1,relayRemoteUnitV1,settleRefusedUnitV1,trackLocalAttemptV1} from "./🔁️refused-unit/🟦️.ts";
+ import {closeSync,existsSync,mkdtempSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+ import {availableParallelism,loadavg,tmpdir,totalmem} from "node:os";
+ import {basename,join,resolve} from "node:path";
+@@ -252,7 +252,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
+   try{const temporaries=settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...debugMapArgumentsV1(args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);const again=async()=>{const result=await trackLocalAttemptV1(()=>run(settings.inner,final,{...environment,SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey,...alone?{SEMIO_RUSTC_UNIT_ALONE:"1"}:{}},capture,{...attempt,temporaryBase:temporaries,...framed?{directory:cwd}:{},artifact:path=>{const link=linking();if(link!==undefined)linkCargoNameV1(resolve(cwd,path),link);}}),()=>performance.now(),value=>{ranMs=value;});threadsUsed=result.threadsUsed;noteLaneOutOfSpaceV1({root:settings.root,lane:settings.lane,crate,status:result.status,stderr:result.stderr});return result;},retryStarted=performance.now(),got=await again();
+    if(got.status!==PARENT_MEMORY_EXIT_V1)return got;
+    let stopped:number|undefined,wake:(()=>void)|undefined;const offloadStop=new AbortController(),handlers=(["SIGINT","SIGTERM"] as const).map((name,index)=>{const handler=()=>{stopped=index===0?130:143;offloadStop.abort();wake?.();};process.on(name,handler);return[name,handler] as const;});
+-   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"&&!(answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
++   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",budget:true,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});if(answer.kind!=="done"||answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))return undefined;relayRemoteUnitV1({unit:crate,origin:answer.origin,status:answer.status,stdout:answer.stdout,stderr:answer.stderr,write:(out,err)=>announceLinkedUnitV1(linking(),{stdout:out,stderr:err},(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);}),report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});return{status:answer.status,stdout:answer.stdout,stderr:answer.stderr};}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
+   }finally{slot?.release();}
+  };
+  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
+@@ -436,7 +436,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
+   }
+   const outcome=remote??local!;
+   assertLaneOwnedV1(settings.root,environment);
+-  if(remote)announceLinkedUnitV1(linking(),remote,(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);});
++  if(remote)relayRemoteUnitV1({unit:crate,origin:remote.origin,status:remote.status,stdout:remote.stdout,stderr:remote.stderr,write:(out,err)=>announceLinkedUnitV1(linking(),{stdout:out,stderr:err},(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);}),report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});
+   if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited,"status:"+outcome.status+(!remote&&outcome.status===PARENT_MEMORY_EXIT_V1?" admission-refused":!remote&&threadsUsed!==undefined?" threads:"+threadsUsed:""),remote?undefined:outcome.peakRssBytes);return outcome.status;}
+   if(explaining!==undefined){const nearest=await Promise.race([explaining,new Promise<undefined>(done=>{const wait=setTimeout(()=>done(undefined),1500);wait.unref?.();})]);if(nearest!==undefined)process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("missNearest",{crate,key:nearest.key.slice(0,12),differs:nearest.differs.length===0?"-":nearest.differs.join(",")},language)).join(" / ")+"\n");}
+   if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling status:1"+(threadsUsed===undefined?"":" threads:"+threadsUsed),outcome.peakRssBytes);return 1;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️local.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️local.ts
+index 10bfc85a1..762c99fb0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️local.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️local.ts
+@@ -2,4 +2,4 @@ import {isMainModuleV1} from "../../../../../../../📦️packages/🟦️typesc
+ import {exitWithStatusOfV1} from "./🏁️exit/🟦️.ts";
+ import {runUnitCacheMainV1} from "./📜️core.ts";
+ export * from "./📜️core.ts";
+-if(isMainModuleV1(import.meta.url))exitWithStatusOfV1(()=>process.env.SEMIO_UNIT_CACHE_REMOTE==="off"?runUnitCacheMainV1(process.argv.slice(2),process.env,process.cwd()):Promise.resolve(1));
++if(isMainModuleV1(import.meta.url))exitWithStatusOfV1(()=>process.env.SEMIO_UNIT_CACHE_REMOTE==="off"?runUnitCacheMainV1(process.argv.slice(2),process.env,process.cwd()):Promise.reject(Error("This compiler wrapper only serves SEMIO_UNIT_CACHE_REMOTE=off and the variable is not set to off / Dieser Compiler-Wrapper bedient nur SEMIO_UNIT_CACHE_REMOTE=off, und die Variable steht nicht auf off")));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+index 3545de595..998503a5c 100755
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+@@ -5,7 +5,7 @@ import{normalizeCargoLaunchEnvironmentV1}from"./🍎️sdk-environment/🟦️.t
+ import {checkoutSnapshotRootOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
+ import {checkoutSnapshotOfV1,checkoutSnapshotProtocolV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+-import {PARENT_MEMORY_EXIT_V1,compilerAttemptMeasurementsV1,settleRefusedUnitV1,trackLocalAttemptV1} from "./🔁️refused-unit/🟦️.ts";
++import {PARENT_MEMORY_EXIT_V1,compilerAttemptMeasurementsV1,relayRemoteUnitV1,settleRefusedUnitV1,trackLocalAttemptV1} from "./🔁️refused-unit/🟦️.ts";
+ import {closeSync,existsSync,mkdtempSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+ import {availableParallelism,constants as osConstants,loadavg,tmpdir,totalmem} from "node:os";
+ import {basename,join,resolve} from "node:path";
+@@ -260,7 +260,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
+     threadsUsed=result.threadsUsed;noteLaneOutOfSpaceV1({root:settings.root,lane:settings.lane,crate,status:result.status,stderr:result.stderr});return result;},retryStarted=performance.now(),got=await again();
+    if(got.status!==PARENT_MEMORY_EXIT_V1)return got;
+    let stopped:number|undefined,wake:(()=>void)|undefined;const offloadStop=new AbortController(),handlers=(["SIGINT","SIGTERM"] as const).map((name,index)=>{const handler=()=>{stopped=index===0?130:143;offloadStop.abort();wake?.();};process.on(name,handler);return[name,handler] as const;});
+-   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"&&!(answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
++   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",budget:true,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});if(answer.kind!=="done"||answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))return undefined;relayRemoteUnitV1({unit:crate,origin:answer.origin,status:answer.status,stdout:answer.stdout,stderr:answer.stderr,write:(out,err)=>announceLinkedUnitV1(linking(),{stdout:out,stderr:err},(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);}),report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});return{status:answer.status,stdout:answer.stdout,stderr:answer.stderr};}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
+   }finally{slot?.release();}
+  };
+  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
+@@ -444,7 +444,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
+   }
+   const outcome=remote??local!;
+   assertLaneOwnedV1(settings.root,environment);
+-  if(remote)announceLinkedUnitV1(linking(),remote,(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);});
++  if(remote)relayRemoteUnitV1({unit:crate,origin:remote.origin,status:remote.status,stdout:remote.stdout,stderr:remote.stderr,write:(out,err)=>announceLinkedUnitV1(linking(),{stdout:out,stderr:err},(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);}),report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});
+   if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited,"status:"+outcome.status+(!remote&&outcome.status===PARENT_MEMORY_EXIT_V1?" admission-refused":!remote&&threadsUsed!==undefined?" threads:"+threadsUsed:""),remote?undefined:outcome.peakRssBytes);return outcome.status;}
+   if(explaining!==undefined){const nearest=await Promise.race([explaining,new Promise<undefined>(done=>{const wait=setTimeout(()=>done(undefined),1500);wait.unref?.();})]);if(nearest!==undefined)process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("missNearest",{crate,key:nearest.key.slice(0,12),differs:nearest.differs.length===0?"-":nearest.differs.join(",")},language)).join(" / ")+"\n");}
+   if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling status:1"+(threadsUsed===undefined?"":" threads:"+threadsUsed),outcome.peakRssBytes);return 1;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔁️refused-unit/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔁️refused-unit/🟦️.ts
+index f1396fc96..6fe5b7e3e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔁️refused-unit/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔁️refused-unit/🟦️.ts
+@@ -15,6 +15,13 @@ export async function trackLocalAttemptV1<T extends Readonly<{status:number}>>(a
+  const began=now(),result=await attempt();if(result.status===0)record(now()-began);return result;
+ }
+ 
++/** 📬️ Hands Cargo the answer of a compiler that ran on another machine: its messages, and for a failure one more line in English and German that names the machine and the exit status, so the wrapper never fails without a word.
++ * @see ../🧪️tests/🔁️refused-unit/🟦️.ts */
++export function relayRemoteUnitV1(input:Readonly<{unit:string;origin:string;status:number;stdout:string;stderr:string;write:(stdout:string,stderr:string)=>void;report:(text:string)=>void}>):void{
++ input.write(input.stdout,input.stderr);
++ if(input.status!==0)input.report(`unit ${input.unit} failed on ${input.origin} with exit status ${input.status}; SEMIO_OFFLOAD=never compiles it here / Einheit ${input.unit} ist auf ${input.origin} mit Exit-Status ${input.status} gescheitert; SEMIO_OFFLOAD=never baut sie hier`);
++}
++
+ /** 🔁️ Gives refused units the broker's shared queue budget: a fleet alternative may finish, and a started compiler attempt is allowed to settle, but no new local retry starts after the deadline; alone in its lane (`unitLocksSharedV1`) a unit has no deadline and is asked again until it is admitted or cancelled.
+  * @see ../🧪️tests/🔁️refused-unit/🟦️.ts */
+ export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void;unit?:string;startedAt?:number;now?:()=>number;maximumWaitMilliseconds?:number;environment?:Readonly<Record<string,string|undefined>>}>):Promise<T>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/remote-relay.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/remote-relay.json
+new file mode 100644
+index 000000000..3d8208150
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/remote-relay.json
+@@ -0,0 +1,22 @@
++{
++ "cases": [
++  {
++   "status": 0,
++   "stdout": "",
++   "stderr": "{\"reason\":\"artifact\"}\n",
++   "reports": 0
++  },
++  {
++   "status": 1,
++   "stdout": "",
++   "stderr": "",
++   "reports": 1
++  },
++  {
++   "status": 101,
++   "stdout": "out",
++   "stderr": "{\"level\":\"error\"}\n",
++   "reports": 1
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/🟦️.ts
+index 006dcd211..80ad24873 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️refused-unit/🟦️.ts
+@@ -7,7 +7,8 @@ import slotEvidenceVectors from "./slot-evidence.json" with {type:"json"};
+ import budgetVectors from "./retry-budget.json" with {type:"json"};
+ import retryOutput from "./retry-output.json" with {type:"json"};
+ import{offloadUnitModeAllowsV1}from"../../../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
+-import{PARENT_MEMORY_EXIT_V1,retryCargoBuildOnTempfailV1,settleRefusedUnitV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
++import relayVectors from "./remote-relay.json" with {type:"json"};
++import{relayRemoteUnitV1,PARENT_MEMORY_EXIT_V1,retryCargoBuildOnTempfailV1,settleRefusedUnitV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+ import{ADMISSION_BOUNDS_V1,onlyTempfailV1,retryWhenTempfailV1,tempfailPauseV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+ import{failureLineV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+ import tempfailVectors from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json" with {type:"json"};
+@@ -197,3 +198,12 @@ test("Cargo retry consumes summarized output without retaining child diagnostics
+   }
+  }finally{db.close();}
+ });
++
++test("the answer of another machine reaches Cargo and a failure never ends without a word in both languages",()=>{
++ for(const row of relayVectors.cases){
++  const written:string[]=[],reports:string[]=[];
++  relayRemoteUnitV1({unit:"u",origin:"machine",status:row.status,stdout:row.stdout,stderr:row.stderr,write:(stdout,stderr)=>{written.push(stdout,stderr);},report:text=>{reports.push(text);}});
++  expect(written).toEqual([row.stdout,row.stderr]);expect(reports.length).toBe(row.reports);
++  for(const text of reports){expect(text).toContain("machine");expect(text).toContain(String(row.status));expect(text).toContain("failed");expect(text).toContain("gescheitert");}
++ }
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+index 42bdc35fa..696d42119 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+@@ -186,8 +186,14 @@ export function offloadParseSettingV1(value:string|undefined):Readonly<{mode:Off
+  return undefined;
+ }
+ 
+-/** 🎚️ Reads the setting from the environment; an unknown value is the default, never a failure. */
+-export const offloadSettingV1=(environment:Environment):Readonly<{mode:OffloadModeV1;pin?:string}>=>offloadParseSettingV1(environment[OFFLOAD_POLICY_V1.mode.environment])??{mode:OFFLOAD_POLICY_V1.mode.default as OffloadModeV1};
++/** 🎚️ Reads the setting from the environment: unset or empty is the default, any other unknown value is refused with the valid ones, in English and German. */
++export const offloadSettingV1=(environment:Environment):Readonly<{mode:OffloadModeV1;pin?:string}>=>{
++ const value=environment[OFFLOAD_POLICY_V1.mode.environment];
++ if(value===undefined||value==="")return{mode:OFFLOAD_POLICY_V1.mode.default as OffloadModeV1};
++ const setting=offloadParseSettingV1(value);
++ if(setting===undefined)throw Error(offloadTextsV1("setting.invalid",{value}));
++ return setting;
++};
+ 
+ /** 🎚️ The mode of the environment (see `offloadSettingV1`). */
+ export const offloadModeV1=(environment:Environment):OffloadModeV1=>offloadSettingV1(environment).mode;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts
+index 6c779f174..5c9aa7ee2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts
+@@ -35,6 +35,7 @@ export async function awaitBeyondHostV1<T extends BeyondHostAttemptV1>(ports:Bey
+  const aborted=():boolean=>ports.signal?.aborted===true;
+  const fallBack=(reason:string)=>{ports.report(offloadTextsV1(`beyondHost.fallback${suffix}`,{crate:ports.crate,reason,seconds:Math.ceil((now()-started)/1000)}));return{kind:"local" as const,reason:"beyond-host-local" as const,detail:reason};};
+  const say=async():Promise<void>=>{
++  if(remaining()<=0){ports.report(offloadTextsV1("beyondHost.running",{crate:ports.crate,seconds:Math.ceil((now()-started)/1000)}));return;}
+   const queue=await ports.queue().catch(()=>undefined);
+   ports.report(offloadTextsV1(`beyondHost.waiting${suffix}`,{crate:ports.crate,queued:queue?.queued??"?",holders:queue?.holders===undefined||queue.holders.length===0?"?":queue.holders.join(", "),typical:queue?.typicalSeconds??"?",remaining:Math.ceil(remaining()/1000)}));
+  };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
+index 6986fc4a6..a6eaa9762 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
+@@ -138,3 +138,10 @@ test("a broker-blocked unit retries remote despite physically free memory",async
+  const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:9663676416,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:true}),attempt:async remaining=>{tries++;if(tries===1){time.advance(remaining);return local("queue-timeout");}return {kind:"done"};},queue:async()=>undefined,report:()=>undefined});
+  expect(answer).toEqual({kind:"done"});expect(tries).toBe(2);expect(time.now()).toBeGreaterThan(20000);expect(time.now()).toBeLessThan(600000);
+ });
++
++test("a unit that runs elsewhere after its claim window says so instead of announcing a local build, in both languages",async()=>{
++ const reports:string[]=[];
++ await awaitBeyondHostV1({crate:"u",claimMilliseconds:1,claimMaximumMilliseconds:1,progressMilliseconds:5,attempt:async()=>{await new Promise(done=>setTimeout(done,40));return{kind:"done" as const};},queue:async()=>undefined,report:text=>{reports.push(text);}});
++ expect(reports.length).toBeGreaterThan(0);
++ for(const text of reports){expect(text).toContain("another machine");expect(text).toContain("anderen Maschine");expect(text).not.toContain("until it compiles here");}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
+index b824fa494..407d68bc9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
+@@ -53,10 +53,11 @@ test("the policy and the messages validate against the closed schema, in both va
+  expect(ajv.validate({$ref:`${schema.$id}#/definitions/Event`},{version:1,atMs:1,pid:2,kind:"offload-run",crate:"a",key:null,milliseconds:3,waitedMs:0,origin:"w"})).toBe(true);
+ });
+ 
+-test("the setting reads never, distribute and pin:<origin>, and every other value, including the removed always and auto, is the default distribute",()=>{
++test("the setting reads never, distribute and pin:<origin>, and every other value, including off and the removed always and auto, is refused with the valid ones",()=>{
+  expect(offloadSettingV1({SEMIO_OFFLOAD:"never"})).toEqual({mode:"never"});expect(offloadSettingV1({SEMIO_OFFLOAD:"distribute"})).toEqual({mode:"distribute"});
+  expect(offloadSettingV1({SEMIO_OFFLOAD:"pin:g1-m06"})).toEqual({mode:"pin",pin:"g1-m06"});expect(offloadPinV1({SEMIO_OFFLOAD:"pin:g1-m06"})).toBe("g1-m06");expect(offloadPinV1({SEMIO_OFFLOAD:"distribute"})).toBeUndefined();
+- for(const value of [undefined,"","sometimes","always","auto","pin:","pin:-x","pin:a b","pin:"+"a".repeat(65)])expect(offloadModeV1({SEMIO_OFFLOAD:value}),String(value)).toBe("distribute");
++ for(const value of [undefined,""])expect(offloadModeV1({SEMIO_OFFLOAD:value}),String(value)).toBe("distribute");
++ for(const value of ["off","sometimes","always","auto","pin:","pin:-x","pin:a b","pin:"+"a".repeat(65)])for(const word of ["SEMIO_OFFLOAD="+value,"never, distribute, finals","ist keine Einstellung"])expect(()=>offloadModeV1({SEMIO_OFFLOAD:value}),value).toThrow(word);
+  expect(OFFLOAD_POLICY_V1.mode.default).toBe("distribute");
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+index 74d7913da..8a21855cb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -1506,6 +1506,7 @@
+       "reason.operation-lost": "the operation was lost on the scheduler",
+       "reason.breaker-open": "the circuit breaker of the fleet is open",
+       "reason.unreadable-result": "the result of the worker could not be read",
++      "setting.invalid": "SEMIO_OFFLOAD={value} is not a setting: use never, distribute, finals or pin:<origin>, or leave it unset (distribute).",
+       "flag.invalid": "--offload takes never, distribute, finals or pin:<origin>, once.",
+       "reason.crate-type": "its crate type is linked here",
+       "reason.source-kind": "its source is not a Rust file",
+@@ -1521,6 +1522,7 @@
+       "beyondHost.fallback": "Unit {crate} needs more memory than this machine carries and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden.",
+       "beyondHost.waitingBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and waits for a larger machine first: {queued} waiting in the queue, running on {holders}, typically {typical} s, {remaining} s left until it compiles here instead (alone, as soon as the memory is free).",
+       "beyondHost.fallbackBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden as soon as the running work has drained and the memory is free, never refused for memory that is only not free now.",
++      "beyondHost.running": "Unit {crate} is compiling on another machine, {seconds} s since it was offered.",
+       "beyondHost.alone": "Unit {crate} compiles here alone: every compile slot of this machine is held for it until it is done, under the memory warden.",
+       "reason.pin-failed": "the pinned machine could not take or finish it"
+     },
+@@ -1571,6 +1573,7 @@
+       "reason.operation-lost": "die Operation ging im Scheduler verloren",
+       "reason.breaker-open": "der Schutzschalter der Flotte ist offen",
+       "reason.unreadable-result": "das Ergebnis des Workers war nicht lesbar",
++      "setting.invalid": "SEMIO_OFFLOAD={value} ist keine Einstellung: never, distribute, finals oder pin:<Ursprung> verwenden oder die Variable nicht setzen (distribute).",
+       "flag.invalid": "--offload nimmt never, distribute, finals oder pin:<Ursprung>, genau einmal.",
+       "reason.crate-type": "sein Crate-Typ wird hier gelinkt",
+       "reason.source-kind": "seine Quelle ist keine Rust-Datei",
+@@ -1586,6 +1589,7 @@
+       "beyondHost.fallback": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut.",
+       "beyondHost.waitingBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und wartet zuerst auf eine größere: {queued} in der Warteschlange, es laufen {holders}, üblich {typical} s, noch {remaining} s, dann wird sie hier gebaut (allein, sobald der Speicher frei ist).",
+       "beyondHost.fallbackBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut, sobald die laufende Arbeit abgeflossen und der Speicher frei ist, nie abgelehnt wegen Speicher, der nur jetzt nicht frei ist.",
++      "beyondHost.running": "Einheit {crate} wird auf einer anderen Maschine gebaut, {seconds} s seit dem Angebot.",
+       "beyondHost.alone": "Einheit {crate} wird hier allein gebaut: jeder Kompilierplatz dieser Maschine ist für sie belegt, bis sie fertig ist, unter dem Speicherwächter.",
+       "reason.pin-failed": "die festgelegte Maschine konnte sie nicht annehmen oder nicht beenden"
+     }

@@ -1,0 +1,5 @@
+{
+  "mutation": "renameLayer",
+  "layerId": "layer-1",
+  "newName": "Walls"
+}

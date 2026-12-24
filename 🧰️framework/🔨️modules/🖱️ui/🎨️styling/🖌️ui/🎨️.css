@@ -79,6 +79,12 @@
   --footer-band-height: round(nearest, max(var(--footer-height), var(--layout-touch-min)), var(--device-pixel));
 }
 
+/* 🛬️ The window or canvas that receives the files being dragged over it. */
+[data-file-drop-target] {
+  outline: var(--stroke-default) dashed var(--accent);
+  outline-offset: calc(-2 * var(--stroke-default));
+}
+
 /* 🧱️ A chip row inside a shell band is exactly as high as the band: the touch spacing of a tablet grows the chip row of a card past the theme-owned band height, and chips taller than their band would draw their top line one pixel above the band's own line. */
 [data-slot="navbar"] {
   --chip-row-height: var(--navbar-band-height);
@@ -200,9 +206,11 @@
   --active-foreground: var(--theme-light-chrome-active-foreground, var(--color-dark));
   --active-hover: var(--theme-light-chrome-active-hover, color-mix(in srgb, var(--color-primary) 80%, var(--color-light)));
   --hover-interactive-fill: var(--theme-light-chrome-hover-interactive-fill, var(--color-gray));
-  --border-normal-color: var(--theme-light-chrome-border-normal, var(--color-gray));
+  --border-normal-color: var(--theme-light-chrome-border-normal, var(--color-dark-5-9));
   --border-emphasized-color: var(--theme-light-chrome-border-emphasized, var(--color-dark));
-  --border-element-color: var(--theme-light-chrome-border-element, var(--color-gray));
+  --border-element-color: var(--theme-light-chrome-border-element, var(--color-dark-5-9));
+  --field-ink: var(--foreground);
+  --focus-stroke: color-mix(in srgb, var(--active-base) 75%, var(--foreground));
 }
 
 .dark {
@@ -222,6 +230,8 @@
   --border-normal-color: var(--theme-dark-chrome-border-normal, var(--color-gray));
   --border-emphasized-color: var(--theme-dark-chrome-border-emphasized, var(--color-light));
   --border-element-color: var(--theme-dark-chrome-border-element, var(--color-gray));
+  --field-ink: var(--foreground);
+  --focus-stroke: color-mix(in srgb, var(--active-base) 75%, var(--foreground));
 }
 
 /* https://ui.shadcn.com/doc/theming */
@@ -941,6 +951,7 @@
   --size-tera: calc(17 * var(--ui-spacing));
   --size-peta: calc(19 * var(--ui-spacing));
   --layout-touch-min: 2.75rem;
+  --layout-target-min: 1.5rem;
   --layout-label: calc(30 * var(--ui-spacing));
   --layout-popover-min: calc(37.5 * var(--ui-spacing));
   --layout-command-max: calc(93.75 * var(--ui-spacing));
@@ -6766,7 +6777,8 @@
 }
 [data-shared-border-segment] { pointer-events: none; }
 [data-shared-border-segment][data-shared-border-state="normal"] { stroke: var(--border-normal-color); }
-[data-shared-border-segment]:is([data-shared-border-state="active"], [data-shared-border-state="focus"]) { stroke: var(--active-base); }
+[data-shared-border-segment][data-shared-border-state="active"] { stroke: var(--active-base); }
+[data-shared-border-segment][data-shared-border-state="focus"] { stroke: var(--focus-stroke); }
 [data-shared-border-segment][data-shared-border-state="focus"][data-focus-on-accent] { stroke: var(--border-emphasized-color); }
 [data-shared-border-segment][data-shared-border-state="invalid"] { stroke: var(--destructive-border); }
 [data-shared-border-segment][data-shared-border-state="hover"] { stroke: var(--border-emphasized-color); }
@@ -8203,3 +8215,26 @@ table thead.border-b {
   padding-block: 0;
 }
 /* #endregion course-neutral additions */
+
+/* ✏️ Typed and chosen text of a form field reads at 4.5:1 or better on every chrome surface. */
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]:not([data-placeholder]), [data-slot="slider-value"]) {
+  color: var(--hover-ink, var(--field-ink));
+}
+
+/* 🎯️ Form controls are at least a 24 px pointer target (WCAG 2.2 2.5.8). */
+:where([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="stepper-group"], [data-slot="slider-value"], [data-slot="toggle-group-item"]) {
+  min-height: var(--layout-target-min);
+}
+:where([data-slot="stepper-minus"], [data-slot="stepper-plus"], [data-slot="toggle-group-item"]) {
+  min-width: var(--layout-target-min);
+}
+
+/* 🎯️ Small marks keep their look and grow only their hit area. */
+:where([data-slot="slider-thumb"], [data-slot="checkbox"])::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, (100% - var(--layout-target-min)) / 2);
+}
+:where([data-slot="checkbox"]) {
+  position: relative;
+}

@@ -17,6 +17,8 @@
 use crate::editor::dag::commands::{add_node, patch_dag_nodes, remove_node, rename_dag_node};
 use crate::editor::dag::commands::{connect_media_ports, delete_selection, disconnect, move_media_node, node_graph_edit};
 use crate::editor::dag::commands::{graph_pointer_down, node_graph_viewport, set_active_example};
+use crate::editor::dag::commands::graph_files::{DAG_GRAPH_FILE_BYTES, DAG_GRAPH_FILE_RAW_BYTES};
+use crate::editor::dag::commands::{export_graph, import_graph, import_graph_request};
 use crate::editor::dag::config::{dag_config_camera, DagConfig, DagConfigMutation};
 use crate::editor::dag::modes::edit;
 use crate::editor::dag::modes::edit::tools::reorganize;
@@ -161,6 +163,9 @@ semio_plugin::app_commands! {
         "nodeGraphViewport" as "node-graph-viewport" => node_graph_viewport::NodeGraphViewport,
         "graphPointerDown" as "graph-pointer-down" => graph_pointer_down::GraphPointerDown,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+        "exportGraph" as "export-graph" => export_graph::ExportGraph,
+        "importGraphRequest" as "import-graph-request" => import_graph_request::ImportGraphRequest,
+        "importGraph" as "import-graph" => import_graph::ImportGraph,
     }
 }
 //#endregion 🔖️Commands
@@ -207,7 +212,7 @@ pub fn reset_dag_document_effect(document: &DagSnapshot) -> Effect {
 /// dead in the shell (`UI dispatch rejected action:addNode with interactive-job classification
 /// BatchOnlyPendingRewrite`).
 const DAG_RETAINED_DOCUMENT_TOOL_IDS: &[&str] =
-    &["setActiveExample", "addNode", "removeNode", "deleteSelection", "nodeGraphEdit", "connectMediaPorts", "disconnect", "moveMediaNode", "renameDagNode", "patchDagNodes", "graphPointerDown"];
+    &["setActiveExample", "addNode", "removeNode", "deleteSelection", "nodeGraphEdit", "connectMediaPorts", "disconnect", "moveMediaNode", "renameDagNode", "patchDagNodes", "graphPointerDown", "exportGraph", "importGraphRequest"];
 
 /// 🧾️ The ONE roster the tool-proof catalog joins against. `bounded_first_step_tool_proofs!` binds
 /// every id it lists to a single `factory_type`, and the catalog authority then demands that the
@@ -228,7 +233,30 @@ pub const DAG_RETAINED_TOOL_IDS: &[&str] = &[
     "renameDagNode",
     "patchDagNodes",
     "graphPointerDown",
+    "exportGraph",
+    "importGraphRequest",
 ];
+
+/// 📥️ The verb whose payload is a whole file, run by its own factory under a larger wire ceiling.
+pub const DAG_IMPORT_TOOL_IDS: &[&str] = &["importGraph"];
+/// 📏️ The wire ceiling of `importGraph`: the file payload, its name and the Pack framing.
+pub const DAG_IMPORT_RAW_BYTES: usize = DAG_GRAPH_FILE_BYTES + DAG_RETAINED_RAW_BYTES;
+pub const DAG_IMPORT_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importGraph", lanes: &[ArtifactToolPublicationLane::Child] }];
+
+fn dag_retained_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(DAG_RETAINED_RAW_BYTES, 64, 1, 16_384, 7_500)
+}
+
+fn dag_import_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(DAG_IMPORT_RAW_BYTES, 64, 1, 16_384, 7_500)
+}
+
+fn dag_command_maximum_raw_bytes(command: &DagCommand) -> usize {
+    match command {
+        DagCommand::ImportGraph(_) => DAG_IMPORT_RAW_BYTES,
+        _ => DAG_RETAINED_RAW_BYTES,
+    }
+}
 
 /// 🚦️ The config verb's lane in front of the document verbs' lanes, in `DAG_RETAINED_TOOL_IDS` order. Every verb that
 /// edits the graph publishes leaves of the composed `content` child (design §20.15: the parent vocabulary is
@@ -246,6 +274,8 @@ pub const DAG_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "renameDagNode", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "patchDagNodes", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "graphPointerDown", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportGraph", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importGraphRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
 
 /// 🧵️ One-shot reducer for the document verbs — the very dispatch `DagPlayApp::handle` performs, over a view composing the
@@ -263,7 +293,7 @@ fn dag_retained_document_reduce(
     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<DagPlayApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<DagMutation, DagConfigMutation, NoDraftMutation>, Fault> {
-    if !DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&command.command_id()) {
+    if !DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&command.command_id()) && !DAG_IMPORT_TOOL_IDS.contains(&command.command_id()) {
         return Err(Fault::from("dag-retained-document-route-mismatch"));
     }
     let context = context.ok_or_else(|| Fault::from("dag-retained-document-children-required"))?;
@@ -271,12 +301,18 @@ fn dag_retained_document_reduce(
     let cfg = ConfigView { snapshot: config, window: None };
     match command {
         DagCommand::DeleteSelection(payload) => delete_selection::apply_with_state(payload, &doc, &cfg, interaction),
+        DagCommand::ExportGraph(payload) => export_graph::handle_in_view(payload, &doc, context.view_state.as_deref()),
+        DagCommand::ImportGraph(payload) => import_graph::handle_in_view(payload, &doc, context.view_state.as_deref()),
         _ => command.dispatch(&doc, &cfg),
     }
 }
 
 fn dag_retained_document_extent(command: &DagCommand, _snapshot: &DagSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&command.command_id()).then_some(1)
+    match command {
+        DagCommand::ExportGraph(payload) => (payload.format.len() <= 64).then_some(1),
+        DagCommand::ImportGraph(payload) => (payload.name.len() <= 1_024 && payload.payload.len() <= DAG_GRAPH_FILE_BYTES).then_some(1),
+        _ => DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&command.command_id()).then_some(1),
+    }
 }
 
 /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into the typed `DagCommand` every
@@ -349,6 +385,9 @@ fn dag_command_from_action(action: &str, args: Option<&semio_framework_value::Ds
             target_node_id: required(&["targetNodeId"], "dag.connect-media-ports.malformed", "connectMediaPorts needs a targetNodeId")?,
             target_port_id: text(&["targetPortId"], "in"),
         })),
+        "exportGraph" => Ok(DagCommand::ExportGraph(export_graph::ExportGraph { format: text(&["format", "value"], "json") })),
+        "importGraphRequest" => Ok(DagCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {})),
+        "importGraph" => Ok(DagCommand::ImportGraph(import_graph::ImportGraph { name: text(&["name", "filename"], ""), payload: text(&["payload", "contents"], "") })),
         other => Err(Fault::new(
             semio_plugin::FaultOrigin::App,
             semio_plugin::FaultCode::new("dag.unhandled-action"),
@@ -381,7 +420,7 @@ impl semio_framework::ToolJobFactory for DagRetainedCommandJobFactory {
         semio_framework::InteractiveJobClassification::Migrated
     }
     fn execution_contract(&self) -> ToolExecutionContract {
-        ToolExecutionContract::bounded_first_step(DAG_RETAINED_RAW_BYTES, 64, 1, 8_192, 7_500)
+        dag_retained_contract()
     }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: DAG_RETAINED_RAW_BYTES, checkpoint_resume: false);
 
@@ -393,7 +432,57 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for DagRetainedCommandJobFactory 
     const DOCUMENT_SCHEMA: &'static str = "dag.dag";
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = DAG_RETAINED_PUBLICATION_CONTRACTS;
 }
+/// 📥️ The retained factory of `importGraph`.
+pub struct DagImportJobFactory {
+    keys: Vec<ToolFactoryKey>,
+}
+
+impl DagImportJobFactory {
+    fn new(controller_id: &str) -> Self {
+        Self { keys: DAG_IMPORT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for DagImportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<DagPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<DagPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+    fn payload_schema_id(&self) -> &str {
+        DAG_RETAINED_COMMAND_SCHEMA
+    }
+    fn classification(&self) -> semio_framework::InteractiveJobClassification {
+        semio_framework::InteractiveJobClassification::Migrated
+    }
+    fn execution_contract(&self) -> ToolExecutionContract {
+        dag_import_contract()
+    }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: DAG_IMPORT_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for DagImportJobFactory {
+    type Owner = EditorApp<DagPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = DAG_IMPORT_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = "dag.dag";
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = DAG_IMPORT_PUBLICATION_CONTRACTS;
+}
 //#endregion 🧵️RetainedDocumentCommands
+
+/// 📢️ The localized notices of every refusal code of this editor: the graph files' and the reorganize run's.
+pub fn dag_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+    static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+        let mut notices = vec![
+            ("dag.exchange.format", LocalizedLabel::native("This file format is not supported here. Use JSON, text or GraphML to import.", "Dieses Dateiformat wird hier nicht unterstützt. Zum Importieren JSON, Text oder GraphML verwenden.")),
+            ("dag.exchange.unreadable", LocalizedLabel::native("The file is not a graph this editor can read.", "Die Datei ist kein Graph, den dieser Editor lesen kann.")),
+            ("dag.exchange.unwritable", LocalizedLabel::native("The graph cannot be written in this format.", "Der Graph kann in diesem Format nicht geschrieben werden.")),
+        ];
+        notices.extend(reorganize::layout_run_fault_notices().iter().cloned());
+        notices
+    });
+    NOTICES.as_slice()
+}
 
 //#region 🧵️RetainedConfigCommands
 const DAG_RETAINED_CONFIG_TOOL_IDS: &[&str] = &["nodeGraphViewport"];
@@ -603,27 +692,29 @@ impl ArtifactEditor for DagPlayApp {
     }
     const DOCUMENT_SCHEMA: &'static str = "dag.dag";
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<DagPlayApp>,
-        owner_file: "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.dag.dag@1/*#editor",
-        artifact_schema: "dag.dag",
-        factory: "DagRetainedCommandJobFactory",
-        factory_type: DagRetainedCommandJobFactory,
-        tools: {
-            "nodeGraphViewport" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "setActiveExample" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "addNode" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "removeNode" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "deleteSelection" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "nodeGraphEdit" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "connectMediaPorts" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "disconnect" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "moveMediaNode" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "renameDagNode" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "patchDagNodes" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-            "graphPointerDown" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 8_192, 7_500),
-        }
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| {
+            semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<EditorApp<DagPlayApp>>(
+                "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+                "s.dag.dag@1/*#editor",
+                factory,
+                tool,
+                "dag.dag",
+                contract,
+            )
+        };
+        let mut proofs: Vec<_> = DAG_RETAINED_TOOL_IDS.iter().map(|tool| proof("DagRetainedCommandJobFactory", *tool, dag_retained_contract()).with_factory_type::<EditorApp<DagPlayApp>, DagRetainedCommandJobFactory>()).collect();
+        proofs.extend(DAG_IMPORT_TOOL_IDS.iter().map(|tool| proof("DagImportJobFactory", *tool, dag_import_contract()).with_factory_type::<EditorApp<DagPlayApp>, DagImportJobFactory>()));
+        proofs
+    }
+
+    /// 📥️ A graph file arrives as one base64 payload.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importGraph" { DAG_GRAPH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<DagCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, dag_command_maximum_raw_bytes))
     }
 
     fn build_config_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Config, Self::ConfigMutation>>> {
@@ -678,27 +769,29 @@ impl ArtifactEditor for DagPlayApp {
         reorganize::build_job(request.identity, &scene, &request.config, request.checkpoint, request.member_ops).map(Some)
     }
 
-    /// 📢️ The localized notices of the editor's own refusal codes (design §20.12): the reorganize run's `dag.layout-run.*`.
+    /// 📢️ The localized notices of the editor's own refusal codes (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        reorganize::layout_run_fault_notices()
+        dag_fault_notices()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(DagRetainedCommandJobFactory::new(&controller))
+        registry.register(DagRetainedCommandJobFactory::new(&controller))?;
+        registry.register(DagImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
         let is_config = DAG_RETAINED_CONFIG_TOOL_IDS.contains(&original.tool_id.as_str());
-        if !is_config && !DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if !is_config && !DAG_RETAINED_DOCUMENT_TOOL_IDS.contains(&original.tool_id.as_str()) && !DAG_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "DAG command does not match its exact registered tool").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, DagCommand::command_id, DAG_RETAINED_RAW_BYTES, 1, false, |request| { let work: Box<dyn semio_plugin::retained_command::ArtifactCommandWork<_>> = if is_config {
+        let maximum_raw_bytes = dag_command_maximum_raw_bytes(&original.command);
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, DagCommand::command_id, maximum_raw_bytes, 1, false, |request| { let work: Box<dyn semio_plugin::retained_command::ArtifactCommandWork<_>> = if is_config {
                 Box::new(BoundedArtifactCommandWork::new(tool_id, dag_retained_config_reduce, dag_retained_config_extent))
             } else {
                 Box::new(BoundedArtifactCommandWork::new(tool_id, dag_retained_document_reduce, dag_retained_document_extent))
@@ -753,12 +846,14 @@ impl ArtifactEditor for DagPlayApp {
         doc: &ArtifactView<'_, DagSnapshot>,
         cfg: &ConfigView<'_, DagConfig>,
         interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
+        view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<DagMutation, DagConfigMutation, Self::DraftMutation>, Fault> {
         match command {
             DagCommand::DeleteSelection(payload) => delete_selection::apply(payload, doc, cfg, interaction),
+            DagCommand::ExportGraph(payload) => export_graph::handle_in_view(payload, doc, view_state),
+            DagCommand::ImportGraph(payload) => import_graph::handle_in_view(payload, doc, view_state),
             _ => command.dispatch(doc, cfg),
         }
     }
@@ -858,6 +953,14 @@ pub fn create_dag_app() -> semio_plugin::AppDefinition {
             .action_with(ActionDefinition::new("graphPointerDown", LocalizedLabel::native("Graph Pointer Down", "Graph-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))
             .action_audience("graphPointerDown", semio_plugin::CapabilityAudience::Input)
             .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document", "file", ActionKind::View).with_args(vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&crate::examples::demo::ID)]))
+            .command(CommandDefinition::new("exportGraph", LocalizedLabel::native("Export Graph…", "Graph exportieren…"), "transfer", "download", ActionKind::Shell))
+            .command_args("exportGraph", vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_stdio_exchange_graph::GraphFormat::ALL.into_iter().map(|format| ActionArgOption::new(format.id(), LocalizedLabel::native(format.label(semio_s_artifact_stdio_exchange_graph::Language::En), format.label(semio_s_artifact_stdio_exchange_graph::Language::De)))).collect()).required().default_value(&"json"),
+            ])
+            .command(CommandDefinition::new("importGraphRequest", LocalizedLabel::native("Import Graph…", "Graph importieren…"), "transfer", "upload", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .command_args("importGraph", ActionArgDef::file_drop(&[".json", ".txt", ".graphml", ".xml"], DAG_GRAPH_FILE_RAW_BYTES))
+            .action_destructive("importGraph")
             .keybinding("delete,backspace", "deleteSelection")
             .command_args("addNode", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Typ"), vec![
@@ -893,6 +996,12 @@ pub fn create_dag_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("nodeGraphViewport", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("graphPointerDown", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportGraph", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_interactive_job("importGraphRequest", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_interactive_job("importGraph", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_describe("exportGraph", LocalizedLabel::native("Writes the graph as a file in the chosen format to a download; JSON, text and GraphML hold the whole document.", "Schreibt den Graphen als Datei im gewählten Format in einen Download; JSON, Text und GraphML enthalten das ganze Dokument."))
+            .action_describe("importGraphRequest", LocalizedLabel::native("Opens the host's file picker for a graph file whose graph then replaces the current one.", "Öffnet die Dateiauswahl des Hosts für eine Graphdatei, deren Graph dann den aktuellen ersetzt."))
+            .action_describe("importGraph", LocalizedLabel::native("Replaces the graph with the graph of an imported JSON, text or GraphML file, as one undoable edit.", "Ersetzt den Graphen durch den einer importierten JSON-, Text- oder GraphML-Datei, als eine rückgängig machbare Änderung."))
             .config(DagPlayApp::config_spec())
             .action_describe("addNode", LocalizedLabel::native("Adds a new node of the given kind (such as slider, select, screen, note or preview) to the graph at x, y, or at a default spot.", "Fügt dem Graphen einen neuen Knoten der angegebenen Art (etwa Schieberegler, Auswahl, Bildschirm, Notiz oder Vorschau) an x, y oder an einer Standardstelle hinzu."))
             .action_describe("removeNode", LocalizedLabel::native("Removes one node by id from the graph together with every edge attached to it.", "Entfernt einen Knoten anhand seiner Id samt aller angeschlossenen Kanten aus dem Graphen."))
@@ -942,8 +1051,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: DAG_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::export_stdio_kinds(),
+        import_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::import_stdio_kinds(),
     }
 }
 //#endregion 🔖️ArtifactKind

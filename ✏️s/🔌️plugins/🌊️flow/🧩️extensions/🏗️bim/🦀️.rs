@@ -168,7 +168,6 @@ mod tests;
 // #region 🔖️ExtensionGuest
 pub mod extension_guest {
     use super::module_registry;
-    use semio_framework::{Fault, FaultCode, FaultOrigin};
     use semio_plugin::{ExecutionMode, ExtensionBundle};
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires

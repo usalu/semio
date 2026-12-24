@@ -90,8 +90,8 @@ fn a_missing_sheet_paints_the_empty_text_in_both_languages() {
     let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference::default();
     for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
         let found = records(None, &inference, &[], "select", labels);
-        let text = found.iter().find(|record| record.get("id").and_then(DslValue::as_str) == Some("empty")).expect("the empty text");
-        assert_eq!(text.get("text").and_then(|row| row.get("content")).and_then(DslValue::as_str), Some(labels.empty_sheet.as_str()));
+        let state = found.iter().find_map(|record| record.get("emptyState")).expect("the empty state");
+        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_sheet.as_str()));
     }
     assert_ne!(BimLabels::NATIVE_EN.empty_sheet.as_str(), BimLabels::NATIVE_DE.empty_sheet.as_str());
 }
@@ -102,12 +102,12 @@ fn the_records_of_a_view_are_renamed_below_the_viewport_and_scaled_into_its_wind
         viewport: "vp-1".into(),
         view: "v-1".into(),
         label: "Plan".into(),
-        kind: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan,
+        kind: Some(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan),
         scale: 100,
         window: PaperRect { x: 30.0, y: 40.0, width: 90.0, height: 70.0 },
         map: ViewMap { min_x: -0.5, max_y: 6.5, mm: 10.0 },
         empty: false,
-        cropped: false,
+        cropped: false, table: None
     };
     let record = path_record("wall-1", "node", path(&[[0.0, 0.0], [8.0, -6.0]], false), Paint { fill: None, stroke: Some((INK, 0.025)), dash: None });
     let moved = placed_records(vec![record], &placed);
@@ -121,7 +121,7 @@ fn the_records_of_a_view_are_renamed_below_the_viewport_and_scaled_into_its_wind
 
 #[test]
 fn a_transform_the_record_already_had_is_composed_not_replaced() {
-    let placed = PlacedViewport { viewport: "vp-1".into(), view: "v-1".into(), label: String::new(), kind: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan, scale: 50, window: PaperRect { x: 10.0, y: 10.0, width: 50.0, height: 50.0 }, map: ViewMap { min_x: 0.0, max_y: 0.0, mm: 20.0 }, empty: false, cropped: false };
+    let placed = PlacedViewport { viewport: "vp-1".into(), view: "v-1".into(), label: String::new(), kind: Some(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan), scale: 50, window: PaperRect { x: 10.0, y: 10.0, width: 50.0, height: 50.0 }, map: ViewMap { min_x: 0.0, max_y: 0.0, mm: 20.0 }, empty: false, cropped: false, table: None };
     let rotated = text_record("note", (1.0, 2.0), "x", 0.2, INK);
     let moved = placed_records(vec![rotated], &placed);
     let matrix: Vec<f64> = moved[0].get("transform").and_then(DslValue::as_array).expect("a transform").iter().filter_map(DslValue::as_f64).collect();
@@ -149,4 +149,23 @@ fn the_headings_come_from_the_labels_of_the_language() {
     assert_ne!(english.drawn_by, german.drawn_by);
     assert_ne!(english.revision_description, german.revision_description);
     assert!(english.project != english.title && english.number != english.date);
+}
+
+#[test]
+fn a_schedule_lies_over_the_drawing_is_picked_before_it_and_draws_no_view_of_the_same_id() {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TableFrame;
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Viewport;
+    let mut model = house_with_sheets();
+    let ground = model.viewports.get("vp-ground").expect("the ground viewport").clone();
+    let rows = model.schedules.values().next().expect("the house has a schedule").clone();
+    model.schedules.cold_insert(ground.view.clone(), rows);
+    model.viewports.cold_insert("a-list".into(), Viewport { table: Some(TableFrame::standard()), ..Viewport::standard(&ground.sheet, &ground.view, ground.position) });
+    let inference = inferred(&model);
+    let layout = inference.sheet_layouts.get(&ground.sheet).expect("a layout");
+    let order = ids(&records(Some(layout), &inference, &[], "select", &BimLabels::NATIVE_EN));
+    assert!(!order.iter().any(|id| id.starts_with("a-list:")), "the schedule draws no view");
+    let at = |start: &str| order.iter().position(|id| id.starts_with(start)).expect("the record is there");
+    assert!(at("vp-ground:") < at("ink:schedule"));
+    let list = layout.viewports.iter().find(|placed| placed.viewport == "a-list").expect("the schedule is placed");
+    assert_eq!(pick(layout, [list.window.x + 1.0, list.window.y + 1.0], 0.0).map(|placed| placed.viewport.as_str()), Some("a-list"));
 }

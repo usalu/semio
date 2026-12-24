@@ -1462,6 +1462,7 @@
       },
       {
         "name": "sizing",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1931,8 +1932,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the first room corner · h height · s module", "de": "Erste Raumecke anklicken · h Höhe · s Raster"},
-              "reuse": {"en": "Click the first room corner · h height · s module", "de": "Erste Raumecke anklicken · h Höhe · s Raster"}
+              "native": {
+                "en": "Click or drag from the first room corner",
+                "de": "Ab der ersten Raumecke klicken oder ziehen"
+              },
+              "reuse": {
+                "en": "Click or drag from the first room corner",
+                "de": "Ab der ersten Raumecke klicken oder ziehen"
+              }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },
@@ -1959,12 +1966,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the grid origin to place the ceiling · m centred grid · s module · h height · t storey · d floor",
-                "de": "Rasterursprung anklicken, um die Decke zu platzieren · m mittiges Raster · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click the grid origin to place the ceiling",
+                "de": "Rasterursprung anklicken, um die Decke zu setzen"
               },
               "reuse": {
-                "en": "Click the grid origin to place the ceiling · m centred grid · s module · h height · t storey · d floor",
-                "de": "Rasterursprung anklicken, um die Decke zu platzieren · m mittiges Raster · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click the grid origin to place the ceiling",
+                "de": "Rasterursprung anklicken, um die Decke zu setzen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1976,12 +1983,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Grid starts at the corner: click to place · m free pick · s module · h height · t storey · d floor",
-                "de": "Raster beginnt in der Ecke: zum Platzieren klicken · m freier Ursprung · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click to place the grid from the corner",
+                "de": "Klicken, um das Raster ab der Ecke zu setzen"
               },
               "reuse": {
-                "en": "Grid starts at the corner: click to place · m free pick · s module · h height · t storey · d floor",
-                "de": "Raster beginnt in der Ecke: zum Platzieren klicken · m freier Ursprung · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click to place the grid from the corner",
+                "de": "Klicken, um das Raster ab der Ecke zu setzen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1993,12 +2000,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Grid is centred: click to place · m corner · s module · h height · t storey · d floor",
-                "de": "Raster ist mittig: zum Platzieren klicken · m Ecke · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click to place the centred grid",
+                "de": "Klicken, um das zentrierte Raster zu setzen"
               },
               "reuse": {
-                "en": "Grid is centred: click to place · m corner · s module · h height · t storey · d floor",
-                "de": "Raster ist mittig: zum Platzieren klicken · m Ecke · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click to place the centred grid",
+                "de": "Klicken, um das zentrierte Raster zu setzen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -2010,12 +2017,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the opposite room corner · s module · h height · t storey · d floor",
-                "de": "Gegenüberliegende Raumecke anklicken · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click or drag to the opposite room corner",
+                "de": "Zur gegenüberliegenden Raumecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the opposite room corner · s module · h height · t storey · d floor",
-                "de": "Gegenüberliegende Raumecke anklicken · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+                "en": "Click or drag to the opposite room corner",
+                "de": "Zur gegenüberliegenden Raumecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

@@ -2,7 +2,10 @@
 //! together with the map from view metres to paper millimetres. All in millimetres from the top left corner of the sheet, x to the right and y downward.
 //! 📎 https://en.wikipedia.org/wiki/Technical_drawing#Sheet_sizes_and_frame
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::ScheduleTable;
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+use std::collections::BTreeMap;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{TableFrame, ViewKind};
 use crate::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, ViewMap};
 use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{View, Viewport};
@@ -47,13 +50,29 @@ pub fn place(id: &str, viewport: &Viewport, view: &View, drawing: Option<&ViewLi
         viewport: id.to_string(),
         view: viewport.view.clone(),
         label: viewport.label.clone().unwrap_or_else(|| view.name.clone()),
-        kind: view.kind,
+        kind: Some(view.kind),
         scale: viewport.scale,
         window,
         map: ViewMap { min_x: x0, max_y: y1, mm },
         empty,
         cropped,
+        table: None,
     }
 }
 
-
+/// 📋️ The window of a viewport that shows a schedule: the blocks of its table from its position on, captioned by its label or the name of the schedule; none when the schedule is gone.
+pub fn place_table(snapshot: &ModelSnapshot, id: &str, viewport: &Viewport, frame: &TableFrame, schedules: &BTreeMap<&str, &ScheduleTable>) -> Option<PlacedViewport> {
+    let (table, window) = super::tables::place(snapshot, id, frame, &viewport.view, (viewport.position.x, viewport.position.y), schedules)?;
+    Some(PlacedViewport {
+        viewport: id.to_string(),
+        view: viewport.view.clone(),
+        label: viewport.label.clone().unwrap_or_else(|| snapshot.schedules[viewport.view.as_str()].name.clone()),
+        kind: None,
+        scale: viewport.scale,
+        window,
+        map: ViewMap::default(),
+        empty: table.rows == 0,
+        cropped: false,
+        table: Some(table),
+    })
+}

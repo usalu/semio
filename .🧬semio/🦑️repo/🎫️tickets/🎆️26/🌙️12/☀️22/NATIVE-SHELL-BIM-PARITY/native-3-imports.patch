@@ -1,0 +1,1047 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🦀️.rs
+index 1d4b54f..657d7d0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🦀️.rs
+@@ -4,3 +4,7 @@
+ pub mod original_media;
+ #[path = "../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-source.rs"]
+ pub mod natural_source;
++#[path = "../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-file-action.rs"]
++pub mod natural_file_action;
++#[path = "../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-receipts.rs"]
++pub mod natural_receipts;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs
+index 09454fd..506ef1f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs
+@@ -1,8 +1,13 @@
+ //! 🧪️ Native natural-source admission vectors.
+ 
+-use semio_framework::kernel::{NaturalSourcePrepare, NaturalSourceWireDeclaration};
+-use semio_renderer_wgpu_media_transfer::natural_source::stream;
+-use std::{future::Future, task::{Context, Poll, Waker}};
++use semio_framework::kernel::{
++    CommandIngressStatus, Event, NaturalSourcePrepare, NaturalSourceWireAck, NaturalSourceWireControl, NaturalSourceWireDeclaration,
++    NaturalSourceWireAction, NaturalSourceWireLoan, NaturalSourceWirePhase as Phase, NaturalSourceWireResult as Receipt, NATURAL_SOURCE_COMMAND_KIND,
++};
++use semio_renderer_wgpu_media_transfer::natural_source::{stream, stream_carried, NaturalSourceCrossing, COMMAND_PAGE_CARRIAGE, PAGED_CARRIAGE};
++use semio_renderer_wgpu_media_transfer::natural_file_action::{admit_natural_file, declared_natural_file, send_natural_files, NaturalFileAction, NaturalFileFailure, NaturalFileOutcome, NaturalFileTarget};
++use semio_renderer_wgpu_media_transfer::natural_receipts::{NaturalReceiptAsk, NaturalReceiptPark};
++use std::{future::Future, io::{Read, Write}, path::PathBuf, sync::Mutex, task::{Context, Poll, Waker}};
+ 
+ fn block_on<F: Future>(future: F) -> F::Output {
+     let mut future = Box::pin(future);
+@@ -24,3 +29,352 @@ fn invalid_preparation_never_crosses_the_actor_boundary() {
+         assert_eq!(result.unwrap_err(), fixture["error"].as_str().unwrap());
+     }
+ }
++
++const INSTANCE: u32 = 7;
++const SEQUENCE: u64 = 3;
++
++/// 🎭️ The fake guest of the React driver's test: it takes up to `takes` staged pages in order, discards the rest and answers cumulatively in the same turn, or on the next wake when `pending`.
++struct FakeGuest {
++    takes: usize,
++    pending: bool,
++    result: Receipt,
++    notice: Option<Vec<u8>>,
++    loan: Option<NaturalSourceWireLoan>,
++    owed: Option<NaturalSourceWireAck>,
++    extent: u32,
++    page_bytes: usize,
++    pages: u32,
++    bytes: u64,
++    turns: u32,
++    offered: u32,
++    log: Vec<&'static str>,
++    unsupported: bool,
++    action: Option<NaturalSourceWireAction>,
++    declaration: Option<NaturalSourceWireDeclaration>,
++}
++
++impl FakeGuest {
++    fn new(takes: usize, pending: bool) -> Self {
++        Self { takes, pending, result: Receipt::Accepted, notice: None, loan: None, owed: None, extent: 0, page_bytes: PAGED_CARRIAGE.page_bytes, pages: 0, bytes: 0, turns: 0, offered: 0, log: Vec::new(), unsupported: false, action: None, declaration: None }
++    }
++
++    fn ack(&self, phase: Phase, result: Receipt, page_index: Option<u32>) -> NaturalSourceWireAck {
++        NaturalSourceWireAck { loan: self.loan.clone(), owner: u64::from(INSTANCE), seq: SEQUENCE, kind: NATURAL_SOURCE_COMMAND_KIND, extent: self.extent, phase, page_index, result, notice: None }
++    }
++
++    fn cross(&mut self, crossing: NaturalSourceCrossing) -> CommandIngressStatus {
++        self.turns += 1;
++        let answer = match crossing {
++            NaturalSourceCrossing::Pages(staged) => {
++                self.offered += staged.len() as u32;
++                let first = staged[0].0.page_index;
++                for (at, (cursor, bytes)) in staged.into_iter().take(self.takes).enumerate() {
++                    assert_eq!((cursor.page_index, cursor.page_index), (first + at as u32, self.pages));
++                    assert_eq!((cursor.owner, cursor.seq, cursor.instance, cursor.metadata), (u64::from(INSTANCE), SEQUENCE, INSTANCE, self.extent));
++                    assert_eq!(cursor.page_count, self.extent.div_ceil(self.page_bytes as u32));
++                    assert_eq!(bytes.len() as u64, (u64::from(self.extent) - self.bytes).min(self.page_bytes as u64));
++                    self.pages += 1;
++                    self.bytes += bytes.len() as u64;
++                }
++                let accepted = self.ack(Phase::Page, Receipt::Accepted, Some(self.pages - 1));
++                if self.pending {
++                    self.owed = Some(accepted);
++                    self.ack(Phase::Page, Receipt::Pending, Some(self.pages - 1))
++                } else {
++                    accepted
++                }
++            }
++            NaturalSourceCrossing::Event(Event::Wake) => self.owed.take().expect("a wake follows a pending receipt"),
++            NaturalSourceCrossing::Event(Event::NaturalSourcePrepare(prepare)) => {
++                self.extent = prepare.extent;
++                self.log.push("prepare");
++                self.action = prepare.action.clone();
++                self.declaration = Some(prepare.declaration.clone());
++                if self.unsupported { return CommandIngressStatus::NaturalSourceAck(self.ack(Phase::Prepare, Receipt::Refused, None)); }
++                self.loan = Some(NaturalSourceWireLoan { operation_id: "0000000000000001".into(), generation: "0000000000000002".into(), instance_id: INSTANCE, declaration: prepare.declaration, extent: prepare.extent });
++                self.ack(Phase::Prepare, Receipt::Accepted, None)
++            }
++            NaturalSourceCrossing::Event(Event::NaturalSourceControl(control)) => match control.control {
++                NaturalSourceWireControl::Begin => {
++                    self.log.push("begin");
++                    self.ack(Phase::Begin, Receipt::Accepted, None)
++                }
++                NaturalSourceWireControl::Complete => {
++                    self.log.push("complete");
++                    let mut terminal = self.ack(Phase::Complete, self.result, None);
++                    terminal.notice = self.notice.clone();
++                    self.owed = Some(terminal);
++                    self.ack(Phase::Complete, Receipt::Pending, None)
++                }
++                NaturalSourceWireControl::Cancel => {
++                    self.log.push("cancel");
++                    self.ack(Phase::Cancel, Receipt::Accepted, None)
++                }
++            },
++            NaturalSourceCrossing::Event(_) => panic!("a foreign event crossed"),
++        };
++        CommandIngressStatus::NaturalSourceAck(answer)
++    }
++}
++
++fn prepare(extent: u32) -> NaturalSourcePrepare {
++    NaturalSourcePrepare { instance_id: INSTANCE, seq: SEQUENCE, extent, declaration: NaturalSourceWireDeclaration { format_kind: "fixture".into(), extension: ".ifc".into(), media_type: "application/x-ifc".into(), binary: true }, action: None }
++}
++
++fn law() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../../🧱️elements/🔌️PluginRuntime/📚️natural-source/🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn run(guest: &Mutex<FakeGuest>, extent: u64, current: impl Fn() -> bool, progress: impl FnMut(u64, u64)) -> Result<Option<NaturalSourceWireAck>, String> {
++    block_on(stream_carried(prepare(extent as u32), std::io::repeat(7).take(extent), PAGED_CARRIAGE, |crossing, _| {
++        let answer = guest.lock().unwrap().cross(crossing);
++        async move { Ok(answer) }
++    }, current, progress))
++}
++
++#[test]
++fn the_window_moves_100_mib_in_the_turns_of_the_shared_rows() {
++    let law = law();
++    assert_eq!(law["pageBytes"].as_u64().unwrap() as usize, PAGED_CARRIAGE.page_bytes);
++    assert_eq!(law["pagesPerTurn"].as_u64().unwrap() as usize, PAGED_CARRIAGE.pages_per_turn);
++    for row in law["roundTrips"].as_array().unwrap() {
++        let name = row["name"].as_str().unwrap();
++        let bytes = row["bytes"].as_u64().unwrap();
++        let guest = Mutex::new(FakeGuest::new(row["takes"].as_u64().unwrap() as usize, row["pending"].as_bool().unwrap()));
++        let mut done = 0;
++        let complete = run(&guest, bytes, || true, |completed, total| {
++            assert!(completed >= done && total == bytes);
++            done = completed;
++        }).unwrap().expect("the transfer completes");
++        let guest = guest.into_inner().unwrap();
++        assert_eq!((complete.result, done), (Receipt::Accepted, bytes), "{name}");
++        assert_eq!((u64::from(guest.pages), guest.bytes), (row["pages"].as_u64().unwrap(), bytes), "{name}");
++        assert_eq!((u64::from(guest.turns), u64::from(guest.offered)), (row["turns"].as_u64().unwrap(), row["offered"].as_u64().unwrap()), "{name}");
++        assert_eq!(guest.log, ["prepare", "begin", "complete"], "{name}");
++    }
++}
++
++#[test]
++fn a_refused_completion_answers_the_receipt_with_its_notice() {
++    let mut fake = FakeGuest::new(16, false);
++    fake.result = Receipt::Refused;
++    fake.notice = Some(vec![1, 2, 3]);
++    let guest = Mutex::new(fake);
++    let complete = run(&guest, 1, || true, |_, _| {}).unwrap().expect("a refusal is a completion receipt");
++    assert_eq!((complete.result, complete.notice), (Receipt::Refused, Some(vec![1, 2, 3])));
++    assert_eq!(guest.into_inner().unwrap().log, ["prepare", "begin", "complete"]);
++}
++
++#[test]
++fn a_cancel_between_two_crossings_cancels_the_loan_and_reads_no_further() {
++    let guest = Mutex::new(FakeGuest::new(16, false));
++    let outcome = run(&guest, 1 << 23, || guest.lock().unwrap().pages < 100, |_, _| {});
++    assert_eq!(outcome, Ok(None));
++    let guest = guest.into_inner().unwrap();
++    assert_eq!(guest.pages, 112);
++    assert_eq!(guest.log, ["prepare", "begin", "cancel"]);
++}
++
++#[test]
++fn the_command_page_carriage_stages_one_fixed_page_a_crossing() {
++    let extent = 3 * COMMAND_PAGE_CARRIAGE.page_bytes as u64 + 1;
++    let mut fake = FakeGuest::new(1, false);
++    fake.page_bytes = COMMAND_PAGE_CARRIAGE.page_bytes;
++    let guest = Mutex::new(fake);
++    let complete = block_on(stream(prepare(extent as u32), std::io::repeat(7).take(extent), |event, _| {
++        let crossing = match event {
++            Event::CommandIngressPage { cursor, bytes } => NaturalSourceCrossing::Pages(vec![(cursor, bytes.as_slice().to_vec())]),
++            event => NaturalSourceCrossing::Event(event),
++        };
++        let answer = guest.lock().unwrap().cross(crossing);
++        async move { Ok(answer) }
++    }, || true, |_, _| {})).unwrap();
++    assert!(complete.is_some());
++    assert_eq!(guest.into_inner().unwrap().pages, 4);
++}
++
++#[test]
++fn an_action_declares_its_file_as_the_shared_rows_say() {
++    for row in law()["actions"].as_array().unwrap() {
++        let defaults: Vec<(String, semio_framework::DslValue)> = row["defaults"].as_object().unwrap().iter().map(|(id, value)| (id.clone(), semio_framework::DslValue::from(value))).collect();
++        let expected = row["expected"].as_object().map(|expected| NaturalFileAction {
++            accept: expected["accept"].as_array().unwrap().iter().map(|entry| entry.as_str().unwrap().to_owned()).collect(),
++            media_type: expected["mediaType"].as_str().unwrap().to_owned(),
++            maximum_bytes: expected["maximumBytes"].as_u64().unwrap(),
++        });
++        assert_eq!(declared_natural_file(defaults.iter().map(|(id, value)| (id.as_str(), value))), expected, "{}", row["name"]);
++    }
++}
++
++fn spec(maximum_bytes: u64) -> NaturalFileAction {
++    NaturalFileAction { accept: vec![".ifc".into()], media_type: "application/x-ifc".into(), maximum_bytes }
++}
++
++#[test]
++fn a_picked_file_is_admitted_by_its_name_and_size() {
++    let spec = spec(10);
++    assert_eq!(admit_natural_file(&spec, "Haus.IFC", 10), Ok(".ifc".into()));
++    assert_eq!(admit_natural_file(&spec, "haus.ifc", 11), Err(NaturalFileFailure::SizeLimit));
++    assert_eq!(admit_natural_file(&spec, "haus.ifc", 0), Err(NaturalFileFailure::Failed));
++    assert_eq!(admit_natural_file(&spec, "haus.png", 3), Err(NaturalFileFailure::Failed));
++    assert_eq!(admit_natural_file(&spec, "haus", 3), Err(NaturalFileFailure::Failed));
++}
++
++fn picked(name: &str, bytes: usize) -> PathBuf {
++    let folder = std::env::temp_dir().join(format!("semio-natural-file-{}", std::process::id()));
++    std::fs::create_dir_all(&folder).unwrap();
++    let path = folder.join(name);
++    std::fs::write(&path, vec![7; bytes]).unwrap();
++    path
++}
++
++fn target(maximum_bytes: u64, view_only: bool) -> NaturalFileTarget {
++    NaturalFileTarget { action: "importPlan".into(), args: vec![1, 2], instance: INSTANCE, view_only, spec: spec(maximum_bytes) }
++}
++
++fn paged_guest() -> FakeGuest {
++    let mut guest = FakeGuest::new(1, false);
++    guest.page_bytes = COMMAND_PAGE_CARRIAGE.page_bytes;
++    guest
++}
++
++/// 🚚️ Runs the files against the fake guest; `tamper` runs before every crossing.
++fn send(guest: &Mutex<FakeGuest>, target: &NaturalFileTarget, files: &[PathBuf], current: impl Fn() -> bool, mut tamper: impl FnMut()) -> (Vec<NaturalFileOutcome>, Vec<(String, u64, u64)>) {
++    let (mut outcomes, mut progress) = (Vec::new(), Vec::new());
++    block_on(send_natural_files(target, files, || Ok(SEQUENCE), |event| {
++        tamper();
++        let crossing = match event {
++            Event::CommandIngressPage { cursor, bytes } => NaturalSourceCrossing::Pages(vec![(cursor, bytes.as_slice().to_vec())]),
++            event => NaturalSourceCrossing::Event(event),
++        };
++        let answer = guest.lock().unwrap().cross(crossing);
++        async move { Ok(answer) }
++    }, current, |file, done, total| progress.push((file.to_owned(), done, total)), |outcome| outcomes.push(outcome)));
++    (outcomes, progress)
++}
++
++fn outcome(file: &str, failure: Option<NaturalFileFailure>, notice: Option<Vec<u8>>) -> NaturalFileOutcome {
++    NaturalFileOutcome { file: file.into(), failure, notice }
++}
++
++#[test]
++fn a_file_goes_into_the_existing_instance_under_the_actions_declaration_and_answers_the_notice() {
++    let mut fake = paged_guest();
++    fake.notice = Some(vec![9]);
++    let guest = Mutex::new(fake);
++    let (outcomes, progress) = send(&guest, &target(1 << 20, false), &[picked("success.ifc", 10_000)], || true, || {});
++    assert_eq!(outcomes, [outcome("success.ifc", None, Some(vec![9]))]);
++    assert_eq!(progress.first(), Some(&("success.ifc".to_owned(), 0, 10_000)));
++    assert_eq!(progress.last(), Some(&("success.ifc".to_owned(), 10_000, 10_000)));
++    let guest = guest.into_inner().unwrap();
++    assert_eq!(guest.action, Some(NaturalSourceWireAction { id: "importPlan".into(), args: vec![1, 2] }));
++    assert_eq!(guest.declaration, Some(NaturalSourceWireDeclaration { format_kind: "importPlan".into(), extension: ".ifc".into(), media_type: "application/x-ifc".into(), binary: true }));
++    assert_eq!((guest.pages, guest.bytes, guest.log), (3, 10_000, vec!["prepare", "begin", "complete"]));
++}
++
++#[test]
++fn a_refusal_keeps_the_notice_and_the_next_file_still_goes() {
++    let mut fake = paged_guest();
++    fake.result = Receipt::Refused;
++    fake.notice = Some(vec![3]);
++    let guest = Mutex::new(fake);
++    let files = [picked("refused.ifc", 1), picked("wrong.png", 1)];
++    let (outcomes, _) = send(&guest, &target(1 << 20, false), &files, || true, || {});
++    assert_eq!(outcomes, [outcome("refused.ifc", Some(NaturalFileFailure::Failed), Some(vec![3])), outcome("wrong.png", Some(NaturalFileFailure::Failed), None)]);
++}
++
++#[test]
++fn a_guest_without_the_natural_path_is_told_as_a_failed_file_and_nothing_is_sent() {
++    let mut fake = paged_guest();
++    fake.unsupported = true;
++    let guest = Mutex::new(fake);
++    let (outcomes, _) = send(&guest, &target(1 << 20, false), &[picked("unsupported.ifc", 1)], || true, || {});
++    assert_eq!(outcomes, [outcome("unsupported.ifc", Some(NaturalFileFailure::Failed), None)]);
++    assert_eq!(guest.into_inner().unwrap().log, ["prepare"]);
++}
++
++#[test]
++fn a_cancel_in_the_middle_cancels_the_loan_and_ends_the_list() {
++    let guest = Mutex::new(paged_guest());
++    let files = [picked("cancelled.ifc", 1 << 16), picked("later.ifc", 1)];
++    let (outcomes, _) = send(&guest, &target(1 << 20, false), &files, || guest.lock().unwrap().pages < 3, || {});
++    assert_eq!(outcomes, [outcome("cancelled.ifc", Some(NaturalFileFailure::Cancelled), None)]);
++    let guest = guest.into_inner().unwrap();
++    assert_eq!((guest.pages, guest.log), (3, vec!["prepare", "begin", "cancel"]));
++}
++
++#[test]
++fn a_file_rewritten_while_it_is_read_is_not_imported() {
++    let guest = Mutex::new(paged_guest());
++    let path = picked("changed.ifc", 1 << 16);
++    let (outcomes, _) = send(&guest, &target(1 << 20, false), &[path.clone()], || true, || {
++        if guest.lock().unwrap().pages == 1 {
++            std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(b"more").unwrap();
++        }
++    });
++    assert_eq!(outcomes, [outcome("changed.ifc", Some(NaturalFileFailure::Failed), None)]);
++    assert_eq!(guest.into_inner().unwrap().log, ["prepare", "begin", "cancel"]);
++}
++
++#[test]
++fn a_file_above_the_maximum_or_of_a_view_only_document_is_never_opened() {
++    let guest = Mutex::new(paged_guest());
++    let large = picked("large.ifc", 11);
++    let viewed = picked("viewed.ifc", 1);
++    #[cfg(unix)]
++    for path in [&large, &viewed] {
++        use std::os::unix::fs::PermissionsExt;
++        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o000)).unwrap();
++    }
++    let (outcomes, _) = send(&guest, &target(10, false), &[large.clone()], || true, || {});
++    assert_eq!(outcomes, [outcome("large.ifc", Some(NaturalFileFailure::SizeLimit), None)]);
++    let (outcomes, _) = send(&guest, &target(10, true), &[viewed.clone()], || true, || {});
++    assert_eq!(outcomes, [outcome("viewed.ifc", Some(NaturalFileFailure::ReadOnly), None)]);
++    assert!(guest.into_inner().unwrap().log.is_empty());
++    for path in [large, viewed] { std::fs::remove_file(path).unwrap(); }
++}
++
++#[test]
++fn a_receipt_that_a_foreign_turn_carried_is_claimed_before_the_guest_is_crossed_again() {
++    for (name, lost) in [("foreign-terminal.ifc", Phase::Complete), ("foreign-page.ifc", Phase::Page)] {
++        let guest = Mutex::new(paged_guest());
++        let park = NaturalReceiptPark::new();
++        let mut asked = NaturalReceiptAsk::default();
++        let (mut outcomes, mut swallowed) = (Vec::new(), 0);
++        block_on(send_natural_files(&target(1 << 20, false), &[picked(name, 5_000)], || Ok(SEQUENCE), |event| {
++            let answer = park.claim(INSTANCE, &mut asked, &event).unwrap_or_else(|| {
++                let crossing = match event {
++                    Event::CommandIngressPage { cursor, bytes } => NaturalSourceCrossing::Pages(vec![(cursor, bytes.as_slice().to_vec())]),
++                    event => NaturalSourceCrossing::Event(event),
++                };
++                let answer = guest.lock().unwrap().cross(crossing);
++                park.park(INSTANCE, &answer);
++                let foreign = swallowed == 0 && matches!(&answer, CommandIngressStatus::NaturalSourceAck(ack) if ack.phase == lost && ack.result == Receipt::Accepted);
++                if foreign {
++                    swallowed += 1;
++                    return CommandIngressStatus::Idle;
++                }
++                park.answered(&answer);
++                answer
++            });
++            async move { Ok(answer) }
++        }, || true, |_, _, _| {}, |outcome| outcomes.push(outcome)));
++        assert_eq!((outcomes, swallowed), (vec![outcome(name, None, None)], 1), "{name}");
++        let guest = guest.into_inner().unwrap();
++        assert_eq!((guest.pages, guest.log), (2, vec!["prepare", "begin", "complete"]), "{name}");
++    }
++}
++
++#[test]
++fn a_parked_receipt_answers_only_its_own_owner_sequence_and_phase() {
++    let park = NaturalReceiptPark::new();
++    let guest = FakeGuest::new(1, false);
++    let receipt = CommandIngressStatus::NaturalSourceAck(guest.ack(Phase::Complete, Receipt::Accepted, None));
++    park.park(INSTANCE + 1, &receipt);
++    park.park(INSTANCE, &receipt);
++    let mut asked = NaturalReceiptAsk::default();
++    assert!(park.claim(INSTANCE, &mut asked, &Event::Wake).is_none());
++    let prepare_event = Event::NaturalSourcePrepare(prepare(1));
++    assert!(park.claim(INSTANCE, &mut asked, &prepare_event).is_none());
++    park.forget(INSTANCE);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+index 7e76ad4..9db1320 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -427,13 +427,12 @@ impl ProgramBridgeEntry {
+ 
+     /// 📂 Launches one fresh instance for the selected extent and streams its source after issuance.
+     #[cfg(not(target_arch = "wasm32"))]
+-    pub async fn import_native_pdf_source(
+-        &self, app_id: &str, declaration: &NativeMediaDeclaration, source: std::fs::File,
++    pub async fn import_native_source(
++        &self, app_id: &str, declaration: semio_framework::kernel::NaturalSourceWireDeclaration, source: std::fs::File,
+         extent: u32, cancel: &semio_framework_async::CancelToken, progress: impl FnMut(u64, u64),
+         mut retain_instance: impl FnMut(u32),
+     ) -> Result<Option<semio_framework::kernel::NaturalSourceWireAck>, String> {
+         use semio_framework::kernel::{ActorInstanceOpenPurpose, NaturalSourcePrepare};
+-        let declaration = declaration.natural_pdf_source().ok_or("Open File requires the mounted PDF declaration")?;
+         let ProgramBridgeBackend::Wasm { client, wasm_path } = &self.backend;
+         if cancel.is_cancelled_now() { return Ok(None); }
+         let sequence = semio_renderer_wgpu_kernel_protocol::next_seq()?;
+@@ -443,7 +442,8 @@ impl ProgramBridgeEntry {
+         ).await.map_err(|error| error.to_string())?;
+         retain_instance(instance);
+         let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent, action: None };
+-        super::native_natural_source::stream(prepare, source, |event, closing| async move {
++        let receipts = &semio_renderer_wgpu_kernel_protocol::natural_receipts::NATURAL_RECEIPTS;
++        let streamed = super::natural_source::stream(prepare, source, |event, closing| async move {
+             let request = client.exchange_original_media(instance, event);
+             let outcome = if closing {
+                 request.await
+@@ -455,7 +455,38 @@ impl ProgramBridgeEntry {
+             }.map_err(|error| error.to_string())?;
+             wasm_program_exchange::observe_ephemeral(instance, &outcome.frames).await;
+             Ok(outcome.command_ingress)
+-        }, || !cancel.is_cancelled_now(), progress).await
++        }, || !cancel.is_cancelled_now(), progress).await;
++        receipts.forget(instance);
++        streamed
++    }
++
++    /// 🎬️ Sends the files an import action asked for into its live instance, handing every turn's host effects to `observe` as an action turn's are. No turn is dropped unanswered, so no effect is lost on a cancel.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn send_natural_files<'a, F: std::future::Future<Output = ()> + Send + 'a>(
++        &'a self, target: &'a super::NaturalFileTarget, files: &'a [std::path::PathBuf],
++        observe: impl Fn(Vec<Effect>) -> F + Send + Sync + 'a,
++        current: impl Fn() -> bool + Send + Sync + 'a,
++        progress: impl FnMut(&str, u64, u64) + Send + 'a,
++        settled: impl FnMut(super::NaturalFileOutcome) + Send + 'a,
++    ) -> impl std::future::Future<Output = ()> + Send + 'a {
++        async move {
++            let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
++            let (instance, observe) = (target.instance, &observe);
++            let receipts = &semio_renderer_wgpu_kernel_protocol::natural_receipts::NATURAL_RECEIPTS;
++            let mut asked = semio_renderer_wgpu_kernel_protocol::natural_receipts::NaturalReceiptAsk::default();
++            super::natural_file_action::send_natural_files(target, files, semio_renderer_wgpu_kernel_protocol::next_seq, move |event| {
++                let parked = receipts.claim(instance, &mut asked, &event);
++                let client = client.clone();
++                async move {
++                    if let Some(receipt) = parked { return Ok(receipt); }
++                    let outcome = wasm_program_exchange::exchange_natural_file(&client, instance, event).await.map_err(|error| error.to_string())?;
++                    receipts.answered(&outcome.command_ingress);
++                    if !outcome.effects.is_empty() { observe(outcome.effects).await; }
++                    Ok(outcome.command_ingress)
++                }
++            }, current, progress, settled).await;
++            receipts.forget(instance);
++        }
+     }
+ 
+     /// 📤 Delivers one selected source through the same active component and exact picker loan.
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-file-action.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-file-action.rs
+new file mode 100644
+index 0000000..50e556a
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-file-action.rs
+@@ -0,0 +1,172 @@
++//! 📚️ Hands the files an import action asked for to the mounted guest as natural source pages, one file after the other.
++use super::natural_source;
++use semio_framework::kernel::{CommandIngressStatus, Event, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceWireDeclaration, NaturalSourceWireResult};
++use semio_framework::{AppDefinition, DslValue};
++use std::{fs::File, future::Future, io::Read, path::{Path, PathBuf}, time::SystemTime};
++
++/// 🗂️ What an import action declares about the file it takes; declaring it is the capability for the paged route.
++///
++/// 🔗️ React twin `naturalFileActionV1`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct NaturalFileAction {
++    pub accept: Vec<String>,
++    pub media_type: String,
++    pub maximum_bytes: u64,
++}
++
++/// 🧾️ Reads a file declaration from an action's argument defaults `fileAccept`, `fileMediaType` and `fileMaximumBytes`.
++pub fn declared_natural_file<'a>(defaults: impl IntoIterator<Item = (&'a str, &'a DslValue)>) -> Option<NaturalFileAction> {
++    let (mut accept, mut media_type, mut maximum_bytes) = (None, None, None);
++    for (id, value) in defaults {
++        match id {
++            "fileAccept" => accept = value.as_str(),
++            "fileMediaType" => media_type = value.as_str(),
++            "fileMaximumBytes" => maximum_bytes = value.as_f64().filter(|bytes| *bytes >= 1.0),
++            _ => {}
++        }
++    }
++    let accept: Vec<String> = accept?.split(',').map(|entry| entry.trim().to_lowercase())
++        .filter(|entry| entry.strip_prefix('.').is_some_and(|extension| !extension.is_empty() && extension.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())))
++        .collect();
++    let (media_type, maximum_bytes) = (media_type?.to_owned(), maximum_bytes? as u64);
++    (!accept.is_empty()).then_some(NaturalFileAction { accept, media_type, maximum_bytes })
++}
++
++/// 🔎️ The file declaration of one action or command of an app.
++pub fn natural_file_action(app: &AppDefinition, action_id: &str) -> Option<NaturalFileAction> {
++    let arguments = app.actions.iter().chain(app.window_kinds.iter().flat_map(|kind| kind.actions.iter()))
++        .find(|action| action.id == action_id).map(|action| &action.args)
++        .or_else(|| app.commands.iter().chain(app.modes.iter().flat_map(|mode| mode.commands.iter()))
++            .find(|command| command.id == action_id).map(|command| &command.args))?;
++    declared_natural_file(arguments.iter().filter_map(|argument| argument.default.as_ref().map(|value| (argument.id.as_str(), value))))
++}
++
++/// 🚨️ Why a picked file did not reach the document; each has its own sentence.
++///
++/// 🔗️ React twin `NaturalFileActionNoticeV1`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum NaturalFileFailure {
++    SizeLimit,
++    Cancelled,
++    ReadOnly,
++    Interrupted,
++    Failed,
++}
++
++impl NaturalFileFailure {
++    /// 🩺️ The document transfer notice that words this failure.
++    pub fn notice(self) -> &'static str {
++        match self {
++            Self::SizeLimit => "import-size-limit",
++            Self::Cancelled => "import-cancelled",
++            Self::ReadOnly => "import-read-only",
++            Self::Interrupted => "import-interrupted",
++            Self::Failed => "action-file-failed",
++        }
++    }
++}
++
++/// 🚪️ Admits a picked file by its name and size alone, before it is opened; answers its extension.
++pub fn admit_natural_file(spec: &NaturalFileAction, name: &str, size: u64) -> Result<String, NaturalFileFailure> {
++    let extension = name.rfind('.').map(|at| name[at..].to_lowercase()).unwrap_or_default();
++    if size > spec.maximum_bytes.min(u64::from(u32::MAX)) {
++        Err(NaturalFileFailure::SizeLimit)
++    } else if size == 0 || !spec.accept.contains(&extension) {
++        Err(NaturalFileFailure::Failed)
++    } else {
++        Ok(extension)
++    }
++}
++
++/// 🔌️ Whether a failed transfer lost the guest it was talking to, which leaves the outcome unknown.
++pub fn natural_file_interrupted(error: &str) -> bool {
++    ["is not registered", "was cancelled by its owner", "kernel thread", "channel closed"].iter().any(|lost| error.contains(lost))
++}
++
++/// 🎯️ The mounted instance and import action the picked files go to.
++#[derive(Clone, Debug)]
++pub struct NaturalFileTarget {
++    pub action: String,
++    /// 🎒️ The packed arguments of the request that asked for the file.
++    pub args: Vec<u8>,
++    pub instance: u32,
++    pub view_only: bool,
++    pub spec: NaturalFileAction,
++}
++
++/// 🏁️ How one picked file ended: taken (`failure` absent) or not, with the guest's packed notice when it sent one.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct NaturalFileOutcome {
++    pub file: String,
++    pub failure: Option<NaturalFileFailure>,
++    pub notice: Option<Vec<u8>>,
++}
++
++/// 📚️ Sends the files in order; a cancel ends the list. `progress` gets the file name with the bytes the guest has taken and the file's extent.
++pub async fn send_natural_files<F: Future<Output = Result<CommandIngressStatus, String>>>(
++    target: &NaturalFileTarget,
++    files: &[PathBuf],
++    mut sequence: impl FnMut() -> Result<u64, String>,
++    mut cross: impl FnMut(Event) -> F,
++    current: impl Fn() -> bool,
++    mut progress: impl FnMut(&str, u64, u64),
++    mut settled: impl FnMut(NaturalFileOutcome),
++) {
++    for path in files {
++        if !current() { return; }
++        let file = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++        let (failure, notice) = match open_natural_file(target, path, &file) {
++            Err(failure) => (Some(failure), None),
++            Ok((source, extension, extent)) => match sequence() {
++                Err(_) => (Some(NaturalFileFailure::Failed), None),
++                Ok(seq) => {
++                    let prepare = NaturalSourcePrepare {
++                        instance_id: target.instance,
++                        seq,
++                        extent,
++                        declaration: NaturalSourceWireDeclaration { format_kind: target.action.clone(), extension, media_type: target.spec.media_type.clone(), binary: true },
++                        action: Some(NaturalSourceWireAction { id: target.action.clone(), args: target.args.clone() }),
++                    };
++                    match natural_source::stream(prepare, source, |event, _| cross(event), &current, |done, total| progress(&file, done, total)).await {
++                        Ok(Some(receipt)) => ((receipt.result != NaturalSourceWireResult::Accepted).then_some(NaturalFileFailure::Failed), receipt.notice),
++                        Ok(None) => (Some(NaturalFileFailure::Cancelled), None),
++                        Err(_) if !current() => (Some(NaturalFileFailure::Cancelled), None),
++                        Err(error) if natural_file_interrupted(&error) => (Some(NaturalFileFailure::Interrupted), None),
++                        Err(_) => (Some(NaturalFileFailure::Failed), None),
++                    }
++                }
++            },
++        };
++        settled(NaturalFileOutcome { file, failure, notice });
++        if failure == Some(NaturalFileFailure::Cancelled) { return; }
++    }
++}
++
++fn open_natural_file(target: &NaturalFileTarget, path: &Path, name: &str) -> Result<(PickedSource, String, u32), NaturalFileFailure> {
++    let metadata = std::fs::metadata(path).ok().filter(std::fs::Metadata::is_file).ok_or(NaturalFileFailure::Failed)?;
++    let extension = admit_natural_file(&target.spec, name, metadata.len())?;
++    if target.view_only { return Err(NaturalFileFailure::ReadOnly); }
++    let file = File::open(path).map_err(|_| NaturalFileFailure::Failed)?;
++    let stamp = file_stamp(&file).map_err(|_| NaturalFileFailure::Failed)?;
++    let extent = u32::try_from(stamp.0).ok().filter(|extent| u64::from(*extent) == metadata.len()).ok_or(NaturalFileFailure::Failed)?;
++    Ok((PickedSource { file, stamp }, extension, extent))
++}
++
++fn file_stamp(file: &File) -> std::io::Result<(u64, Option<SystemTime>)> {
++    file.metadata().map(|metadata| (metadata.len(), metadata.modified().ok()))
++}
++
++/// 📖️ The picked file as it was opened; a read after it was rewritten fails as `natural-source.file-changed`.
++struct PickedSource {
++    file: File,
++    stamp: (u64, Option<SystemTime>),
++}
++
++impl Read for PickedSource {
++    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
++        if file_stamp(&self.file)? != self.stamp {
++            return Err(std::io::Error::other("natural-source.file-changed"));
++        }
++        self.file.read(buffer)
++    }
++}
+diff --git a/b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-receipts.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-receipts.rs
+new file mode 100644
+index 0000000..28b56f1
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-receipts.rs
+@@ -0,0 +1,68 @@
++//! 📮️ Keeps the guest's one-time natural-source receipt that a turn other than the transfer's may carry, until the transfer asks again.
++use semio_framework::kernel::{CommandIngressStatus, Event, NaturalSourceWireAck, NaturalSourceWireControl, NaturalSourceWirePhase as Phase, NATURAL_SOURCE_COMMAND_KIND};
++use std::{collections::VecDeque, sync::{Mutex, MutexGuard, PoisonError}};
++
++/// 📏️ The most receipts held at once; the oldest leaves first.
++pub const NATURAL_RECEIPT_CAPACITY: usize = 16;
++
++/// 🙋️ What one transfer asked the guest for last: its sequence, the phase and, for a page, the first page not yet taken.
++#[derive(Default)]
++pub struct NaturalReceiptAsk(Option<(u64, Phase, u32)>);
++
++/// 🗃️ Every receipt a kernel turn carried and its transfer has not answered for, one per owner, sequence and phase. The kernel parks, the transfer claims before it crosses again and validates the loan like any answer.
++#[derive(Default)]
++pub struct NaturalReceiptPark(Mutex<VecDeque<NaturalSourceWireAck>>);
++
++/// 🌐️ The park of this process's kernel.
++pub static NATURAL_RECEIPTS: NaturalReceiptPark = NaturalReceiptPark::new();
++
++impl NaturalReceiptPark {
++    pub const fn new() -> Self {
++        Self(Mutex::new(VecDeque::new()))
++    }
++
++    fn receipts(&self) -> MutexGuard<'_, VecDeque<NaturalSourceWireAck>> {
++        self.0.lock().unwrap_or_else(PoisonError::into_inner)
++    }
++
++    /// 📥️ Notes the receipt one turn of `instance` carried, if it carried one.
++    pub fn park(&self, instance: u32, status: &CommandIngressStatus) {
++        let CommandIngressStatus::NaturalSourceAck(ack) = status else { return };
++        if ack.owner != u64::from(instance) { return; }
++        let mut receipts = self.receipts();
++        receipts.retain(|parked| (parked.owner, parked.seq, parked.phase) != (ack.owner, ack.seq, ack.phase));
++        if receipts.len() == NATURAL_RECEIPT_CAPACITY { receipts.pop_front(); }
++        receipts.push_back(ack.clone());
++    }
++
++    /// ✅️ Drops the copy of a receipt that reached its transfer on its own turn.
++    pub fn answered(&self, status: &CommandIngressStatus) {
++        if let CommandIngressStatus::NaturalSourceAck(ack) = status {
++            self.receipts().retain(|parked| parked != ack);
++        }
++    }
++
++    /// 📬️ The parked receipt that answers what the transfer is about to cross for; `event` is that crossing.
++    pub fn claim(&self, instance: u32, ask: &mut NaturalReceiptAsk, event: &Event) -> Option<CommandIngressStatus> {
++        match event {
++            Event::NaturalSourcePrepare(prepare) => ask.0 = Some((prepare.seq, Phase::Prepare, 0)),
++            Event::NaturalSourceControl(control) => ask.0 = Some((control.seq, match control.control {
++                NaturalSourceWireControl::Begin => Phase::Begin,
++                NaturalSourceWireControl::Complete => Phase::Complete,
++                NaturalSourceWireControl::Cancel => Phase::Cancel,
++            }, 0)),
++            Event::CommandIngressPage { cursor, .. } if cursor.kind == NATURAL_SOURCE_COMMAND_KIND => ask.0 = Some((cursor.seq, Phase::Page, cursor.page_index)),
++            _ => {}
++        }
++        let (seq, phase, first) = ask.0?;
++        let mut receipts = self.receipts();
++        let index = receipts.iter().position(|parked| parked.owner == u64::from(instance) && parked.seq == seq && parked.phase == phase
++            && (phase != Phase::Page || parked.page_index.is_none_or(|page| page >= first)))?;
++        receipts.remove(index).map(CommandIngressStatus::NaturalSourceAck)
++    }
++
++    /// 🧹️ Drops everything held for an instance whose transfer ended or which closed.
++    pub fn forget(&self, instance: u32) {
++        self.receipts().retain(|parked| parked.owner != u64::from(instance));
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-source.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-source.rs
+index a9df6c0..1760e63 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/📂️natural-source.rs
+@@ -5,12 +5,36 @@ use semio_framework::kernel::{
+     NaturalSourceWirePhase as Phase, NaturalSourceWireResult as Receipt, COMMAND_PAGE_MAXIMUM_BYTES,
+     NATURAL_SOURCE_COMMAND_KIND,
+ };
+-use std::{future::Future, io::Read, time::{Duration, Instant}};
++use std::{collections::VecDeque, future::Future, io::Read, ops::Range, time::{Duration, Instant}};
+ 
+-enum Crossing<'a> {
++const RECEIPT_DEADLINE: Duration = Duration::from_secs(300);
++const COMPLETION_DEADLINE: Duration = Duration::from_secs(3_600);
++
++/// 🚚️ How file bytes ride the command lane: the extent of one page and how many pages one turn may stage.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct NaturalSourceCarriage {
++    pub page_bytes: usize,
++    pub pages_per_turn: usize,
++}
++
++/// 📄️ The carriage of the kernel's command page event: one fixed command page a turn.
++pub const COMMAND_PAGE_CARRIAGE: NaturalSourceCarriage = NaturalSourceCarriage { page_bytes: COMMAND_PAGE_MAXIMUM_BYTES, pages_per_turn: 1 };
++
++/// 📚️ The guest's own page extent and turn window, for a carriage that stages several pages before one poll.
++///
++/// 🔗️ React twin `📚️natural-source` (`NATURAL_SOURCE_PAGE_BYTES`, `NATURAL_SOURCE_PAGES_PER_TURN`).
++#[allow(dead_code)]
++pub const PAGED_CARRIAGE: NaturalSourceCarriage = NaturalSourceCarriage { page_bytes: 65_536, pages_per_turn: 16 };
++
++/// 📨️ One crossing to the guest: an event, or the pages staged before one poll.
++pub enum NaturalSourceCrossing {
++    Event(Event),
++    Pages(Vec<(CommandPageCursor, Vec<u8>)>),
++}
++
++enum Control {
+     Prepare,
+     Begin,
+-    Page(u32, &'a [u8]),
+     Complete,
+     Cancel,
+ }
+@@ -19,46 +43,84 @@ struct Transfer {
+     prepare: NaturalSourcePrepare,
+     loan: Option<NaturalSourceWireLoan>,
+     generation: u64,
++    page_count: u32,
+ }
+ 
+-/// 🎛️ Keeps one read page until the guest admits its exact position and reports progress.
++/// 🎛️ Streams the source over the kernel's command page event, one page a crossing.
+ pub async fn stream<F: Future<Output = Result<CommandIngressStatus, String>>>(
+     prepare: NaturalSourcePrepare,
+-    mut source: impl Read,
++    source: impl Read,
+     mut cross: impl FnMut(Event, bool) -> F,
+     current: impl Fn() -> bool,
++    progress: impl FnMut(u64, u64),
++) -> Result<Option<NaturalSourceWireAck>, String> {
++    stream_carried(prepare, source, COMMAND_PAGE_CARRIAGE, move |crossing, closing| {
++        let request = command_event(crossing).map(|event| cross(event, closing));
++        async move {
++            match request {
++                Ok(request) => request.await,
++                Err(error) => Err(error),
++            }
++        }
++    }, current, progress).await
++}
++
++fn command_event(crossing: NaturalSourceCrossing) -> Result<Event, String> {
++    match crossing {
++        NaturalSourceCrossing::Event(event) => Ok(event),
++        NaturalSourceCrossing::Pages(pages) => match <[(CommandPageCursor, Vec<u8>); 1]>::try_from(pages) {
++            Ok([(cursor, bytes)]) => Ok(Event::CommandIngressPage { cursor, bytes: FixedCommandPage::try_copy_from(&bytes).map_err(|error| error.describe())? }),
++            Err(_) => Err("natural-source.carriage".into()),
++        },
++    }
++}
++
++/// 🪟️ Drives prepare, begin, every page and complete. Up to a turn's window of pages is staged at once; the guest's receipt is cumulative, what it did not take is staged again, and the window is one more than it last took, doubling back while it takes all. Answers the completion receipt, accepted or refused, with its notice; `None` when `current` turned false, after the guest's loan was cancelled.
++pub async fn stream_carried<F: Future<Output = Result<CommandIngressStatus, String>>>(
++    prepare: NaturalSourcePrepare,
++    mut source: impl Read,
++    carriage: NaturalSourceCarriage,
++    mut cross: impl FnMut(NaturalSourceCrossing, bool) -> F,
++    current: impl Fn() -> bool,
+     mut progress: impl FnMut(u64, u64),
+ ) -> Result<Option<NaturalSourceWireAck>, String> {
+     if prepare.instance_id == 0 || prepare.seq == 0 || prepare.extent == 0 {
+         return Err("natural-source.invalid-prepare".into());
+     }
+-    let mut transfer = Transfer { prepare, loan: None, generation: 0 };
+-    let extent = u64::from(transfer.prepare.extent);
++    let extent = u64::from(prepare.extent);
++    let page_count = prepare.extent.div_ceil(carriage.page_bytes as u32);
++    let mut transfer = Transfer { prepare, loan: None, generation: 0, page_count };
+     let result = async {
+-        transfer.cross(Crossing::Prepare, &mut cross, &current).await?;
+-        transfer.cross(Crossing::Begin, &mut cross, &current).await?;
+-        let mut page = [0; COMMAND_PAGE_MAXIMUM_BYTES];
+-        let mut offset = 0;
+-        let mut index = 0;
+-        while offset < extent {
++        transfer.control(Control::Prepare, &mut cross, &current).await?;
++        transfer.control(Control::Begin, &mut cross, &current).await?;
++        progress(0, extent);
++        let mut window: VecDeque<Vec<u8>> = VecDeque::with_capacity(carriage.pages_per_turn);
++        let (mut read, mut done, mut index, mut offered) = (0_u64, 0_u64, 0_u32, carriage.pages_per_turn);
++        loop {
+             if !current() { return Ok(None); }
+-            let count = (extent - offset).min(COMMAND_PAGE_MAXIMUM_BYTES as u64) as usize;
+-            source.read_exact(&mut page[..count]).map_err(|error| error.to_string())?;
+-            transfer.cross(Crossing::Page(index, &page[..count]), &mut cross, &current).await?;
+-            offset += count as u64;
+-            index += 1;
+-            progress(offset, extent);
++            while window.len() < carriage.pages_per_turn && read < extent {
++                let mut page = vec![0; (extent - read).min(carriage.page_bytes as u64) as usize];
++                source.read_exact(&mut page).map_err(|error| error.to_string())?;
++                read += page.len() as u64;
++                window.push_back(page);
++            }
++            if window.is_empty() { break; }
++            let staged = offered.min(window.len());
++            let taken = transfer.admit(window.iter().take(staged), index, &mut cross, &current).await?;
++            offered = carriage.pages_per_turn.min(if taken < staged { taken + 1 } else { offered * 2 });
++            index += taken as u32;
++            done += window.drain(..taken).map(|page| page.len() as u64).sum::<u64>();
++            progress(done, extent);
+         }
+-        if !current() { return Ok(None); }
+-        if source.read(&mut page[..1]).map_err(|error| error.to_string())? != 0 {
++        if source.read(&mut [0]).map_err(|error| error.to_string())? != 0 {
+             return Err("natural-source.changed-extent".to_owned());
+         }
+-        let complete = transfer.cross(Crossing::Complete, &mut cross, &current).await?;
++        let complete = transfer.control(Control::Complete, &mut cross, &current).await?;
+         Ok(current().then_some(complete))
+     }.await;
+     if matches!(result, Ok(Some(_))) { return result; }
+     if transfer.loan.is_some() {
+-        if let Err(close) = transfer.cross(Crossing::Cancel, &mut cross, &|| true).await {
++        if let Err(close) = transfer.control(Control::Cancel, &mut cross, &|| true).await {
+             return Err(match result {
+                 Err(failure) => format!("{failure}; natural-source close: {close}"),
+                 _ => close,
+@@ -69,46 +131,85 @@ pub async fn stream<F: Future<Output = Result<CommandIngressStatus, String>>>(
+ }
+ 
+ impl Transfer {
+-    async fn cross<F: Future<Output = Result<CommandIngressStatus, String>>>(
+-        &mut self, crossing: Crossing<'_>, cross: &mut impl FnMut(Event, bool) -> F, current: &impl Fn() -> bool,
++    async fn control<F: Future<Output = Result<CommandIngressStatus, String>>>(
++        &mut self, control: Control, cross: &mut impl FnMut(NaturalSourceCrossing, bool) -> F, current: &impl Fn() -> bool,
+     ) -> Result<NaturalSourceWireAck, String> {
+-        let deadline = Instant::now() + Duration::from_secs(300);
+-        let (phase, index) = match crossing {
+-            Crossing::Prepare => (Phase::Prepare, None),
+-            Crossing::Begin => (Phase::Begin, None),
+-            Crossing::Page(index, _) => (Phase::Page, Some(index)),
+-            Crossing::Complete => (Phase::Complete, None),
+-            Crossing::Cancel => (Phase::Cancel, None),
++        let (phase, allowed) = match control {
++            Control::Prepare => (Phase::Prepare, RECEIPT_DEADLINE),
++            Control::Begin => (Phase::Begin, RECEIPT_DEADLINE),
++            Control::Complete => (Phase::Complete, COMPLETION_DEADLINE),
++            Control::Cancel => (Phase::Cancel, RECEIPT_DEADLINE),
+         };
++        let deadline = Instant::now() + allowed;
+         let mut offer = true;
+         loop {
+             if !current() { return Err("natural-source.cancelled".into()); }
+             if Instant::now() >= deadline { return Err("natural-source.ack-stalled".into()); }
+-            let event = if offer { self.event(&crossing)? } else { Event::Wake };
+-            offer = match cross(event, phase == Phase::Cancel).await? {
++            let event = if offer { self.event(&control)? } else { Event::Wake };
++            offer = match cross(NaturalSourceCrossing::Event(event), phase == Phase::Cancel).await? {
+                 CommandIngressStatus::NaturalSourceAck(ack) => {
+-                    self.check_ack(&ack, phase, index)?;
++                    self.check_ack(&ack, phase, 0..0)?;
+                     match ack.result {
+                         Receipt::Accepted => return Ok(ack),
+                         Receipt::Stale if phase == Phase::Cancel => return Ok(ack),
+                         Receipt::Stale => return Err("natural-source.stale".into()),
++                        Receipt::Refused if phase == Phase::Complete => return Ok(ack),
++                        Receipt::Refused if phase == Phase::Prepare => return Err("natural-source.unsupported".into()),
+                         Receipt::Refused => return Err("natural-source.refused".into()),
+                         Receipt::Retry => true,
+                         Receipt::Pending => false,
+                     }
+                 }
+                 CommandIngressStatus::Idle => false,
+-                CommandIngressStatus::Backpressure(cursor) if index.is_some_and(|i| cursor == self.cursor(i)) => true,
+                 _ => return Err("natural-source.foreign-ingress".into()),
+             };
+         }
+     }
+ 
+-    fn check_ack(&mut self, ack: &NaturalSourceWireAck, phase: Phase, index: Option<u32>) -> Result<(), String> {
++    /// 🎟️ Stages `pages` from index `first` until the guest has taken at least one and answers how many; a staging turn without a receipt took nothing.
++    async fn admit<'a, F: Future<Output = Result<CommandIngressStatus, String>>>(
++        &mut self, pages: impl ExactSizeIterator<Item = &'a Vec<u8>> + Clone, first: u32,
++        cross: &mut impl FnMut(NaturalSourceCrossing, bool) -> F, current: &impl Fn() -> bool,
++    ) -> Result<usize, String> {
++        let indices = first..first + pages.len() as u32;
++        let deadline = Instant::now() + RECEIPT_DEADLINE;
++        let mut offer = true;
++        loop {
++            if !current() { return Err("natural-source.cancelled".into()); }
++            if Instant::now() >= deadline { return Err("natural-source.ack-stalled".into()); }
++            let crossing = if offer {
++                NaturalSourceCrossing::Pages(indices.clone().zip(pages.clone()).map(|(index, page)| (self.cursor(index), page.clone())).collect())
++            } else {
++                NaturalSourceCrossing::Event(Event::Wake)
++            };
++            match cross(crossing, false).await? {
++                CommandIngressStatus::NaturalSourceAck(ack) => {
++                    self.check_ack(&ack, Phase::Page, indices.clone())?;
++                    match ack.result {
++                        Receipt::Accepted => return Ok(ack.page_index.map_or(0, |index| (index - first + 1) as usize)),
++                        Receipt::Stale => return Err("natural-source.stale".into()),
++                        Receipt::Refused => return Err("natural-source.refused".into()),
++                        Receipt::Retry => offer = true,
++                        Receipt::Pending => offer = false,
++                    }
++                }
++                CommandIngressStatus::Idle => {}
++                CommandIngressStatus::Backpressure(cursor) if cursor == self.cursor(first) => offer = true,
++                _ => return Err("natural-source.foreign-ingress".into()),
++            }
++        }
++    }
++
++    fn check_ack(&mut self, ack: &NaturalSourceWireAck, phase: Phase, indices: Range<u32>) -> Result<(), String> {
+         let invalid = "natural-source.foreign-ack";
++        let placed = match (phase, ack.result) {
++            (Phase::Page, Receipt::Accepted | Receipt::Pending) => ack.page_index.is_some_and(|index| indices.contains(&index)),
++            (Phase::Page, _) => true,
++            _ => ack.page_index.is_none(),
++        };
+         if ack.owner != u64::from(self.prepare.instance_id) || ack.seq != self.prepare.seq
+             || ack.kind != NATURAL_SOURCE_COMMAND_KIND || ack.extent != self.prepare.extent
+-            || ack.phase != phase || ack.page_index != index
++            || ack.phase != phase || !placed
+         { return Err(invalid.into()); }
+         if phase != Phase::Prepare {
+             return if ack.loan.is_some() && ack.loan == self.loan { Ok(()) } else { Err(invalid.into()) };
+@@ -128,16 +229,12 @@ impl Transfer {
+         Ok(())
+     }
+ 
+-    fn event(&self, crossing: &Crossing<'_>) -> Result<Event, String> {
+-        let control = match crossing {
+-            Crossing::Prepare => return Ok(Event::NaturalSourcePrepare(self.prepare.clone())),
+-            Crossing::Page(index, bytes) => return Ok(Event::CommandIngressPage {
+-                cursor: self.cursor(*index),
+-                bytes: FixedCommandPage::try_copy_from(bytes).map_err(|error| error.describe())?,
+-            }),
+-            Crossing::Begin => NaturalSourceWireControl::Begin,
+-            Crossing::Complete => NaturalSourceWireControl::Complete,
+-            Crossing::Cancel => NaturalSourceWireControl::Cancel,
++    fn event(&self, control: &Control) -> Result<Event, String> {
++        let control = match control {
++            Control::Prepare => return Ok(Event::NaturalSourcePrepare(self.prepare.clone())),
++            Control::Begin => NaturalSourceWireControl::Begin,
++            Control::Complete => NaturalSourceWireControl::Complete,
++            Control::Cancel => NaturalSourceWireControl::Cancel,
+         };
+         Ok(Event::NaturalSourceControl(NaturalSourceControlEvent {
+             loan: self.loan.clone().ok_or("natural-source.missing-loan")?,
+@@ -151,7 +248,7 @@ impl Transfer {
+             owner: u64::from(self.prepare.instance_id), generation: self.generation,
+             instance: self.prepare.instance_id, seq: self.prepare.seq, kind: NATURAL_SOURCE_COMMAND_KIND,
+             command_index: 0, command_count: 1, item_count: 1, page_index: index,
+-            page_count: self.prepare.extent.div_ceil(COMMAND_PAGE_MAXIMUM_BYTES as u32), metadata: self.prepare.extent,
++            page_count: self.page_count, metadata: self.prepare.extent,
+         }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
+index 101b16d..8543975 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -50,7 +50,12 @@ pub use native_handle_doors::{
+ mod native_original_media;
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "🎞️original-media/📂️natural-source.rs"]
+-mod native_natural_source;
++mod natural_source;
++#[cfg(not(target_arch = "wasm32"))]
++#[path = "🎞️original-media/📂️natural-file-action.rs"]
++mod natural_file_action;
++#[cfg(not(target_arch = "wasm32"))]
++pub use natural_file_action::{natural_file_action, NaturalFileAction, NaturalFileFailure, NaturalFileOutcome, NaturalFileTarget};
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_original_media::NativeOriginalMediaRequest;
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🧮️declaration.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🧮️declaration.rs
+index 40d1ba4..de7e7b5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🧮️declaration.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🧮️declaration.rs
+@@ -36,6 +36,15 @@ impl NativeMediaDeclaration {
+             })
+     }
+ 
++    /// 📚️ The declaration under which the app's natural file is paged into a fresh instance.
++    pub fn natural_source(&self) -> Option<semio_framework::kernel::NaturalSourceWireDeclaration> {
++        let extension = self.extension().filter(|_| self.reference)?;
++        Some(semio_framework::kernel::NaturalSourceWireDeclaration {
++            format_kind: self.format_kind.clone(), media_type: self.mime.clone(),
++            extension: format!(".{extension}"), binary: true,
++        })
++    }
++
+     pub fn filename(&self) -> &str { &self.filename }
+ 
+     /// 📂 Uses the manifest-owned extension in the native Save picker.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+index 054313d..08f6e33 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -127,6 +127,14 @@ use semio_framework_value::ToValue;
+         Ok(outcome)
+     }
+ 
++    /// 🎬️ One turn of a file action's natural source on a live instance, settled like a command turn.
++    pub async fn exchange_natural_file(client: &KernelClient, instance_id: u32, event: Event) -> Result<ExchangeOutcome, ProgramFault> {
++        let mut outcome = client.exchange_original_media(instance_id, event).await?;
++        settle_guest_blobs(client, instance_id, &mut outcome).await?;
++        observe_ephemeral(instance_id, &outcome.frames).await;
++        Ok(outcome)
++    }
++
+     /// 🫙️ The native half of the guest's `blob-write` and `blob-load`: each request of a turn is served from the content
+     /// store and completed on the same instance, whose frames and remaining effects join the turn's, until none is left.
+     async fn settle_guest_blobs(client: &KernelClient, instance_id: u32, outcome: &mut ExchangeOutcome) -> Result<(), ProgramFault> {

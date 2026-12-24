@@ -1,0 +1,20 @@
+{
+ "start": [2026, 1, 1],
+ "hours": 48,
+ "zone": {"name": "Büro, Süd", "floorAreaM2": 20, "heatingW": 1000, "lightingW": 100, "equipmentW": 50},
+ "prices": {"currency": "CHF", "electricityPerKwh": 0.5, "electricityPerKwMonth": 2, "electricityPerMonth": 10},
+ "expected": {
+  "lightingKwh": 4.8,
+  "equipmentKwh": 2.4,
+  "consumedKwh": 7.2,
+  "idealHeatingKwh": 48,
+  "siteKwh": 55.2,
+  "sourceKwh": 79.2,
+  "euiKwhM2": 2.76,
+  "electricityCost": 13.9,
+  "summaryEn": [["Heating", "48", "2.4"], ["Interior lighting", "5", "0.2"], ["Interior equipment", "2", "0.1"], ["Consumption: Electricity", "7", "0.4"], ["Ideal-loads heating (load, not a fuel)", "48", "2.4"]],
+  "summaryDe": [["Heizen", "48", "2,4"], ["Innenbeleuchtung", "5", "0,2"], ["Geräte innen", "2", "0,1"], ["Verbrauch: Strom", "7", "0,4"], ["Ideale Heizlast (Last, kein Brennstoff)", "48", "2,4"]],
+  "seriesHeaderEn": ["Hour", "Date", "Hour ending", "Heating load [W]", "Cooling load [W]", "Consumption: Electricity [W]", "Ideal-loads heating [W]", "Grid import [W]"],
+  "firstSeriesRow": ["0", "2026-01-01", "1", "1000", "0", "150", "1000", "150"]
+ }
+}

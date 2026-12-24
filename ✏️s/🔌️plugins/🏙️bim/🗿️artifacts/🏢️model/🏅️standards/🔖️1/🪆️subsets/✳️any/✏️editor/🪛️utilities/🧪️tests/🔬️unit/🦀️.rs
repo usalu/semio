@@ -47,3 +47,9 @@ async fn every_utility_has_an_english_and_a_german_label_and_the_hotkeys_are_a_l
     assert_eq!(move_rotate_slab_walls_and_split, [Some("e"), Some("q"), Some("shift+s"), Some("shift+w")], "the tools the audit found without a key have one");
     assert!(draws("wall") && !draws(DEFAULT_UTILITY));
 }
+
+/// 🚦️ No utility greys out the rail: each only says what a click in the drawing does, and arming another tool or running a command during a gesture is how a gesture is left.
+#[semio_framework_async_macros::async_test]
+async fn no_utility_blocks_the_window_actions() {
+    assert_eq!(definitions().iter().filter(|utility| !utility.allows_actions_while_active).map(|utility| utility.id.clone()).collect::<Vec<_>>(), Vec::<String>::new());
+}

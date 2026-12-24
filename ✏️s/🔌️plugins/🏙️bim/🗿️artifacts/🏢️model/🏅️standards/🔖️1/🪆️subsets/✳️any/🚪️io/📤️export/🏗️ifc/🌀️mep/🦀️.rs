@@ -69,15 +69,15 @@ fn segment_type(x: &mut Export<'_>, types: &mut BTreeMap<String, u64>, kind: Mep
 
 fn segment(x: &mut Export<'_>, types: &mut BTreeMap<String, u64>, id: &str, row: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::MepElement) {
     let Some(storey) = x.storeys.get(&row.storey).copied() else {
-        x.skip("mep element", id, "its storey is missing");
+        x.skip("mep-element", id, "storey-missing");
         return;
     };
     let Some(value) = x.inferred.mep.get(id) else {
-        x.skip("mep element", id, "it is not inferred");
+        x.skip("mep-element", id, "not-inferred");
         return;
     };
     if !value.buildable() {
-        x.skip("mep element", id, "its section or path has no extent");
+        x.skip("mep-element", id, "no-extent");
         return;
     }
     let kind = value.section.kind;

@@ -14,6 +14,58 @@ use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
 use crate::snapshot::reference::EnergyModelSnapshot;
 
 #[path = "."]
+pub mod create_glazing_material {
+    #[path = "🧊️create-glazing/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "🧊️create-glazing/🧊️reference/🦀️.rs"]
+    mod reference;
+    #[path = "🧊️create-glazing/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🧊️create-glazing/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+
+#[path = "."]
+pub mod delete_glazing_material {
+    #[path = "🫗️delete-glazing/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "🫗️delete-glazing/🧊️reference/🦀️.rs"]
+    mod reference;
+    #[path = "🫗️delete-glazing/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🫗️delete-glazing/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+
+#[path = "."]
+pub mod create_gas_material {
+    #[path = "🫧️create-gas/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "🫧️create-gas/🧊️reference/🦀️.rs"]
+    mod reference;
+    #[path = "🫧️create-gas/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🫧️create-gas/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+
+#[path = "."]
+pub mod delete_gas_material {
+    #[path = "💨️delete-gas/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "💨️delete-gas/🧊️reference/🦀️.rs"]
+    mod reference;
+    #[path = "💨️delete-gas/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "💨️delete-gas/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+
+#[path = "."]
 pub mod rename_gas_material {
     #[path = "🔘️rename-gas/🦀️.rs"]
     mod component;
@@ -92,6 +144,10 @@ pub mod change_gas_material_gas {
 }
 
 pub use rename_gas_material::{rename_gas_material, RenameGasMaterial};
+pub use create_glazing_material::{create_glazing_material, CreateGlazingMaterial};
+pub use delete_glazing_material::{delete_glazing_material, DeleteGlazingMaterial};
+pub use create_gas_material::{create_gas_material, CreateGasMaterial};
+pub use delete_gas_material::{delete_gas_material, DeleteGasMaterial};
 pub use change_glazing_material_thickness::{change_glazing_material_thickness, ChangeGlazingMaterialThickness};
 pub use change_glazing_material_conductivity::{change_glazing_material_conductivity, ChangeGlazingMaterialConductivity};
 pub use rename_glazing_material::{rename_glazing_material, RenameGlazingMaterial};

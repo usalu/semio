@@ -34,8 +34,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: "sequence.sequence".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.md".into()],
-        import_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.md".into()],
+        export_stdio_kinds: semio_s_artifact_sequence_sequence_schema::SEQUENCE_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: semio_s_artifact_sequence_sequence_schema::SEQUENCE_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

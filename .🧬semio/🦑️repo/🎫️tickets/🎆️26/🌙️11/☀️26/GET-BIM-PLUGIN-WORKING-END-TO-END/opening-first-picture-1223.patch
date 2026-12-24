@@ -1,0 +1,346 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-23 13:09:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-23 13:09:49
+@@ -10,7 +10,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
+ use semio_framework_artifact_reference::Dialect;
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, with_view_deferred, with_view_demand};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, with_view_deferred, with_view_demand};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
+ use semio_plugin::app::InteractionView;
+ use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
+@@ -103,14 +103,30 @@
+ 
+ /// 🎯️ What a read asks of the inference: what it shows for a mounted view, whose background run brings the rest ([`ArtifactEditor::pending_effects`]), and everything for a read nothing follows up.
+ fn asked(doc: &ArtifactView<'_, ModelSnapshot>, shown: Demand) -> Demand {
+-    if doc.committed_render_operation().is_some() { shown } else { Demand::all() }
++    if doc.render_operation().is_some() { shown } else { Demand::all() }
+ }
+ 
+-/// 🚨️ The findings of the model by severity once they are checked, and until then how far the check is in percent. Nothing of a mounted view is computed for this line.
++/// 🚨️ The findings of the model by severity once they are checked, and until then how far the check is in percent. Nothing of a mounted view is computed for this line, so no picture waits for it.
+ fn problems_of(doc: &ArtifactView<'_, ModelSnapshot>) -> (Option<semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts>, Option<u8>) {
+-    with_view_demand(doc.instance(), doc, &asked(doc, Demand::default()), |inference, open| (open.is_none().then_some(inference.diagnostic_index.total), open.map(|run| (run.fraction * 100.0) as u8)))
++    match doc.render_operation() {
++        Some(operation) => findings(doc.instance(), operation.canonical_base_revision, |found| match found {
++            Ok(inference) => (Some(inference.diagnostic_index.total), None),
++            Err(run) => (None, Some((run.fraction * 100.0) as u8)),
++        }),
++        None => with_view_demand(doc.instance(), doc, &Demand::all(), |inference, _| (Some(inference.diagnostic_index.total), None)),
++    }
+ }
+ 
++/// 🥈️ The checks an open panel waits for.
++fn awaited(body_key: &str) -> Option<u64> {
++    match body_key {
++        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY => Some(kinds::DIAGNOSTIC_INDEX),
++        semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::CLASHES_KEY => Some(kinds::CLASHES),
++        semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::RULES_KEY => Some(kinds::RULES),
++        _ => None,
++    }
++}
++
+ /// 🧮️ What the body `body_key` waits for. A body that reads only the model asks for nothing, the checks' panels wait for the background run, and the properties of one selected entry ask for what its own fields show (a larger selection shows none).
+ fn demand_of(body_key: &str, snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, elements: &[String], library: &[String]) -> Demand {
+     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{section, sheet, world};
+@@ -149,6 +165,9 @@
+     let labels = bim_labels(view_state);
+     let utility = semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view_state);
+     let windows = || TreeWindows::for_body(view_state, body_key);
++    if let Some(checks) = awaited(body_key) {
++        prefer_panel(instance, &Demand::of(checks));
++    }
+     let node = if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY {
+         plan_body(instance, doc, cfg, view_state, utility, elements, hover, preview)?
+     } else if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-23 13:09:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs	2026-12-23 13:09:49
+@@ -17,7 +17,7 @@
+ use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::live::live;
+-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, Demand, ModelNode, FUNDED_STEP_NODES};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, Demand, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, world};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::{preset, PRESETS};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -59,8 +59,9 @@
+     };
+     let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+     let selected = [id.to_string()];
++    let held = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.computed_total());
+     BimModelApp::window_engagements(&doc, &cfg, &plan_window);
+-    lean("the status line");
++    assert_eq!(instance::lend_handle(&owner, instance::DOCUMENT, |session| session.computed_total()), held, "the status line computes nothing");
+     for body in [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, schedule::BODY_KEY, outliner::BODY_KEY, options::BODY_KEY, properties::BODY_KEY, library::BODY_KEY, families::BODY_KEY, classification::BODY_KEY, diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, coordination::ISSUES_KEY] {
+         BimModelApp::render_with_instance_operation_owner(&owner, body, &doc, &cfg, &plan_window).expect("the body renders");
+         lean(body);
+@@ -129,35 +130,74 @@
+     }
+ }
+ 
++/// 🪟️ The view the host hands the status line: the live revision, not marked as the committed source.
++async fn lined<'a>(snapshot: &'a ModelSnapshot, history: &'a HistoryView, owner: &ArtifactInstanceOperationOwnerHandle, revision: u8) -> ArtifactView<'a, ModelSnapshot> {
++    committed(snapshot, history, owner, revision).await.with_committed_render_snapshot(false)
++}
++
+ #[semio_framework_async_macros::async_test]
+-async fn opening_computes_every_node_once_in_few_background_slices_that_no_plain_command_ends() {
++async fn opening_computes_every_node_exactly_once_across_renders_status_line_and_background_job() {
+     let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+     let snapshot = demo();
+     let history = HistoryView::empty();
+     let config = BimConfig::default();
+     let cfg = ConfigView { snapshot: &config, window: None };
+     let doc = committed(&snapshot, &history, &owner, 7).await;
++    let line = lined(&snapshot, &history, &owner, 7).await;
+     let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+-    BimModelApp::window_engagements(&doc, &cfg, &plan_window);
++    let total = |name| instance::lend_handle(&owner, name, |session| session.computed_total());
++    let status = || format!("{:?}", BimModelApp::window_engagements(&line, &cfg, &plan_window));
++    let checking = BimLabels::counted(BimLabels::NATIVE_EN.status_checking_progress, 0);
++
++    assert!(status().contains(&checking), "the status line says it is checking");
++    assert_eq!(total(instance::DOCUMENT) + total(instance::PREVIEW), 0, "the status line computes nothing");
+     for body in [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY] {
+         BimModelApp::render_with_instance_operation_owner(&owner, body, &doc, &cfg, &plan_window).expect("the body renders");
++        status();
+     }
++    let mut wanted = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.ready().clone());
++    wanted.add(&Demand::checks());
++
++    assert!(instance::claim_background(Some(&owner), [7; 32]), "a job is due");
+     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&plan_window), None, None);
+     ctx.gestures = Some(owner.clone());
+     let wall = snapshot.walls.keys().next().expect("the reference model has a wall").clone();
+     let rename = set_field::SetField { ids: vec![wall], field: "name".into(), value: "Opened".into() };
+     let emit = set_field::handle(&rename, &doc, &cfg, &mut ctx).expect("a command");
+     let mut slices = 0;
+-    let mut computed = 0;
+     while instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([7; 32], &snapshot, slices == 0)).expect("a background slice runs").is_some() {
+-        computed += instance::report(Some(&owner)).computed;
+         instance::record_mutations(Some(&owner), &snapshot, &emit.artifact_mutations[..0]);
+         slices += 1;
+         assert!(slices < 1000, "the background run ends");
+     }
+-    computed += instance::report(Some(&owner)).computed;
+     assert!(instance::checking(Some(&owner)).is_none(), "a command without mutations does not end the background run");
+-    let nodes = instance::report(Some(&owner)).nodes;
+-    assert!(computed <= nodes, "{computed} computes for {nodes} nodes: something was computed twice");
++    assert!(!status().contains(&checking), "the count follows");
++
++    let mut once = ModelInferenceSession::new();
++    once.try_toward(None, &snapshot, &wanted, usize::MAX).expect("infers what was demanded");
++    assert_eq!(total(instance::DOCUMENT), once.report().computed, "every node was computed exactly once");
++    assert_eq!(total(instance::PREVIEW), 0, "nothing was read on a second session");
++    let nodes = once.report().nodes;
+     assert!(slices <= 16 + nodes / FUNDED_STEP_NODES, "{slices} slices for {nodes} nodes");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_first_render_of_the_plan_demands_only_what_it_draws() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json")).unwrap();
++    let listed: Vec<&str> = fixture["first"]["plan"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect();
++    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
++    let snapshot = demo();
++    let history = HistoryView::empty();
++    let config = BimConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    let doc = committed(&snapshot, &history, &owner, 7).await;
++    let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
++    BimModelApp::window_engagements(&lined(&snapshot, &history, &owner, 7).await, &cfg, &plan_window);
++    BimModelApp::render_with_instance_operation_owner(&owner, plan::BODY_KEY, &doc, &cfg, &plan_window).expect("the plan renders");
++
++    let demanded = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.ready().clone());
++    let window = plan::config::current(&cfg);
++    let (drawn, storey) = (plan::active_view(&snapshot, &window).unwrap_or_default(), plan::active_storey(&snapshot, &window).unwrap_or_default());
++    assert_eq!(NodeKind::ALL.iter().filter(|kind| demanded.kinds & kind.bit() != 0).map(|kind| kind.name()).collect::<Vec<_>>(), listed);
++    assert_eq!(demanded.nodes.into_iter().collect::<Vec<_>>(), Demand::default().with(ModelNode::View(drawn)).with(ModelNode::Plan(storey)).nodes.into_iter().collect::<Vec<_>>());
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json	2026-12-23 13:09:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json	2026-12-23 13:09:49
+@@ -21,6 +21,9 @@
+     },
+     "untouched": ["solid", "quantity", "totals", "schedule", "zone", "scheme", "diagnostics", "diagnostic-index", "sheet", "probe", "clash-set", "rule", "envelope", "energy-totals", "structural-analysis"]
+   },
++  "first": {
++    "plan": ["storey", "wall-layout", "curtain-layout", "opening-frame", "room", "option-scope"]
++  },
+   "guard": {
+     "wall": "w-south",
+     "offset": 0.1,
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-23 13:09:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-23 13:09:49
+@@ -83,6 +83,11 @@
+         Self { kinds, nodes: BTreeSet::new() }
+     }
+ 
++    /// 🚨️ What the checks and counts read: everything but the drawings, sheets and tables, which are brought up when a window shows them or a file needs them.
++    pub fn checks() -> Self {
++        Self::of(kinds::ALL & !(kinds::PLANS | kinds::VIEWS | kinds::SHEETS | kinds::SCHEDULES))
++    }
++
+     /// ♾️ Everything: what a file or an acceptance check waits for.
+     pub fn all() -> Self {
+         Self::of(kinds::ALL)
+@@ -233,6 +238,9 @@
+     hidden: BTreeSet<ModelNode>,
+     background: Option<[u8; 32]>,
+     first: Demand,
++    panels: Demand,
++    unanswered: Option<[u8; 32]>,
++    computed_total: usize,
+ }
+ 
+ impl Default for ModelInferenceSession {
+@@ -259,7 +267,7 @@
+     pub fn with_cache_budget(bytes: usize) -> Self {
+         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
+         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
+-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default() }
++        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, computed_total: 0 }
+     }
+ 
+     /// 💡️ What the last complete run produced (the default inference before the first).
+@@ -295,9 +303,38 @@
+         self.first.add(demand);
+     }
+ 
+-    /// 🎟️ Whether a background job is due for `revision`: answers `true` once for each revision with an open run.
++    /// 🥈️ What an open panel shows without having waited for it: brought up after what the windows show, together with the findings the status line counts.
++    pub fn prefer_panel(&mut self, demand: &Demand) {
++        self.panels.add(demand);
++    }
++
++    /// 🚨️ How far the checks are: `None` once everything that findings and counts read is current, whatever drawing nobody shows is still open.
++    pub fn check_progress(&self) -> Option<RunProgress> {
++        self.open.filter(|_| !self.ready.covers(&Demand::checks()))
++    }
++
++    /// 🚦️ How far the checks of revision `revision` are, computing nothing: `None` once the held findings are those of that revision. A question left unanswered makes a background job due.
++    pub fn answer_checks(&mut self, revision: [u8; 32]) -> Option<RunProgress> {
++        let reached = !self.stale && self.nodes > 0 && self.settled == Some(SnapshotStamp(revision));
++        let missing = if reached { self.check_progress() } else { Some(RunProgress::default()) };
++        self.unanswered = missing.map(|_| revision);
++        missing
++    }
++
++    /// 🗂️ Everything demanded of this session that is current since the last change.
++    pub fn ready(&self) -> &Demand {
++        &self.ready
++    }
++
++    /// 🧮️ The nodes this session has computed since it was created.
++    pub fn computed_total(&self) -> usize {
++        self.computed_total
++    }
++
++    /// 🎟️ Whether a background job is due for `revision`: answers `true` once for each revision with an open run or an unanswered question.
+     pub fn claim_background(&mut self, revision: [u8; 32]) -> bool {
+-        let due = self.open.is_some() && self.settled == Some(SnapshotStamp(revision)) && self.background != Some(revision);
++        let open = self.open.is_some() && self.settled == Some(SnapshotStamp(revision));
++        let due = (open || self.unanswered == Some(revision)) && self.background != Some(revision);
+         if due {
+             self.background = Some(revision);
+         }
+@@ -350,19 +387,23 @@
+         self.report = UpdateReport { cancelled: true, fault: Some(InferenceError::Cancelled), nodes: self.nodes, ..UpdateReport::default() };
+     }
+ 
+-    /// 🌒️ One background slice for the job of `revision`: `None` once nothing is open for it, because it finished or because an edit superseded it (`first` marks the job's first slice, which may itself bring the session to the revision).
++    /// 🌒️ One background slice for the job of `revision`, in this order: what open windows wait for, then what open panels wait for and the findings, then the other checks. `None` once nothing of that is open for it, because it finished or because an edit superseded it (`first` marks the job's first slice, which may itself bring the session to the revision).
+     pub fn step_background(&mut self, revision: [u8; 32], snapshot: &ModelSnapshot, first: bool) -> Result<Option<RunProgress>, InferenceError> {
+         let stamp = Some(SnapshotStamp(revision));
+         if !first && (stamp != self.settled || self.pending.is_some()) {
+             return Ok(None);
+         }
+-        let next = if self.ready.covers(&self.first) { Demand::all() } else { self.first.clone() };
++        let current = !self.stale && stamp == self.settled && self.pending.is_none();
++        let mut panels = self.panels.clone();
++        panels.add(&Demand::of(kinds::DIAGNOSTIC_INDEX));
++        let stages = [self.first.clone(), panels, Demand::checks()];
++        let Some(next) = stages.iter().find(|stage| !current || !self.is_current(stage)) else { return Ok(None) };
+         let fuel = self.open.map_or(0, |run| run.completed / 4).clamp(BACKGROUND_STEP_NODES, FUNDED_STEP_NODES);
+-        self.try_toward(stamp, snapshot, &next, fuel)?;
++        self.try_toward(stamp, snapshot, next, fuel)?;
+         if self.open.is_none() && !self.stale {
+             self.rendered_revision = Some(revision);
+         }
+-        Ok(self.open)
++        Ok(self.open.filter(|_| !stages.iter().all(|stage| self.ready.covers(stage))))
+     }
+ 
+     /// 📝️ Adds the concrete diff of mutations emitted since the last run to the pending sum that [`sync`](Self::sync) trusts, and carries the held snapshot to what the diff leads to in place (the cost of the diff, never a clone), so the next sync verifies against it.
+@@ -502,6 +543,7 @@
+     pub fn finish_cold(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
+         let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, demand, .. } = run;
+         let computed: usize = computed_by_kind.values().sum();
++        self.computed_total += computed;
+         if epoch != self.epoch {
+             return Ok(&self.inference);
+         }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-23 13:09:49
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs	2026-12-23 13:09:49
+@@ -27,7 +27,8 @@
+ pub const DOCUMENT: &str = "bim.model-graph";
+ /// 🔭️ The name of the probe session in the instance.
+ pub const PROBE: &str = "bim.model-graph.probe";
+-const PREVIEW: &str = "bim.model-graph.preview";
++/// 🪞️ The name of the session that reads views of a state that is not committed.
++pub const PREVIEW: &str = "bim.model-graph.preview";
+ 
+ /// 🧠️ Lends the session `name` of `handle` to `act`, creating it on first use. An instance whose close ladder already dropped its sessions serves `act` a throwaway session instead.
+ pub fn lend_handle<R>(handle: &ArtifactInstanceOperationOwnerHandle, name: &'static str, act: impl FnOnce(&mut ModelInferenceSession) -> R) -> R {
+@@ -119,7 +120,7 @@
+         if let Some(revision) = revision.filter(|_| result.is_ok()) {
+             session.record_rendered_revision(revision);
+         }
+-        let open = session.open_progress();
++        let open = session.check_progress();
+         read(&shown(session, result), open)
+     })
+ }
+@@ -128,7 +129,7 @@
+ pub fn with_document_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, demand: &Demand, read: impl FnOnce(&ModelInference, Option<RunProgress>) -> R) -> R {
+     lend(instance, DOCUMENT, |session| {
+         let result = session.try_toward(stamp_of(doc), doc.snapshot, demand, usize::MAX).map(|_| ());
+-        let open = session.open_progress();
++        let open = session.check_progress();
+         read(&shown(session, result), open)
+     })
+ }
+@@ -149,9 +150,27 @@
+     })
+ }
+ 
+-/// ⏳️ How far the instance's open run is; `None` once diagnostics, counts and checks are current.
++/// ⏳️ How far the instance's checks are; `None` once diagnostics, counts and checks are current.
+ pub fn checking(instance: Instance<'_>) -> Option<RunProgress> {
+-    lend(instance, DOCUMENT, |session| session.open_progress())
++    lend(instance, DOCUMENT, |session| session.check_progress())
++}
++
++/// 🚦️ What the checks of revision `revision` found, for the status line: it reads the document's session and computes nothing. Until that revision is checked it answers how far it is.
++pub fn findings<R>(instance: Instance<'_>, revision: [u8; 32], read: impl FnOnce(Result<&ModelInference, RunProgress>) -> R) -> R {
++    lend(instance, DOCUMENT, |session| {
++        if let Some(error) = session.report().fault.clone().filter(|error| *error != InferenceError::Cancelled) {
++            return read(Ok(&shown(session, Err(error))));
++        }
++        match session.answer_checks(revision) {
++            None => read(Ok(session.inference())),
++            Some(progress) => read(Err(progress)),
++        }
++    })
++}
++
++/// 🥈️ Tells the background run what an open panel waits for.
++pub fn prefer_panel(instance: Instance<'_>, demand: &Demand) {
++    lend(instance, DOCUMENT, |session| session.prefer_panel(demand))
+ }
+ 
+ /// 🌒️ Whether the instance wants its background job for `revision` now (`true` once for each revision that was left open).

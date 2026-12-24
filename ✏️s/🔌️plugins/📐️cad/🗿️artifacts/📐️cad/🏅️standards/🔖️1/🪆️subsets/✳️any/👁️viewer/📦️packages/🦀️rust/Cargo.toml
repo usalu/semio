@@ -27,6 +27,7 @@ semio-s-artifact-cad-cad-inferences = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-play = { workspace = true }
+semio-s-artifact-cad-cad-typology = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-ui-declaration = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
 

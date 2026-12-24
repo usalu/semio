@@ -3,6 +3,7 @@
 use super::*;
 use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
 use semio_s_artifact_cad_cad_kit::CadInteractionSnapshot;
+use semio_s_artifact_cad_cad_kit::{artifact_store_preparation::admit_cad_snapshot, config_store_preparation::admit_cad_config};
 use semio_s_artifact_cad_cad_modes::windows::config::addressed;
 
 #[path = "➕️add-object/🦀️.rs"]
@@ -23,14 +24,19 @@ mod import_picker_work;
 pub(super) use import_picker_work::CadImportPickerWork;
 pub use import_picker_work::CAD_PICKER_STEP_WORK;
 
+#[path = "📤️export/🦀️.rs"]
+mod export_work;
+pub(super) use export_work::CadExportWork;
+
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
-// 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown` are admitted against the document like every object
+// 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown`/`worldPointerUp` are admitted against the document like every object
 // gesture: an interaction step that reaches its commit state lands child leaves on the panes' model children (Child)
 // besides the addressed window's engagement transient (WindowTransient, design §17.4, §20.15).
-const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["addNode", "renameNode", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldToolPick", "applyTransformation"];
+const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["dragAnnotation", "patchAnnotation", "deleteAnnotation", "renameConstructionPlane", "deleteConstructionPlane", "addNode", "renameNode", "addLayer", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "deleteLayer", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
 
 const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
+    "setConstructionPlane",
     "setCamera",
     "setProjection",
     "setProjectionParam",
@@ -45,20 +51,47 @@ const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
     "setContributions",
     "setActiveExample",
     "importCadFile",
+    "setStandardView",
+    "zoomExtents",
+    "zoomSelection",
+    "setDisplayMode",
+    "setPickFilter",
+    "setSectionPlane",
+    "setSnap",
+    "setGridStep",
+    "isolateSelection",
+    "endIsolation",
 ];
 
 /// 🪆️ The tools whose emit edits existing composed pane children: each runs the ONE retained child-edit work (`importCadFile` runs it after its own file admission).
-pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldToolPick", "applyTransformation"];
+pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
 
 /// 🫧️ The engagement steps that commit nothing: they publish only the addressed window's transient (design §17.4).
-const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
+const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["startTool", "engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
 
 /// 📤️ The exports read the scene and hand the host a download; they touch no store.
 const CAD_RETAINED_EXPORT_TOOL_IDS: &[&str] = &["saveSelected", "saveInPlay", "saveCurrent"];
 
+/// 🔮️ The hop of a live result computes in its window's slot and hands the host the next hop; it touches no store.
+const CAD_RETAINED_RESULT_TOOL_IDS: &[&str] = &["previewResult"];
+
 pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
+    "dragAnnotation",
+    "patchAnnotation",
+    "deleteAnnotation",
+    "renameConstructionPlane",
+    "deleteConstructionPlane",
+    "setConstructionPlane",
     "addNode",
     "renameNode",
+    "addLayer",
+    "renameLayer",
+    "setLayerColor",
+    "setLayerMaterial",
+    "setLayerHidden",
+    "setLayerLocked",
+    "moveLayer",
+    "deleteLayer",
     "patchCadPlayReference",
     "setReferenceHidden",
     "setReferenceLocked",
@@ -72,6 +105,7 @@ pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "scaleSelection",
     "engagementSubmit",
     "worldPointerDown",
+    "worldPointerUp",
     "worldToolPick",
     "setCamera",
     "setProjection",
@@ -85,6 +119,7 @@ pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "engagementRepeatLast",
     "engagementAbort",
     "worldPointerMove",
+    "previewResult",
     "toggleSun",
     "setSunAzimuth",
     "setSunElevation",
@@ -97,6 +132,23 @@ pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "saveSelected",
     "saveInPlay",
     "saveCurrent",
+    "startTool",
+    "setStandardView",
+    "zoomExtents",
+    "zoomSelection",
+    "setDisplayMode",
+    "setPickFilter",
+    "setSectionPlane",
+    "setSnap",
+    "setGridStep",
+    "isolateSelection",
+    "endIsolation",
+    "hideSelection",
+    "hideOthers",
+    "showAll",
+    "lockSelection",
+    "unlockSelection",
+    "unlockAll",
 ];
 
 pub const CAD_RETAINED_COMMAND_SCHEMA: &str = "cad.scene.tool-command.v1";
@@ -105,13 +157,23 @@ pub const CAD_RETAINED_RAW_BYTES: usize = 8_192;
 
 pub(super) const CAD_RETAINED_WORK_ITEMS: usize = 1;
 
-pub const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
-
-pub(super) const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
-
 pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+    ArtifactToolPublicationContract { tool_id: "dragAnnotation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "patchAnnotation", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "deleteAnnotation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "renameConstructionPlane", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "deleteConstructionPlane", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setConstructionPlane", lanes: &[ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "addNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "renameNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "renameLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setLayerColor", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setLayerMaterial", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setLayerHidden", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setLayerLocked", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "deleteLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "patchCadPlayReference", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setReferenceHidden", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setReferenceLocked", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -123,9 +185,10 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Child] },
-    ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
-    ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
-    ArtifactToolPublicationContract { tool_id: "worldToolPick", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "worldPointerUp", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "worldToolPick", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setProjection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setProjectionParam", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -134,10 +197,12 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "setReferenceSelection", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "referenceHover", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-    ArtifactToolPublicationContract { tool_id: "engagementPossibleSelect", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "engagementPossibleSelect", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "startTool", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "engagementRepeatLast", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "engagementAbort", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "worldPointerMove", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "previewResult", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "toggleSun", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setSunAzimuth", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setSunElevation", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -150,6 +215,22 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "saveSelected", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "saveInPlay", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "saveCurrent", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "setStandardView", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "zoomExtents", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "zoomSelection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setDisplayMode", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setPickFilter", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setSectionPlane", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setSnap", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setGridStep", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "isolateSelection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "endIsolation", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "hideSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "hideOthers", lanes: &[ArtifactToolPublicationLane::Child] },
+    ArtifactToolPublicationContract { tool_id: "showAll", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "lockSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+    ArtifactToolPublicationContract { tool_id: "unlockSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+    ArtifactToolPublicationContract { tool_id: "unlockAll", lanes: &[ArtifactToolPublicationLane::Child] },
 ];
 
 /// 🧾️ The ONE execution contract every retained cad tool is admitted under. Its wire ceiling is
@@ -181,8 +262,9 @@ pub(super) fn cad_retained_extent(command: &CadCommand, _snapshot: &CadSnapshot,
 /// 🧵️ One retained cad command over the operation's observed roots: the command's reducer over the dispatch context
 /// the operation carries — the panes' composed model children the object writers decide against, the addressed
 /// window's engagement transient in and its next state out (design §17.4, §20.15).
-fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>) -> Result<(Emit<CadMutation, CadConfigMutation, NoDraftMutation>, Option<CadWorldWindowTransient>), Fault> {
-    let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config, history, interaction, hover, context, operation } = *input;
+/// 🧾️ The document, config and dispatch context a retained command reads from the operation's observed roots.
+fn cad_retained_dispatch_context<'a>(input: &ArtifactCommandInputs<'a, EditorApp<CadPlayApp>>) -> (ArtifactView<'a, CadSnapshot>, ConfigView<'a, CadConfig>, CadDispatchCtx) {
+    let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command: _, snapshot, config, history, interaction, hover, context, operation } = *input;
     let doc = match context {
         Some(context) => ArtifactView::with_children(snapshot, history, (*context.children).clone()).bound_to_operation(operation.clone()),
         None => ArtifactView::with_operation(snapshot, history, operation.clone()),
@@ -190,8 +272,14 @@ fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>)
     let cfg = ConfigView { snapshot: config, window: context.and_then(|context| context.window_config.as_ref()) };
     let selection = interaction.selection.get(CAD_INTERACTION_DOMAIN).cloned().unwrap_or_default();
     let hovered_ids = hover.get(CAD_INTERACTION_DOMAIN).filter(|hover| hover.channel == CadInteractionSnapshot::POINTER_CHANNEL).map(|hover| hover.ids.clone()).unwrap_or_default();
-    let retained_interaction = CadInteractionSnapshot { granularity: selection.granularity.clone(), ids: selection.ids.clone(), anchor_id: selection.anchor_id, hovered_ids };
-    let mut ctx = CadDispatchCtx::new(retained_interaction, context.and_then(|context| context.view_state.as_deref().cloned()), window_transient::from_snapshot(context.and_then(|context| context.window_transient.as_ref())));
+    let retained_interaction = CadInteractionSnapshot { granularity: selection.granularity.clone(), ids: selection.ids.clone(), anchor_id: selection.anchor_id, hovered_ids, peers: Vec::new() };
+    let ctx = CadDispatchCtx::new(retained_interaction, context.and_then(|context| context.view_state.as_deref().cloned()), window_transient::from_snapshot(context.and_then(|context| context.window_transient.as_ref())));
+    (doc, cfg, ctx)
+}
+
+fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>) -> Result<(Emit<CadMutation, CadConfigMutation, NoDraftMutation>, Option<CadWorldWindowTransient>), Fault> {
+    let ArtifactCommandInputs { command, snapshot, config, .. } = *input;
+    let (doc, cfg, mut ctx) = cad_retained_dispatch_context(input);
     let command_id = command.command_id();
     let emit = if CAD_RETAINED_ARTIFACT_TOOL_IDS.contains(&command_id) || CAD_RETAINED_EXPORT_TOOL_IDS.contains(&command_id) {
         admit_cad_snapshot(snapshot).map_err(Fault::from)?;
@@ -199,11 +287,12 @@ fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>)
     } else if CAD_RETAINED_CONFIG_TOOL_IDS.contains(&command_id) {
         admit_cad_config(config).map_err(Fault::from)?;
         command.dispatch(&doc, &cfg, &mut ctx)?
-    } else if CAD_RETAINED_ENGAGEMENT_TOOL_IDS.contains(&command_id) {
+    } else if CAD_RETAINED_ENGAGEMENT_TOOL_IDS.contains(&command_id) || CAD_RETAINED_RESULT_TOOL_IDS.contains(&command_id) {
         command.dispatch(&doc, &cfg, &mut ctx)?
     } else {
         return Err(Fault::from("cad-retained-route-mismatch"));
     };
+    let emit = semio_s_artifact_cad_cad_kit::cad_admit_emit(snapshot, &doc.children, emit)?;
     Ok((emit, ctx.next_window_transient.take()))
 }
 

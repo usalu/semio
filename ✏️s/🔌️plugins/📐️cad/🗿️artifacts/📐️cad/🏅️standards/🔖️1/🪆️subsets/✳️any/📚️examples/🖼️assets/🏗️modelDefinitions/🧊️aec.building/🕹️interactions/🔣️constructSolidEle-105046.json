@@ -1666,8 +1666,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Solid element: click a corner (p corners, a surface)", "de": "Volumenelement: Ecke anklicken (p Ecken, a Fläche)"},
-              "reuse": {"en": "Solid element: click a corner (p corners, a surface)", "de": "Volumenelement: Ecke anklicken (p Ecken, a Fläche)"}
+              "native": {"en": "Solid element: click a corner", "de": "Volumenelement: Ecke anklicken"},
+              "reuse": {"en": "Solid element: click a corner", "de": "Volumenelement: Ecke anklicken"}
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -1786,8 +1786,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Solid height: drag or type, f continues", "de": "Körperhöhe: ziehen oder eingeben, f weiter"},
-              "reuse": {"en": "Solid height: drag or type, f continues", "de": "Körperhöhe: ziehen oder eingeben, f weiter"}
+              "native": {"en": "Drag or type the solid height", "de": "Körperhöhe ziehen oder eingeben"},
+              "reuse": {"en": "Drag or type the solid height", "de": "Körperhöhe ziehen oder eingeben"}
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"}
           },
@@ -1900,12 +1900,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Mesh: [ ] or type the y divisions; a next direction z, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung y eingeben; a nächste Richtung z, o Knoten, b Fuß, f erstellt"
+                "en": "Type the y divisions, then press Enter",
+                "de": "Teilung in y eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "Mesh: [ ] or type the y divisions; a next direction z, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung y eingeben; a nächste Richtung z, o Knoten, b Fuß, f erstellt"
+                "en": "Type the y divisions, then press Enter",
+                "de": "Teilung in y eingeben, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"},
@@ -1917,12 +1917,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Mesh: [ ] or type the z divisions; a next direction x, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung z eingeben; a nächste Richtung x, o Knoten, b Fuß, f erstellt"
+                "en": "Type the z divisions, then press Enter",
+                "de": "Teilung in z eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "Mesh: [ ] or type the z divisions; a next direction x, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung z eingeben; a nächste Richtung x, o Knoten, b Fuß, f erstellt"
+                "en": "Type the z divisions, then press Enter",
+                "de": "Teilung in z eingeben, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"},
@@ -1934,12 +1934,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Mesh: [ ] or type the x divisions; a next direction y, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung x eingeben; a nächste Richtung y, o Knoten, b Fuß, f erstellt"
+                "en": "Type the x divisions, then press Enter",
+                "de": "Teilung in x eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "Mesh: [ ] or type the x divisions; a next direction y, o nodes, b base, f creates",
-                "de": "Netz: [ ] oder Teilung x eingeben; a nächste Richtung y, o Knoten, b Fuß, f erstellt"
+                "en": "Type the x divisions, then press Enter",
+                "de": "Teilung in x eingeben, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"}

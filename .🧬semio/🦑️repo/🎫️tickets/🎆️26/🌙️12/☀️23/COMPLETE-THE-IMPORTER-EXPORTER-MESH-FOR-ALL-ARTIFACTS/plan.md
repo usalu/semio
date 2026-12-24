@@ -48,3 +48,8 @@ puzzle 3d/5d/root, block, playbook, procedure, note, gismap, wfc bitmap; cad and
 - `repo stage lock --stale` stopped at the first unresolvable workspace and staged nothing. Changed in `🎭️stage-run/🔒️lock/🟦️.ts` with a test (test result pending): failures among merely stale workspaces are named, the other locks are staged.
 - Integration: `📋️build-owners.json` still names `semio-s-artifact-puzzle-2d-pdf-export` and the removed generation2d pdf export crate. Find its generator, do not edit by hand.
 - Lock pass 3 includes everything reported until 22:19. Still to come: block, gismap, flow, dag, trinity.
+
+## Focus from 2026-12-24, 04:10 (weekly usage at 85%)
+- Only io-stdio-docs and io-stdio-geometry submit tests; the other twelve sessions are paused through `packages/paused-sessions.txt` (delete a line to resume a session, then message it).
+- State: about 721 of 738 cells written and connected (571 by `mesh-matrix.py` plus 150 norm cells through shared leaves); proven by tests: vcs csv/xlsx/tsv, semio drawing import. Open: gismap (g1-m07 rewrites it), shooting (its session goes first), note.
+- Order after that: semio-plugin framework check, then one artifact at a time. Prefer local builds here once the Shooting component is built.

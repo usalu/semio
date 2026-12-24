@@ -413,3 +413,42 @@ fn a_cancelled_driving_analysis_stops_stepping_and_the_next_one_reuses_what_it_f
     instance.close_with(&mut caller);
     caller.retire(OWNER_STOCK);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn an_export_between_an_edit_and_its_undo_computes_nothing_for_the_wrong_model() {
+    use semio_framework_job::RevisionId;
+    use semio_plugin::{ArtifactView, ChildContentView, HistoryView, MountedOwnerPolicyV1};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{with_view_demand, with_view_inference};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand;
+    use semio_s_artifact_bim_model_mut_any_126::standards::v1::subsets::any::schema::mutations::create_storey::CreateStorey;
+    use semio_s_artifact_bim_model_mut_any_60::standards::v1::subsets::any::schema::mutations::delete_storey::DeleteStorey;
+
+    let (snapshot, instance) = (demo(), mounted());
+    let revision = [7; 32];
+    let history = HistoryView::empty();
+    let render = semio_plugin::AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: revision, generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
+    let doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render, "bim-test", None).await.with_committed_render_snapshot(true);
+    with_view_demand(Some(&instance), &doc, &Demand::of(kinds::LEVELS), |_, open| assert!(open.is_some(), "the rest is open"));
+
+    let id = "st-attic".to_string();
+    let mut storey = snapshot.storeys.values().last().expect("the demo has a storey").clone();
+    storey.name = "Attic".into();
+    storey.level = 90;
+    let create = ModelMutation::CreateStorey(CreateStorey { id: id.clone(), storey });
+    let raised = edited(&snapshot, &create);
+    record_mutations(Some(&instance), &snapshot, &[create]);
+    let computed = lend_handle(&instance, DOCUMENT, |session| session.computed_total());
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), OWNER_STOCK, || Some(1), 1000, 1 << 24);
+    let mut access = Default::default();
+    let refused = (0..64).any(|_| match caller.turn(OWNER_STOCK, |cx| Ok(Analysis::read_rendered(&instance, &mut access, revision, cx, |_, _| ()))).expect("a funded turn") {
+        Err(_) => true,
+        Ok(None) => false,
+        Ok(Some(())) => panic!("the old revision is read over the edited model"),
+    });
+    assert!(refused, "the export of the old revision is refused");
+    assert_eq!(lend_handle(&instance, DOCUMENT, |session| session.computed_total()), computed, "nothing is computed on the edited model for the old revision");
+    record_mutations(Some(&instance), &raised, &[ModelMutation::DeleteStorey(DeleteStorey { id })]);
+    assert_eq!(with_view_inference(Some(&instance), &doc, Clone::clone), fresh(&snapshot));
+    instance.close_with(&mut caller);
+    caller.retire(OWNER_STOCK);
+}

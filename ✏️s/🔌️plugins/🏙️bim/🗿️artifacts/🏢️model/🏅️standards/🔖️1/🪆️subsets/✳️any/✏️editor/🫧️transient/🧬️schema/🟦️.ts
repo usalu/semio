@@ -68,18 +68,22 @@ export interface BimWindowTransient {
   preview: BimPreview;
   gesture: BimGestureStage;
   enteredGroup: string;
+  stepGeneration: number;
+  entryGeneration: number;
 }
 /** 🧬️ The one `set` mutation of BimWindowTransient: every field. */
 export type BimWindowTransientMutation = { kind: "set" } & BimWindowTransient;
 /** 🚪️ Parses one exact BimWindowTransient. */
 export function parseBimWindowTransient(value: unknown): BimWindowTransient {
-  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview", "gesture", "enteredGroup"]);
+  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview", "gesture", "enteredGroup", "stepGeneration", "entryGeneration"]);
   return {
     engagementInput: text(row.engagementInput, "$.engagementInput"),
     pointerGeneration: count(row.pointerGeneration, "$.pointerGeneration"),
     preview: parsePreview(row.preview, "$.preview"),
     gesture: parseGesture(row.gesture, "$.gesture"),
     enteredGroup: text(row.enteredGroup, "$.enteredGroup"),
+    stepGeneration: count(row.stepGeneration, "$.stepGeneration"),
+    entryGeneration: count(row.entryGeneration, "$.entryGeneration"),
   };
 }
 /** 🔁️ Applies one exact BimWindowTransient mutation. */

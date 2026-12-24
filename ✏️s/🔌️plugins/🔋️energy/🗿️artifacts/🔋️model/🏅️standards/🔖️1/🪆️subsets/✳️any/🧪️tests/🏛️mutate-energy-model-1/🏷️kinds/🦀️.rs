@@ -302,6 +302,10 @@ pub(super) const KINDS: &[&str] = &[
     "change-gas-material-thickness",
     "change-gas-material-gas",
     "rename-gas-material",
+    "create-glazing-material",
+    "delete-glazing-material",
+    "create-gas-material",
+    "delete-gas-material",
     "change-material-roughness",
 ];
 

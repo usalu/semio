@@ -11,7 +11,7 @@ where
 {
     Ok((|| {
     match base.model.constructions.iter().find(|item| item.id == payload.id) {
-        Some(construction) if base.model.materials.iter().any(|material| material.id == payload.material_id) && payload.index as usize <= construction.layer_material_ids.len() => vec![vocabulary::remove_construction_layer(payload.id, payload.index)],
+        Some(construction) if crate::construction_layer_exists(base, payload.material_id) && payload.index as usize <= construction.layer_material_ids.len() => vec![vocabulary::remove_construction_layer(payload.id, payload.index)],
         _ => Vec::new(),
     }
 

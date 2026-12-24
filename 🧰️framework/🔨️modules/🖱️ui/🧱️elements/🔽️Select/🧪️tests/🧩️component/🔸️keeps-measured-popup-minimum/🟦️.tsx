@@ -1,9 +1,12 @@
 /** 🔸️ The keeps measured popup minimum tests of the Select suite. */
+import { registerUiTranslationBundles } from "../../../../../🌐️i18n/🟦️.ts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "../../../🟦️.tsx";
 import selectPopupGeometryFixture from "../../../../../🧪️tests/🧫️fixtures/🔽️select-popup-geometry/🔣️.json";
 import { BasicSelect } from "../🟣️shared/🟦️.tsx";
+
+registerUiTranslationBundles({ en: { translation: { mode: { select: "Mode" } } }, de: { translation: { mode: { select: "Modus" } } } });
 
 /** 🔹 Registers the keeps measured popup minimum tests of the Select suite. */
 export function registerKeepsMeasuredPopupMinimumTests(): void {

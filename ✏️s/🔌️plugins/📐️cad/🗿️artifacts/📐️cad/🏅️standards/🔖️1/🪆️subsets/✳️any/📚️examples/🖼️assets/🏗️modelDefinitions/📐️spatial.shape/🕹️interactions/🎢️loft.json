@@ -745,12 +745,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Check the numbered order. R reverses it, C closes, L rules, Enter continues",
-                "de": "Nummerierte Reihenfolge prüfen. R kehrt sie um, C schliesst, L Regelfläche, Enter fährt fort"
+                "en": "Check the order, then press Enter",
+                "de": "Reihenfolge prüfen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Check the numbered order. R reverses it, C closes, L rules, Enter continues",
-                "de": "Nummerierte Reihenfolge prüfen. R kehrt sie um, C schliesst, L Regelfläche, Enter fährt fort"
+                "en": "Check the order, then press Enter",
+                "de": "Reihenfolge prüfen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
@@ -843,8 +843,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter or F to create the loft", "de": "Enter oder F drücken, um den Loft zu erzeugen"},
-              "reuse": {"en": "Press Enter or F to create the loft", "de": "Enter oder F drücken, um den Loft zu erzeugen"}
+              "native": {"en": "Press Enter to create the loft", "de": "Enter drücken, um den Loft zu erzeugen"},
+              "reuse": {"en": "Press Enter to create the loft", "de": "Enter drücken, um den Loft zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

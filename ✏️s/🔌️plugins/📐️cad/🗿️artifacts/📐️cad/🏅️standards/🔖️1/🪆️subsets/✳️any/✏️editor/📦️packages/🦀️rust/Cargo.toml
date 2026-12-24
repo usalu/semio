@@ -89,6 +89,7 @@ semio-s-artifact-cad-cad-inferences = { workspace = true }
 semio-s-artifact-cad-cad-interaction = { workspace = true }
 semio-s-artifact-cad-cad-io = { workspace = true }
 semio-s-artifact-cad-cad-kit = { workspace = true }
+semio-s-artifact-cad-cad-manifest = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
@@ -102,8 +103,6 @@ semio-s-artifact-cad-cad-transient = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-framework-trace = { workspace = true }
-
-semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }

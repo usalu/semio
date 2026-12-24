@@ -174,8 +174,15 @@ mod stream_translate { pub type StreamTranslateSelection = super::gumball::Trans
 mod stream_rotate { pub type StreamRotateSelection = super::gumball::RotateSelection; pub(super) use super::local_transform_without_window as handle; }
 mod stream_scale { pub type StreamScaleSelection = super::gumball::ScaleSelection; pub(super) use super::local_transform_without_window as handle; }
 mod abort_transform { pub type AbortTransform = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
+mod canvas_double_click { pub type CanvasDoubleClick = super::text_edit::CanvasDoubleClick; pub(super) use super::local_transform_without_window as handle; }
+mod edit_text { pub type EditText = super::text_edit::EditText; pub(super) use super::local_transform_without_window as handle; }
+mod text_edit_input { pub type TextEditInput = super::text_edit::TextEditInput; pub(super) use super::local_transform_without_window as handle; }
+mod text_edit_commit { pub type TextEditCommit = super::text_edit::TextEditCommit; pub(super) use super::local_transform_without_window as handle; }
+mod text_edit_cancel { pub type TextEditCancel = super::text_edit::TextEditCancel; pub(super) use super::local_transform_without_window as handle; }
+mod style_text_selection { pub type StyleTextSelection = super::text_edit::StyleTextSelection; pub(super) use super::local_transform_without_window as handle; }
 
 use semio_s_artifact_layout_layout_editor_commands::pick_image;
+use semio_s_artifact_layout_layout_editor_commands::text_edit;
 
 //#region 🔖️Commands
 semio_plugin::app_commands! {
@@ -223,6 +230,25 @@ semio_plugin::app_commands! {
         "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
         "pickImage" as "pick-image" => pick_image::PickImage,
         "createPageDrawing" as "create-page-drawing" => create_page_drawing::CreatePageDrawing,
+        "nudgeSelection" as "nudge-selection" => nudge_selection::NudgeSelection,
+        "duplicateSelection" as "duplicate-selection" => duplicate_selection::DuplicateSelection,
+        "alignSelection" as "align-selection" => align_selection::AlignSelection,
+        "distributeSelection" as "distribute-selection" => distribute_selection::DistributeSelection,
+        "orderSelection" as "order-selection" => order_selection::OrderSelection,
+        "flagSelection" as "flag-selection" => flag_selection::FlagSelection,
+        "arrangePage" as "arrange-page" => arrange_page::ArrangePage,
+        "zoomIn" as "zoom-in" => zoom_in::ZoomIn,
+        "zoomOut" as "zoom-out" => zoom_out::ZoomOut,
+        "zoomActual" as "zoom-actual" => zoom_actual::ZoomActual,
+        "pickImportFile" as "pick-import-file" => pick_import_file::PickImportFile,
+        "selectNextFrame" as "select-next-frame" => select_next_frame::SelectNextFrame,
+        "selectPreviousFrame" as "select-previous-frame" => select_previous_frame::SelectPreviousFrame,
+        "canvasDoubleClick" as "canvas-double-click" => canvas_double_click::CanvasDoubleClick,
+        "editText" as "edit-text" => edit_text::EditText,
+        "textEditInput" as "text-edit-input" => text_edit_input::TextEditInput,
+        "textEditCommit" as "text-edit-commit" => text_edit_commit::TextEditCommit,
+        "textEditCancel" as "text-edit-cancel" => text_edit_cancel::TextEditCancel,
+        "styleTextSelection" as "style-text-selection" => style_text_selection::StyleTextSelection,
         "importDocument" as "import-document" => import_document::ImportDocument,
         "importDocumentRequest" as "import-document-request" => import_document_request::ImportDocumentRequest,
         "exportJson" as "export-json" => export_json::ExportJson,
@@ -238,6 +264,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
 use semio_s_artifact_layout_layout_editor_commands::{export_json, import_document, import_document_request, import_file};
+use semio_s_artifact_layout_layout_editor_commands::pick_import_file;
 use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::create_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
@@ -262,6 +289,15 @@ use semio_s_artifact_layout_layout_editor_commands::set_window_option;
 use semio_s_artifact_layout_layout_editor_commands::set_transform_handle;
 use semio_s_artifact_layout_layout_editor_commands::zoom_to_page;
 use semio_s_artifact_layout_layout_editor_commands::zoom_to_selection;
+use semio_s_artifact_layout_layout_editor_commands::{align_selection, arrange_page, duplicate_selection, flag_selection, nudge_selection, order_selection};
+use semio_s_artifact_layout_layout_editor_commands::align_selection as distribute_selection;
+use semio_s_artifact_layout_layout_editor_commands::zoom_view;
+use semio_s_artifact_layout_layout_editor_commands::select_frame;
+use semio_s_artifact_layout_layout_editor_commands::select_frame as select_next_frame;
+use semio_s_artifact_layout_layout_editor_commands::select_frame as select_previous_frame;
+use semio_s_artifact_layout_layout_editor_commands::zoom_view as zoom_in;
+use semio_s_artifact_layout_layout_editor_commands::zoom_view as zoom_out;
+use semio_s_artifact_layout_layout_editor_commands::zoom_view as zoom_actual;
 //#endregion 🔖️Commands
 
 //#region 🔖️ActionBridge

@@ -20,5 +20,8 @@ async fn normative_ifc2x3_catalog_preserves_its_own_domains() {
     assert_eq!(ifc2x3_attribute_declarations("IfcWall").unwrap().len(), 8);
     assert!(!ifc2x3_is_subtype("IfcSpatialZone", "IfcRoot"));
 }
+#[path="../../../../../../../📚️catalog/📦️pack/🧪️tests/⚖️law/🦀️.rs"]mod law;
 #[test]
-fn embedded_resource_equals_the_neutral_json(){shared::pack_law::assert_catalog_matches_json(ifc2x3_catalog(),&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"),"/../../🔣️.json")).unwrap());}
+fn embedded_resource_equals_the_neutral_json(){law::assert_catalog_matches_json(ifc2x3_catalog(),include_str!("../🔣️.json"));}
+#[test]
+fn embedded_resource_agrees_with_ifcopenshell(){law::assert_catalog_matches_ifcopenshell(ifc2x3_catalog(),include_str!("../../../../../../../📚️catalog/📦️pack/🧪️tests/🧫️fixtures/ifcopenshell/2x3.json"));}

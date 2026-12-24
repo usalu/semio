@@ -30,6 +30,14 @@ VECTOR_ROOTS = {
     "change-gas-material-gas-refuses": "shared://🧬️mutations/🥂️window-layer/🟤️change-gas-type/⛔️refuses",
     "rename-gas-material-applies": "shared://🧬️mutations/🥂️window-layer/🔘️rename-gas/✅️applies",
     "rename-gas-material-refuses": "shared://🧬️mutations/🥂️window-layer/🔘️rename-gas/⛔️refuses",
+    "create-glazing-material-applies": "shared://🧬️mutations/🥂️window-layer/🧊️create-glazing/✅️applies",
+    "create-glazing-material-refuses": "shared://🧬️mutations/🥂️window-layer/🧊️create-glazing/⛔️refuses",
+    "delete-glazing-material-applies": "shared://🧬️mutations/🥂️window-layer/🫗️delete-glazing/✅️applies",
+    "delete-glazing-material-refuses": "shared://🧬️mutations/🥂️window-layer/🫗️delete-glazing/⛔️refuses",
+    "create-gas-material-applies": "shared://🧬️mutations/🥂️window-layer/🫧️create-gas/✅️applies",
+    "create-gas-material-refuses": "shared://🧬️mutations/🥂️window-layer/🫧️create-gas/⛔️refuses",
+    "delete-gas-material-applies": "shared://🧬️mutations/🥂️window-layer/💨️delete-gas/✅️applies",
+    "delete-gas-material-refuses": "shared://🧬️mutations/🥂️window-layer/💨️delete-gas/⛔️refuses",
     "change-material-roughness-applies": "shared://🧬️mutations/🎨️finish/🗻️change-roughness/✅️applies",
     "change-material-roughness-refuses": "shared://🧬️mutations/🎨️finish/🗻️change-roughness/⛔️refuses",
 }
@@ -256,6 +264,74 @@ def _invert_rename_gas_material(before, payload):
     return [("rename-gas-material", {"id": payload["id"], "newName": item["name"]})]
 
 
+def create_glazing_material(before, payload):
+    """🧊️ `create-glazing-material{index,…}` — Inserts one glazing pane at a stated position."""
+    rows = before["model"]["glazing_materials"]
+    if any(row["id"] == payload["id"] for row in rows):
+        return unchanged(before), rejected("mutation.duplicate-id", [str(payload["id"])])
+    if payload["index"] > len(rows):
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    after = copy.deepcopy(before)
+    after["model"]["glazing_materials"].insert(payload["index"], {"id": payload["id"], "name": payload["name"], "thickness_m": payload["thicknessM"], "conductivity_w_m_k": payload["conductivityWMK"], "solar_transmittance": payload["solarTransmittance"], "solar_reflectance_front": payload["solarReflectanceFront"], "solar_reflectance_back": payload["solarReflectanceBack"], "visible_transmittance": payload["visibleTransmittance"], "visible_reflectance_front": payload["visibleReflectanceFront"], "visible_reflectance_back": payload["visibleReflectanceBack"], "infrared_transmittance": payload["infraredTransmittance"], "infrared_emissivity_front": payload["infraredEmissivityFront"], "infrared_emissivity_back": payload["infraredEmissivityBack"]})
+    return after, applied()
+
+
+def _invert_create_glazing_material(before, payload):
+    """↩️ Creation is undone by deleting exactly the inserted row."""
+    return [("delete-glazing-material", {"id": payload["id"]})]
+
+
+def delete_glazing_material(before, payload):
+    """🫗️ `delete-glazing-material{id}` — Removes one glazing pane, refused while a construction names it as a layer."""
+    if not any(row["id"] == payload["id"] for row in before["model"]["glazing_materials"]):
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if any(payload["id"] in row["layer_material_ids"] for row in before["model"]["constructions"]):
+        return unchanged(before), rejected("mutation.target-referenced", [str(payload["id"])])
+    after = copy.deepcopy(before)
+    after["model"]["glazing_materials"] = [row for row in after["model"]["glazing_materials"] if row["id"] != payload["id"]]
+    return after, applied()
+
+
+def _invert_delete_glazing_material(before, payload):
+    """↩️ Re-creates the removed row at the index it held."""
+    index, item = next((position, row) for position, row in enumerate(before["model"]["glazing_materials"]) if row["id"] == payload["id"])
+    return [("create-glazing-material", {"index": index, "id": item["id"], "name": item["name"], "thicknessM": item["thickness_m"], "conductivityWMK": item["conductivity_w_m_k"], "solarTransmittance": item["solar_transmittance"], "solarReflectanceFront": item["solar_reflectance_front"], "solarReflectanceBack": item["solar_reflectance_back"], "visibleTransmittance": item["visible_transmittance"], "visibleReflectanceFront": item["visible_reflectance_front"], "visibleReflectanceBack": item["visible_reflectance_back"], "infraredTransmittance": item["infrared_transmittance"], "infraredEmissivityFront": item["infrared_emissivity_front"], "infraredEmissivityBack": item["infrared_emissivity_back"]})]
+
+
+def create_gas_material(before, payload):
+    """🫧️ `create-gas-material{index,…}` — Inserts one gas gap at a stated position."""
+    rows = before["model"]["gas_materials"]
+    if any(row["id"] == payload["id"] for row in rows):
+        return unchanged(before), rejected("mutation.duplicate-id", [str(payload["id"])])
+    if payload["index"] > len(rows):
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    after = copy.deepcopy(before)
+    after["model"]["gas_materials"].insert(payload["index"], {"id": payload["id"], "name": payload["name"], "thickness_m": payload["thicknessM"], "gas": payload["gas"]})
+    return after, applied()
+
+
+def _invert_create_gas_material(before, payload):
+    """↩️ Creation is undone by deleting exactly the inserted row."""
+    return [("delete-gas-material", {"id": payload["id"]})]
+
+
+def delete_gas_material(before, payload):
+    """💨️ `delete-gas-material{id}` — Removes one gas gap, refused while a construction names it as a layer."""
+    if not any(row["id"] == payload["id"] for row in before["model"]["gas_materials"]):
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if any(payload["id"] in row["layer_material_ids"] for row in before["model"]["constructions"]):
+        return unchanged(before), rejected("mutation.target-referenced", [str(payload["id"])])
+    after = copy.deepcopy(before)
+    after["model"]["gas_materials"] = [row for row in after["model"]["gas_materials"] if row["id"] != payload["id"]]
+    return after, applied()
+
+
+def _invert_delete_gas_material(before, payload):
+    """↩️ Re-creates the removed row at the index it held."""
+    index, item = next((position, row) for position, row in enumerate(before["model"]["gas_materials"]) if row["id"] == payload["id"])
+    return [("create-gas-material", {"index": index, "id": item["id"], "name": item["name"], "thicknessM": item["thickness_m"], "gas": item["gas"]})]
+
+
 def change_material_roughness(before, payload):
     """🗻️ `change-material-roughness{id,newRoughness}` — Sets the surface roughness class of one material, addressed by id."""
     entity_id, value = payload["id"], payload["newRoughness"]
@@ -287,6 +363,10 @@ VOCABULARY = {
     "change-gas-material-thickness": change_gas_material_thickness,
     "change-gas-material-gas": change_gas_material_gas,
     "rename-gas-material": rename_gas_material,
+    "create-glazing-material": create_glazing_material,
+    "delete-glazing-material": delete_glazing_material,
+    "create-gas-material": create_gas_material,
+    "delete-gas-material": delete_gas_material,
     "change-material-roughness": change_material_roughness,
 }
 
@@ -302,6 +382,10 @@ EXTRA_INVERT = {
     "change-gas-material-thickness": _invert_change_gas_material_thickness,
     "change-gas-material-gas": _invert_change_gas_material_gas,
     "rename-gas-material": _invert_rename_gas_material,
+    "create-glazing-material": _invert_create_glazing_material,
+    "delete-glazing-material": _invert_delete_glazing_material,
+    "create-gas-material": _invert_create_gas_material,
+    "delete-gas-material": _invert_delete_gas_material,
     "change-material-roughness": _invert_change_material_roughness,
 }
 # endregion 🔖️Vocabulary

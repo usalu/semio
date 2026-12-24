@@ -248,14 +248,15 @@ test("a dangling import and an importer of a deleted file are refused before any
 }));
 
 test("land checks the exact JSON files of reached literal imports against the Python oracle",scratch(async directory=>{
- const {landJsonReachV1}=await import("../🧾️json-reach/🟦️.ts");
+ const {landMissingJsonFilesV1}=await import("../🧾️json-reach/🟦️.ts");
  for(const [file,value] of Object.entries(jsonReach.files))write(directory,file,value);
  const python=testPythonV1();
  expect(python).not.toBeNull();
  const reference=spawnSync(python!,["-I",join(import.meta.dir,"🐍️json-reach.py"),directory,join(import.meta.dir,"🔣️json-reach.json")],{encoding:"utf8"});
  expect(reference.status,reference.stderr).toBe(0);
  expect(JSON.parse(reference.stdout)).toEqual(jsonReach.missing);
- expect(landJsonReachV1(directory,jsonReach.reached)).toEqual(jsonReach.missing);
+ const ordered=(rows:readonly Readonly<{file:string;specifier:string}>[])=>[...rows].sort((a,b)=>(a.file+a.specifier).localeCompare(b.file+b.specifier));
+ expect(ordered(landMissingJsonFilesV1(directory,jsonReach.reached))).toEqual(ordered(jsonReach.missing));
 }));
 
 test("the land gate refuses a deleted reached JSON file before writes and accepts the existing target",scratch(async directory=>{
@@ -271,7 +272,7 @@ test("the land gate refuses a deleted reached JSON file before writes and accept
   expect(result.status).toBe(deleted?"failed":"landed");
   expect(read(env.root,path)).toBe(deleted?initial:updated);
   if(deleted){
-   expect(gate.detail).toContain(textV1(texts as never,"dangling.json","en",{file:reader,specifier,path}));
+   expect(gate.detail).toContain(textV1(texts as never,"dangling.json-file","en",{file:reader,specifier,path}));
    expect(read(env.root,"landings.md")).toBe("# landings\n");
    expect(readdirSync(join(env.root,"locks"))).toEqual([]);
   }

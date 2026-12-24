@@ -1,0 +1,918 @@
+diff --git a/🌎️hub/Cargo.lock b/🌎️hub/Cargo.lock
+index 5a41a71..d541a4f 100644
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -26640,6 +26640,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-19",
+  "semio-s-artifact-bim-model-mut-any-190",
+  "semio-s-artifact-bim-model-mut-any-192",
++ "semio-s-artifact-bim-model-mut-any-193",
+  "semio-s-artifact-bim-model-mut-any-2",
+  "semio-s-artifact-bim-model-mut-any-20",
+  "semio-s-artifact-bim-model-mut-any-21",
+@@ -26859,10 +26860,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-plan-linework",
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-shell",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-storey-levels",
+  "semio-s-artifact-bim-model-svg",
+  "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+  "semio-s-artifact-stdio-json",
+@@ -27804,6 +27807,7 @@ dependencies = [
+  "semio-framework-dsl-record-derive",
+  "semio-framework-expression",
+  "semio-framework-geometry",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+@@ -27869,6 +27873,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-174",
+  "semio-s-artifact-bim-model-mut-any-190",
+  "semio-s-artifact-bim-model-mut-any-85",
++ "semio-s-artifact-bim-model-plan-linework",
+  "semio-s-artifact-bim-model-quantities",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",
+@@ -33186,6 +33191,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-189",
+  "semio-s-artifact-bim-model-mut-any-19",
+  "semio-s-artifact-bim-model-mut-any-192",
++ "semio-s-artifact-bim-model-mut-any-193",
+  "semio-s-artifact-bim-model-mut-any-2",
+  "semio-s-artifact-bim-model-mut-any-20",
+  "semio-s-artifact-bim-model-mut-any-21",
+@@ -33334,6 +33340,51 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-mut-any-193"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-2d",
++ "semio-framework-2d-compute",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-composition-admission",
++ "semio-framework-deflate",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-expression",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-authored",
++ "semio-s-artifact-bim-model-diff",
++ "semio-s-artifact-bim-model-ramp-runs",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-json",
++ "semio-s-artifact-stdio-svg",
++ "semio-s-artifact-stdio-xml",
++ "semio-ui-contract",
++ "semio-ui-locale",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-mut-any-2"
+ version = "0.1.0"
+@@ -37160,6 +37211,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -37400,6 +37452,31 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-shell"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-dispatch-context",
++ "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-inferences",
++ "semio-s-artifact-bim-model-interaction",
++ "semio-s-artifact-bim-model-kit",
++ "semio-s-artifact-bim-model-move-storey",
++ "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
++ "semio-ui-locale",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-snapshot"
+ version = "0.1.0"
+@@ -37568,6 +37645,7 @@ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+@@ -37579,9 +37657,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-svg-snapshot",
+@@ -37840,6 +37921,44 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-commands"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-job",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-dispatch-context",
++ "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-inferences",
++ "semio-s-artifact-bim-model-kit",
++ "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-viewer",
++ "semio-ui-locale",
++]
++
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-kit"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-utilities"
+ version = "0.1.0"
+@@ -38017,10 +38136,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-quantities",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-shell",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
+  "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
+  "semio-s-artifact-bim-model-viewer",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -38096,6 +38217,7 @@ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+@@ -38162,11 +38284,15 @@ dependencies = [
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-tests",
+  "semio-s-artifact-bim-model-tests-5",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-geometry",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-dxf-snapshot",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-json",
++ "semio-s-artifact-stdio-pdf-mut-family-11",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-xml",
+  "semio-ui-contract",
+@@ -84326,6 +84452,7 @@ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",
+diff --git a/✏️s/Cargo.lock b/✏️s/Cargo.lock
+index fea0f1d..e2e9b1a 100644
+--- a/✏️s/Cargo.lock
++++ b/✏️s/Cargo.lock
+@@ -15617,6 +15617,7 @@ dependencies = [
+  "semio-framework-dsl-record-derive",
+  "semio-framework-expression",
+  "semio-framework-geometry",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+@@ -15817,6 +15818,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -16241,6 +16243,15 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-kit"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-values"
+ version = "0.1.0"
+@@ -43518,6 +43529,7 @@ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock
+index 689074b..38db0cf 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock
+@@ -8562,6 +8562,7 @@ dependencies = [
+  "semio-framework-dsl-record-derive",
+  "semio-framework-expression",
+  "semio-framework-geometry",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock
+index 8259e16..6e38245 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock
+@@ -15840,6 +15840,7 @@ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock
+index 11ac5b0..6b68452 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock
+@@ -15493,6 +15493,7 @@ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",
+diff --git a/✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock b/✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock
+index e6afcac..71d9daf 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock
+@@ -828,6 +828,14 @@ dependencies = [
+ name = "semio-framework-io-base64"
+ version = "0.1.0"
+ 
++[[package]]
++name = "semio-framework-io-binary-source"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-io-base64",
++ "semio-framework-value",
++]
++
+ [[package]]
+ name = "semio-framework-io-control"
+ version = "0.1.0"
+@@ -1893,6 +1901,76 @@ dependencies = [
+  "semio-framework-pack-error",
+ ]
+ 
++[[package]]
++name = "semio-framework-pixels"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-2d",
++ "semio-framework-pixels-codecs",
++ "semio-framework-value",
++ "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-codecs"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-2d-retire",
++ "semio-framework-pixels-image",
++ "semio-framework-pixels-jpeg",
++ "semio-framework-pixels-png",
++ "semio-framework-pixels-raster",
++]
++
++[[package]]
++name = "semio-framework-pixels-gif"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels-raster",
++ "semio-framework-value",
++ "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-image"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-2d-retire",
++ "semio-framework-io-binary-source",
++ "semio-framework-pixels-gif",
++ "semio-framework-pixels-jpeg",
++ "semio-framework-pixels-png",
++ "semio-framework-pixels-raster",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-jpeg"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels-raster",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-png"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-io-binary-source",
++ "semio-framework-pixels-raster",
++ "semio-framework-value",
++ "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-raster"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
++ "semio-framework-value-persistent",
++]
++
+ [[package]]
+ name = "semio-framework-replication"
+ version = "0.1.0"
+@@ -8625,6 +8703,7 @@ dependencies = [
+  "semio-framework-dsl-record-derive",
+  "semio-framework-expression",
+  "semio-framework-geometry",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+@@ -13444,6 +13523,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-19",
+  "semio-s-artifact-bim-model-mut-any-191",
+  "semio-s-artifact-bim-model-mut-any-192",
++ "semio-s-artifact-bim-model-mut-any-193",
+  "semio-s-artifact-bim-model-mut-any-2",
+  "semio-s-artifact-bim-model-mut-any-20",
+  "semio-s-artifact-bim-model-mut-any-21",
+@@ -13635,6 +13715,51 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-mut-any-193"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-2d",
++ "semio-framework-2d-compute",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-composition-admission",
++ "semio-framework-deflate",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-expression",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-authored",
++ "semio-s-artifact-bim-model-diff",
++ "semio-s-artifact-bim-model-ramp-runs",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-json",
++ "semio-s-artifact-stdio-svg",
++ "semio-s-artifact-stdio-xml",
++ "semio-ui-contract",
++ "semio-ui-locale",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-mut-any-2"
+ version = "0.1.0"
+@@ -17461,6 +17586,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -17822,6 +17948,7 @@ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+@@ -17833,9 +17960,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-svg-snapshot",
+@@ -17989,6 +18119,15 @@ dependencies = [
+  "semio-ui-locale",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-kit"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-values"
+ version = "0.1.0"
+@@ -18807,6 +18946,68 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-stdio-jpg-inferences"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-2d",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-stdio-binary",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-jpg-operations",
++ "semio-ui-locale",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-stdio-jpg-operations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-2d",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-stdio-binary",
++ "semio-s-artifact-stdio-contract",
++ "semio-ui-locale",
++ "serde_json",
++]
++
+ [[package]]
+ name = "semio-s-artifact-stdio-json"
+ version = "0.1.0"
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+index 2c0e164..026254a 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -8888,6 +8888,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-190",
+  "semio-s-artifact-bim-model-mut-any-191",
+  "semio-s-artifact-bim-model-mut-any-192",
++ "semio-s-artifact-bim-model-mut-any-193",
+  "semio-s-artifact-bim-model-mut-any-2",
+  "semio-s-artifact-bim-model-mut-any-20",
+  "semio-s-artifact-bim-model-mut-any-21",
+@@ -9122,10 +9123,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-plan-linework",
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-shell",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-storey-levels",
+  "semio-s-artifact-bim-model-svg",
+  "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+  "semio-s-artifact-stdio-json",
+@@ -10306,6 +10309,7 @@ dependencies = [
+  "semio-framework-dsl-record-derive",
+  "semio-framework-expression",
+  "semio-framework-geometry",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack",
+@@ -10379,6 +10383,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-174",
+  "semio-s-artifact-bim-model-mut-any-190",
+  "semio-s-artifact-bim-model-mut-any-85",
++ "semio-s-artifact-bim-model-plan-linework",
+  "semio-s-artifact-bim-model-quantities",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",
+@@ -16513,6 +16518,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-mut-any-19",
+  "semio-s-artifact-bim-model-mut-any-191",
+  "semio-s-artifact-bim-model-mut-any-192",
++ "semio-s-artifact-bim-model-mut-any-193",
+  "semio-s-artifact-bim-model-mut-any-2",
+  "semio-s-artifact-bim-model-mut-any-20",
+  "semio-s-artifact-bim-model-mut-any-21",
+@@ -16721,6 +16727,58 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-mut-any-193"
++version = "0.1.0"
++dependencies = [
++ "gltf",
++ "quick-xml",
++ "semio-framework",
++ "semio-framework-2d",
++ "semio-framework-2d-compute",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-async-macros",
++ "semio-framework-composition-admission",
++ "semio-framework-deflate",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-expression",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-test-fixtures",
++ "semio-framework-test-original-snapshot-owners",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-authored",
++ "semio-s-artifact-bim-model-diff",
++ "semio-s-artifact-bim-model-ramp-runs",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-json",
++ "semio-s-artifact-stdio-svg",
++ "semio-s-artifact-stdio-xml",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "serde",
++ "serde_json",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-mut-any-2"
+ version = "0.1.0"
+@@ -21168,6 +21226,7 @@ dependencies = [
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -21445,6 +21504,31 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-shell"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-dispatch-context",
++ "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-inferences",
++ "semio-s-artifact-bim-model-interaction",
++ "semio-s-artifact-bim-model-kit",
++ "semio-s-artifact-bim-model-move-storey",
++ "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
++ "semio-ui-locale",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-snapshot"
+ version = "0.1.0"
+@@ -21640,6 +21724,7 @@ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+@@ -21654,9 +21739,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-svg-snapshot",
+@@ -21963,6 +22051,45 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-commands"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-job",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-bim-model-dispatch-context",
++ "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-gestures",
++ "semio-s-artifact-bim-model-inferences",
++ "semio-s-artifact-bim-model-kit",
++ "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-plan-linework",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-sheets",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-viewer",
++ "semio-ui-locale",
++]
++
++[[package]]
++name = "semio-s-artifact-bim-model-underlay-kit"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-deflate",
++ "semio-framework-geometry",
++ "semio-framework-io-base64",
++ "serde_json",
++]
++
+ [[package]]
+ name = "semio-s-artifact-bim-model-utilities"
+ version = "0.1.0"
+@@ -22162,10 +22289,12 @@ dependencies = [
+  "semio-s-artifact-bim-model-quantities",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-shell",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-storey-levels",
+  "semio-s-artifact-bim-model-tests",
++ "semio-s-artifact-bim-model-underlay-commands",
+  "semio-s-artifact-bim-model-viewer",
+  "semio-s-artifact-stdio-contract",
+  "semio-s-artifact-stdio-gltf-model",
+@@ -22250,6 +22379,7 @@ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+@@ -22319,11 +22449,15 @@ dependencies = [
+  "semio-s-artifact-bim-model-spaces",
+  "semio-s-artifact-bim-model-tests",
+  "semio-s-artifact-bim-model-tests-5",
++ "semio-s-artifact-bim-model-underlay-kit",
+  "semio-s-artifact-bim-model-wall-geometry",
+  "semio-s-artifact-bim-model-wall-layout",
+  "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-dxf-snapshot",
+  "semio-s-artifact-stdio-gltf-model",
++ "semio-s-artifact-stdio-jpg-inferences",
+  "semio-s-artifact-stdio-json",
++ "semio-s-artifact-stdio-pdf-mut-family-11",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-xml",
+  "semio-ui-contract",
+@@ -23467,6 +23601,35 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-s-artifact-stdio-dxf-snapshot"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-2d",
++ "semio-framework-action-bus",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-dsl",
++ "semio-framework-dsl-record",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-composition",
++ "semio-framework-schema-registry",
++ "semio-framework-schema-state",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-stdio-contract",
++ "semio-ui-locale",
++ "serde_json",
++]
++
+ [[package]]
+ name = "semio-s-artifact-stdio-gltf-exports-graphql"
+ version = "0.1.0"
+@@ -25208,6 +25371,7 @@ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock
+index 22472be..77cc0cf 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock
+@@ -10640,6 +10640,7 @@ dependencies = [
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
+  "semio-framework-async-macros",
++ "semio-framework-deflate",
+  "semio-framework-diagnostic",
+  "semio-framework-dsl",
+  "semio-framework-dsl-record",

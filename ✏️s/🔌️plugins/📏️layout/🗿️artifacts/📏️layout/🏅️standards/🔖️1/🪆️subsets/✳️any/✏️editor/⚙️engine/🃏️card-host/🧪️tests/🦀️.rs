@@ -419,7 +419,7 @@ fn a_picture_or_geometry_that_cannot_reach_the_canvas_is_a_card_issue() {
 fn an_unreadable_source_refuses_the_card_with_its_own_issue() {
     let mut host = host();
     let damaged = || Err(CardIssue { code: "card.asset-broken", severity: CardSeverity::Error, en: "Damaged".into(), de: "Beschädigt".into() });
-    let view = host.settle_from(&CardKey::preview("shape", "{}", 1, [10.0, 10.0], 1.0), damaged, 8, &BoxServices);
+    let view = host.advance_from(&CardKey::preview("shape", "{}", 1, [10.0, 10.0], 1.0), damaged, 1, &BoxServices);
     assert_eq!((view.status, view.finished.expect("placeholder").issues[0].code), (CardStatus::Refused, "card.asset-broken"));
     assert_eq!(host.opens(), 0);
 }

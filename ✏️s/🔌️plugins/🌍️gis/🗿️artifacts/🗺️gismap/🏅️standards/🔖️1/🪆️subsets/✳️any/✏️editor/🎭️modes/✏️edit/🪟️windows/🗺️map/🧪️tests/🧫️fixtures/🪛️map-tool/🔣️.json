@@ -1,0 +1,50 @@
+{
+  "featureKeys": ["n", "p"],
+  "cases": [
+    {
+      "utility": null,
+      "tool": "select",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "select",
+      "tool": "select",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "selectLasso",
+      "tool": "select",
+      "selectionMethod": "lasso"
+    },
+    {
+      "utility": "drawPoint",
+      "tool": "drawPoint",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "drawLine",
+      "tool": "drawLine",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "drawPolygon",
+      "tool": "drawPolygon",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "editVertices",
+      "tool": "editVertices",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "measure",
+      "tool": "measure",
+      "selectionMethod": "rectangle"
+    },
+    {
+      "utility": "unknown",
+      "tool": "select",
+      "selectionMethod": "rectangle"
+    }
+  ]
+}

@@ -5,7 +5,8 @@ use semio_framework_job::{JobOutcomeBorrow, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_plugin::original_media::OriginalMediaLoan;
 use semio_plugin::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, EphemeralEmit};
-use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import_bytes, cad_import_target_pane, CadImportFormat, CadImportRun, CadImportStep, CAD_IMPORT_SNIFF_BYTES};
+use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import_bytes, cad_import_target_pane, plan_cad_import_objects, CadImportFormat, CadImportRefusal, CadImportRun, CadImportStep, CAD_IMPORT_SNIFF_BYTES};
+use semio_s_artifact_cad_cad_io::import_objects::CadObjectImport;
 use semio_s_artifact_cad_cad_io::spatial::{pages_copy::SpatialPagedVecPreparation, probe::SpatialSchemaProbe};
 
 type Request = ArtifactReservedToolJobRequest<EditorApp<CadPlayApp>>;
@@ -15,6 +16,8 @@ pub(super) struct CadPickedImportWork {
     run: CadImportRun,
     pane: Option<CadPaneId>,
     ready: Option<(CadImportFormat, Vec<u8>)>,
+    /// 🧵️ The read file's parts while they are converted one per turn.
+    converting: Option<(CadImportFormat, CadObjectImport)>,
     json_route: Option<bool>,
     sniff_offset: usize,
     sniff_bom: u8,
@@ -35,7 +38,7 @@ pub(super) struct CadPickedImportWork {
 
 impl Default for CadPickedImportWork {
     fn default() -> Self {
-        Self { run: CadImportRun::default(), pane: None, ready: None, json_route: None, sniff_offset: 0, sniff_bom: 0, copy: None, flat: Default::default(), probe: None, modelspace: None, archive_media: Default::default(), archive_published: false, edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
+        Self { run: CadImportRun::default(), pane: None, ready: None, converting: None, json_route: None, sniff_offset: 0, sniff_bom: 0, copy: None, flat: Default::default(), probe: None, modelspace: None, archive_media: Default::default(), archive_published: false, edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
     }
 }
 
@@ -75,7 +78,7 @@ impl CadPickedImportWork {
                 return Err(error);
             }
         };
-        if self.ready.is_none() && !self.supplied {
+        if self.ready.is_none() && self.converting.is_none() && !self.supplied {
             let Some(pages) = received.bytes.original() else {
                 return Err(invalid("the picked CAD file lost its original pages"));
             };
@@ -128,7 +131,7 @@ impl CadPickedImportWork {
                         self.copy = Some(SpatialPagedVecPreparation::new(pages, cx)?);
                         return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
                     }
-                    self.copy.as_mut().expect("picked page copier").advance(pages, &mut self.flat, cx)?;
+                    self.copy.as_mut().ok_or_else(|| invalid("the picked page copy is missing"))?.advance(pages, &mut self.flat, cx)?;
                     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
                 }
                 if let Some(copy) = self.copy.as_mut() {
@@ -138,13 +141,13 @@ impl CadPickedImportWork {
                     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
                 }
                 if self.modelspace.is_none() {
-                    let bytes = self.flat.as_deref().expect("picked JSON backing");
+                    let bytes = self.flat.as_deref().ok_or_else(|| invalid("the picked JSON lost its backing"))?;
                     if self.probe.is_none() {
                         if !pay(cx, size_of::<Option<SpatialSchemaProbe>>(), 0, 1)? { return Ok(None); }
                         self.probe = Some(SpatialSchemaProbe::for_picker(bytes, (live.operation_id, live.generation), cx));
                         return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
                     }
-                    let probe = self.probe.as_mut().expect("picked JSON probe");
+                    let probe = self.probe.as_mut().ok_or_else(|| invalid("the picked JSON lost its probe"))?;
                     if !probe.advance(bytes, (live.operation_id, live.generation), cx)? { return Ok(None); }
                     let result = probe.is_modelspace(cx).ok_or_else(|| invalid("the picked JSON probe lost its verdict"))?;
                     if !pay(cx, size_of::<Option<bool>>(), 0, 1)? { return Ok(None); }
@@ -168,7 +171,7 @@ impl CadPickedImportWork {
                         if !effect.performed(1)? { return Ok(None); }
                         let port = port.to_owned(); let schema = schema.to_owned();
                         let actual = RetainedCloneProgress { retained_capacity_bytes: port.capacity() + schema.capacity(), ..progress };
-                        *self.archive_media = Some((port, semio_framework::Media { media_type: semio_framework::MediaType { class: semio_framework::MediaClass::ThreeD, form: semio_framework::MediaForm::Value }, payload: semio_framework::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(self.flat.take().expect("picked JSON backing")) } }));
+                        *self.archive_media = Some((port, semio_framework::Media { media_type: semio_framework::MediaType { class: semio_framework::MediaClass::ThreeD, form: semio_framework::MediaForm::Value }, payload: semio_framework::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(self.flat.take().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "the picked JSON lost its backing"))?) } }));
                         Ok(Some(actual))
                     })? else { return Ok(None); };
                     let Some(actual) = result? else { return Ok(None); };
@@ -193,7 +196,7 @@ impl CadPickedImportWork {
             }
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
-        let pane = self.pane.expect("a pane is named at admission");
+        let pane = self.pane.ok_or_else(|| invalid("the picked import names no pane"))?;
         let owned = request.parent_document_id.len() + request.authoring_seed.len();
         let copied = 2 * size_of::<AppOperationContext>() + 2 * size_of::<ChildContentView>() + owned;
         let demand = RetirementDemand { copy_bytes: copied, capacity_bytes: owned, release_bytes: owned, depth: 1 };
@@ -203,19 +206,39 @@ impl CadPickedImportWork {
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
         if !self.supplied {
+            if let Some((format, bytes)) = self.ready.take_if(|(format, _)| *format != CadImportFormat::Scene) {
+                cx.set_stage("cad-import-decode");
+                let plan = plan_cad_import_objects(format, &semio_framework_value::DslValue::Bytes(bytes)).map_err(|refusal| refusal.fault())?;
+                self.converting = Some((format, plan));
+                cx.consume_fuel(1);
+                return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+            }
+            if let Some((format, import)) = self.converting.as_mut() {
+                let (converted, parts) = import.progress();
+                if converted < parts {
+                    cx.set_stage("cad-import-convert");
+                    let refused = CadImportRefusal::Unreadable(*format);
+                    import.step().ok_or_else(|| refused.fault())?;
+                    cx.consume_fuel(1);
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+            }
             if !cx.retained_work_can_enter(demand) {
                 return Ok(None);
             }
-            let (format, bytes) = self.ready.take().expect("the file is read before its edit is decided");
             let operation = AppOperationContext { retained: request.retained, app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id.clone(), operation_id: cx.operation().0, generation: cx.generation().0, canonical_base_revision: request.canonical_base_revision, authoring_seed: request.authoring_seed.clone() };
             let capacity = operation.parent_document_id.capacity() + operation.authoring_seed.capacity();
             let doc = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
-            cx.set_stage("cad-import-decode");
-            let emit = import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc);
+            cx.set_stage("cad-import-place");
+            let emit = match (self.converting.take(), self.ready.take()) {
+                (Some((format, import)), _) => import_cad_file::import_objects_emit(format, import.into_objects(), pane, &doc, request.ui_axes),
+                (None, Some((format, bytes))) => import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc, request.ui_axes).map(|(emit, _)| emit),
+                (None, None) => return Err(invalid("the picked file was not read before its edit is decided")),
+            };
             drop(doc);
             cx.consume_fuel(1);
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, released_bytes: capacity })?;
-            self.edit.supply(emit?.0)?;
+            self.edit.supply(emit?)?;
             self.supplied = true;
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
@@ -284,6 +307,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, OriginalTurnFailure> {
         self.closing = true;
         self.ready = None;
+        self.converting = None;
         if self.probe.is_some() || self.copy.is_some() {
             let before = cx.retained_progress();
             if let Some(probe) = self.probe.as_mut() {

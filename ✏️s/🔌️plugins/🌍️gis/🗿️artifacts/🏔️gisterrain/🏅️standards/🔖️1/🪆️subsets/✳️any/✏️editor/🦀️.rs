@@ -187,6 +187,9 @@ semio_plugin::app_commands! {
         "configureTerrainBrush" as "configure-terrain-brush" => configure_terrain_brush::ConfigureTerrainBrush,
         "configureTerrainDisplay" as "configure-terrain-display" => configure_terrain_display::ConfigureTerrainDisplay,
         "fitTerrainView" as "fit-terrain-view" => fit_terrain_view::FitTerrainView,
+        "importTerrain" as "import-terrain" => media::ImportTerrain,
+        "importTerrainFile" as "import-terrain-file" => import_terrain_file::ImportTerrainFile,
+        "exportTerrainFile" as "export-terrain-file" => export_terrain_file::ExportTerrainFile,
     }
 }
 
@@ -197,6 +200,7 @@ use elevation_source::{clear_elevation_source, create_elevation_grid};
 use crate::editor::gis3d::commands::overlays::{self, add_overlay_position, clear_overlays, edit_overlay_shape, move_overlay_position, remove_overlay_feature};
 use crate::editor::gis3d::commands::import_elevation::{self, export as export_elevation_grid, file as import_elevation_file};
 use crate::editor::gis3d::commands::{geojson::{self, export as export_geojson, file as import_geojson_file}, local_file};
+use crate::editor::gis3d::commands::media::{self, export as export_terrain_file, file as import_terrain_file};
 use view::{configure_terrain_brush, configure_terrain_display, fit_terrain_view, set_camera};
 //#endregion 🔖️Commands
 
@@ -218,7 +222,7 @@ pub const GIS3D_RETAINED_TOOL_IDS: &[&str] = &[
     "setExaggeration", "setCamera", "setActiveExample", "clearElevationSource", "editElevation",
     "addOverlayPosition", "removeOverlayFeature", "clearOverlays",
     "importElevationGrid", "editOverlayShape", "moveOverlayPosition", "createElevationGrid", "gradeTerrainRegion",
-    "importGeoJson", "generateTerrainContours", "configureTerrainBrush", "configureTerrainDisplay", "fitTerrainView",
+    "importGeoJson", "generateTerrainContours", "configureTerrainBrush", "configureTerrainDisplay", "fitTerrainView", "importTerrain",
 ];
 const GIS3D_RETAINED_PAYLOAD_SCHEMA: &str = "gis.terrain.tool-command.v1";
 pub const GIS3D_RETAINED_RAW_BYTES: usize = 8_192;
@@ -254,6 +258,9 @@ pub fn gis3d_retained_extent(command: &Gis3dCommand, _snapshot: &GisTerrainSnaps
         Gis3dCommand::MoveOverlayPosition(payload) => payload.id.len(),
         Gis3dCommand::ImportElevationGrid(_) => 0,
         Gis3dCommand::ExportElevationGrid(_) => 0,
+        Gis3dCommand::ImportTerrain(_) => 0,
+        Gis3dCommand::ExportTerrainFile(payload) => payload.format.len(),
+        Gis3dCommand::ImportTerrainFile(file) => return (!file.payload.is_empty() && file.payload.len() <= media::MAX_PAYLOAD_BYTES).then_some(GIS3D_RETAINED_WORK_ITEMS),
         Gis3dCommand::ImportGeoJson(_) | Gis3dCommand::ExportGeoJson(_) => 0,
         Gis3dCommand::ImportElevationGridFile(file) => return local_file::valid_length(&file.payload, import_elevation::MAX_FILE_BYTES).then_some(GIS3D_RETAINED_WORK_ITEMS),
         Gis3dCommand::ImportGeoJsonFile(file) => return local_file::valid_length(&file.payload, local_file::MAX_FILE_BYTES).then_some(GIS3D_RETAINED_WORK_ITEMS),
@@ -322,7 +329,7 @@ impl Gis3dCommandJobFactory {
             "setExaggeration", "setCamera", "setActiveExample", "clearElevationSource", "editElevation",
             "addOverlayPosition", "removeOverlayFeature", "clearOverlays", "editOverlayShape",
             "moveOverlayPosition", "importElevationGrid", "createElevationGrid", "gradeTerrainRegion",
-            "importGeoJson", "generateTerrainContours", "configureTerrainBrush", "configureTerrainDisplay", "fitTerrainView",
+            "importGeoJson", "generateTerrainContours", "configureTerrainBrush", "configureTerrainDisplay", "fitTerrainView", "importTerrain",
         ]
     }
 }
@@ -371,6 +378,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Gis3dCommandJobFactory {
             ArtifactToolPublicationContract { tool_id: "editElevation", lanes: &[ArtifactToolPublicationLane::Artifact] },
             ArtifactToolPublicationContract { tool_id: "importElevationGrid", lanes: &[ArtifactToolPublicationLane::HostOnly] },
                 ArtifactToolPublicationContract { tool_id: "importGeoJson", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+            ArtifactToolPublicationContract { tool_id: "importTerrain", lanes: &[ArtifactToolPublicationLane::HostOnly] },
             ArtifactToolPublicationContract { tool_id: "generateTerrainContours", lanes: &[ArtifactToolPublicationLane::Artifact] },
             ArtifactToolPublicationContract { tool_id: "configureTerrainBrush", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
             ArtifactToolPublicationContract { tool_id: "configureTerrainDisplay", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -412,7 +420,7 @@ fn media_import_emit(port: &str, media: &Media) -> Result<Emit<GisTerrainMutatio
 impl ArtifactEditor for Gis3dPlayApp {
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
-            import_elevation::fault_notices().iter().chain(geojson::fault_notices()).chain(contours::fault_notices())
+            import_elevation::fault_notices().iter().chain(media::fault_notices()).chain(geojson::fault_notices()).chain(contours::fault_notices())
                 .chain(overlays::fault_notices()).chain(set_exaggeration::fault_notices()).chain(refusals::fault_notices()).cloned().chain(configure_terrain_brush::fault_notices()).chain(configure_terrain_display::fault_notices()).collect()
         });
         NOTICES.as_slice()
@@ -468,6 +476,7 @@ impl ArtifactEditor for Gis3dPlayApp {
         let mut proofs = Gis3dCommandJobFactory::bounded_first_step_tool_proofs();
         proofs.extend(local_file::LocalFileImportJobFactory::proofs());
         proofs.extend(export_geojson::LocalFileExportJobFactory::proofs());
+        proofs.extend(media::TerrainFileJobFactory::proofs());
         proofs
     }
 
@@ -476,6 +485,7 @@ impl ArtifactEditor for Gis3dPlayApp {
         registry.register(Gis3dCommandJobFactory::new(&controller))?;
         registry.register(local_file::LocalFileImportJobFactory::new(&controller))?;
         registry.register(export_geojson::LocalFileExportJobFactory::new(&controller))?;
+        registry.register(media::TerrainFileJobFactory::new(&controller))?;
         registry.register(media_export::Factory::new(&controller))
     }
 
@@ -502,7 +512,8 @@ impl ArtifactEditor for Gis3dPlayApp {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
         let file_import = local_file::FILE_ACTIONS.contains(&original.tool_id.as_str());
         let file_export = matches!(original.tool_id.as_str(), export_geojson::ACTION | export_elevation_grid::ACTION);
-        if !file_import && !file_export && !GIS3D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        let terrain_file = matches!(original.tool_id.as_str(), media::FILE_ACTION | media::EXPORT_ACTION);
+        if !file_import && !file_export && !terrain_file && !GIS3D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
@@ -512,6 +523,10 @@ impl ArtifactEditor for Gis3dPlayApp {
             return Err(Refusal::CommandSize.fault().into());
         }
         let tool_id = original.command.command_id();
+        if terrain_file {
+            let maximum_raw_bytes = if tool_id == media::FILE_ACTION { media::MAX_WIRE_BYTES } else { GIS3D_RETAINED_RAW_BYTES };
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis3dCommand::command_id, maximum_raw_bytes, GIS3D_RETAINED_WORK_ITEMS, false, move |_| media::Work::for_action(tool_id));
+        }
         if file_export {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis3dCommand::command_id, GIS3D_RETAINED_RAW_BYTES, GIS3D_RETAINED_WORK_ITEMS, false, move |_| export_geojson::Work::for_action(tool_id));
         }
@@ -575,6 +590,9 @@ impl ArtifactEditor for Gis3dPlayApp {
         if action == import_elevation::FILE_ACTION {
             return import_elevation_file::ImportElevationGridFile::receive(args).map(Gis3dCommand::ImportElevationGridFile);
         }
+        if action == media::FILE_ACTION {
+            return media::ImportTerrainFile::receive(args).map(Gis3dCommand::ImportTerrainFile);
+        }
         if action == geojson::FILE_ACTION {
             return import_geojson_file::ImportGeoJsonFile::receive(args).map(Gis3dCommand::ImportGeoJsonFile);
         }
@@ -636,6 +654,8 @@ impl ArtifactEditor for Gis3dPlayApp {
             "exportElevationGrid" => Ok(Gis3dCommand::ExportElevationGrid(export_elevation_grid::ExportElevationGrid {})),
             "importGeoJson" => Ok(Gis3dCommand::ImportGeoJson(geojson::ImportGeoJson {})),
             "exportGeoJson" => Ok(Gis3dCommand::ExportGeoJson(export_geojson::ExportGeoJson {})),
+            "importTerrain" => Ok(Gis3dCommand::ImportTerrain(media::ImportTerrain {})),
+            "exportTerrainFile" => Ok(Gis3dCommand::ExportTerrainFile(media::ExportTerrainFile { format: str_arg(&["format", "value"]).ok_or_else(|| media::MediaFault::Format.fault())? })),
             "editElevation" => Ok(Gis3dCommand::EditElevation(edit_elevation::EditElevation::from_action(args)?)),
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
@@ -745,6 +765,10 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         .app_command(export_geojson::ACTION, label("Export GeoJSON Overlays…", "GeoJSON-Overlays exportieren…"), "transfer", ActionKind::Shell)
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(geojson::FILE_ACTION, label("Load GeoJSON Overlays", "GeoJSON-Overlays laden"), "transfer", ActionKind::Mutation) })
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(import_elevation::FILE_ACTION, label("Load Elevation Grid", "Höhenraster laden"), "transfer", ActionKind::Mutation) })
+        .app_command(media::REQUEST_ACTION, label("Import Terrain File…", "Geländedatei importieren…"), "transfer", ActionKind::Shell)
+        .app_command(media::EXPORT_ACTION, label("Export Terrain File…", "Geländedatei exportieren…"), "transfer", ActionKind::Shell)
+        .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(media::FILE_ACTION, label("Load Terrain File", "Geländedatei laden"), "transfer", ActionKind::Mutation) })
+        .command_args(media::EXPORT_ACTION, media::format_args())
         .command_args("editElevation", edit_elevation::action_arguments())
         .command(CommandDefinition::new("setActiveExample", label("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
@@ -754,6 +778,8 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         .action_destructive("removeOverlayFeature")
         .action_destructive(import_elevation::FILE_ACTION)
         .action_destructive(geojson::FILE_ACTION)
+        .action_destructive(media::FILE_ACTION)
+        .command_args(media::FILE_ACTION, ActionArgDef::file_drop(&media::DROP_EXTENSIONS, semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::exchange::MESH_FILE_MAXIMUM_BYTES))
         .command_args(geojson::FILE_ACTION, ActionArgDef::file_drop_text(&[".geojson", ".json"], local_file::MAX_FILE_BYTES))
         .command_args(import_elevation::FILE_ACTION, ActionArgDef::file_drop_text(&[".asc"], import_elevation::MAX_FILE_BYTES))
         .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", label("Example", "Beispiel"), example::example_arg_options()).default_value(&example::DEFAULT_EXAMPLE_ID)])
@@ -768,6 +794,7 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         "removeOverlayFeature", "clearOverlays", "editOverlayShape", "moveOverlayPosition", "editElevation",
         import_elevation::REQUEST_ACTION, import_elevation::FILE_ACTION, export_elevation_grid::ACTION,
         geojson::REQUEST_ACTION, geojson::FILE_ACTION, export_geojson::ACTION,
+        media::REQUEST_ACTION, media::FILE_ACTION, media::EXPORT_ACTION,
     ] {
         editor = editor.action_interactive_job(action_id, Migrated);
     }
@@ -803,6 +830,9 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         .action_describe(export_elevation_grid::ACTION, label("Downloads the saved heights as a WGS84 Esri ASCII Grid (.asc). Requires equal latitude and longitude spacing.", "Lädt die gespeicherten Höhen als WGS84-Esri-ASCII-Raster (.asc) herunter. Die Abstände in Längen- und Breitengraden müssen gleich sein."))
         .action_describe(geojson::REQUEST_ACTION, label("Replaces the current overlays with points, lines, and polygons from a GeoJSON FeatureCollection (up to 256 KiB).", "Ersetzt die aktuellen Overlays durch Punkte, Linien und Polygone aus einer GeoJSON-FeatureCollection mit höchstens 256 KiB."))
         .action_describe(export_geojson::ACTION, label("Downloads the current overlay features and their properties as GeoJSON.", "Lädt die aktuellen Overlay-Objekte und ihre Eigenschaften als GeoJSON herunter."))
+        .action_describe(media::REQUEST_ACTION, label("Imports a mesh or point file (glTF, GLB, OBJ, STL, PLY, LAS, DWG, DXF) into the elevation grid, or a terrain JSON or text document, up to 4 MiB.", "Importiert eine Netz- oder Punktdatei (glTF, GLB, OBJ, STL, PLY, LAS, DWG, DXF) in das Höhenraster oder ein Geländedokument als JSON oder Text, höchstens 4 MiB."))
+        .action_describe(media::FILE_ACTION, label("Loads a mesh, point or terrain document file, replacing the current elevation grid or terrain.", "Lädt eine Netz-, Punkt- oder Geländedokumentdatei und ersetzt das aktuelle Höhenraster oder Gelände."))
+        .action_describe(media::EXPORT_ACTION, label("Downloads the terrain as glTF, GLB, OBJ, STL, PLY, LAS, DWG, DXF, PNG, JSON or text.", "Lädt das Gelände als glTF, GLB, OBJ, STL, PLY, LAS, DWG, DXF, PNG, JSON oder Text herunter."))
         .action_audience("setCamera", CapabilityAudience::Chrome)
         .build_definition()
 }

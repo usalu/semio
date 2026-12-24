@@ -3,6 +3,7 @@
  * time a frame allows. A pixel that is not opaque cannot cover what still shows underneath, so from the first one on the
  * preview composites the whole page and, once it has, replaces the document's own picture. */
 import {RasterStackRegions,type RasterStackLayer} from "../../../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
+import {styleStack,type Box,type StylePlanesOf} from "./💄️styles/🟦️.ts";
 
 export type Image={readonly width:number;readonly height:number;readonly pixels:Uint8Array};
 type Rect={x:number;y:number;width:number;height:number};
@@ -34,8 +35,10 @@ export class RegionPreview {
   readonly page:Rect;
   readonly layers:readonly string[];
 
-  private constructor(regions:RasterStackRegions,page:Rect,drawn:readonly Drawn[],layers:readonly string[]){
-    this.regions=regions;this.page=page;this.drawn=drawn;this.layers=layers;
+  private readonly planes:readonly StylePlanesOf[];
+
+  private constructor(regions:RasterStackRegions,page:Rect,drawn:readonly Drawn[],layers:readonly string[],planes:readonly StylePlanesOf[]){
+    this.planes=planes;this.regions=regions;this.page=page;this.drawn=drawn;this.layers=layers;
     this.columns=Math.ceil(page.width/REGION_TILE);
   }
 
@@ -61,8 +64,9 @@ export class RegionPreview {
       borrowed[key]=image;
     }
     try{
-      const regions=new RasterStackRegions({layers:layers as unknown as RasterStackLayer[],images:borrowed,canvas:page});
-      return new RegionPreview(regions,page,drawn,layers.flatMap(layer=>layer.id?[layer.id]:[]));
+      const stack=styleStack(layers as never,borrowed as never);
+      const regions=new RasterStackRegions({layers:stack.layers as unknown as RasterStackLayer[],images:borrowed,canvas:page});
+      return new RegionPreview(regions,page,drawn,layers.flatMap(layer=>layer.id?[layer.id]:[]),stack.planes);
     }catch{return null;}
   }
 
@@ -77,11 +81,14 @@ export class RegionPreview {
 
   /** 📌️ Queues what `rect`, in the image pixels of the layer `id` or of its mask, shows in the document. */
   mark(id:string,rect:Rect,target:"pixels"|"mask"="pixels"):void {
-    const matrix=this.regions.placement(id,target);
+    const holding=this.planes.filter(plane=>plane.holds.has(id));
+    const matrix=this.regions.placement(id,target)??holding[0]?.regions.placement(id,target);
     if(!matrix)return;
     const [a,b,c,d,e,f]=matrix;
-    const corners=[[rect.x,rect.y],[rect.x+rect.width,rect.y],[rect.x,rect.y+rect.height],[rect.x+rect.width,rect.y+rect.height]].map(([x,y])=>[a*x!+c*y!+e-this.page.x,b*x!+d*y!+f-this.page.y] as const);
-    this.enqueue(Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1])));
+    const corners=[[rect.x,rect.y],[rect.x+rect.width,rect.y],[rect.x,rect.y+rect.height],[rect.x+rect.width,rect.y+rect.height]].map(([x,y])=>[a*x!+c*y!+e,b*x!+d*y!+f] as const);
+    let box:Box=[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))];
+    for(const plane of holding){plane.invalidate(box);box=[box[0]-plane.pad,box[1]-plane.pad,box[2]+plane.pad,box[3]+plane.pad];}
+    this.enqueue(box[0]-this.page.x,box[1]-this.page.y,box[2]-this.page.x,box[3]-this.page.y);
   }
 
   private enqueue(left:number,top:number,right:number,bottom:number):void {
@@ -96,7 +103,9 @@ export class RegionPreview {
     for(const tile of this.queue){
       this.queue.delete(tile);
       const x=(tile%this.columns)*REGION_TILE,y=Math.floor(tile/this.columns)*REGION_TILE;
-      const image=this.regions.region({x:this.page.x+x,y:this.page.y+y,width:Math.min(REGION_TILE,this.page.width-x),height:Math.min(REGION_TILE,this.page.height-y)});
+      const area={x:this.page.x+x,y:this.page.y+y,width:Math.min(REGION_TILE,this.page.width-x),height:Math.min(REGION_TILE,this.page.height-y)};
+      for(const plane of this.planes)plane.ensure([area.x,area.y,area.x+area.width,area.y+area.height]);
+      const image=this.regions.region(area);
       put(image,x,y);
       if(!this.whole)for(let at=3;at<image.pixels.length;at+=4)if(image.pixels[at]!==255){this.whole=true;this.enqueue(0,0,this.page.width,this.page.height);break;}
       if(spent())break;

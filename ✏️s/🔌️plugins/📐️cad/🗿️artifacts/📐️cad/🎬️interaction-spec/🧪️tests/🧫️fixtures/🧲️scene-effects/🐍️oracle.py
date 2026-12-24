@@ -4,7 +4,7 @@ import json
 import math
 import pathlib
 
-RANKS = ("endpoint", "midpoint", "center", "edge")
+RANKS = ("endpoint", "intersection", "midpoint", "center", "edge")
 
 
 ROUND = {"building.building.column": "cylinder", "structure.structure.reinforcedconcretecolumn": "cylinder", "aec.building.column": "cylinder", "spatial.shape.solid.cylinder": "cylinder", "spatial.shape.solid.sphere": "sphere", "spatial.shape.entity.anchor": "sphere"}
@@ -61,6 +61,20 @@ def features(obj):
     return {"endpoint": ring + [start, end], "midpoint": [between(a, b, 0.5) for a, b in edges], "center": [between(ring[0], ring[2], 0.5)]}, edges + [(start, end)]
 
 
+def crossing(first, second):
+    (a, az), (b, bz), (c, cz), (d, dz) = *first, *second
+    u, v, w = [b.real - a.real, b.imag - a.imag, bz - az], [d.real - c.real, d.imag - c.imag, dz - cz], [a.real - c.real, a.imag - c.imag, az - cz]
+    dot = lambda x, y: sum(i * j for i, j in zip(x, y))
+    denominator = dot(u, u) * dot(v, v) - dot(u, v) ** 2
+    if denominator <= 1e-9 * dot(u, u) * dot(v, v):
+        return []
+    s = (dot(u, v) * dot(v, w) - dot(v, v) * dot(u, w)) / denominator
+    t = (dot(u, u) * dot(v, w) - dot(u, v) * dot(u, w)) / denominator
+    if not (-1e-6 <= s <= 1 + 1e-6 and -1e-6 <= t <= 1 + 1e-6) or math.dist([w[i] + s * u[i] for i in range(3)], [t * v[i] for i in range(3)]) > 1e-6:
+        return []
+    return [between(first[0], first[1], s)]
+
+
 def xyz(p):
     return [p[0].real, p[0].imag, p[1]]
 
@@ -69,12 +83,17 @@ def snap(scene, point, tolerance):
     if tolerance is None or len(point) != 3:
         return None
     p = (complex(point[0], point[1]), point[2])
-    hits = []
+    hits, drawn = [], []
     for order, obj in enumerate(scene["objects"]):
         named, segments = features(obj)
+        drawn += [(order, obj["id"], segment) for segment in segments]
         named["edge"] = [between(a, b, foot(p, a, b)) for a, b in segments]
-        for rank, kind in enumerate(RANKS):
+        for kind in named:
+            rank = RANKS.index(kind)
             hits += [(rank, round(span(p, q), 9), order, xyz(q), kind, obj["id"]) for q in named[kind] if span(p, q) <= tolerance + 1e-9]
+    for index, (order, name, first) in enumerate(drawn):
+        for _, _, second in drawn[index + 1:]:
+            hits += [(RANKS.index("intersection"), round(span(p, q), 9), order, xyz(q), "intersection", name) for q in crossing(first, second) if span(p, q) <= tolerance + 1e-9]
     if hits:
         best = min(hits, key=lambda h: h[:3])
         return {"point": best[3], "kind": best[4], "id": best[5]}

@@ -1,0 +1,21 @@
+{
+  "idCollision": { "zones": [1, 2], "surfaces": [3], "nextEntityId": 4, "createdZoneId": 4 },
+  "refusals": [
+    { "family": "zones", "target": "1", "names": ["South Wall"] },
+    { "family": "constructions", "target": "30", "names": ["South Wall"] },
+    { "family": "materials", "target": "10", "names": ["Lightweight Exterior Wall"] }
+  ],
+  "problems": [
+    { "break": "zoneVolume", "en": "must be greater than 0", "de": "muss größer als 0" },
+    { "break": "danglingConstruction", "en": "which does not exist", "de": "was es nicht gibt" },
+    { "break": "duplicateZoneName", "en": "another zone has the same name", "de": "eine andere Zone hat denselben Namen" },
+    { "break": "emptyConstruction", "en": "has no layers", "de": "hat keine Schichten" },
+    { "break": "glazingOptics", "en": "exceeds 1", "de": "übersteigt 1" },
+    { "break": "noZones", "en": "no zone", "de": "keine Zone" }
+  ],
+  "library": [
+    { "item": "bestest-wall-light", "layers": 3, "resistanceM2KW": 1.789286 },
+    { "item": "bestest-wall-heavy", "layers": 3, "resistanceM2KW": 1.797864 },
+    { "item": "bestest-roof", "layers": 3, "resistanceM2KW": 2.993214 }
+  ]
+}

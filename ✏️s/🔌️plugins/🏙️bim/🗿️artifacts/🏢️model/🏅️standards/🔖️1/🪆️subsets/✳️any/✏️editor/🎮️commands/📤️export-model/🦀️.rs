@@ -161,12 +161,12 @@ fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
 pub fn notice_of(format: &str, locale: Option<&str>) -> Option<String> {
     let labels = labels_of(locale);
     let words = match format {
-        "ifc2x3" | "ifc4" | "ifc4x3" => labels.export_lossy_ifc,
-        "gbxml" | "energy" => labels.export_lossy_energy,
-        "glb" => labels.export_lossy_glb,
-        "svg" | "dxf" | "dwg" => labels.export_lossy_drawing,
-        "csv" | "xlsx" => labels.export_lossy_tables,
-        "bcf" => labels.export_lossy_bcf,
+        "ifc2x3" | "ifc4" | "ifc4x3" => &labels.export_lossy_ifc,
+        "gbxml" | "energy" => &labels.export_lossy_energy,
+        "glb" => &labels.export_lossy_glb,
+        "svg" | "dxf" | "dwg" => &labels.export_lossy_drawing,
+        "csv" | "xlsx" => &labels.export_lossy_tables,
+        "bcf" => &labels.export_lossy_bcf,
         _ => return None,
     };
     Some(words.as_str().to_string())

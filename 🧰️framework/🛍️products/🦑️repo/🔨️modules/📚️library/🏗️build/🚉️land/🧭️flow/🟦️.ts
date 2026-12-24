@@ -2,8 +2,9 @@ import {snapshotRetireBaseV1} from "../../📸️snapshot/🪨️lane-store/🟦
 import {appendFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landCadencePathsV1,landApplyV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landChangesetV1,landLiveHashV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landVerifyChangesetV1,landMergeGitV1,landPresentV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandVerifyPortsV1,type LandVerifyProblemV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landCadencePathsV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landChangesetV1,landLiveHashV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landVerifyChangesetV1,landMergeGitV1,landPresentV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandVerifyPortsV1,type LandVerifyProblemV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
 import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+import {landGroupedApplyV1} from "../🧩️group/🟦️.ts";
 import {landChangedLiveV1,landChangedStagedV1,landChangesetInputsV1,landDriftedV1,landRecheckScopeV1,landSnapshotV1,type LandRecheckScopeV1,type LandSnapshotV1} from "../🔁️recheck/🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandRunningV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
 import {landRemoveOverlayV1,landPauseV1} from "../🪟️overlay/🟦️.ts";
@@ -157,7 +158,7 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
    guard();
    rollback=landRecordRollbackV1(root,changeset,cacheDirectory,now());
    notice(text("progress.apply",{count:changeset.entries.length}));
-   landApplyV1(root,changeset,{lockRoot,...ports.apply},limits);
+   landGroupedApplyV1(root,changeset,{lockRoot,...ports.apply},lane+" land",language,notice,limits);
    notice(text("progress.verify"));
    const unconfirmed=landVerifyAppliedV1(root,changeset,{before:landRollbackBeforeV1(cacheDirectory,rollback),...ports.verify},limits);
    if(unconfirmed.length)unreadable=unconfirmed;

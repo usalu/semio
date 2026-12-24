@@ -1,0 +1,179 @@
+{
+  "why": "What the shell may claim about an agent run. seen is, per step, the run's state after it, or for a load whether it was applied (loaded) or dropped.",
+  "cases": [
+    {
+      "name": "an open operation keeps the run running until it settles",
+      "inputSeq": 101,
+      "approved": false,
+      "expectsLoad": false,
+      "steps": [
+        "start",
+        "settle"
+      ],
+      "seen": [
+        "running",
+        "applied"
+      ]
+    },
+    {
+      "name": "a failed operation is refused",
+      "inputSeq": 102,
+      "approved": false,
+      "expectsLoad": false,
+      "steps": [
+        "start",
+        "fail"
+      ],
+      "seen": [
+        "running",
+        "refused"
+      ]
+    },
+    {
+      "name": "an open file dialog keeps the run running",
+      "inputSeq": 103,
+      "approved": false,
+      "expectsLoad": false,
+      "steps": [
+        "open",
+        "close"
+      ],
+      "seen": [
+        "running",
+        "applied"
+      ]
+    },
+    {
+      "name": "an announced replacement stays open after the operation settled",
+      "inputSeq": 104,
+      "approved": false,
+      "expectsLoad": true,
+      "steps": [
+        "start",
+        "settle",
+        "load",
+        "check"
+      ],
+      "seen": [
+        "running",
+        "running",
+        "dropped",
+        "held"
+      ]
+    },
+    {
+      "name": "an approved run applies exactly one replacement",
+      "inputSeq": 105,
+      "approved": true,
+      "expectsLoad": true,
+      "steps": [
+        "load",
+        "check",
+        "load"
+      ],
+      "seen": [
+        "loaded",
+        "applied",
+        "dropped"
+      ]
+    },
+    {
+      "name": "a person's own later load passes, the agent's late one is held",
+      "inputSeq": 106,
+      "approved": false,
+      "expectsLoad": false,
+      "steps": [
+        "start",
+        "person-start",
+        "person-load",
+        "late-load",
+        "check"
+      ],
+      "seen": [
+        "running",
+        "running",
+        "loaded",
+        "dropped",
+        "held"
+      ]
+    },
+    {
+      "name": "a load the shell runs itself is held like an effect",
+      "inputSeq": 107,
+      "approved": false,
+      "expectsLoad": false,
+      "steps": [
+        "direct",
+        "check"
+      ],
+      "seen": [
+        "dropped",
+        "held"
+      ]
+    },
+    {
+      "name": "an approved load the shell runs itself passes once",
+      "inputSeq": 108,
+      "approved": true,
+      "expectsLoad": false,
+      "steps": [
+        "direct",
+        "direct"
+      ],
+      "seen": [
+        "loaded",
+        "dropped"
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "name": "an unapproved command whose run replaces the document asks for an approval",
+      "inputSeq": 301,
+      "approved": false,
+      "load": true,
+      "outcome": "applied",
+      "answer": "approval.required"
+    },
+    {
+      "name": "an approved command replaces the document",
+      "inputSeq": 302,
+      "approved": true,
+      "load": true,
+      "outcome": "applied",
+      "answer": null
+    },
+    {
+      "name": "a command that replaces nothing is acknowledged",
+      "inputSeq": 303,
+      "approved": false,
+      "load": false,
+      "outcome": "applied",
+      "answer": null
+    },
+    {
+      "name": "a run the program refuses is never acknowledged",
+      "inputSeq": 304,
+      "approved": true,
+      "load": false,
+      "outcome": "refused",
+      "answer": "shell.failed"
+    },
+    {
+      "name": "a run held while it is still open asks for an approval",
+      "inputSeq": 305,
+      "approved": false,
+      "load": true,
+      "outcome": "open",
+      "answer": "approval.required"
+    },
+    {
+      "name": "a run still open at the limit is acknowledged and reported later",
+      "inputSeq": 306,
+      "approved": false,
+      "load": false,
+      "outcome": "open",
+      "answer": null
+    }
+  ]
+}

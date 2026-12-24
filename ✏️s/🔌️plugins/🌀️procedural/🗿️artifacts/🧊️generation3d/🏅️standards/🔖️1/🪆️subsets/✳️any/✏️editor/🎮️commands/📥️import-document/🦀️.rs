@@ -30,7 +30,7 @@ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
 
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use semio_os_flow::FlowEvalSession;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin, ViewModel};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 📏️Bounds
@@ -131,6 +131,13 @@ pub fn handle(
     _session: &mut FlowEvalSession,
 ) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
     emit(payload, doc, cfg)
+}
+
+/// 📣️ Says in the viewer's language what the picked file held that the document did not take over.
+pub fn notices(payload: &ImportDocument, view: Option<&ViewModel>) -> Vec<Effect> {
+    let Some(view) = view.filter(|_| payload.widget_id.is_none()) else { return Vec::new() };
+    let diagnostics = document_io::import_row_for_name(&payload.name).and_then(|row| document_io::import_diagnostics(row.id, &document_io::import_payload_bytes(&payload.payload)?));
+    diagnostics.unwrap_or_default().into_iter().map(|diagnostic| Effect::Notify { message: diagnostic.label.resolve(view.terminology, view.locale).to_string() }).collect()
 }
 
 //#region 🧪️Tests

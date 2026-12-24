@@ -1,0 +1,10 @@
+{
+  "mutation": "createLayer",
+  "layer": {
+    "id": "layer-3",
+    "name": "Slabs",
+    "hidden": false,
+    "locked": false
+  },
+  "index": 1
+}

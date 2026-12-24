@@ -543,7 +543,7 @@ export const Tree = (({
 
   return (
     <FlowProvider inline="ltr">
-      {searchable ? (
+      {searchable || localQuery !== "" ? (
         <TreeSearchBox
           query={localQuery}
           hits={found?.hits}
@@ -557,6 +557,7 @@ export const Tree = (({
           <div
             ref={treeRootRef}
             data-slot="tree"
+            data-tree-filtered={found ? "" : undefined}
             tabIndex={-1}
             data-tree-presentation={presentation}
             data-tree-direction={direction}

@@ -82,6 +82,9 @@ pub mod editor {
         #[cfg(test)]
         #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs"]
         pub mod demand_tests;
+        #[cfg(test)]
+        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/⏱️edit-cost/🦀️.rs"]
+        pub mod edit_cost_tests;
         
         
         #[path = "."]

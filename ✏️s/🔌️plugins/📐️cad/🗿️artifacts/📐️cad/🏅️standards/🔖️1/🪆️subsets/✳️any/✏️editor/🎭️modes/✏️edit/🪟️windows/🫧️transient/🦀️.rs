@@ -15,16 +15,18 @@ pub struct CadWorldWindowTransient {
     pub engagement_step: String,
     pub engagement_pane: Option<String>,
     pub engagement_session_json: Option<String>,
+    /// 🖱️ The context entries pointer moves changed since `engagement_session_json` was written whole.
+    pub engagement_pointer_json: Option<String>,
     pub last_finalized_interaction_id: Option<String>,
 }
 
 impl Default for CadWorldWindowTransient {
     fn default() -> Self {
-        Self { engagement_input: String::new(), engagement_step: "Idle".into(), engagement_pane: None, engagement_session_json: None, last_finalized_interaction_id: None }
+        Self { engagement_input: String::new(), engagement_step: "Idle".into(), engagement_pane: None, engagement_session_json: None, engagement_pointer_json: None, last_finalized_interaction_id: None }
     }
 }
 
-semio_framework_value::artifact_retire_struct!(CadWorldWindowTransient { engagement_input, engagement_step, engagement_pane, engagement_session_json, last_finalized_interaction_id });
+semio_framework_value::artifact_retire_struct!(CadWorldWindowTransient { engagement_input, engagement_step, engagement_pane, engagement_session_json, engagement_pointer_json, last_finalized_interaction_id });
 
 semio_plugin::transient_root! {
     state: CadWorldWindowTransient,
@@ -36,7 +38,7 @@ semio_plugin::transient_root! {
     payload_schema: "cad.worldwindowtransient",
     envelope: "cad.worldwindowtransient",
     extension: "cadworldwindowtransient",
-    fields: { engagement_input: String, engagement_step: String, engagement_pane: Option<String>, engagement_session_json: Option<String>, last_finalized_interaction_id: Option<String> },
+    fields: { engagement_input: String, engagement_step: String, engagement_pane: Option<String>, engagement_session_json: Option<String>, engagement_pointer_json: Option<String>, last_finalized_interaction_id: Option<String> },
 }
 
 semio_plugin::window_transient_transfer! { state: CadWorldWindowTransient, mutation: CadWorldWindowTransientMutation }

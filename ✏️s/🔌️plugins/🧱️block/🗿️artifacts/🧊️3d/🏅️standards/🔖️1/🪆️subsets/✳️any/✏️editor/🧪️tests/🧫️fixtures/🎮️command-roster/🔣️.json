@@ -26,7 +26,10 @@
     "worldSurfaceLeave",
     "worldSurfacePlace",
     "setCamera",
-    "patchRepresentation"
+    "patchRepresentation",
+    "exportSnapshot",
+    "openImportSnapshot",
+    "importSnapshot"
   ],
   "leaveSurface": {
     "text": "leaveSurface",

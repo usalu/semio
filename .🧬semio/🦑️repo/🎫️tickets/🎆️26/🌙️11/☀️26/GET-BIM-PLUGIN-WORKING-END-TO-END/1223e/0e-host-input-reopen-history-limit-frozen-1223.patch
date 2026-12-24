@@ -1,0 +1,59 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs
+@@ -11,7 +11,10 @@
+ };
+
++/// 📐️ A folder reopens every archive a document is saved with, so its history may be as long as the archive.
++const ARCHIVE_BYTES: usize = 8 * 1024 * 1024;
++
+ const LIMITS: DocumentArchiveIngressLimits = DocumentArchiveIngressLimits {
+-    archive_bytes: 8 * 1024 * 1024,
+-    pack_bytes: 8 * 1024 * 1024,
+-    spr_bytes: 4 * 1024 * 1024,
++    archive_bytes: ARCHIVE_BYTES,
++    pack_bytes: ARCHIVE_BYTES,
++    spr_bytes: ARCHIVE_BYTES,
+ };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+@@ -1,4 +1,5 @@
+ /** 📏️ A document that is getting full or has become too large to save, against the archive codec, the command pages and the worker's status events. */
+ import { describe, expect, it, vi } from "vitest";
++import { readFileSync } from "node:fs";
+ import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/memory";
+ import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
+@@ -38,5 +39,32 @@
+     expect(excess.part).toBe("document");
+     expect(documentTooLargeTextV1("kept", excess, "Haus", "de")).toBe("„Haus“ wurde nicht gespeichert; früher Gespeichertes bleibt unverändert. Es belegt 8 MiB; ein Dokument darf höchstens 7,99 MiB groß sein.");
+   });
+
++  it("gives back the same document at each limit, and no reader allows less than is saved", () => {
++    type Document = Parameters<typeof archiveExcessV1>[0];
++    const largest = (make: (bytes: number) => Document): Document => {
++      let bytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 64;
++      while (encodeSavableArchiveV1(make(bytes + 1)) !== null) bytes += 1;
++      return make(bytes);
++    };
++    const member = { ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(SAVED_MEMBER_MAXIMUM_BYTES_V1) };
++    const atLimit = [largest(archive), largest((bytes) => ({ parent_pack: new Uint8Array(bytes), parent_spr: new Uint8Array(1), members: [] })), { parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [member] } as unknown as Document];
++    for (const document of atLimit) {
++      const saved = encodeSavableArchiveV1(document)!;
++      expect(encodedArchiveExcessV1(saved)).toBeNull();
++      const reopened = decodeDocumentArchiveBytes(saved);
++      expect(archiveExcessV1(reopened)).toBeNull();
++      expect(Buffer.from(encodeSavableArchiveV1(reopened)!).equals(Buffer.from(saved))).toBe(true);
++    }
++    const source = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
++    const declared = (path: string, name: string): number => new RegExp(`const ${name}: usize = ([0-9_ *]+);`).exec(source(path))![1]!.split("*").reduce((product, factor) => product * Number(factor.replaceAll("_", "")), 1);
++    const folder = "../../../../🔌️plugin/⚛️reactor/🚪️lifetime/📥️folder-load.rs";
++    const wgpu = "../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging";
++    for (const limit of ["archive_bytes", "pack_bytes", "spr_bytes"]) expect(source(folder)).toContain(`${limit}: ARCHIVE_BYTES,`);
++    expect(declared(folder, "ARCHIVE_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
++    expect(declared(`${wgpu}/🪝️window-actions/📎️local-folders/📥️restore.rs`, "NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
++    expect(source(`${wgpu}/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs`)).toContain("let limit = protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;");
++    expect(declared("../../../../🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs", "ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES")).toBeGreaterThanOrEqual(SAVED_MEMBER_MAXIMUM_BYTES_V1);
++  });
++
+   it("asks to view read-only as a question without options", async () => {

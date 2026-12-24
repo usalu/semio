@@ -1,7 +1,7 @@
-//! ♻️ full thirty-table owner projection with paid borrowed frontiers.
+//! ♻️ full eighteen-table owner projection with paid borrowed frontiers.
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
-use crate::standards::v1::subsets::any::schema::rule::{Pattern, ParameterKind};
+use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, Rule, RuleDangling, RuleMode, RulePortDirection, RuleRole};
 use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
 
 use semio_framework_graph_manifest::PropertyValue;
@@ -27,13 +27,12 @@ fn property_rows(value:&PropertyValue,total:&mut usize,c:&mut SqliteSnapshotCont
  Ok(())
 }
 pub(super) fn forecast(value:&RewritingSnapshot,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<usize,ValueError>{
- c.checkpoint(phase,0,0)?;let mut total=7; c.check_rows(total)?;
+ c.checkpoint(phase,0,0)?;let mut total=5; c.check_rows(total)?;
  add(&mut total,value.rule_layout.len(),c)?;add(&mut total,value.parameter_bindings.len(),c)?;
  for property in value.parameter_bindings.values(){property_rows(property,&mut total,c,phase)?;}
- for pattern in value.rhs.create.iter().chain(&value.rhs.merge){let _=pattern;add(&mut total,2,c)?;}
- add(&mut total,value.rhs.delete.len(),c)?;add(&mut total,value.rhs.set.len(),c)?;add(&mut total,value.rhs.parameters.len(),c)?;
- for value in &value.rhs.set{property_rows(&value.value,&mut total,c,phase)?;}
- for value in &value.rhs.parameters{property_rows(&value.default,&mut total,c,phase)?;}
+ add(&mut total,value.rule.nodes.len(),c)?;for node in &value.rule.nodes{add(&mut total,node.ports.len(),c)?;}
+ add(&mut total,value.rule.edges.len(),c)?;add(&mut total,value.rule.assignments.len(),c)?;add(&mut total,value.rule.parameters.len(),c)?;
+ for value in &value.rule.parameters{property_rows(&value.default,&mut total,c,phase)?;}
  c.checkpoint(phase,total,total)?;Ok(total)
 }
 enum Edge<'a>{Array(i64,usize),Object(i64,usize,&'a str)}
@@ -54,7 +53,23 @@ fn property(value:&PropertyValue,out:&mut Projection<'_,'_>,total:usize)->Result
  }
  root.ok_or_else(||invariant("Rewriting property walk lost its root"))
 }
-fn pattern(value:&Pattern,out:&mut Projection<'_,'_>)->Result<i64,ValueError>{out.insert("rewriting_pattern",&[Cell::Text(&value.left_var),Cell::Text(&value.left_kind),optional(&value.edge_var),optional(&value.edge_kind),optional(&value.right_var),optional(&value.right_kind)])}
+fn role(value:RuleRole)->&'static str{match value{RuleRole::Preserve=>"preserve",RuleRole::Delete=>"delete",RuleRole::Create=>"create",RuleRole::Forbid=>"forbid"}}
+fn flag(value:bool)->Cell<'static>{Cell::Integer(i64::from(value))}
+fn rule(value:&Rule,document:i64,out:&mut Projection<'_,'_>,total:usize)->Result<(),ValueError>{
+ let strategy=&value.strategy;
+ let mode=match strategy.mode{RuleMode::Once=>"once",RuleMode::All=>"all",RuleMode::Exhaustive=>"exhaustive"};
+ let dangling=match strategy.dangling{RuleDangling::Delete=>"delete",RuleDangling::Refuse=>"refuse"};
+ let id=out.insert("rewriting_rule",&[Cell::Integer(document),optional(&value.condition),Cell::Text(mode),Cell::Text(dangling),flag(strategy.injective),Cell::Integer(i64::from(strategy.limits.steps)),Cell::Integer(i64::from(strategy.limits.elements)),Cell::Integer(i64::from(strategy.limits.matches))])?;
+ for(n,node)in value.nodes.iter().enumerate(){
+  let row=out.insert("rewriting_node",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&node.var),optional(&node.kind),Cell::Text(role(node.role)),optional(&node.group),flag(node.ensure)])?;
+  for(n,port)in node.ports.iter().enumerate(){let direction=port.direction.map(|direction|match direction{RulePortDirection::In=>"in",RulePortDirection::Out=>"out",RulePortDirection::Undirected=>"undirected"});out.insert("rewriting_port",&[Cell::Integer(row),Cell::Integer(ordinal(n)?),Cell::Text(&port.id),optional(&port.kind),direction.map(Cell::Text).unwrap_or(Cell::Null)])?;}
+  out.checkpoint_total(total)?;
+ }
+ for(n,edge)in value.edges.iter().enumerate(){out.insert("rewriting_edge",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&edge.var),optional(&edge.kind),Cell::Text(role(edge.role)),optional(&edge.group),flag(edge.ensure),flag(edge.directed),Cell::Text(&edge.source.node),optional(&edge.source.port),Cell::Text(&edge.target.node),optional(&edge.target.port)])?;out.checkpoint_total(total)?;}
+ for(n,value)in value.assignments.iter().enumerate(){out.insert("rewriting_assignment",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&value.var),Cell::Text(&value.property),Cell::Text(&value.expression)])?;out.checkpoint_total(total)?;}
+ for(n,value)in value.parameters.iter().enumerate(){let root=property(&value.default,out,total)?;out.insert("rewriting_parameter",&[Cell::Integer(id),Cell::Integer(ordinal(n)?),Cell::Text(&value.name),Cell::Text(match value.kind{ParameterKind::String=>"string",ParameterKind::Number=>"number",ParameterKind::Boolean=>"boolean"}),Cell::Integer(root)])?;out.checkpoint_total(total)?;}
+ Ok(())
+}
 fn jack(value:&JackSnapshot,out:&mut Projection<'_,'_>,total:usize)->Result<i64,ValueError>{
  let id=out.insert("jack_document",&[Cell::Text(&value.schema),Cell::Text(&value.name),Cell::Text(&value.manifest_id),optional(&value.root_node_id),Cell::Text(&value.query)])?;
  insert_ieee754(out,"jack_camera",&[Cell::Integer(id),Cell::Real(value.camera.x),Cell::Real(value.camera.y),Cell::Real(value.camera.zoom)],&[FloatColumn::Binary64(2),FloatColumn::Binary64(3),FloatColumn::Binary64(4)])?;
@@ -67,11 +82,6 @@ pub(in super::super) fn project(value:&RewritingSnapshot,c:&mut SqliteSnapshotCo
  let working=jack(&value.working_graph,&mut out,total)?;let document=out.insert("rewriting_document",&[Cell::Integer(working)])?;
  for(key,LayoutPoint{x,y})in value.rule_layout.iter(){insert_ieee754(&mut out,"rewriting_layout",&[Cell::Integer(document),Cell::Text(key),Cell::Real(*x),Cell::Real(*y)],&[FloatColumn::Binary64(3),FloatColumn::Binary64(4)])?;}
  for(key,value)in value.parameter_bindings.iter(){let root=property(value,&mut out,total)?;out.insert("rewriting_binding",&[Cell::Integer(document),Cell::Text(key),Cell::Integer(root)])?;}
- let lhs_pattern=pattern(&value.lhs.pattern,&mut out)?;out.insert("rewriting_lhs",&[Cell::Integer(document),Cell::Integer(lhs_pattern),optional(&value.lhs.where_clause)])?;
- let rhs=out.insert("rewriting_rhs",&[Cell::Integer(document)])?;
- for(table,patterns)in[("rewriting_create",&value.rhs.create),("rewriting_merge",&value.rhs.merge)]{for(n,value)in patterns.iter().enumerate(){let pattern=pattern(value,&mut out)?;out.insert(table,&[Cell::Integer(rhs),Cell::Integer(ordinal(n)?),Cell::Integer(pattern)])?;out.checkpoint_total(total)?;}}
- for(n,value)in value.rhs.delete.iter().enumerate(){out.insert("rewriting_delete",&[Cell::Integer(rhs),Cell::Integer(ordinal(n)?),Cell::Text(value)])?;out.checkpoint_total(total)?;}
- for(n,value)in value.rhs.set.iter().enumerate(){let root=property(&value.value,&mut out,total)?;out.insert("rewriting_assignment",&[Cell::Integer(rhs),Cell::Integer(ordinal(n)?),Cell::Text(&value.var),Cell::Text(&value.prop),Cell::Integer(root)])?;out.checkpoint_total(total)?;}
- for(n,value)in value.rhs.parameters.iter().enumerate(){let root=property(&value.default,&mut out,total)?;out.insert("rewriting_parameter",&[Cell::Integer(rhs),Cell::Integer(ordinal(n)?),Cell::Text(&value.name),Cell::Text(match value.kind{ParameterKind::String=>"string",ParameterKind::Number=>"number",ParameterKind::Boolean=>"boolean"}),Cell::Integer(root)])?;out.checkpoint_total(total)?;}
+ rule(&value.rule,document,&mut out,total)?;
  out.checkpoint_total(total)?;out.finish()
 }

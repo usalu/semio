@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/reorder-layer/schema.json",
+  "title": "ReorderLayer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId",
+    "newIndex"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "reorderLayer"
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Layer ID",
+          "de": "Ebenen-ID"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    },
+    "newIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.curve.helix",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Helix",
+      "de": "Schraubenlinie"
+    },
+    "reuse": {
+      "en": "Helix",
+      "de": "Schraubenlinie"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by curve.helix.",
+      "de": "Typologie, die von curve.helix erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by curve.helix.",
+      "de": "Typologie, die von curve.helix erzeugt wird."
+    }
+  },
+  "actions": [
+    "curve.helix"
+  ],
+  "interactions": [
+    "curve.helix"
+  ],
+  "primitiveKinds": [
+    "curve"
+  ]
+}

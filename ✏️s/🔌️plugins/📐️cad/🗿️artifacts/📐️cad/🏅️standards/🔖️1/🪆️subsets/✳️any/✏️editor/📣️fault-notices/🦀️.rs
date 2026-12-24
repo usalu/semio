@@ -1,14 +1,15 @@
 //! 📣️ The bilingual notices of the faults the CAD import routes refuse with. See [`super`].
 
 use semio_plugin::{Fault, FaultCode, FaultOrigin};
+use semio_s_artifact_cad_cad_interaction::RefusalReason;
 use semio_s_artifact_cad_cad_inferences::linked_edit::{CadLinkedEditOutcome, CadUnlinkWarning};
 use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 20] = [
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 30] = [
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
-    ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
+    ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
@@ -25,13 +26,27 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 20] = [
     ("cad.link.edit-refused", "This edit cannot be carried out: it names a primitive or a model that the model space does not hold.", "Diese Änderung kann nicht ausgeführt werden: Sie nennt ein Primitiv oder ein Modell, das der Modellraum nicht enthält."),
     ("cad.export.empty-pane", "The current pane has no solid to export.", "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."),
     ("cad.export.unknown-format", "\"{format}\" is not an export format this editor offers. Choose one of the listed formats.", "\"{format}\" ist kein Exportformat, das dieser Editor anbietet. Wähle eines der aufgelisteten Formate."),
+    ("cad.export.pdf-unavailable", "PDF export is not available. Export SVG and print it to PDF from your browser or viewer.", "PDF-Export ist nicht verfügbar. Exportiere SVG und drucke es im Browser oder Betrachter als PDF."),
+    ("cad.export.drawing-too-large", "This model is too large for one line drawing. Export fewer objects, or export STEP, IFC or glTF.", "Dieses Modell ist für eine einzelne Strichzeichnung zu groß. Exportiere weniger Objekte oder exportiere STEP, IFC oder glTF."),
     ("cad.export.invalid-mode", "This CAD export mode is unavailable.", "Dieser CAD-Exportmodus ist nicht verfügbar."),
     ("cad.export.spatial-unsupported", "The CAD selection contains geometry that this file cannot represent.", "Die CAD-Auswahl enthält Geometrie, die dieses Dateiformat nicht darstellen kann."),
+    ("cad.pane.unreadable", "The {pane} pane cannot be read, so nothing is changed or exported. Update the application or restore the pane from history.", "Der Bereich {pane} kann nicht gelesen werden, daher wird nichts geändert oder exportiert. Aktualisiere die Anwendung oder stelle den Bereich aus dem Verlauf wieder her."),
+    ("cad.view.selection-required", "Select an object in this window first.", "Wähle zuerst ein Objekt in diesem Fenster aus."),
+    ("cad.view.nothing-to-frame", "This window shows no object to frame.", "Dieses Fenster zeigt kein Objekt zum Einpassen."),
+    ("cad.view.isolation-too-large", "This window holds too many objects to isolate. Hide objects or use layers instead.", "Dieses Fenster enthält zu viele Objekte zum Isolieren. Blende stattdessen Objekte aus oder nutze Ebenen."),
+    ("cad.view.unknown-value", "This view setting does not exist.", "Diese Ansichtseinstellung gibt es nicht."),
+    ("cad.clipboard.unportable", "Nothing was copied or removed: the geometry of a selected object cannot be carried on the clipboard.", "Nichts wurde kopiert oder entfernt: Die Geometrie eines ausgewählten Objekts kann nicht in die Zwischenablage übernommen werden."),
+    ("cad.clipboard.too-large", "Nothing was copied or removed: the selection is too large for the clipboard. Select fewer objects.", "Nichts wurde kopiert oder entfernt: Die Auswahl ist zu groß für die Zwischenablage. Wähle weniger Objekte aus."),
+    ("cad.clipboard.uncomposed", "Nothing was pasted: this pane holds no model.", "Nichts wurde eingefügt: Dieser Bereich enthält kein Modell."),
 ];
 
-static NOTICES: LazyLock<Vec<(&'static str, LocalizedLabel)>> = LazyLock::new(|| CAD_IMPORT_NOTICE_TEXTS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))).collect());
+/// 🎛️ The refused parameter edits say what the tool that builds the shape says: one `cad.shape.<reason>` notice each.
+static NOTICES: LazyLock<Vec<(&'static str, LocalizedLabel)>> = LazyLock::new(|| {
+    let shapes = RefusalReason::ALL.iter().map(|reason| (&*Box::leak(format!("cad.shape.{}", reason.code()).into_boxed_str()), reason.label()));
+    CAD_IMPORT_NOTICE_TEXTS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))).chain(shapes).collect()
+});
 
-pub(crate) fn cad_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+pub fn cad_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     &NOTICES
 }
 

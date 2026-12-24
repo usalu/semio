@@ -214,12 +214,19 @@ export function chromePanelSafeArea(affordance: SafeAreaBox, host: SafeAreaBox, 
   return CHROME_PANEL_SAFE_AREA_CLEAR;
 }
 
-/** 🧱️ The shift an OPEN pane's whole body needs to stay reachable: its header is graded against every panel ({@link chromePanelSafeArea} on {@link chromePanelHeadBox}), its body only against the docks that cover at least `minShare` of the host's height — the ones that claim the viewport's side — so short chip rows and bands the tall body merely grazes never pin it. The wider of the two shifts wins. */
+/** 🤏️ The width down to which an open pane narrows itself to stay beside a dock instead of under it. */
+export const CHROME_OPEN_PANE_MIN_WIDTH_PX = 120;
+
+/** 🧱️ The shift an OPEN pane's whole body needs to stay reachable: its header is graded against every panel ({@link chromePanelSafeArea} on {@link chromePanelHeadBox}), its body only against the docks that cover at least `minShare` of the host's height — the ones that claim the viewport's side — so short chip rows and bands the tall body merely grazes never pin it. The wider of the two shifts wins. A pane whose full width does not fit beside such a dock still moves there while {@link CHROME_OPEN_PANE_MIN_WIDTH_PX} are left, and narrows itself to that room. */
 export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaBox, anchor: Anchor, panels: readonly SafeAreaBox[], yieldAxis: SafeAreaYield, gapPx: number, headPx: number, minShare: number): ChromePanelSafeArea {
   const head = chromePanelSafeArea(chromePanelHeadBox(affordance, anchor, headPx), host, anchor, panels, yieldAxis, gapPx);
   const tall = panels.filter((panel) => panel.bottom - panel.top >= (host.bottom - host.top) * minShare);
   const body = chromePanelSafeArea(affordance, host, anchor, tall, yieldAxis, gapPx);
-  return body.inlinePx + body.blockPx > head.inlinePx + head.blockPx ? body : head;
+  const fitted = body.inlinePx + body.blockPx > head.inlinePx + head.blockPx ? body : head;
+  if (fitted.inlinePx + fitted.blockPx > 0 || yieldAxis === "block") return fitted;
+  const width = Math.min(affordance.right - affordance.left, CHROME_OPEN_PANE_MIN_WIDTH_PX);
+  const narrow = anchorHorizontal(anchor) === "right" ? { ...affordance, left: affordance.right - width } : { ...affordance, right: affordance.left + width };
+  return chromePanelSafeArea(narrow, host, anchor, tall, "inline", gapPx);
 }
 
 /** ↔️ Fits the whole top-right panel beside the navbar's trailing controls. */

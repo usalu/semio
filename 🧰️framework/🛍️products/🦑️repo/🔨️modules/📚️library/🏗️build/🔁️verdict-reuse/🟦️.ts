@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from "node:fs";
+import {homedir} from "node:os";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {progressDurationTextV1} from "../📈️progress-rate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -8,7 +9,7 @@ import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 export type VerdictReuseLanguageV1="en"|"de";
 export type VerdictReusePolicyV1=Readonly<typeof schema.definitions.Policy.const>;
 export type VerdictReuseEntryV1=Readonly<{path:string;digest:string}>;
-export type VerdictReuseInputsV1=Readonly<{version:1;file:string;fileDigest:string;closure:readonly VerdictReuseEntryV1[];unresolved:readonly string[];externals:readonly string[];member:readonly VerdictReuseEntryV1[];fixtures:readonly VerdictReuseEntryV1[];toolchain:Readonly<Record<string,string>>;envelope:Readonly<Record<string,string>>}>;
+export type VerdictReuseInputsV1=Readonly<{version:1;file:string;fileDigest:string;closure:readonly VerdictReuseEntryV1[];unresolved:readonly string[];externals:readonly string[];member:readonly VerdictReuseEntryV1[];fixtures:readonly VerdictReuseEntryV1[];setup:readonly VerdictReuseEntryV1[];toolchain:Readonly<Record<string,string>>;envelope:Readonly<Record<string,string>>}>;
 export type VerdictReuseResultV1=Readonly<{pass:number;fail:0;skipped:number;seconds:number}>;
 export type VerdictReuseRecordV1=Readonly<{version:1;key:string;file:string;at:number;origin:string;result:VerdictReuseResultV1;sum:string}>;
 export type VerdictReuseMissV1="opted-out"|"absent"|"expired"|"not-passed"|"empty"|"corrupt"|"key-mismatch"|"store-down"|"too-large"|"too-many-files";
@@ -106,6 +107,32 @@ export function memberDirectoryOfTestV1(file:string,policy:VerdictReusePolicyV1=
  return at>0?parts.slice(0,at).join(sep)||sep:dirname(file);
 }
 
+const configTargets=(text:string):string[]=>[...text.matchAll(/"extends"\s*:\s*(\[[^\]]*\]|"[^"]*")/gu)].flatMap(match=>[...match[1]!.matchAll(/"([^"]*)"/gu)].map(found=>found[1]!));
+const preloadsOfBunfig=(text:string):string[]=>[...text.matchAll(/^\s*preload\s*=\s*(\[[^\]]*\]|"[^"]*")/gmu)].flatMap(match=>[...match[1]!.matchAll(/"([^"]*)"/gu)].map(found=>found[1]!));
+
+/** ⚙️ The setup files a verdict depends on although no import names them: the setup files of the checkout root (`bunfig.toml`, the environment files), every preload `bunfig.toml` names with its import closure, and every configuration file (with what it `extends`) in the folders from the root down to the test, its imports and the preloads; `truncated` when a preload closure exceeds the bound. */
+export function verdictReuseSetupV1(sources:readonly string[],root:string,ports:VerdictReusePortsV1=VERDICT_REUSE_FILE_SYSTEM_V1,policy:VerdictReusePolicyV1=VERDICT_REUSE_POLICY_V1):Readonly<{files:readonly string[];truncated:boolean}>{
+ const found=new Set<string>(),loaded=new Set<string>();let truncated=false;
+ for(const name of policy.setupFiles)if(ports.read(join(root,name))!==undefined)found.add(join(root,name));
+ const bunfig=ports.read(join(root,"bunfig.toml"));
+ for(const preload of bunfig===undefined?[]:preloadsOfBunfig(Buffer.from(bunfig).toString("utf8"))){
+  const target=resolveRelativeSpecifierV1(root,preload,ports,policy)??resolve(root,preload),closure=importClosureOfFileV1(target,root,ports,policy);
+  truncated||=closure.truncated;
+  for(const file of[target,...closure.files]){found.add(file);loaded.add(file);}
+ }
+ const folders=new Set<string>([root]);
+ for(const source of[...sources,...loaded])for(let folder=dirname(source);folder.startsWith(root+sep);folder=dirname(folder))folders.add(folder);
+ const configs=[...folders].flatMap(folder=>policy.configFiles.map(name=>join(folder,name))).filter(path=>ports.read(path)!==undefined);
+ for(let at=0;at<configs.length;at++){
+  const config=configs[at]!;found.add(config);
+  for(const target of configTargets(Buffer.from(ports.read(config)!).toString("utf8"))){
+   const next=target.startsWith(".")?[resolve(dirname(config),target),resolve(dirname(config),target+".json")].find(path=>ports.read(path)!==undefined):undefined;
+   if(next!==undefined&&!configs.includes(next))configs.push(next);
+  }
+ }
+ return{files:[...found].sort(),truncated};
+}
+
 /** 🧰️ The toolchain facts that change a verdict: runtime name and version and the digest of the lockfile (which pins every external package); all strings. */
 export function detectVerdictToolchainV1(root:string,ports:VerdictReusePortsV1=VERDICT_REUSE_FILE_SYSTEM_V1):Readonly<Record<string,string>>{
  const bun=(globalThis as {Bun?:{version:string}}).Bun?.version,lock=ports.read(join(root,"bun.lock"));
@@ -119,8 +146,8 @@ export function verdictReuseEnvelopeV1(extra:Readonly<Record<string,string>>={},
  return envelope;
 }
 
-/** 🔑️ The reuse key of one test file: SHA-256 of the canonical JSON of its inputs document (file digest, import closure, member files, declared fixtures, toolchain, envelope); every path is relative to the checkout root so machines with different checkout locations agree. A test whose inputs exceed the bounds is `ineligible` and always runs. */
-export function verdictReuseKeyV1(input:Readonly<{file:string;root:string;fixtures?:readonly string[];toolchain?:Readonly<Record<string,string>>;envelope?:Readonly<Record<string,string>>;ports?:VerdictReusePortsV1;policy?:VerdictReusePolicyV1}>):VerdictReuseKeyV1{
+/** 🔑️ The reuse key of one test file: SHA-256 of the canonical JSON of its inputs document (file digest, import closure, member files, declared fixtures, setup files with the user's own bunfig or its absence, toolchain, envelope); every path is relative to the checkout root so machines with different checkout locations agree. A test whose inputs exceed the bounds is `ineligible` and always runs. */
+export function verdictReuseKeyV1(input:Readonly<{file:string;root:string;fixtures?:readonly string[];toolchain?:Readonly<Record<string,string>>;envelope?:Readonly<Record<string,string>>;ports?:VerdictReusePortsV1;policy?:VerdictReusePolicyV1;home?:string}>):VerdictReuseKeyV1{
  const ports=input.ports??VERDICT_REUSE_FILE_SYSTEM_V1,policy=input.policy??VERDICT_REUSE_POLICY_V1,file=resolve(input.file),root=resolve(input.root);
  const own=ports.read(file),closure=importClosureOfFileV1(file,root,ports,policy);
  if(closure.truncated)return{kind:"ineligible",reason:"too-many-files"};
@@ -129,8 +156,11 @@ export function verdictReuseKeyV1(input:Readonly<{file:string;root:string;fixtur
  const closureEntries=closure.files.filter(path=>!memberPaths.has(slash(relative(root,path)))).map(path=>entryOf(path,root,ports.read(path)));
  const fixtureTrees=(input.fixtures??[]).map(path=>digestTreeV1(resolve(root,path),root,ports,policy));
  const fixtures=fixtureTrees.flatMap(tree=>tree.entries).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const configured=verdictReuseSetupV1([file,...closure.files],root,ports,policy);
+ if(configured.truncated)return{kind:"ineligible",reason:"too-many-files"};
+ const user={...entryOf(root,root,ports.read(join(input.home??(process.env.XDG_CONFIG_HOME||homedir()),policy.userSetupFile))),path:"~/"+policy.userSetupFile},setup=[...configured.files.map(path=>entryOf(path,root,ports.read(path))),user].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
  if(member.truncated||fixtureTrees.some(tree=>tree.truncated))return{kind:"ineligible",reason:member.bytes>policy.maximumHashBytes?"too-large":"too-many-files"};
- const inputs:VerdictReuseInputsV1={version:1,file:slash(relative(root,file)),fileDigest:own===undefined?"0".repeat(64):sha(own),closure:closureEntries,unresolved:closure.unresolved,externals:closure.externals,member:member.entries,fixtures,toolchain:input.toolchain??detectVerdictToolchainV1(root,ports),envelope:input.envelope??verdictReuseEnvelopeV1()};
+ const inputs:VerdictReuseInputsV1={version:1,file:slash(relative(root,file)),fileDigest:own===undefined?"0".repeat(64):sha(own),closure:closureEntries,unresolved:closure.unresolved,externals:closure.externals,member:member.entries,fixtures,setup,toolchain:input.toolchain??detectVerdictToolchainV1(root,ports),envelope:input.envelope??verdictReuseEnvelopeV1()};
  return{kind:"key",key:sha(canonicalJsonV1(inputs)),inputs};
 }
 

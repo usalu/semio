@@ -90,6 +90,8 @@ pub struct SpaceConditions {
     #[value(default, skip_serializing_if = "Option::is_none")] pub cooling_setpoint: Option<f64>,
     /// Outdoor air flow in litres per second per square metre of floor area.
     #[value(default, skip_serializing_if = "Option::is_none")] pub ventilation_rate: Option<f64>,
+    /// Infiltration under natural operating conditions in air changes per hour of the net air volume of the space, apart from the intended outdoor air; absent means it is not stated.
+    #[value(default, skip_serializing_if = "Option::is_none")] pub air_change_rate: Option<f64>,
     /// Installed lighting power in watts per square metre of floor area.
     #[value(default, skip_serializing_if = "Option::is_none")] pub lighting_power_density: Option<f64>,
     /// Installed equipment (plug load) power in watts per square metre of floor area.
@@ -101,7 +103,7 @@ pub struct SpaceConditions {
 impl SpaceConditions {
     /// 🌡️ Conditions that state nothing: the record a first `set-space-conditions` fills in.
     pub fn empty() -> Self {
-        Self { occupancy: None, occupancy_density: None, heating_setpoint: None, cooling_setpoint: None, ventilation_rate: None, lighting_power_density: None, equipment_power_density: None, schedule: None }
+        Self { occupancy: None, occupancy_density: None, heating_setpoint: None, cooling_setpoint: None, ventilation_rate: None, air_change_rate: None, lighting_power_density: None, equipment_power_density: None, schedule: None }
     }
 
     /// 🌡️ Whether the space is heated: it states a heating set point.
@@ -421,13 +423,13 @@ impl Sheet {
     }
 }
 
-/// 🖼️ A viewport: one authored view placed on one sheet at a drawing scale. The drawing is the inferred linework of the view, scaled to the viewport and clipped to its window.
+/// 🖼️ A viewport: one authored view or schedule placed on one sheet. A view is drawn at a drawing scale. The drawing is the inferred linework of the view, scaled to the viewport and clipped to its window.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct Viewport {
     /// The sheet the viewport stands on.
     pub sheet: String,
-    /// The view the viewport shows: a plan, ceiling plan, section or elevation (a camera view draws nothing on paper).
+    /// The view the viewport shows: a plan, ceiling plan, section or elevation (a camera view draws nothing on paper); the schedule it shows when it has a table frame.
     pub view: String,
     /// Where the top left corner of the viewport window lies on the paper, in millimetres from the top left corner of the sheet, x to the right and y downward.
     #[dsl(block)] pub position: Point2,
@@ -437,6 +439,8 @@ pub struct Viewport {
     #[dsl(block)] #[value(default, skip_serializing_if = "Option::is_none")] pub crop: Option<ViewCrop>,
     /// Optional title printed under the viewport; absent prints the name of the view.
     #[value(default, skip_serializing_if = "Option::is_none")] pub label: Option<String>,
+    /// The table frame of a placed schedule; absent for the drawing of a view.
+    #[dsl(block)] #[value(default, skip_serializing_if = "Option::is_none")] pub table: Option<TableFrame>,
 }
 
 /// 📏️ The scale denominator of a new viewport.
@@ -445,7 +449,12 @@ pub const DEFAULT_VIEWPORT_SCALE: u32 = 100;
 impl Viewport {
     /// 🖼️ A viewport of `view` on `sheet` with the conventions of a new one: 1:100, no crop, titled by its view.
     pub fn standard(sheet: &str, view: &str, position: Point2) -> Self {
-        Self { sheet: sheet.into(), view: view.into(), position, scale: DEFAULT_VIEWPORT_SCALE, crop: None, label: None }
+        Self { sheet: sheet.into(), view: view.into(), position, scale: DEFAULT_VIEWPORT_SCALE, crop: None, label: None, table: None }
+    }
+
+    /// 🖼️ Whether the viewport shows the view `id`; a placed schedule names its schedule in `view` and shows no view.
+    pub fn draws(&self, id: &str) -> bool {
+        self.table.is_none() && self.view == id
     }
 }
 

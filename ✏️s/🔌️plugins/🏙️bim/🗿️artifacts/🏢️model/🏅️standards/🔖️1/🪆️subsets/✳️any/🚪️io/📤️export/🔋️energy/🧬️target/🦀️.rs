@@ -194,6 +194,30 @@ pub struct IdealLoadsSystem {
     pub outdoor_air_per_area_m3_s_m2: f64,
 }
 
+/// 💨️ How the infiltration of a zone is stated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue)]
+pub enum InfiltrationMethod {
+    ScheduledAch,
+}
+
+/// 💨️ The infiltration of a zone.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
+pub struct Infiltration {
+    pub id: u32,
+    pub zone_id: u32,
+    pub schedule_id: u32,
+    pub method: InfiltrationMethod,
+    pub design_flow_ach: f64,
+    pub flow_per_exterior_area_m3_s_m2: f64,
+    pub effective_leakage_area_m2: f64,
+    pub discharge_coefficient: f64,
+    pub stack_height_m: f64,
+    pub constant_term_coefficient: f64,
+    pub temperature_term_coefficient: f64,
+    pub velocity_term_coefficient: f64,
+    pub velocity_squared_term_coefficient: f64,
+}
+
 /// 🏠️ Zones grouped by the zone of the BIM model they belong to.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
 pub struct ThermalEnclosure {
@@ -292,7 +316,7 @@ pub struct EnergyModel {
     pub air_loops: Vec<DslValue>,
     pub plant_loops: Vec<DslValue>,
     pub outdoor_air_systems: Vec<DslValue>,
-    pub infiltrations: Vec<DslValue>,
+    pub infiltrations: Vec<Infiltration>,
     pub mechanical_ventilations: Vec<DslValue>,
     pub shading_surfaces: Vec<DslValue>,
     pub space_lists: Vec<DslValue>,

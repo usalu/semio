@@ -1,0 +1,106 @@
+{
+  "declared": [
+    "regions",
+    "routes",
+    "positions"
+  ],
+  "cases": [
+    {
+      "order": [],
+      "layerId": "regions",
+      "direction": "up",
+      "hidden": [],
+      "stored": [
+        "routes",
+        "regions",
+        "positions"
+      ]
+    },
+    {
+      "order": [],
+      "layerId": "positions",
+      "direction": "down",
+      "hidden": [],
+      "stored": [
+        "regions",
+        "positions",
+        "routes"
+      ]
+    },
+    {
+      "order": [],
+      "layerId": "positions",
+      "direction": "down",
+      "hidden": [
+        "routes"
+      ],
+      "stored": [
+        "positions",
+        "regions",
+        "routes"
+      ]
+    },
+    {
+      "order": [
+        "routes",
+        "regions",
+        "positions"
+      ],
+      "layerId": "regions",
+      "direction": "down",
+      "hidden": [],
+      "stored": []
+    },
+    {
+      "order": [],
+      "layerId": "positions",
+      "direction": "up",
+      "hidden": [],
+      "stored": null
+    },
+    {
+      "order": [],
+      "layerId": "regions",
+      "direction": "down",
+      "hidden": [],
+      "stored": null
+    },
+    {
+      "order": [],
+      "layerId": "regions",
+      "direction": "up",
+      "hidden": [
+        "routes",
+        "positions"
+      ],
+      "stored": null
+    },
+    {
+      "order": [
+        "positions"
+      ],
+      "layerId": "regions",
+      "direction": "down",
+      "hidden": [],
+      "stored": [
+        "regions",
+        "positions",
+        "routes"
+      ]
+    },
+    {
+      "order": [],
+      "layerId": "water",
+      "direction": "up",
+      "hidden": [],
+      "stored": null
+    },
+    {
+      "order": [],
+      "layerId": "regions",
+      "direction": "left",
+      "hidden": [],
+      "stored": null
+    }
+  ]
+}

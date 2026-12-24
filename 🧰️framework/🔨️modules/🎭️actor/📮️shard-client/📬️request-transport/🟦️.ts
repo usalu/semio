@@ -31,15 +31,23 @@ export class ShardRequestTransport {
     worker.onerror = (error) => {
       if (this.state.shards[index] !== slot) return;
       const detail = describeShardWorkerError(error);
-      this.failShard(slot, new Error(`shard ${index} worker crashed: ${detail}`));
+      this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
     };
     worker.onmessageerror = (event) => {
       if (this.state.shards[index] !== slot) return;
       const detail = describeShardMessageError(index, event);
-      this.failShard(slot, new Error(`shard ${index} worker crashed: ${detail}`));
+      this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
     };
     if (this.state.heartbeatSabView) worker.postMessage({ kind: "attachHeartbeatSab", shardIndex: index, sab: this.state.heartbeatSabView.buffer });
     return slot;
+  }
+
+  /** 🧯️ A worker that died with actors on it is replaced and they are reported lost, like a silent one; an empty one only stops taking work. */
+  private loseShard(slot: ShardSlot, detail: string): void {
+    if (slot.actorIds.size === 0) return this.failShard(slot, new Error(detail));
+    const actorIds = this.hub.routing.terminate(slot.index, detail);
+    this.hub.routing.rebuild(slot.index);
+    this.state.onShardLost?.(slot.index, actorIds);
   }
 
   /** 💬️ Per-worker inbound dispatch. `"frame"` is checked BEFORE the generic `pending`-lookup path
@@ -68,7 +76,12 @@ export class ShardRequestTransport {
       return;
     }
     if (message.kind === "trap") {
-      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) this.state.onActorTrap?.(message.actorId, message.message);
+      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) {
+        this.state.onActorTrap?.(message.actorId, message.message);
+        const dead = message.actorId === "*" ? undefined : this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration);
+        if (dead) this.hub.activations.bury(dead);
+        if (message.actorId !== "*") this.state.onActorDead?.(message.actorId, message.message);
+      }
       return;
     }
     if (message.kind === "frame") {
@@ -102,7 +115,7 @@ export class ShardRequestTransport {
     if (message.kind === "original-source-close") {
       const original = this.state.originalClosures.get(message.operation);
       if (!original || original.slot !== slot || original.actorId !== message.actorId || original.generation !== message.activationGeneration || original.originalAdmission.generation !== message.generation) return;
-      if (message.sourceClosed !== true || this.closingSources.has(message.operation)) return;
+      if (message.sourceClosed !== true && !original.dead || this.closingSources.has(message.operation)) return;
       this.closingSources.add(message.operation);
       void (this.state.originalReturns.get(message.operation) ?? Promise.resolve()).then(() => this.state.originalWorkStock.returnClosed(original.originalAdmission, true)).then(() => { this.state.originalClosures.delete(message.operation); this.state.originalReturns.delete(message.operation); this.hub.routing.recycleIdle(slot, message.operation); }).catch(() => {}).finally(() => this.closingSources.delete(message.operation));
       return;

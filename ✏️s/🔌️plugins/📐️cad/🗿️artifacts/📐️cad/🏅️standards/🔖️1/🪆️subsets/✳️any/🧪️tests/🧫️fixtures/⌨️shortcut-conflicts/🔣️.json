@@ -1,0 +1,10 @@
+{
+  "note": "Chords a CAD shortcut must not take. A chord is written as in the manifest; `mod` is Cmd on macOS and Ctrl elsewhere, so each list holds the chords of its platform in that notation.",
+  "altGr": { "why": "On German Windows and Linux layouts Ctrl+Alt is AltGr and these keys type ² ³ { [ ] } @ € µ \\ ~ | instead.", "keys": ["2", "3", "7", "8", "9", "0", "q", "e", "m", "ß", "+", "<", "[", "]"] },
+  "reserved": {
+    "macos": ["mod+h", "mod+q", "mod+w", "mod+m", "mod+t", "mod+n", "mod+shift+t", "mod+shift+n", "mod+alt+d", "mod+alt+h", "mod+alt+m", "mod+alt+w", "mod+alt+8"],
+    "windows": ["mod+w", "mod+t", "mod+n", "mod+shift+t", "mod+shift+n", "mod+alt+delete", "mod+alt+tab", "mod+alt+arrowup", "mod+alt+arrowdown"],
+    "linux": ["mod+alt+t", "mod+alt+l", "mod+alt+d", "mod+alt+delete", "mod+alt+arrowup", "mod+alt+arrowdown", "mod+alt+shift+arrowup", "mod+alt+shift+arrowdown"],
+    "browser": ["mod+l", "mod+r", "mod+p", "mod+f", "mod+shift+i", "mod+shift+j", "mod+alt+i", "mod+alt+j", "mod+alt+u", "mod+alt+c", "mod+alt+b", "mod+alt+f", "mod+alt+l", "mod+alt+k", "mod+alt+r", "f1", "f3", "f5", "f6", "f7", "f11", "f12"]
+  }
+}

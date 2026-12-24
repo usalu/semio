@@ -196,6 +196,7 @@ export interface SetSpaceConditions {
   heating_setpoint?: Record<string, unknown>;
   cooling_setpoint?: Record<string, unknown>;
   ventilation_rate?: Record<string, unknown>;
+  air_change_rate?: Record<string, unknown>;
   lighting_power_density?: Record<string, unknown>;
   equipment_power_density?: Record<string, unknown>;
   schedule?: Record<string, unknown>;

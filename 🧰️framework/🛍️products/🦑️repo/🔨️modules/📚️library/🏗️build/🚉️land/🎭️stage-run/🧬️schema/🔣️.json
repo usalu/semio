@@ -14,7 +14,7 @@
         "hashCharacters": 6,
         "maximumOverlayCharacters": 64,
         "fallbackLabel": "stage",
-        "commands": ["test", "typecheck", "lock", "cargo"],
+        "commands": ["test", "typecheck", "lock", "cargo", "quickcheck"],
         "niceness": 10,
         "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
         "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"],
@@ -80,7 +80,7 @@
       "required": ["version", "command", "stage", "overlay", "status", "seconds", "lines"],
       "properties": {
         "version": {"const": 1},
-        "command": {"enum": ["test", "typecheck", "lock", "cargo"]},
+        "command": {"enum": ["test", "typecheck", "lock", "cargo", "quickcheck"]},
         "stage": {"type": "string"},
         "overlay": {"type": "string"},
         "status": {"enum": ["passed", "failed", "unverified", "cancelled"]},

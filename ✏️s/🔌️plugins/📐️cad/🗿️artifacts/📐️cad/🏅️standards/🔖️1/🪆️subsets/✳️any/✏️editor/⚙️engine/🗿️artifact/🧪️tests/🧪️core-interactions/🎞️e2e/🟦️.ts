@@ -5,6 +5,7 @@ import { isCallableOnlyInteraction } from "@semio-tech/s-spatial-kernel-ts/geome
 import { parseModelJson } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { listModelObjectsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { listSelectionOperationsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/selection-operations";
+import { UNBUILT_ACTIONS } from "../../../../🎬️actions/🏃️action-execution/🟦️.ts";
 import { collectGeometrySelectionTargets, selectionTargetsFromContext } from "../../../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import { preciseSpatialKernelMath } from "@semio-tech/s-spatial-kernel-ts/preview";
 import type { ArtifactTestDependencies } from "../../../🎒️test-dependencies/🟦️.ts";
@@ -269,6 +270,19 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         },
       },
       {
+        id: "transform.arrayLinear",
+        fixture: "empty",
+        seedBox: true,
+        steps: [
+          { kind: "start", targets: [sel("solid", "e2e-box")], modifiers: MOD },
+          { kind: "confirm", modifiers: MOD },
+          { kind: "pointer.down", point: p(0, 0), modifiers: MOD },
+          { kind: "pointer.move", point: p(4, 0), modifiers: MOD },
+          { kind: "pointer.down", point: p(4, 0), modifiers: MOD },
+        ],
+        assert: ({ after, before }) => expect(after.vertices).toBeGreaterThan(before.vertices),
+      },
+      {
         id: "transform.copy",
         fixture: "empty",
         steps: [
@@ -503,14 +517,15 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
     ];
 
     it("covers every shipped interaction", () => {
+      const built = (id: string): boolean => !((loadSpatialInteraction(id)?.commit.operation.action ?? "") in UNBUILT_ACTIONS);
       const ids = listSpatialInteractionsForModelDefinition(defaultModelDefinitionId())
         .map((row) => row.id)
         .filter((id) => {
           const spec = loadSpatialInteraction(id);
-          return spec && !isCallableOnlyInteraction(spec);
+          return spec && !isCallableOnlyInteraction(spec) && built(id);
         })
         .sort();
-      expect(e2eCases.map((c) => c.id).sort()).toEqual(ids);
+      expect(e2eCases.map((c) => c.id).filter(built).sort()).toEqual(ids);
     });
 
     it.each(listSelectionOperationsForModelDefinition(defaultModelDefinitionId()))("$id selection action completes on seeded box", async (defn) => {

@@ -126,7 +126,7 @@ impl ScheduleCsvWork {
             }
             *cursor = next;
             Ok::<_, ValueError>(())
-        })?
+        }).map_err(crate::editor::bim::commands::export_model::outdated)?
         .transpose()?;
         Ok(())
     }
@@ -236,7 +236,7 @@ impl ArtifactCommandWork<App> for ScheduleCsvWork {
         }
         let owners = self.owners.original_mut().expect("open schedule owners");
         if !self.projected {
-            self.projected = Analysis::read_rendered(owners.instance.as_ref().expect("original instance"), &mut owners.access, input.operation.canonical_base_revision, cx, |_, cx| cx.charge_work_unit())?.unwrap_or(false);
+            self.projected = Analysis::read_rendered(owners.instance.as_ref().expect("original instance"), &mut owners.access, input.operation.canonical_base_revision, cx, |_, cx| cx.charge_work_unit()).map_err(crate::editor::bim::commands::export_model::outdated)?.unwrap_or(false);
             return Ok(Self::progress(PROJECTION, before, cx));
         }
         let chunks = owners.chunks.as_ref().ok_or_else(|| ValueError::invariant("BIM schedule export requires its original output queue"))?;

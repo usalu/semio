@@ -3,6 +3,7 @@ import {randomBytes} from "node:crypto";
 import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,join,resolve,sep} from "node:path";
+import {homedir} from "node:os";
 import policy from "../🔣️.json" with {type:"json"};
 import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
@@ -25,8 +26,8 @@ export function snapshotLaneNameV1(lane:string):string{
 }
 
 /** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`. */
-export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<string>{
- const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),overlay=landOverlayBaseV1(root,environment);
+export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules,home:string=homedir()):Promise<string>{
+ const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),overlay=landOverlayBaseV1(root,environment,home);
  machineStateUnindexedV1(overlay);
  return join(overlay,limits.storage.directory);
 }

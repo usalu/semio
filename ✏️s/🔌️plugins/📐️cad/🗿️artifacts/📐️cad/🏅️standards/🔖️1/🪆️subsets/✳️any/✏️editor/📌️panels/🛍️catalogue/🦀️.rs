@@ -1,7 +1,8 @@
 //! 🛍️ CAD play app panel — the typology catalogue: one clickable row per creatable object typology.
 
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
-use semio_s_artifact_cad_cad_kit::{cad_action, cad_tree_item, ui_label, ui_value_map, ui_value_text, TYPOLOGY_CATALOG};
+use semio_s_artifact_cad_cad_kit::{cad_action, cad_tree_item, cad_typology_tool, ui_label, ui_value_map, ui_value_text, TYPOLOGY_CATALOG};
+use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -30,13 +31,17 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🛍️ Every catalogue row keeps its own `addObject` binding (it is an app action, not a domain
-/// pick), and the section is windowed like any other list so the host owns its open/scroll state.
-pub fn build_catalogue_tree(labels: &CadLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+/// 🛍️ A catalogue row starts the tool that draws its typology, so the object is placed with a preview, in the first of
+/// `views` (the focused one leads) that offers such a tool; without one the row adds the object directly. The section is
+/// windowed like any other list so the host owns its open/scroll state.
+pub fn build_catalogue_tree(labels: &CadLabels, windows: &TreeWindows<'_>, views: &[(CadPaneId, &str)]) -> UiAssemblyResult<BuiltNode> {
     PanelTreeBuilder::new("cad-play-catalogue")?
         .window_section(windows, "cad-play-catalogue.typologies", Some(ui_label(labels.typologies.as_str())?), true, TYPOLOGY_CATALOG, |entry| {
-            let args = ui_value_map([("modelDefinitionId", ui_value_text(entry.model_definition_id)?), ("typology", ui_value_text(entry.typology)?)])?;
-            cad_tree_item(format!("cad-play-catalogue.{}", entry.typology), typology_label(entry.typology, labels), Some(entry.icon), cad_action("addObject", Some(args))?)
+            let action = match views.iter().find_map(|(pane, window)| cad_typology_tool(*pane, entry.typology).map(|tool| (tool, *window))) {
+                Some((tool, window)) => cad_action("engagementPossibleSelect", Some(ui_value_map([("possibleId", ui_value_text(&tool.id)?), ("windowId", ui_value_text(window)?)])?))?,
+                None => cad_action("addObject", Some(ui_value_map([("modelDefinitionId", ui_value_text(entry.model_definition_id)?), ("typology", ui_value_text(entry.typology)?)])?))?,
+            };
+            cad_tree_item(format!("cad-play-catalogue.{}", entry.typology), typology_label(entry.typology, labels), Some(entry.icon), action)
         })?
         .build()
 }

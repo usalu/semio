@@ -189,7 +189,8 @@ impl UiTree {
                                 existing.key = key;
                             }
                             if existing.spec != spec {
-                                existing.spec = spec;
+                                let before = std::mem::replace(&mut existing.spec, spec);
+                                existing.follow_published_line(&before);
                             }
                             existing.layout_spec = Some(layout_spec);
                             existing.intent = Some(intent);

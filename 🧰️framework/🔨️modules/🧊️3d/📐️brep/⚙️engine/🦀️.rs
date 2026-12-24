@@ -19,7 +19,7 @@ pub use semio_framework_3d_brep_engine_session::{BrepSession, CurvePiece, MeshPu
 use semio_framework_3d_brep_engine_session::all_edges;
 
 use semio_framework_3d_brep_representation::contract::*;
-pub use semio_framework_3d_brep_representation::contract::{CurveContactNotice, CurveCurveReport, CurveStretch, EvaluationAdjustment};
+pub use semio_framework_3d_brep_representation::contract::{PointClassification, CurveContactNotice, CurveCurveReport, CurveStretch, EvaluationAdjustment};
 
 pub use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire, TessellationAdjustment, TessellationProgress, TessellationReport};
 pub use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, HoleHead, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops, SolidMassProperties};
@@ -96,6 +96,12 @@ mod brep_kernel_implementation;
 mod operation_jobs;
 pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep};
 // #endregion 🔖️OperationJobs
+
+// #region 🔖️SolidEdges
+#[path = "🎨️solid-edges/🦀️.rs"]
+mod solid_edges;
+pub use solid_edges::{BlendReason, BlendShape, EdgeBlendAnalysis, EdgeBlendPoint, EdgeBlendRefusal};
+// #endregion 🔖️SolidEdges
 
 #[cfg(test)]
 #[path = "🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🦀️.rs"]

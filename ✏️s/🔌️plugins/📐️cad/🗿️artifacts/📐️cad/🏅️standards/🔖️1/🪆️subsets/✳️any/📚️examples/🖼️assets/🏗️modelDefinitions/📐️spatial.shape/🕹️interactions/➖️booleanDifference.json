@@ -401,12 +401,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Group 2 of 2: select the objects to subtract, then press Enter. w swaps, u back",
-                "de": "Gruppe 2 von 2: abzuziehende Objekte auswählen, dann Enter. w tauscht, u zurück"
+                "en": "Select the objects to subtract, then press Enter",
+                "de": "Abzuziehende Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Group 2 of 2: select the objects to subtract, then press Enter. w swaps, u back",
-                "de": "Gruppe 2 von 2: abzuziehende Objekte auswählen, dann Enter. w tauscht, u zurück"
+                "en": "Select the objects to subtract, then press Enter",
+                "de": "Abzuziehende Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -524,6 +524,54 @@
                 "tone": {"kind": "definition", "name": "cutterTone"}
               }
             ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "removedVolume",
+                "label": {"native": {"en": "Removed volume", "de": "Entferntes Volumen"}, "reuse": {"en": "Removed volume", "de": "Entferntes Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "removedVolume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "definition", "name": "cuttersReady"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
           }
         ]
       }
@@ -541,8 +589,11 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "solid.booleanDifference"}, "resultKind": {"kind": "const", "value": "booleanDifference"}}
+      "action": "solid.difference",
+      "params": {
+        "base": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "baseObjects"}]},
+        "cutters": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cutterObjects"}]}
+      }
     }
   }
 }

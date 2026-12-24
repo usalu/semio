@@ -48,6 +48,50 @@
     "submitTrimsTheLine": true,
     "repeatLastOnlyWhenIdle": true
   },
+  "actionLineFocus": {
+    "_": "✏️ React's `windowEngagementToSpec` (🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx): pressing an option that carries an action focuses the window's action line when some possible engagement binds a shortcut (a keyed tool) and the line can take focus. Value rows are such options.",
+    "lineId": "pane-engagement",
+    "optionId": "cad-value-set.angle",
+    "cases": [
+      { "name": "value row of a keyed tool", "shortcut": "n", "optionHasAction": true, "optionDisabled": false, "line": "enabled", "pressed": "cad-value-set.angle", "focusesLine": true },
+      { "name": "no possible engagement binds a shortcut", "shortcut": null, "optionHasAction": true, "optionDisabled": false, "line": "enabled", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "an empty shortcut binds nothing", "shortcut": "", "optionHasAction": true, "optionDisabled": false, "line": "enabled", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "an option without an action", "shortcut": "n", "optionHasAction": false, "optionDisabled": false, "line": "enabled", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "a disabled option", "shortcut": "n", "optionHasAction": true, "optionDisabled": true, "line": "enabled", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "a disabled line", "shortcut": "n", "optionHasAction": true, "optionDisabled": false, "line": "disabled", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "no line", "shortcut": "n", "optionHasAction": true, "optionDisabled": false, "line": "absent", "pressed": "cad-value-set.angle", "focusesLine": false },
+      { "name": "a control that is no option", "shortcut": "n", "optionHasAction": true, "optionDisabled": false, "line": "enabled", "pressed": "granularity.face", "focusesLine": false }
+    ]
+  },
+  "lineKeys": {
+    "_": "⌨️ React's `Search` (🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx): `searchSpaceConfirmsLine`, `searchActiveInlineCompletion` and the inline text of `<Engagement/>` options.",
+    "space": [
+      { "draft": "", "sessionActive": false, "keyed": false, "confirms": true },
+      { "draft": "  ", "sessionActive": true, "keyed": true, "confirms": true },
+      { "draft": "30", "sessionActive": true, "keyed": true, "confirms": true },
+      { "draft": "2,5", "sessionActive": true, "keyed": true, "confirms": true },
+      { "draft": "height", "sessionActive": true, "keyed": true, "confirms": false },
+      { "draft": "height 3", "sessionActive": true, "keyed": true, "confirms": false },
+      { "draft": "height", "sessionActive": true, "keyed": false, "confirms": true },
+      { "draft": "move 50", "sessionActive": false, "keyed": false, "confirms": false }
+    ],
+    "possibles": [{ "id": "box", "label": "box" }, { "id": "boxSelect", "label": "box select" }, { "id": "circle", "label": "circle" }],
+    "completion": [
+      { "query": "bo", "highlighted": 0, "completes": "Box" },
+      { "query": "bo", "highlighted": 1, "completes": "BoxSelect" },
+      { "query": "box", "highlighted": 0, "completes": "BoxSelect" },
+      { "query": "cir", "highlighted": 0, "completes": "Circle" },
+      { "query": "circle", "highlighted": 2, "completes": null },
+      { "query": "", "highlighted": 0, "completes": null }
+    ],
+    "optionText": [
+      { "id": "cad-value-set.height", "label": "Height: 3 m", "icon": false, "text": "Height: 3 m" },
+      { "id": "cad-value-set.height", "label": "Höhe: 3,5 m", "icon": false, "text": "Höhe: 3,5 m" },
+      { "id": "confirm", "label": null, "icon": false, "text": "confirm" },
+      { "id": "confirm", "label": "Confirm selection", "icon": true, "text": "ConfirmSelection" },
+      { "id": "confirm", "label": null, "icon": true, "text": null }
+    ]
+  },
   "searchPane": {
     "bodySlot": "search",
     "_input": "React ids the line by the engagement input's own id, falling back to ui.windowSearch.action for an unnamed or internal one (measured: puzzle3d-engagement).",

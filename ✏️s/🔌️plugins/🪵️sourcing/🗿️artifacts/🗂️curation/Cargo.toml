@@ -75,6 +75,18 @@ path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀�
 [workspace.dependencies.semio-s-artifact-stdio-zip]
 path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-csv]
+path = "../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-tsv]
+path = "../../../🗄️stdio/🗿️artifacts/📑️tsv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base]
+path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
+path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

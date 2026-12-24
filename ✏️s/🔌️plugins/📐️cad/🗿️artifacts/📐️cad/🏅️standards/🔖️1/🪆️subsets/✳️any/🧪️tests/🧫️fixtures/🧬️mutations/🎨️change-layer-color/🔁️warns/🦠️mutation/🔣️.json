@@ -1,0 +1,5 @@
+{
+  "mutation": "changeLayerColor",
+  "layerId": "layer-2",
+  "newColor": "#336699"
+}

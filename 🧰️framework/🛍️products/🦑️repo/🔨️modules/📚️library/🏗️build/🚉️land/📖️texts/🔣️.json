@@ -206,6 +206,10 @@
       "en": "kept: no input changed",
       "de": "behalten: keine Eingabe geändert"
     },
+    "gate.waits-for-memory": {
+      "en": "{gate}: waits for the running gates: {available} MB available, {needed} MB needed beside them",
+      "de": "{gate}: wartet auf die laufenden Prüfschritte: {available} MB verfügbar, {needed} MB neben ihnen nötig"
+    },
     "gate.skipped": {
       "en": "{gate}: skipped ({reason})",
       "de": "{gate}: übersprungen ({reason})"

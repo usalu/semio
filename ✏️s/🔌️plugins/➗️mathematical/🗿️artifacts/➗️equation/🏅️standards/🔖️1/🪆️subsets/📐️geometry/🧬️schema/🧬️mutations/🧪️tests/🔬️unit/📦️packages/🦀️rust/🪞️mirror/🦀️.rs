@@ -27,8 +27,68 @@ pub mod standards {
                     #[path = "../../../../../../../../✳️any/🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
-                    pub use semio_s_artifact_mathematical_equation_io::import;
-                    pub use semio_s_artifact_mathematical_equation_io::export;
+                    #[path = "."]
+                    pub mod import {
+                        #[path = "."]
+                        pub mod deserializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_mathematical_equation_io::import::deserializers::artifacts::*;
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../../../../✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod value {
+                                            #[path = "../../../../../../../../✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔢️value/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    #[path = "."]
+                    pub mod export {
+                        #[path = "."]
+                        pub mod serializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_mathematical_equation_io::export::serializers::artifacts::*;
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod document {
+                                            #[path = "../../../../../../../../✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../../../../✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod value {
+                                            #[path = "../../../../../../../../✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔢️value/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             #[path = "."]

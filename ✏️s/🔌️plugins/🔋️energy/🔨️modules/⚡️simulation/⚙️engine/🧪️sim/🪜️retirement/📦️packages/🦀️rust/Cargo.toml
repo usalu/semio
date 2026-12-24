@@ -19,7 +19,6 @@ path = "../../🦀️.rs"
 semio-framework-job = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-plugin-energy-engine-kernel = { workspace = true }
-semio-s-plugin-energy-engine-meters = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-output = { workspace = true }
 semio-s-plugin-energy-engine-results = { workspace = true }

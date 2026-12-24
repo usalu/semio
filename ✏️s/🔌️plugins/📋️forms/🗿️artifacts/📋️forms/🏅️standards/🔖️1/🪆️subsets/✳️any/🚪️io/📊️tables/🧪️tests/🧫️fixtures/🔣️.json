@@ -1,0 +1,53 @@
+{
+  "title": "Survey",
+  "steps": [
+    { "id": "who", "title": "About you", "description": "First page", "blocks": [
+      { "id": "name", "label": "Name, \"legal\"", "kind": "text", "required": true, "placeholder": "Ada", "default": "Zoë" },
+      { "id": "age", "label": "Age", "kind": "number", "min": 0, "max": 130, "step": 1, "unit": "a", "default": 42.0 },
+      { "id": "color", "label": "Colour", "kind": "single", "options": [{ "value": "r", "label": "Red" }, { "value": "g", "label": "Green" }], "condition": { "kind": "truthy", "expr": { "kind": "var", "name": "name" } } }
+    ] },
+    { "id": "empty", "title": "Later", "blocks": [] }
+  ],
+  "responses": [
+    { "id": "r1", "submittedAt": 1700000000000, "definitionVersion": "1", "answers": [
+      { "questionId": "name", "label": "Name, \"legal\"", "kind": "text", "value": "Grace, \"G\"\nHopper" },
+      { "questionId": "age", "label": "Age", "kind": "number", "value": 85.0 },
+      { "questionId": "color", "label": "Colour", "kind": "single", "value": null }
+    ] },
+    { "id": "r2", "submittedAt": 1700000000001, "definitionVersion": "1", "answers": [
+      { "questionId": "name", "label": "Name, \"legal\"", "kind": "text", "value": "null" }
+    ] }
+  ],
+  "definitionHeader": ["stepId", "stepTitle", "stepDescription", "id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition"],
+  "definitionKeys": [["who", "name"], ["who", "age"], ["who", "color"], ["empty", ""]],
+  "responsesGrid": [
+    ["responseId", "submittedAt", "definitionVersion", "name", "age", "color"],
+    ["r1", "1700000000000", "1", "Grace, \"G\"\nHopper", "85.0", "null"],
+    ["r2", "1700000000001", "1", "\"null\"", "", ""]
+  ],
+  "edit": {
+    "definition": [
+      ["id", "stepId", "label", "kind", "extra"],
+      ["age", "who", "Age in years", "number", ""],
+      ["name", "who", "Name, \"legal\"", "text", ""],
+      ["new", "more", "Anything else?", "longText", ""],
+      ["new", "more", "Twice", "longText", ""],
+      ["bad", "more", "No kind", "", ""],
+      ["color", "more", "Colour", "single", ""]
+    ],
+    "steps": [["who", ["age", "name"]], ["empty", []], ["more", ["new", "color"]]],
+    "issueRows": [1, 5, 6]
+  },
+  "answers": {
+    "rows": [
+      ["responseId", "submittedAt", "name", "age", "ghost"],
+      ["r1", "1700000000000", "Grace, \"G\"\nHopper", "85.0", ""],
+      ["r2", "5", "other", "", ""],
+      ["r3", "1700000000002", "Edsger", "72", "x"],
+      ["", "1", "", "", ""],
+      ["r4", "soon", "", "", ""]
+    ],
+    "added": ["r3"],
+    "issueRows": [1, 3, 5, 6]
+  }
+}

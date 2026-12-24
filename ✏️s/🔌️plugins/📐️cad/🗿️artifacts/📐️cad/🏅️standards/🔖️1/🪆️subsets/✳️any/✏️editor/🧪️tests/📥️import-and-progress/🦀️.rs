@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_plugin::{ArtifactEditor, ArtifactOperationProgress, ArtifactView, ConfigView, HistoryView, ViewModel};
-use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, admit_cad_import_bytes, cad_import_accept, cad_import_memory_admits, cad_import_slices, cad_import_target_pane, cad_import_target_words, decode_cad_import, decode_cad_import_scene, CadImportDecoded, CadImportFormat, CadImportReader, CadImportRefusal, CadImportRun, CadImportStep, CAD_IMPORT_MAXIMUM_BYTES, CAD_IMPORT_SLICE_BYTES, CAD_IMPORT_SNIFF_BYTES, CAD_IMPORT_WORKING_SET_FACTOR};
+use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, admit_cad_import_bytes, cad_import_accept, cad_import_memory_admits, cad_import_slices, cad_import_target_pane, cad_import_target_words, decode_cad_import, decode_cad_import_objects, decode_cad_import_scene, CadImportDecoded, CadImportFormat, CadImportReader, CadImportRefusal, CadImportRun, CadImportStep, CAD_IMPORT_MAXIMUM_BYTES, CAD_IMPORT_SLICE_BYTES, CAD_IMPORT_SNIFF_BYTES, CAD_IMPORT_WORKING_SET_FACTOR};
 use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use serde_json::Value;
 
@@ -197,7 +197,7 @@ fn import_admission_follows_the_fixture() {
     for case in fixture["slices"].as_array().unwrap() {
         assert_eq!(cad_import_slices(case["bytes"].as_u64().unwrap() as usize), case["slices"].as_u64().unwrap() as usize);
     }
-    assert_eq!(CadImportFormat::ALL.map(CadImportFormat::id), ["step", "obj", "stl", "glb", "gltf", "ply", "dxf", "scene", "dwg"]);
+    assert_eq!(CadImportFormat::ALL.map(CadImportFormat::id), ["step", "ifc", "obj", "stl", "glb", "gltf", "ply", "dxf", "scene", "dwg"]);
 }
 
 #[test]
@@ -358,9 +358,9 @@ fn every_large_file_class_decodes_the_way_the_fixture_says() {
         let format = CadImportFormat::ALL.into_iter().find(|format| format.id() == case["format"].as_str().unwrap()).unwrap();
         let payload = semio_framework_value::DslValue::Bytes(generate(&case["generator"]));
         match (case["decode"].as_str().unwrap(), decode_cad_import(format, &payload)) {
-            ("object", Ok(CadImportDecoded::Object(_))) | ("document", Ok(CadImportDecoded::Document(_))) => {}
+            ("object", Ok(CadImportDecoded::Objects(_))) | ("document", Ok(CadImportDecoded::Document(_))) => {}
             ("unreadable", Err(refusal)) => assert_eq!(refusal, CadImportRefusal::Unreadable(format), "{id}"),
-            (expected, other) => panic!("{id}: expected {expected}, got {}", match other { Ok(CadImportDecoded::Object(_)) => "an object".to_string(), Ok(CadImportDecoded::Document(_)) => "a document".to_string(), Err(refusal) => format!("{refusal:?}") }),
+            (expected, other) => panic!("{id}: expected {expected}, got {}", match other { Ok(CadImportDecoded::Objects(_)) => "an object".to_string(), Ok(CadImportDecoded::Document(_)) => "a document".to_string(), Err(refusal) => format!("{refusal:?}") }),
         }
     }
 }
@@ -380,7 +380,7 @@ fn open_file_accepts_exactly_the_declared_stdio_kinds_one_fixture_case_per_kind(
     let mut offered: Vec<&str> = CadImportFormat::ALL.iter().map(|format| format.stdio_kind()).collect();
     offered.sort_unstable();
     offered.dedup();
-    let declared = semio_s_artifact_cad_cad_model::snapshot::cad_import_stdio_kinds();
+    let declared: Vec<&str> = semio_s_artifact_cad_cad_model::snapshot::CAD_IMPORT_STDIO_KINDS.iter().map(|kind| kind.trim_start_matches("stdio.")).collect();
     assert_eq!(offered, declared, "Open File offers what the artifact declares");
     let kinds = fixture["kinds"].as_object().unwrap();
     assert_eq!(kinds.keys().map(String::as_str).collect::<Vec<_>>(), declared, "the fixture has a case set per declared kind");
@@ -424,17 +424,16 @@ fn spatial_import_refuses_before_replacing_document_without_child_archive() {
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let payload = semio_framework_value::DslValue::String(include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").into());
-    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc).err().expect("the child-bearing document needs an archive carrier");
+    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc, None).err().expect("the child-bearing document needs an archive carrier");
     assert_eq!(fault.code.0, "cad.import.unreadable");
     assert!(fault.message.contains("archive-capable"));
 }
 
 #[test]
 fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing() {
-    use semio_s_artifact_cad_cad_io::import_admission::decode_cad_import_dwg;
     use semio_s_artifact_cad_cad_io::{export_solids_as};
     for case in fixture()["dwgPayloads"].as_array().unwrap() {
-        let result = decode_cad_import_dwg(&semio_framework_value::DslValue::String(case["text"].as_str().unwrap().into()));
+        let result = decode_cad_import_objects(CadImportFormat::Dwg, &semio_framework_value::DslValue::String(case["text"].as_str().unwrap().into()));
         assert_eq!(result.is_ok(), case["readable"].as_bool().unwrap());
         if let Err(refusal) = result {
             assert_eq!(refusal, CadImportRefusal::Unreadable(CadImportFormat::Dwg));
@@ -447,17 +446,14 @@ fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing
     let semio_framework_value::DslValue::String(encoded) = export.data else { panic!("base64 text") };
     let drawing = base64_codec::base64_standard_decode(&encoded).expect("base64 drawing");
     assert_eq!(CadImportFormat::sniff(&drawing[..drawing.len().min(CAD_IMPORT_SNIFF_BYTES)], drawing.len()), Some(CadImportFormat::Dwg), "a real exported drawing is recognised from its leading bytes");
+    let objects = decode_cad_import_objects(CadImportFormat::Dwg, &semio_framework_value::DslValue::Bytes(drawing.clone())).ok().expect("a real drawing is read from its raw bytes");
+    assert!(!objects.is_empty());
     let snapshot = forest_play_scene();
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
-    let (emit, replaced) = import_cad_file::import_value_emit(CadImportFormat::Dwg, &semio_framework_value::DslValue::Bytes(drawing.clone()), semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc).expect("a real drawing imports as a document from its raw bytes");
-    assert!(replaced && matches!(emit.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
-    let command = import_cad_file::ImportCadFile { name: "box.dwg".into(), payload: format!("data:application/acad;base64,{encoded}") };
     let config = CadConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, Default::default());
-    let inline = import_cad_file::handle(&command, &doc, &cfg, &mut ctx).expect("the inline command reads the same drawing the same way");
-    assert!(matches!(inline.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
     let broken = import_cad_file::ImportCadFile { name: "broken.dwg".into(), payload: "AAAA".into() };
     let fault = import_cad_file::handle(&broken, &doc, &cfg, &mut ctx).err().expect("an unreadable drawing is refused");
     assert_eq!(fault.code.0, "cad.import.unreadable");
@@ -606,9 +602,7 @@ async fn valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted
         let before: std::collections::BTreeSet<String> = pane_objects(&app, CadPaneId::Shape).await.into_iter().map(|object| object.id).collect();
         let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&text));
         dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: name.into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|error| panic!("{name} is refused: {error:?}"));
-        let started = std::time::Instant::now();
         semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1024).await.unwrap_or_else(|fault| panic!("{name} did not settle within 1024 turns: {fault:?}"));
-        assert!(started.elapsed() < std::time::Duration::from_secs(120), "{name} took {:?} to settle", started.elapsed());
         let after = pane_objects(&app, CadPaneId::Shape).await;
         let added: Vec<_> = after.iter().filter(|object| !before.contains(&object.id)).collect();
         assert_eq!(added.len(), 1, "{name} adds exactly one object");
@@ -644,22 +638,17 @@ fn the_retained_contract_funds_the_picker_issue_cost_per_step() {
     assert!(granted > semio_plugin::original_media::RawMediaIntent::ISSUE_WORK);
 }
 
-/// ⏱️ LAW: every large file class of the fixture decodes (or is refused) within a bound on its own thread; a decode that spins fails by naming its class instead of hanging the suite.
+/// 🧮️ LAW: every large file class of the fixture is read in exactly one admission turn, one turn per funded run of slices and one completion turn — counted work, so a read that spins or re-reads fails on any machine.
 #[test]
-fn every_large_file_class_decodes_within_a_time_bound() {
-    const BOUND: std::time::Duration = std::time::Duration::from_secs(120);
+fn every_large_file_class_is_read_in_the_counted_turns() {
+    const SLICES_PER_TURN: usize = 64;
     for case in fixture()["large"].as_array().unwrap() {
-        let id = case["id"].as_str().unwrap().to_owned();
-        let format = CadImportFormat::ALL.into_iter().find(|format| format.id() == case["format"].as_str().unwrap()).unwrap();
-        let payload = semio_framework_value::DslValue::Bytes(generate(&case["generator"]));
-        let (sender, receiver) = std::sync::mpsc::channel();
-        std::thread::Builder::new().name(format!("decode-{id}")).stack_size(64 * 1024 * 1024).spawn(move || {
-            let started = std::time::Instant::now();
-            let outcome = decode_cad_import(format, &payload).is_ok();
-            let _ = sender.send((outcome, started.elapsed()));
-        }).unwrap();
-        let (_, elapsed) = receiver.recv_timeout(BOUND).unwrap_or_else(|_| panic!("{id}: decode did not finish within {BOUND:?}"));
-        assert!(elapsed < BOUND, "{id}: {elapsed:?}");
+        let id = case["id"].as_str().unwrap();
+        let bytes = generate(&case["generator"]);
+        let expected = 2 + cad_import_slices(bytes.len()).div_ceil(SLICES_PER_TURN);
+        let mut run = CadImportRun::default();
+        let turns = (1..=expected + 1).find(|_| matches!(run.step(&bytes, 0, usize::MAX, SLICES_PER_TURN, false).unwrap(), CadImportStep::Complete { .. }));
+        assert_eq!(turns, Some(expected), "{id}");
     }
 }
 

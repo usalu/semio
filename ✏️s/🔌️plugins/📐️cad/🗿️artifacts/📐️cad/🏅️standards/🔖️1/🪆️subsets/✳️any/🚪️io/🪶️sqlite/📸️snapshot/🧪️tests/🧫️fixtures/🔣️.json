@@ -386,7 +386,10 @@
       "drawings",
       "breps",
       "referencesByModelDefinitionId",
-      "nodes"
+      "nodes",
+      "annotations",
+      "constructionPlanes",
+      "layers"
     ],
     "mutationTypes": [
       "CreateShapeModel",
@@ -409,7 +412,20 @@
       "ReplaceReferenceMedia",
       "ReplaceReferences",
       "CreateBrep",
-      "DeleteBrep"
+      "DeleteBrep",
+      "CreateAnnotation",
+      "ReplaceAnnotation",
+      "DeleteAnnotation",
+      "CreateConstructionPlane",
+      "DeleteConstructionPlane",
+      "CreateLayer",
+      "DeleteLayer",
+      "RenameLayer",
+      "ReorderLayer",
+      "ChangeLayerHidden",
+      "ChangeLayerLocked",
+      "ChangeLayerColor",
+      "ChangeLayerMaterial"
     ],
     "indexMaximum": 4294967295,
     "mutationFields": {
@@ -492,8 +508,21 @@
       ],
       "DeleteBrep": [
         "childId"
-      ]
-    },
+      ],
+      "CreateAnnotation": ["annotation", "index"],
+      "ReplaceAnnotation": ["annotation"],
+      "DeleteAnnotation": ["annotationId"],
+      "CreateConstructionPlane": ["plane", "index"],
+      "DeleteConstructionPlane": ["planeId"],
+      "CreateLayer": ["layer", "index"],
+      "DeleteLayer": ["layerId"],
+      "RenameLayer": ["layerId", "newName"],
+      "ReorderLayer": ["layerId", "newIndex"],
+      "ChangeLayerHidden": ["layerId", "newHidden"],
+      "ChangeLayerLocked": ["layerId", "newLocked"],
+      "ChangeLayerColor": ["layerId", "newColor"],
+      "ChangeLayerMaterial": ["layerId", "newMaterial"]
+      },
     "graphqlContext": "enum StateClass { ARTIFACT } directive @state(class: StateClass!) on FIELD_DEFINITION"
   }
 }

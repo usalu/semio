@@ -641,16 +641,16 @@
    "command": "rustc --crate-name semio_s_artifact_fem_2d_model --edition=2021 /w/f.rs --crate-type lib --target wasm32-wasip2"
   },
   {
-   "id": "listed-ifc-catalog-entities-shard-00",
-   "command": "rustc --crate-name semio_s_artifact_stdio_ifc4x3_add2_catalog_entities_00 --edition=2021 /w/i0.rs --crate-type lib --target wasm32-wasip2"
+   "id": "listed-bim-mutation-shard-190",
+   "command": "rustc --crate-name semio_s_artifact_bim_model_mut_any_190 --edition=2021 /w/i0.rs --crate-type lib --target wasm32-wasip2"
   },
   {
-   "id": "listed-ifc4-family-shard-06",
-   "command": "rustc --crate-name semio_s_artifact_stdio_ifc4_catalog_entities_06 --edition=2021 /w/i4.rs --crate-type lib --target wasm32-wasip2"
+   "id": "listed-bim-mutation-family-shard-6",
+   "command": "rustc --crate-name semio_s_artifact_bim_model_mut_any_6 --edition=2021 /w/i4.rs --crate-type lib --target wasm32-wasip2"
   },
   {
-   "id": "unmatched-ifc-name-stays-unlisted",
-   "command": "rustc --crate-name semio_s_artifact_stdio_ifc4x3_add2_catalog_entities_extra --edition=2021 /w/i1.rs --crate-type lib --target wasm32-wasip2"
+   "id": "unmatched-shard-name-stays-unlisted",
+   "command": "rustc --crate-name semio_s_artifact_bim_model_mut_any_extra --edition=2021 /w/i1.rs --crate-type lib --target wasm32-wasip2"
   },
   {
    "id": "listed-hub-space-component-final-declared-budget",
@@ -677,8 +677,8 @@
    "command": "rustc --crate-name semio_hub_norm_eurocode_editor --crate-type lib /w/h.rs"
   },
   {
-   "id": "listed-ifc2x3-family-variance",
-   "command": "rustc --crate-name semio_s_artifact_stdio_ifc2x3_catalog_entities_00 --edition=2021 /w/v.rs --crate-type lib --target wasm32-wasip2"
+   "id": "listed-bim-mutation-family-variance",
+   "command": "rustc --crate-name semio_s_artifact_bim_model_mut_any_0 --edition=2021 /w/v.rs --crate-type lib --target wasm32-wasip2"
   },
   {
    "id": "listed-gis-gismap-host-library-declared-budget",

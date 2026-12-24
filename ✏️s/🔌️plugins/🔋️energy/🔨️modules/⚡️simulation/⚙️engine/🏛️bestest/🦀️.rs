@@ -485,7 +485,7 @@ pub struct CaseResults {
     pub cooling_w: Vec<f64>,
 }
 
-/// 📊️ Projects the named zone temperature and power series alongside annual meters.
+/// 📊️ Projects the named zone temperature and power series alongside the ledger's annual loads and peaks.
 pub fn project(case: &str, results: &Results) -> CaseResults {
     let temperature = results.time_series.series.iter().find(|(key, _)| key.starts_with("Zone Air Temperature ["));
     let temperatures = temperature.map(|(_, series)| series.values.clone()).unwrap_or_default();
@@ -494,19 +494,19 @@ pub fn project(case: &str, results: &Results) -> CaseResults {
         let expected = format!("Zone {label} Power [{name}]");
         results.time_series.series.iter().find(|(key, _)| **key == expected).map(|(_, series)| series.values.clone())
     }).unwrap_or_default();
-    let heating = results.meters.meters.iter().find(|(key, _)| key.ends_with(" Heating") && !key.starts_with("Facility")).map(|(_, meter)| meter);
-    let cooling = results.meters.meters.iter().find(|(key, _)| key.ends_with(" Cooling")).map(|(_, meter)| meter);
+    let figures = results.figures();
+    let zone = figures.as_ref().and_then(|figures| figures.zones.first());
     let (min_c, min_hour) = extremum(&temperatures, true);
     let (max_c, max_hour) = extremum(&temperatures, false);
     CaseResults {
         case: case.to_string(),
         timestep_minutes: 60,
-        annual_heating_kwh: heating.map_or(0.0, |meter| meter.energy_kwh()),
-        annual_cooling_kwh: cooling.map_or(0.0, |meter| meter.energy_kwh()),
-        peak_heating_kw: heating.map_or(0.0, |meter| meter.peak_demand_w / 1000.0),
-        peak_heating_hour: heating.map_or(0, |meter| meter.peak_demand_hour as u32),
-        peak_cooling_kw: cooling.map_or(0.0, |meter| meter.peak_demand_w / 1000.0),
-        peak_cooling_hour: cooling.map_or(0, |meter| meter.peak_demand_hour as u32),
+        annual_heating_kwh: zone.map_or(0.0, |zone| zone.heating_kwh),
+        annual_cooling_kwh: zone.map_or(0.0, |zone| zone.cooling_kwh),
+        peak_heating_kw: zone.map_or(0.0, |zone| zone.heating_peak.watts / 1000.0),
+        peak_heating_hour: zone.map_or(0, |zone| zone.heating_peak.hour),
+        peak_cooling_kw: zone.map_or(0.0, |zone| zone.cooling_peak.watts / 1000.0),
+        peak_cooling_hour: zone.map_or(0, |zone| zone.cooling_peak.hour),
         free_float_min_c: min_c,
         free_float_min_hour: min_hour,
         free_float_max_c: max_c,

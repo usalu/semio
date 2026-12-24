@@ -1,19 +1,12 @@
-//! 🚪️ sequence <- csv — foreign `Deserializer<SequenceSnapshot>` (ticket
-//! 26/08/17/CLEAN-ARTIFACT-STANDARD-SUBSET-MECHANISM design.md §3). Each row's first field
-//! becomes a step id, the rest become one JSON-encoded `value` param, matching `stdio.csv`'s own
-//! "one record = one row" grid shape as closely as a step-DAG import honestly can. `edges` are
-//! never recoverable from a flat grid, so this hop is `IoFidelity::Lossy`.
-//!
-//! 🐛️ Fixes a pre-migration bug: the old `deserialize_bytes` decoded the incoming bytes as a
-//! `SequenceSnapshot` pack directly instead of as a `CsvSnapshot` pack — this impl's `deserialize`
-//! decodes the foreign `CsvSnapshot` first, as the coordinate (`CSV_DIALECT`) requires.
+//! 🚪️ sequence <- csv. Reads the step table through the stdio csv snapshot; anything it cannot hold is a warning.
 
-use crate::{SequenceHostSnapshot, SequenceSnapshot, SequenceStep, StepParams, SEQUENCE_DOCUMENT_SCHEMA};
+use crate::standards::v1::subsets::any::io::exchange::{diagnostics, host_of_csv};
+use crate::SequenceSnapshot;
 use semio_os_kernel::io::io_mechanism::Deserializer;
 use {semio_framework_artifact_reference::Dialect,semio_framework::io_schema::IoError,semio_framework::io_schema::IoFidelity,semio_framework::io_schema::IoOutcome,semio_framework::io_schema::IoPayload,semio_framework::io_schema::IoResult};
 use {semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_framework_value::{ValueError, ValueRefusalKind};
-use semio_s_artifact_stdio_csv::{CsvSnapshot, STDIO_CSV_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_csv::CsvSnapshot;
 
 pub const CSV_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.csv", standard: StandardId("rfc4180"), subset: SubsetId::ANY };
 
@@ -26,26 +19,10 @@ impl Deserializer<SequenceSnapshot> for CsvIntoSequence {
         let IoPayload::Binary(bytes) = payload else {
             return Err(IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, "CsvIntoSequence: expected a binary csv payload".to_string())));
         };
-        let _ = STDIO_CSV_DOCUMENT_SCHEMA;
         let csv = <CsvSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| IoError::from_value_error(match error.into_value_error() { Ok(error) => error.under("CsvIntoSequence"), Err(error) => ValueError::new(ValueRefusalKind::InvariantViolated, format!("CsvIntoSequence: in-memory decode reported a transport failure: {error}")) }))?;
-        let steps = csv
-            .records
-            .iter()
-            .enumerate()
-            .map(|(index, record)| {
-                let id = record.fields.first().map_or_else(|| format!("step-{index}"), |field| field.value.clone());
-                let values: Vec<String> = record.fields.iter().skip(1).map(|field| field.value.clone()).collect();
-                SequenceStep {
-                    id,
-                    kind: "computation.import".into(),
-                    params: StepParams::new().insert("value", neural_engine::Value::Atom(neural_engine::Atom::String(semio_framework_pack_json::to_json_string(&values)))),
-                    x: index as f64 * 280.0,
-                    y: 0.0,
-                    slot: None,
-                    collapsed: false,
-                }
-            })
-            .collect();
-        Ok(IoOutcome::clean(SequenceSnapshot::from_host_snapshot(SequenceHostSnapshot { schema: SEQUENCE_DOCUMENT_SCHEMA.into(), steps, edges: Vec::new() })))
+        let (host, losses) = host_of_csv(&csv).map_err(|error| IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, format!("CsvIntoSequence: {error}"))))?;
+        let mut outcome = IoOutcome::clean(SequenceSnapshot::from_host_snapshot(host));
+        outcome.diagnostics = diagnostics(&losses);
+        Ok(outcome)
     }
 }

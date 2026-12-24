@@ -1,0 +1,274 @@
+{
+ "document": {
+  "asset": {
+   "version": "2.0",
+   "generator": "fixture",
+   "unknownMember": {
+    "nested": [
+     1,
+     2
+    ]
+   }
+  },
+  "unknownTopLevel": true,
+  "extras": {
+   "note": "kept"
+  },
+  "extensionsUsed": [
+   "VENDOR_unknown"
+  ],
+  "extensions": {
+   "VENDOR_unknown": {
+    "value": 1
+   }
+  },
+  "scene": 1,
+  "scenes": [
+   {
+    "nodes": []
+   },
+   {
+    "nodes": [
+     0
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "name": "root",
+    "translation": [
+     10,
+     0,
+     0
+    ],
+    "children": [
+     1,
+     2
+    ],
+    "extras": {
+     "tag": 1
+    }
+   },
+   {
+    "mesh": 0,
+    "rotation": [
+     0,
+     0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "scale": [
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "mesh": 0,
+    "matrix": [
+     -1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     5,
+     0,
+     1
+    ]
+   }
+  ],
+  "meshes": [
+   {
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0
+      },
+      "indices": 1,
+      "material": 0
+     }
+    ]
+   }
+  ],
+  "materials": [
+   {
+    "name": "paint",
+    "pbrMetallicRoughness": {
+     "baseColorFactor": [
+      1,
+      0.5,
+      0.25,
+      1
+     ],
+     "metallicFactor": 0,
+     "baseColorTexture": {
+      "index": 0
+     }
+    }
+   }
+  ],
+  "textures": [
+   {
+    "source": 0
+   }
+  ],
+  "images": [
+   {
+    "uri": "tex%20dir/a.png"
+   }
+  ],
+  "accessors": [
+   {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "bufferView": 1,
+    "componentType": 5123,
+    "count": 3,
+    "type": "SCALAR"
+   }
+  ],
+  "bufferViews": [
+   {
+    "buffer": 0,
+    "byteLength": 36
+   },
+   {
+    "buffer": 1,
+    "byteLength": 6
+   }
+  ],
+  "buffers": [
+   {
+    "uri": "my%20mesh.bin",
+    "byteLength": 36
+   },
+   {
+    "uri": "./sub/indices.bin",
+    "byteLength": 6
+   }
+  ]
+ },
+ "resources": {
+  "my mesh.bin": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA",
+  "sub/indices.bin": "AAABAAIA",
+  "tex dir/a.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
+ },
+ "positions": [
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  1,
+  0
+ ],
+ "indices": [
+  0,
+  1,
+  2
+ ],
+ "instances": [
+  {
+   "node": 1,
+   "mesh": 0,
+   "mirrors": false,
+   "points": [
+    [
+     10,
+     0,
+     0
+    ],
+    [
+     10,
+     2,
+     0
+    ],
+    [
+     7,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "node": 2,
+   "mesh": 0,
+   "mirrors": true,
+   "points": [
+    [
+     10,
+     5,
+     0
+    ],
+    [
+     9,
+     5,
+     0
+    ],
+    [
+     10,
+     6,
+     0
+    ]
+   ]
+  }
+ ],
+ "uris": {
+  "accepted": [
+   [
+    "a.bin",
+    "a.bin"
+   ],
+   [
+    "./sub//a%20b.bin",
+    "sub/a b.bin"
+   ],
+   [
+    "%C3%A9.bin",
+    "é.bin"
+   ]
+  ],
+  "refused": [
+   "../a.bin",
+   "sub/../../a.bin",
+   "%2e%2e/a.bin",
+   "..%2Fa.bin",
+   "/etc/passwd",
+   "%2Fetc/passwd",
+   "file:///etc/passwd",
+   "https://example.test/a.bin",
+   "C:/a.bin",
+   "a\\\\b.bin",
+   "%00",
+   "%zz",
+   "a.bin?x",
+   "",
+   ".",
+   "%FF"
+  ]
+ }
+}

@@ -134,6 +134,22 @@
       "en": "Rust gate: group {id} ({crates} crates, {phase}) started",
       "de": "Rust-Prüfung: Gruppe {id} ({crates} Crates, {phase}) gestartet"
     },
+    "group.executing": {
+      "en": "Rust gate: group {id}: a worker is running it",
+      "de": "Rust-Prüfung: Gruppe {id}: ein Worker führt sie aus"
+    },
+    "group.hedge.queued": {
+      "en": "Rust gate: group {id}: no worker has started it after {seconds} s; it runs here too, the first answer counts",
+      "de": "Rust-Prüfung: Gruppe {id}: nach {seconds} s hat kein Worker sie begonnen; sie läuft auch hier, die erste Antwort zählt"
+    },
+    "group.hedge.executing": {
+      "en": "Rust gate: group {id}: its worker has not answered within {seconds} s; it runs here too, the first answer counts",
+      "de": "Rust-Prüfung: Gruppe {id}: ihr Worker hat nach {seconds} s nicht geantwortet; sie läuft auch hier, die erste Antwort zählt"
+    },
+    "group.hedge.declined": {
+      "en": "Rust gate: group {id}: the fleet gave up ({reason}); the run here continues",
+      "de": "Rust-Prüfung: Gruppe {id}: die Flotte hat aufgegeben ({reason}); der Lauf hier geht weiter"
+    },
     "group.local": {
       "en": "Rust gate: group {id} runs here, no worker took it ({reason})",
       "de": "Rust-Prüfung: Gruppe {id} läuft hier, kein Worker übernahm sie ({reason})"

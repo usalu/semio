@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { pageByteFileSources } from "../🫙️byte-file-source/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEffect, useLayoutEffect, useMemo } from "../../⚛️react-port/🟦️.ts";
@@ -111,7 +113,7 @@ export function GlbInstanceMesh({
   /** 🪪️ Receives the merged picking mesh with the GLB's own `_FACE_ID`/`_VERTEX_ID` tables (`null` without triangles) and renders sub-element overlays in the GLB frame. */
   readonly subElements?: (mesh: WorldMeshData | null) => React.ReactNode;
 }) {
-  const gltf = useLoader(GLTFLoader, publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
   const subMesh = useMemo(() => {
     if (!subElements) return null;
     const data = world3dGlbSubElementMeshData(gltf.scene);
@@ -293,7 +295,7 @@ function extractGlbCollisionMesh(gltf: Awaited<ReturnType<GLTFLoader["loadAsync"
  * actor, whose mesh store is not part of any checkpoint) could never be told again — see
  * {@link Puzzle3dBrushMeshRegistry}. */
 export function BrushMeshRegistrar({ url, revision, onRegister }: { readonly url: string; readonly revision: number; readonly onRegister: (url: string, positions: number[], indices: number[]) => void }) {
-  const gltf = useLoader(GLTFLoader, publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
   useEffect(() => {
     const mesh = extractGlbCollisionMesh(gltf);
     if (mesh.positions.length === 0 || mesh.indices.length === 0) return;
@@ -316,7 +318,7 @@ function meshBounds(positions: readonly number[]): number[] {
 
 /** 🗂️ Reports the source layers of one loaded GLB, and its box in the world frame, to the guest that asked for them under `token`. */
 export function SourceLayerReporter({ url, token, onReport }: { readonly url: string; readonly token: string; readonly onReport: (token: string, list: SourceLayerList, bounds: number[]) => void }) {
-  const gltf = useLoader(GLTFLoader, publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
   useEffect(() => {
     onReport(token, sourceLayerNames(gltf.parser, gltf.scene), meshBounds(extractGlbCollisionMesh(gltf).positions));
   }, [gltf, onReport, token]);
@@ -326,7 +328,7 @@ export function SourceLayerReporter({ url, token, onReport }: { readonly url: st
 /** 🥽️ One loaded GLB as the single welded geometry a tool run trace instance draws through, already in the
  * {@link GLB_MESH_FRAME_ROTATION_X} frame the instance group applies. */
 export function ToolRunTraceGlbGeometry({ url, onGeometry }: { readonly url: string; readonly onGeometry: (url: string, geometry: BufferGeometry | null) => void }) {
-  const gltf = useLoader(GLTFLoader, publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
   useEffect(() => {
     const mesh = extractGlbCollisionMesh(gltf);
     if (mesh.positions.length === 0 || mesh.indices.length === 0) return;

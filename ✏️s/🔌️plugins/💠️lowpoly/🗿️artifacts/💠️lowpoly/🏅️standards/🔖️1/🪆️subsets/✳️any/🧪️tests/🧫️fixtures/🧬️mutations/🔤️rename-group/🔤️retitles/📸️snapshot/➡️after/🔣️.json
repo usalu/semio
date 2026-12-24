@@ -1,0 +1,87 @@
+{
+  "schema": "lowpoly.document",
+  "objects": [
+    {
+      "id": "obj-hull",
+      "mesh": {
+        "childId": "mesh-obj-hull",
+        "target": {
+          "artifactId": "obj-hull-mesh",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      },
+      "meshContent": "",
+      "meshState": null,
+      "name": "Hull",
+      "paintLayers": [],
+      "smoothShading": false,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "obj-fin",
+      "mesh": {
+        "childId": "mesh-obj-fin",
+        "target": {
+          "artifactId": "obj-fin-mesh",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      },
+      "meshContent": "",
+      "meshState": null,
+      "name": "Fin",
+      "paintLayers": [],
+      "smoothShading": false,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp-boat",
+      "name": "Ship",
+      "members": [
+        "obj-hull",
+        "obj-fin"
+      ]
+    }
+  ]
+}

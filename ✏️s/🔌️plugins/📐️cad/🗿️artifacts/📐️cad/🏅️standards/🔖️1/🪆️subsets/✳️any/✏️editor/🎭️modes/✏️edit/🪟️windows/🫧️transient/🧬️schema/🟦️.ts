@@ -4,11 +4,12 @@ export interface CadWorldWindowTransient {
   engagementStep: string;
   engagementPane: string | null;
   engagementSessionJson: string | null;
+  engagementPointerJson: string | null;
   lastFinalizedInteractionId: string | null;
 }
 export interface CadWorldWindowTransientMutation { kind: "snapshot"; transient: CadWorldWindowTransient }
 
-const KEYS = ["engagementInput", "engagementStep", "engagementPane", "engagementSessionJson", "lastFinalizedInteractionId"] as const;
+const KEYS = ["engagementInput", "engagementStep", "engagementPane", "engagementSessionJson", "engagementPointerJson", "lastFinalizedInteractionId"] as const;
 
 /** 🚪️ Parses one exact window transient and refuses unknown, missing or mistyped fields by name. */
 export function parseCadWorldWindowTransient(value: unknown, at = "$"): CadWorldWindowTransient {
@@ -20,7 +21,7 @@ export function parseCadWorldWindowTransient(value: unknown, at = "$"): CadWorld
   const nullable = (key: (typeof KEYS)[number]): string | null => (row[key] === null ? null : text(key));
   const engagementStep = text("engagementStep");
   if (engagementStep.length === 0) throw new Error(`${at}.engagementStep: an engagement step is never empty`);
-  return { engagementInput: text("engagementInput"), engagementStep, engagementPane: nullable("engagementPane"), engagementSessionJson: nullable("engagementSessionJson"), lastFinalizedInteractionId: nullable("lastFinalizedInteractionId") };
+  return { engagementInput: text("engagementInput"), engagementStep, engagementPane: nullable("engagementPane"), engagementSessionJson: nullable("engagementSessionJson"), engagementPointerJson: nullable("engagementPointerJson"), lastFinalizedInteractionId: nullable("lastFinalizedInteractionId") };
 }
 
 /** 🧮️ The state a `snapshot` mutation leaves: its transient, whatever the base. */

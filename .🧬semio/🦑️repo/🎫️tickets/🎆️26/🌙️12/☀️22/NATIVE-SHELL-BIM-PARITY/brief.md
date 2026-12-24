@@ -1,0 +1,15 @@
+# Common brief for the implementers
+
+- C = `/Users/ueli/.frz-native/tree` is the ONLY place you edit code: a private copy of the repo. Never write under `/Users/ueli/Documents/semio` except your one report file. Never write into `C/.🧬semio`, `C/node_modules` or `C/.cache` (links into the live tree). `/Users/ueli/.frz-native/base` holds the unchanged sources for comparing.
+- Repo rules: `C/CLAUDE.md`. In short: concise code, no comments inside definitions, docstrings start with a unique fitting emoji, no legacy or compatibility layers, no new dependencies, no editing of Cargo.lock, texts in English and German, accessible names. Match the surrounding code's style and its bounded-credit idioms.
+- Edit ONLY the files your package owns. When you need a line elsewhere (a hook call, an export, a `mod` line), do not edit it: write the exact line, file and position under "Integration requests" in your report. The coordinator owns `R/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs` and all crate root files that only re-export.
+- R = `C/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine`. N = `R/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu`. S = `R/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging`. W = `C/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world`.
+- Emoji paths: quote them; use `find`, not globs. Keep new paths under 256 characters.
+- Nothing may be compiled, tested or built by you: no cargo, repo, npm, bun. The coordinator compiles later. So check every name, signature, visibility, trait bound and borrow you use by reading its definition. Uncompiled Rust that guesses is worthless.
+- No git command except `git diff --no-index`.
+- TypeScript is the reference for behaviour. Prove behaviour with a Rust test that reads the SAME JSON fixture the TypeScript test reads (`include_str!`), so put decisions into pure functions that a fixture row can drive. Do not change fixtures. If a fixture contradicts a contract, say so.
+- Contracts: folder T = `/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END`. Audits with file and line and the ability table `abilities.md`: the folder of this brief. Audits contain mistakes: verify before building on them.
+- Report: `<this folder>/report-<package letter>.md`: what changed per file, decisions, integration requests (exact), tests added and how they are mounted, what you are unsure will compile, what is not done. Final message: at most 25 lines, no praise, say plainly what is missing.
+
+## State after the first six packages (read before packages G and H)
+Everything of packages A to F is already joined in C, together with peers' newest published files. Their reports are `report-A.md` to `report-F.md`, the review is `review.md`. You may now also edit re-exports and call sites that your own feature needs, except `🎮️interaction-state/🦀️.rs`, the menu bar files (every file containing `menu_bar`) and Cargo.lock; list each such edit. Do not undo changes of others.

@@ -263,8 +263,21 @@ const ModeDockTabsClear: React.FC<{ readonly hostRef: React.RefObject<HTMLElemen
   );
 };
 
+/** 🪟️ The shown window of a stack. It renders when its own descriptor or its activity changed, not whenever the mode does. */
+const StackWindow = React.memo(({ descriptor, active, onActivate }: { readonly descriptor: ModeWindowDescriptor; readonly active: boolean; readonly onActivate: (windowId: string) => void }) => {
+  const { children, ...windowProps } = descriptor;
+  return (
+    <Window {...windowProps} fill={descriptor.fill ?? true} active={active} onActivate={() => onActivate(descriptor.id)}>
+      {children}
+    </Window>
+  );
+});
+
 export const ModeDockStack: React.FC<ModeDockStackProps> = ({ stackPath, node, windowsById, activeWindowId, mobile = false }) => {
   const dock = reactHostPort.useContext(ModeDockContext);
+  const dockRef = reactHostPort.useRef(dock);
+  dockRef.current = dock;
+  const activate = reactHostPort.useCallback((windowId: string) => dockRef.current?.activateWindow(windowId), []);
   const stackRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [, surfaceActiveProps] = useSurfaceActive(stackRef);
   const setStackNode = reactHostPort.useCallback((element: HTMLDivElement | null) => {
@@ -335,14 +348,7 @@ export const ModeDockStack: React.FC<ModeDockStackProps> = ({ stackPath, node, w
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
       {activeDescriptor
-        ? (() => {
-            const { children, engagement, ...windowProps } = activeDescriptor;
-            return (
-              <Window {...windowProps} fill={activeDescriptor.fill ?? true} engagement={engagement} active={activeWindowId === activeId} onActivate={() => dock?.activateWindow(activeId!)}>
-                {children}
-              </Window>
-            );
-          })()
+        ? <StackWindow descriptor={activeDescriptor} active={activeWindowId === activeId} onActivate={activate} />
         : null}
     </div>
   );

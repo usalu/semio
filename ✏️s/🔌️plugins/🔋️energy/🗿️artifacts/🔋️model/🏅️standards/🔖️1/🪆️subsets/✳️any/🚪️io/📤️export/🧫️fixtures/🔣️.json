@@ -5,5 +5,5 @@
   ],
   "annualEnergy": [ { "key": "heating", "value": 4200.5, "unit": "kWh" } ],
   "columns": ["id", "name", "conductionLossKwh", "conductionGainKwh", "solarTransmittedKwh", "solarAbsorbedKwh"],
-  "sheets": ["surfaces", "annualEnergy", "monthlyEnergy", "peakLoads", "comfort", "zoneSizing", "equipmentSizing", "meters", "timeSeries", "environmental", "resilience", "diagnostics", "run"]
+  "sheets": ["surfaces", "annualEnergy", "monthlyEnergy", "peakLoads", "comfort", "zoneSizing", "equipmentSizing", "meters", "timeSeries", "resilience", "diagnostics", "run"]
 }

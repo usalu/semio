@@ -1,0 +1,34 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧪️tests/🔬️authority-unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧪️tests/🔬️authority-unit/🦀️.rs
+@@ -681,6 +681,31 @@
+         assert!(priced <= consumed * 2, "{name}: priced {priced} more than twice the {consumed} items the reconciliation consumed");
+         let mut retired = reconciled;
+         while !retired.retire_one() {}
++    }
++}
++/// 📜️ One leaf of a paged text carrier as the plugin window kit packs it: a text node whose value and 32 data attributes each hold a full `UiText`.
++fn census_law_text_leaf(index: usize) -> crate::TreeNode {
++    let slice = "x".repeat(509);
++    let mut attributes = ui_contract::UiFixedMap::default();
++    for part in 0..32 {
++        attributes.try_push(ui_contract::UiText::try_from_str(&format!("{part:02}")).expect("bounded fixture key"), ui_contract::UiText::try_from_str(&slice).expect("bounded fixture slice")).expect("bounded fixture attributes");
+     }
++    let props = ui_contract::TextProps { value: ui_contract::Label::try_from(slice.as_str()).expect("bounded fixture value"), emphasize: None, data_attributes: Some(attributes), heading_level: None };
++    crate::TreeNode::try_new(&format!("c{index}"), ui_contract::Component::Text(props)).expect("bounded fixture leaf")
+ }
++
++/// 📏️ A producer that fills a publication by the census ([`surface_subtree_usage`]) is safe only when the real reconciler consumes no more items and bytes than it priced, also for the large text leaves of scene content.
++#[test]
++fn subtree_census_bounds_what_a_publication_of_text_leaves_consumes() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let _guard = crate::surface_reconcile_registry_test_guard();
++    for leaves in [1, 8, 24] {
++        let document = tree(census_law_text_leaf(0).try_with_children((1..=leaves).map(census_law_text_leaf).collect::<Vec<_>>()).unwrap_or_else(|_| panic!("bounded fixture leaves")));
++        let priced = surface_subtree_usage(&document.root).expect("bounded fixture census");
++        let (reconciled, usage) = tree_window_law_reconcile(&SurfaceReconciler::from_text("panel:content"), document).expect("bounded fixture reconciles");
++        assert!(priced.items >= usage.items - 1 && priced.bytes >= usage.bytes, "{leaves} leaves: priced {priced:?} under the consumed {usage:?}");
++        let mut retired = reconciled;
++        while !retired.retire_one() {}
++    }
++}
+ //#endregion 🪟️TreeWindowReconcileSizeLaw

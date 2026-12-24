@@ -44,4 +44,6 @@ message BimWindowTransient {
   BimPreview preview = 3;
   BimGestureStage gesture = 4;
   string entered_group = 5;
+  uint64 step_generation = 6;
+  uint64 entry_generation = 7;
 }

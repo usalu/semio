@@ -64,6 +64,11 @@ VECTOR_ROOTS = {
 
 
 # region 🔖️Vocabulary
+def _layer_ids(before):
+    """🧱️ Every row a construction layer may name: opaque materials, glazing panes and gas gaps."""
+    return {row["id"] for collection in ("materials", "glazing_materials", "gas_materials") for row in before["model"][collection]}
+
+
 def create_material(before, payload):
     """🧱️ `create-material{index,…}` — Adds one opaque material layer definition at a stated position in the model's material list. Thickness, conductivity, density and specific heat are the four the conduction transfer functions integrate; the three absorptances close the surface radiation balance."""
     rows = before["model"]["materials"]
@@ -294,7 +299,7 @@ def create_construction(before, payload):
         return unchanged(before), rejected("mutation.duplicate-id", [str(payload["id"])])
     if payload["index"] > len(rows):
         return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
-    missing = next((identifier for identifier in payload["layerMaterialIds"] if not any(row["id"] == identifier for row in before["model"]["materials"])), None)
+    missing = next((identifier for identifier in payload["layerMaterialIds"] if identifier not in _layer_ids(before)), None)
     if missing is not None:
         return unchanged(before), rejected("mutation.target-missing", [str(missing)])
     after = copy.deepcopy(before)
@@ -358,7 +363,7 @@ def add_construction_layer(before, payload):
     construction = next((row for row in before["model"]["constructions"] if row["id"] == payload["id"]), None)
     if construction is None:
         return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
-    if not any(row["id"] == payload["materialId"] for row in before["model"]["materials"]):
+    if payload["materialId"] not in _layer_ids(before):
         return unchanged(before), rejected("mutation.target-missing", [str(payload["materialId"])])
     if payload["index"] > len(construction["layer_material_ids"]):
         return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])

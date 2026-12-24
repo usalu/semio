@@ -99,6 +99,8 @@ pub struct WindowType {
     #[value(default, skip_serializing_if = "Option::is_none")] pub u_value: Option<f64>,
     /// Total solar energy transmittance of the glazing, from 0 to 1; absent means the window has no solar data.
     #[value(default, skip_serializing_if = "Option::is_none")] pub g_value: Option<f64>,
+    /// Visible light transmittance of the whole glazing at normal incidence, from 0 to 1; absent means it is not stated.
+    #[value(default, skip_serializing_if = "Option::is_none")] pub visible_transmittance: Option<f64>,
     /// Share of the window opening covered by the frame, from 0 to 1; the glazed share is one minus it; absent counts the whole opening as glazing.
     #[value(default, skip_serializing_if = "Option::is_none")] pub frame_fraction: Option<f64>,
 }
@@ -207,6 +209,8 @@ pub struct CurtainWallType {
     #[value(default, skip_serializing_if = "Option::is_none")] pub u_value: Option<f64>,
     /// Total solar energy transmittance of the glass panels, from 0 to 1; absent means the curtain wall has no solar data.
     #[value(default, skip_serializing_if = "Option::is_none")] pub g_value: Option<f64>,
+    /// Visible light transmittance of the whole glazing at normal incidence, from 0 to 1; absent means it is not stated.
+    #[value(default, skip_serializing_if = "Option::is_none")] pub visible_transmittance: Option<f64>,
     /// Share of the curtain wall area covered by the mullions, from 0 to 1; the glazed share is one minus it; absent counts the whole area as glazing.
     #[value(default, skip_serializing_if = "Option::is_none")] pub frame_fraction: Option<f64>,
 }

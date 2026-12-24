@@ -11,6 +11,7 @@ pub mod schema {
 }
 pub use semio_s_artifact_reasoning_wires_snapshot::{GraphEdgeId, GraphNodeId, STDIO_SEMIOGRAPH_DOCUMENT_SCHEMA, SemioGraphEdge, SemioGraphNode, SemioGraphSnapshot, WiresContentChild};
 pub use crate::standards::v1::subsets::any::schema::artifact_items::{MINDMAP_BOARD_SCHEMA, MINDMAP_WIRES_SCHEMA, WIRES_CONTENT_SLOT, WIRES_DIALECT, WIRES_RELATIONSHIP_PROPERTY, WiresDiff};
+pub use crate::standards::v1::subsets::any::schema::artifact_items::{export_stdio_kinds, import_stdio_kinds, WIRES_EXPORT_STDIO_KINDS, WIRES_IMPORT_STDIO_KINDS};
 pub use crate::standards::v1::subsets::any::schema::artifact_items_3::{SemioGraphMutation, SemioValue, SemioValueEntry, WIRES_DEMO_CONTENT_ID, WIRES_NATIVE_EDGE_KEYS, WIRES_NATIVE_NODE_KEYS, WiresComposed, canonical_board_value, dsl_from_semio_value, empty_camera, empty_wires_content, empty_wires_identity_snapshot, empty_wires_snapshot, genesis_wires_child_pack, semio_value_from_dsl, wires_board_edge, wires_board_node, wires_bundled_contents, wires_child_emit, wires_composed, wires_composed_from_children, wires_content, wires_content_fault, wires_content_handle, wires_content_snapshot, wires_graph_edge, wires_graph_node, wires_properties};
 
 #[path = "."]

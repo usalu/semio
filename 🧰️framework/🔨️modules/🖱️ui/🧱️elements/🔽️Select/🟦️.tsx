@@ -243,6 +243,12 @@ function isInsideSelectIsolation(target: EventTarget | null, isolationRoot: HTML
   return isolationRoot === null ? !isInsideActiveScopedDialogIsolation(target) : target instanceof Node && isolationRoot.contains(target);
 }
 
+/** 📏️ The size the options want: the shown size plus what the list scrolls away, so a list that was squeezed into little room once is not taken for a short one. */
+export function selectWantedSize(content: HTMLElement, list: HTMLElement | null): { readonly width: number; readonly height: number } {
+  const { width, height } = content.getBoundingClientRect();
+  return { width, height: height + (list ? Math.max(0, list.scrollHeight - list.clientHeight) : 0) };
+}
+
 /** 🗜️ Resolves viewport-safe trigger-relative placement with vertical flipping and inline clamping. */
 export function resolveSelectPlacement(
   trigger: Pick<DOMRect, "top" | "right" | "bottom" | "left" | "width" | "height">,
@@ -574,7 +580,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
       setFramePosition(frame.position);
       const relativeTrigger = { top: triggerRect.top - frame.originTop, right: triggerRect.right - frame.originLeft, bottom: triggerRect.bottom - frame.originTop, left: triggerRect.left - frame.originLeft, width: triggerRect.width, height: triggerRect.height };
       const gap = sideOffset ?? 0;
-      setPlacement(resolveSelectPlacement(relativeTrigger, content.getBoundingClientRect(), { width: frame.viewportWidth, height: frame.viewportHeight }, side, align, gap, Math.max(0, collisionPadding), context.direction === "rtl"));
+      setPlacement(resolveSelectPlacement(relativeTrigger, selectWantedSize(content, context.viewportRef.current), { width: frame.viewportWidth, height: frame.viewportHeight }, side, align, gap, Math.max(0, collisionPadding), context.direction === "rtl"));
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);

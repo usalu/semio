@@ -56,7 +56,9 @@ semio-s-artifact-reasoning-wires-snapshot-2 = { path = "../../🗣️terminology
 semio-s-artifact-reasoning-wires-viewer = { path = "../../../👁️viewer/📦️packages/🦀️rust" }
 semio-s-artifact-reasoning-wires-window-transient = { path = "../../🎭️modes/✏️edit/🪟️windows/🕸️canvas/🫧️transient/📦️packages/🦀️rust" }
 semio-s-artifact-reasoning-wires-windows = { path = "../../🎭️modes/✏️edit/🪟️windows/🕸️canvas/📦️packages/🦀️rust" }
+base64_codec = { workspace = true }
 semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-exchange-graph = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
@@ -64,6 +66,7 @@ semio-s-artifact-stdio-semio-graph = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
 
 [dev-dependencies]
+quick-xml = "0.42"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 serde_json.workspace = true
 semio-framework-async-macros = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

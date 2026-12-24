@@ -6,7 +6,7 @@ start document
 
 artifact-mark = "cad.cad"
 document = artifact-mark doc-body
-doc-body = schema-field id-field? active-model-field? references-block? geometry-block* object-table* nodes-table?
+doc-body = schema-field id-field? active-model-field? references-block? geometry-block* object-table* nodes-table? annotations-list? construction-planes-list? layers-list?
 schema-field = "schema" "=" {IDENT | TEXT}
 id-field = "id" "=" {IDENT | TEXT}
 active-model-field = "active-model-definition-id" "=" {IDENT | TEXT}
@@ -53,3 +53,10 @@ primitive-field = {"slot" "=" IDENT} | {"primitive-id" "=" IDENT} | {"kind" "=" 
 nodes-table = "nodes" "[" node-columns "]" "{" node-row* "}"
 node-columns = column+
 node-row = IDENT {TEXT | IDENT} IDENT
+annotations-list = "annotations" "=" "[" annotation-row* "]"
+annotation-row = "{" "id" "=" IDENT "model-definition-id" "=" IDENT "kind" "=" IDENT "anchors" "=" "[" anchor-ref-row* "]" "offset" "=" coord-tuple "axis" "=" coord-tuple "text" "=" TEXT "}"
+anchor-ref-row = "{" "object-id" "=" TEXT "fraction" "=" coord-tuple "point" "=" coord-tuple "}"
+construction-planes-list = "construction-planes" "=" "[" plane-row* "]"
+layers-list = "layers" "=" "[" layer-row* "]"
+layer-row = "{" "id" "=" IDENT "name" "=" TEXT ("color" "=" TEXT)? ("material" "=" TEXT)? "hidden" "=" BOOL "locked" "=" BOOL "}"
+plane-row = "{" "id" "=" IDENT "label" "=" TEXT "origin" "=" coord-tuple "x-axis" "=" coord-tuple "y-axis" "=" coord-tuple "}"

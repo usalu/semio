@@ -108,14 +108,7 @@
     {
       "operation": "cache",
       "subcommand": "gc",
-      "flags": [
-        "--dry-run",
-        "--area",
-        "--budget",
-        "--reclaim",
-        "--resource",
-        "--json"
-      ],
+      "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--resource", "--within", "--json"],
       "examples": [
         "repo cache gc --dry-run",
         "repo cache gc --dry-run --budget=40GiB"
@@ -182,7 +175,7 @@
       "flags": [
         "--json",
         "--pressure-history",
-        "--summary"
+        "--summary", "--charges"
       ],
       "examples": [
         "repo capacity status"

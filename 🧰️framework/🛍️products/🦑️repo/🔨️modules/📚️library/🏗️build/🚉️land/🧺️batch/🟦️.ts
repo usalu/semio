@@ -1,7 +1,8 @@
 import {appendFileSync} from "node:fs";
 import {basename,join,resolve} from "node:path";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landApplyV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
+import {landGroupedApplyV1} from "../🧩️group/🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
 import {landProblemLinesV1,landRunV1,landSettleBasesV1,landWaitingTextV1,type LandAdmissionInfoV1,type LandFlowPortsV1,type LandRequestV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
@@ -226,7 +227,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    try{
     const moved=landBaseProblemsV1(root,row.changeset,new Map(),true);
     if(moved.length)throw refuseLandV1("failed","apply.verify-failed",{path:moved.map(problem=>problem.path).join(", ")});
-    landApplyV1(root,row.changeset,{lockRoot,...ports.apply},limits);
+    landGroupedApplyV1(root,row.changeset,{lockRoot,...ports.apply},lane+" land batch",language,notice,limits);
     applied.push({index:row.index,rollback,changeset:row.changeset});
     const unconfirmed=landVerifyAppliedV1(root,row.changeset,{before:landRollbackBeforeV1(cacheDirectory,rollback),...ports.verify},limits);
     if(unconfirmed.length)throw landVerifyRefusalV1(unconfirmed);

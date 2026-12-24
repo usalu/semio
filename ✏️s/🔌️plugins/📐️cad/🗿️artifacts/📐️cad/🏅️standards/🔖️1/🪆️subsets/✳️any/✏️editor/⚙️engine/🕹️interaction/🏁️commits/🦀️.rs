@@ -6,58 +6,21 @@ use semio_framework_value::DslValue;
 use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName, CadPrimitiveSlot};
 use std::collections::HashMap;
 
-#[path = "../🧵️wires/🦀️.rs"]
-pub mod wires;
-#[path = "../🧲️scene/🦀️.rs"]
-pub mod scene;
-#[path = "../🎯️operands/🦀️.rs"]
-pub mod operands;
-#[path = "../🧱️results/🦀️.rs"]
-pub mod results;
-#[path = "../〰️curves/🦀️.rs"]
-pub mod curves;
-#[path = "../🔀️solids/🦀️.rs"]
-pub mod solids;
 #[path = "../🌀️surfaces/🦀️.rs"]
 pub mod surfaces;
-#[path = "../📏️measures/🦀️.rs"]
-pub mod measures;
-#[path = "../🏗️construct/🦀️.rs"]
-pub mod construct;
-#[path = "../📐️quantities/🦀️.rs"]
-pub mod quantities;
-#[path = "../🚫️refusal/🦀️.rs"]
-pub mod refusal;
-#[path = "../🔄️transforms/🦀️.rs"]
-pub mod transforms;
-#[path = "../🧊️parts/🦀️.rs"]
-pub mod parts;
-#[path = "../🏠️hosts/🦀️.rs"]
-pub mod hosts;
+#[path = "../🎨️edge-blends/🦀️.rs"]
+pub mod edge_blends;
+#[path = "../🧊️solid-tools/🦀️.rs"]
+pub mod solid_tools;
+#[path = "../✏️curve-tools/🦀️.rs"]
+pub mod curve_tools;
+#[path = "../🟦️surface-tools/🦀️.rs"]
+pub mod surface_tools;
+#[path = "../🧮️edits/🦀️.rs"]
+pub mod edits;
 
-pub use measures::{Measurement, Quantity};
-pub use refusal::{CommitRefusal, RefusalReason};
-pub use results::{CreatedObject, Replacement};
-pub use scene::CommitScene;
-
-/// 📍️ A point as its `[x, y, z]` value.
-pub fn vec3_json(point: [f64; 3]) -> DslValue {
-    DslValue::Array(vec![DslValue::float(point[0]), DslValue::float(point[1]), DslValue::float(point[2])])
-}
-
-/// 📍️ The point an `[x, y, z, …]` value names.
-pub fn parse_vec3(value: &DslValue) -> Option<[f64; 3]> {
-    let array = value.as_array()?;
-    if array.len() < 3 {
-        return None;
-    }
-    Some([array[0].as_f64()?, array[1].as_f64()?, array[2].as_f64()?])
-}
-
-/// 🏷️ The object id a selection target names: an `{ id, kind }` record or a bare id string.
-pub fn target_id(target: &DslValue) -> Option<String> {
-    target.as_str().map(str::to_string).or_else(|| target.get("id").and_then(|id| id.as_str()).map(str::to_string))
-}
+pub use semio_s_artifact_cad_cad_interaction_scene::{annotations, construct, curves, hosts, measures, operands, parts, quantities, refusal, results, scene, solids, transforms, wires, work_plane};
+pub use semio_s_artifact_cad_cad_interaction_scene::{context_ids, distance, parse_vec3, target_id, vec3_json, CommitOutcome, CommitRefusal, CommitScene, CreatedObject, Measurement, Quantity, RefusalReason, Replacement, Request};
 
 /// 📏️ The shortest length the kernel builds a solid or an arc from, metres.
 const SMALLEST_SIZE: f64 = 1e-6;
@@ -95,6 +58,7 @@ pub fn commit_primitive_box(kernel: &mut Brep, params: &HashMap<String, DslValue
         extent: Some([width, depth, height]),
         solid_handle: Some(solid.0.clone()),
         primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
+        styling: Default::default(),
     }]))
 }
 
@@ -121,6 +85,7 @@ pub fn solid_object(kernel: &mut Brep, typology: &str, label: CadObjectName, ori
         extent: Some(extent),
         solid_handle: Some(solid.0.clone()),
         primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
+        styling: Default::default(),
     })
 }
 
@@ -132,58 +97,12 @@ fn context_named_point(context: &HashMap<String, DslValue>, key: &str) -> Option
     context.get("points").and_then(|points| points.get(key)).and_then(parse_vec3)
 }
 
-/// 📏️ The distance between two points.
-pub fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
-}
-
 /// 🧵️ One run as the curve object of the session; a run of no length commits nothing.
 fn curve_outcome(run: &[CurvePiece], typology: &str, name: &CadObjectName, next_id: &impl Fn(&str) -> String) -> Option<CommitOutcome> {
     if run.is_empty() {
         return None;
     }
     Some(rejected(wires::curve_object(typology, name.clone(), run, next_id).map(|created| CommitOutcome::Curves(vec![created]))))
-}
-
-/// 🎯️ What a committed session asks the document to do.
-#[derive(Clone, Debug, PartialEq)]
-pub enum CommitOutcome {
-    /// 🧱️ New parametric objects for the session's pane.
-    Objects(Vec<CadObject>),
-    /// 🧵️ New curves for the session's pane, each carrying its exact wire.
-    Curves(Vec<CreatedObject>),
-    /// 🚚️ Move the selected `targets` by `delta`.
-    Move { targets: Vec<String>, delta: [f64; 3] },
-    /// 📋️ Duplicate the selected `targets` `count` times, the n-th copy offset by n times `delta`.
-    Copy { targets: Vec<String>, delta: [f64; 3], count: u32 },
-    /// 🌀️ Turn each of the `targets` about `axis` by `angle` (radians), then move it by its entry of `offsets`.
-    Rotate { targets: Vec<String>, axis: [f64; 3], angle: f64, offsets: Vec<(String, [f64; 3])> },
-    /// ⚖️ Scale each of the `targets` by `factors` along its own axes, then move it by its entry of `offsets`.
-    Scale { targets: Vec<String>, factors: [f64; 3], offsets: Vec<(String, [f64; 3])> },
-    /// 🔁️ A topology edit: objects created (parametric or carrying exact owned topology) and objects consumed.
-    Replace(Replacement),
-    /// 📏️ A measure: nothing changes in the document, the HUD shows the value.
-    Measured(Measurement),
-    /// 📞️ A caller whose result is the one its callee already committed.
-    Delegated,
-    /// 🚫️ The operands cannot take this commit (a cutter that misses, a kernel refusal); the session closes and the HUD says why.
-    Rejected(CommitRefusal),
-}
-
-/// 🎯️ The selected object ids under context field `field`: `{ id, kind }` records or bare id strings.
-pub fn context_ids(context: &HashMap<String, DslValue>, field: &str) -> Vec<String> {
-    context.get(field).and_then(|value| value.as_array()).map(|targets| targets.iter().filter_map(target_id).collect()).unwrap_or_default()
-}
-
-/// 📨️ Everything a commit family reads: the scene, the session context, the evaluated commit params, the typology
-/// and name a result takes, and the id source.
-pub struct Request<'a, F: Fn(&str) -> String> {
-    pub scene: &'a CommitScene,
-    pub context: &'a HashMap<String, DslValue>,
-    pub params: &'a HashMap<String, DslValue>,
-    pub typology: &'a str,
-    pub name: &'a CadObjectName,
-    pub next_id: &'a F,
 }
 
 fn rejected(result: Result<CommitOutcome, CommitRefusal>) -> CommitOutcome {
@@ -257,31 +176,6 @@ pub fn commit_command_finish(kernel: &mut Brep, request: &Request<'_, impl Fn(&s
             let piece = CurvePiece::Arc { center, normal: [0.0, 0.0, 1.0], from, sweep };
             curve_outcome(&[piece], if arc { wires::ARC_TYPOLOGY } else { wires::CIRCLE_TYPOLOGY }, name, next_id)
         }
-        "booleanUnion" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Union))),
-        "booleanIntersection" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Intersection))),
-        "booleanDifference" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Difference))),
-        "split" | "trim" => {
-            let trim = result_kind == "trim";
-            let (cutters, targets) = (context_ids(context, "cutters"), request.scene.operand_objects(context_ids(context, if trim { "trimmedObjects" } else { "splitObjects" })));
-            Some(rejected(solids::cutting_planes(request.scene, &cutters).and_then(|planes| {
-                let on_curves = if trim { curves::trim_wires(request.scene, &targets, &planes, name, next_id)? } else { curves::split_wires(request.scene, &targets, &planes, name, next_id)? };
-                let on_solids = solids::cut_targets(kernel, request, &targets, &planes, trim)?;
-                let (consumed, created): (Vec<String>, Vec<CreatedObject>) = on_curves.into_iter().chain(on_solids).fold((Vec::new(), Vec::new()), |(mut consumed, mut created), (ids, objects)| {
-                    consumed.extend(ids);
-                    created.extend(objects);
-                    (consumed, created)
-                });
-                if consumed.is_empty() {
-                    return Err(RefusalReason::SelectToCut.into());
-                }
-                Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
-            })))
-        }
-        "fillet" | "chamfer" => {
-            let (first, second) = (context_ids(context, "firstCurve"), context_ids(context, "secondCurve"));
-            let size = |key: &str| context.get(key).and_then(|value| value.as_f64());
-            Some(rejected(curves::corner_wire(request.scene, (first.as_slice(), second.as_slice()), size("radius"), size("distance"), name, next_id, result_kind == "fillet")))
-        }
         "explode" => {
             let targets = request.scene.operand_objects(context_ids(context, "targets"));
             let curve_part = match curves::explode_wires(request.scene, &targets, name, next_id) {
@@ -330,6 +224,10 @@ pub fn perform(kernel: &mut Brep, action: &str, request: &Request<'_, impl Fn(&s
         let (from, to) = (params.get("from").and_then(parse_vec3)?, params.get("to").and_then(parse_vec3)?);
         return Some(CommitOutcome::Move { targets, delta: scene::sub(to, from) });
     }
+    if let Some(edit) = edits::EditRequest::read(action, params).filter(|edit| !matches!(edit, edits::EditRequest::Tool { .. })) {
+        let built = edits::EditJob::new(edit, typology, name).finish(request.scene, next_id);
+        return Some(rejected(built.map(|edit| CommitOutcome::Replace(edit.replacement))));
+    }
     Some(match action {
         "transform.copy" => rejected(transforms::copy(request)),
         "transform.rotate" => rejected(transforms::rotate_selection(request)),
@@ -346,10 +244,37 @@ pub fn perform(kernel: &mut Brep, action: &str, request: &Request<'_, impl Fn(&s
         "construct.hosted" => rejected(construct::hosted(kernel, request)),
         "feature.offsetFaces" => rejected(surfaces::offset_surfaces(request)),
         "feature.extrudeWireToSolid" => rejected(surfaces::extrude_wire_to_solid(kernel, request)),
+        "solid.shell" => rejected(solid_tools::run(kernel, action, request)),
+        "solid.offset" => rejected(solid_tools::run(kernel, action, request)),
+        "solid.draft" => rejected(solid_tools::run(kernel, action, request)),
+        "solid.revolve" => rejected(solid_tools::run(kernel, action, request)),
+        "solid.pipe" => rejected(solid_tools::run(kernel, action, request)),
+        "solid.cone" => rejected(solid_tools::cone(kernel, request)),
+        "solid.torus" => rejected(solid_tools::torus(kernel, request)),
+        "solid.pyramid" => rejected(solid_tools::pyramid(kernel, request, true)),
+        "solid.prism" => rejected(solid_tools::pyramid(kernel, request, false)),
+        "solid.tube" => rejected(solid_tools::tube(kernel, request)),
+        "array.polar" => rejected(surface_tools::polar_array(request)),
+        "array.grid" => rejected(surface_tools::grid_array(request)),
+        "curve.ring" => rejected(curve_tools::ring(request)),
+        "curve.ellipse" => rejected(curve_tools::ellipse(request)),
+        "curve.slot" => rejected(curve_tools::slot(request)),
+        "curve.helix" => rejected(curve_tools::helix(request)),
+        "curve.offset" => rejected(curve_tools::offset(request)),
+        "surface.planar" => rejected(surface_tools::planar(request)),
+        "surface.trim" => rejected(surface_tools::trim(request)),
         "entity.createAnchor" => rejected(measures::create_anchor(request)),
         "measure.vertexDistance" => rejected(measures::vertex_distance(request)),
         "measure.faceArea" => rejected(measures::face_area(kernel, request)),
         "measure.solidVolume" => rejected(measures::solid_volume(kernel, request)),
+        "measure.angle" => rejected(annotations::measure_angle(request)),
+        "annotation.linear" => rejected(annotations::linear(request)),
+        "annotation.aligned" => rejected(annotations::aligned(request)),
+        "annotation.angular" => rejected(annotations::angular(request)),
+        "annotation.radial" => rejected(annotations::radial(request)),
+        "annotation.note" => rejected(annotations::note(request)),
+        "plane.threePoints" => rejected(work_plane::three_points(request)),
+        "plane.fromFace" => rejected(work_plane::from_face(request)),
         other => CommitOutcome::Rejected(RefusalReason::UnknownAction.of(other)),
     })
 }

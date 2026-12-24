@@ -499,10 +499,10 @@ describe("raster images by content", () => {
 
   it.each([
     { name: "soft translucent brushes", blend: "over" as const, refused: [] as number[], undone: [] as number[], layers: 1 },
-    { name: "an eraser", blend: "dest-out" as const, refused: [], undone: [], layers: 1 },
-    { name: "a multiply brush", blend: "multiply" as const, refused: [], undone: [], layers: 1 },
-    { name: "refused strokes", blend: "over" as const, refused: [3, 11], undone: [], layers: 1 },
-    { name: "undo while an image transfers", blend: "over" as const, refused: [], undone: [8], layers: 1 },
+    { name: "an eraser", blend: "dest-out" as const, refused: [] as number[], undone: [] as number[], layers: 1 },
+    { name: "a multiply brush", blend: "multiply" as const, refused: [] as number[], undone: [] as number[], layers: 1 },
+    { name: "refused strokes", blend: "over" as const, refused: [3, 11], undone: [] as number[], layers: 1 },
+    { name: "undo while an image transfers", blend: "over" as const, refused: [] as number[], undone: [8], layers: 1 },
     { name: "two layers interleaved", blend: "over" as const, refused: [5], undone: [12], layers: 2 },
   ])("20 strokes in 2 s with a 500 ms image transfer show every stroke exactly once: $name", { timeout: 60000 }, async ({ blend, refused, undone, layers }) => {
     const side = 24;

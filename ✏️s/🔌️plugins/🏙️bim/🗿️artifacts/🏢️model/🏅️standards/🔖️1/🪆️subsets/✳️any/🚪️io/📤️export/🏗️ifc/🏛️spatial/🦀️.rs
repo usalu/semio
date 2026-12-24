@@ -47,7 +47,7 @@ pub fn emit_with_levels(x: &mut Export<'_>, level_of: impl Fn(&str) -> Option<(f
     x.links.aggregated.insert(project, site_entities.values().copied().collect());
     for (id, building) in &model.buildings {
         let Some(site_placement) = site_placements.get(&building.site).copied() else {
-            x.skip("building", id, "its site is missing");
+            x.skip("building", id, "site-missing");
             continue;
         };
         let direction = (building.rotation.abs() > 1e-12).then(|| [building.rotation.cos(), building.rotation.sin(), 0.0]);
@@ -62,7 +62,7 @@ pub fn emit_with_levels(x: &mut Export<'_>, level_of: impl Fn(&str) -> Option<(f
     }
     for (id, storey) in &model.storeys {
         let (Some(building), Some((elevation, _))) = (x.buildings.get(&storey.building).copied(), level_of(id)) else {
-            x.skip("storey", id, "its building is missing");
+            x.skip("storey", id, "building-missing");
             continue;
         };
         let axis = x.ifc.axis3([0.0, 0.0, elevation], None, None);

@@ -97,14 +97,22 @@ fn exported(format: &str, document: &LayoutSnapshot) -> Vec<u8> {
     semio_s_artifact_layout_layout_io::interchange::export_document(format, document, &mut |_| true).expect("exported").value
 }
 
-/// 📦️ A stored zip holding the document as the package export names it.
+/// 📦️ A stored zip of the members the package export writes: its manifest and the layout document.
 fn exported_package(document: &LayoutSnapshot) -> Vec<u8> {
-    let (name, body) = (b"document.json", exported("json", document));
-    let crc = !body.iter().fold(u32::MAX, |crc, byte| (0..8).fold(crc ^ u32::from(*byte), |crc, _| (crc >> 1) ^ (0xEDB8_8320 & (crc & 1).wrapping_neg())));
-    let sizes = [crc.to_le_bytes(), (body.len() as u32).to_le_bytes(), (body.len() as u32).to_le_bytes()].concat();
-    let local = [&b"PK\x03\x04\x14\0\0\0\0\0\0\0\x21\0"[..], &sizes, &(name.len() as u16).to_le_bytes(), &[0, 0], name, &body].concat();
-    let central = [&b"PK\x01\x02\x14\0\x14\0\0\0\0\0\0\0\x21\0"[..], &sizes, &(name.len() as u16).to_le_bytes(), &[0; 16], name].concat();
-    let end = [&b"PK\x05\x06\0\0\0\0\x01\0\x01\0"[..], &(central.len() as u32).to_le_bytes(), &(local.len() as u32).to_le_bytes(), &[0, 0]].concat();
+    stored_zip(&[("package-manifest.json", br#"{"schema":"layout.package-manifest/v1","document":"document.json"}"#.to_vec()), ("document.json", exported("json", document))])
+}
+
+fn stored_zip(members: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let (mut local, mut central) = (Vec::new(), Vec::new());
+    for (name, body) in members {
+        let crc = !body.iter().fold(u32::MAX, |crc, byte| (0..8).fold(crc ^ u32::from(*byte), |crc, _| (crc >> 1) ^ (0xEDB8_8320 & (crc & 1).wrapping_neg())));
+        let sizes = [crc.to_le_bytes(), (body.len() as u32).to_le_bytes(), (body.len() as u32).to_le_bytes()].concat();
+        let (length, offset) = ((name.len() as u16).to_le_bytes(), (local.len() as u32).to_le_bytes());
+        central.extend([&b"PK\x01\x02\x14\0\x14\0\0\0\0\0\0\0\x21\0"[..], &sizes, &length, &[0; 12], &offset, name.as_bytes()].concat());
+        local.extend([&b"PK\x03\x04\x14\0\0\0\0\0\0\0\x21\0"[..], &sizes, &length, &[0, 0], name.as_bytes(), body].concat());
+    }
+    let count = (members.len() as u16).to_le_bytes();
+    let end = [&b"PK\x05\x06\0\0\0\0"[..], &count, &count, &(central.len() as u32).to_le_bytes(), &(local.len() as u32).to_le_bytes(), &[0, 0]].concat();
     [local, central, end].concat()
 }
 

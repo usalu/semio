@@ -1,0 +1,171 @@
+{
+  "import": [
+    {
+      "format": "gpx",
+      "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"fixture\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n  <wpt lat=\"50.603\" lon=\"5.5818\"><ele>61.5</ele><name>Gare</name><desc>Main &amp; hall</desc></wpt>\n  <trk><name>Walk</name><trkseg><trkpt lat=\"50.603\" lon=\"5.5818\"/><trkpt lat=\"50.6035\" lon=\"5.5825\"/></trkseg></trk>\n</gpx>\n",
+      "map": {
+        "positions": [
+          {
+            "id": "feature-0",
+            "data": {
+              "id": "feature-0",
+              "name": "Gare",
+              "description": "Main & hall",
+              "lon": 5.5818,
+              "lat": 50.603,
+              "alt": 61.5
+            }
+          }
+        ],
+        "routes": [
+          {
+            "id": "feature-1",
+            "data": {
+              "id": "feature-1",
+              "name": "Walk",
+              "points": [
+                [
+                  5.5818,
+                  50.603
+                ],
+                [
+                  5.5825,
+                  50.6035
+                ]
+              ]
+            }
+          }
+        ],
+        "regions": []
+      }
+    },
+    {
+      "format": "kml",
+      "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><Folder>\n  <Placemark id=\"station\"><name>Gare</name><ExtendedData><Data name=\"kind\"><value>stop</value></Data></ExtendedData><Point><coordinates>5.5818,50.603,61.5</coordinates></Point></Placemark>\n  <Placemark id=\"yard\"><Polygon><outerBoundaryIs><LinearRing><coordinates>5.58,50.601 5.6,50.601 5.6,50.62 5.58,50.601</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n</Folder></Document></kml>\n",
+      "map": {
+        "positions": [
+          {
+            "id": "station",
+            "data": {
+              "id": "station",
+              "name": "Gare",
+              "kind": "stop",
+              "lon": 5.5818,
+              "lat": 50.603,
+              "alt": 61.5
+            }
+          }
+        ],
+        "routes": [],
+        "regions": [
+          {
+            "id": "yard",
+            "data": {
+              "id": "yard",
+              "ring": [
+                [
+                  5.58,
+                  50.601
+                ],
+                [
+                  5.6,
+                  50.601
+                ],
+                [
+                  5.6,
+                  50.62
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "format": "csv",
+      "source": "id,lat,lon,alt,wkt,name\r\nstation,50.603,5.5818,61.5,,\"Gare, Liège\"\r\nwalk,,,,\"LINESTRING (5.5818 50.603, 5.5825 50.6035)\",\r\nyard,,,,\"POLYGON ((5.58 50.601, 5.6 50.601, 5.6 50.62, 5.58 50.601))\",\r\n",
+      "map": {
+        "positions": [
+          {
+            "id": "station",
+            "data": {
+              "id": "station",
+              "name": "Gare, Liège",
+              "lon": 5.5818,
+              "lat": 50.603,
+              "alt": 61.5
+            }
+          }
+        ],
+        "routes": [
+          {
+            "id": "walk",
+            "data": {
+              "id": "walk",
+              "points": [
+                [
+                  5.5818,
+                  50.603
+                ],
+                [
+                  5.5825,
+                  50.6035
+                ]
+              ]
+            }
+          }
+        ],
+        "regions": [
+          {
+            "id": "yard",
+            "data": {
+              "id": "yard",
+              "ring": [
+                [
+                  5.58,
+                  50.601
+                ],
+                [
+                  5.6,
+                  50.601
+                ],
+                [
+                  5.6,
+                  50.62
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "csv": "id,lat,lon,alt,wkt,name\r\nstation,50.603,5.5818,61.5,,\"Gare, Liège\"\r\nwalk,,,,\"LINESTRING (5.5818 50.603, 5.5825 50.6035)\",\r\nyard,,,,\"POLYGON ((5.58 50.601, 5.6 50.601, 5.6 50.62, 5.58 50.601))\",\r\n",
+  "refused": [
+    {
+      "format": "gpx",
+      "source": "<gpx><wpt lat=\"500\" lon=\"0\"/></gpx>",
+      "reason": "Geometry entry \"lat\""
+    },
+    {
+      "format": "gpx",
+      "source": "<kml/>",
+      "reason": "not <gpx>"
+    },
+    {
+      "format": "kml",
+      "source": "<kml><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder><Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></Folder></kml>",
+      "reason": "nest deeper"
+    },
+    {
+      "format": "csv",
+      "source": "name\r\nGare\r\n",
+      "reason": "header names neither"
+    },
+    {
+      "format": "csv",
+      "source": "lat,lon\r\nnorth,5.5\r\n",
+      "reason": "row 2"
+    }
+  ]
+}

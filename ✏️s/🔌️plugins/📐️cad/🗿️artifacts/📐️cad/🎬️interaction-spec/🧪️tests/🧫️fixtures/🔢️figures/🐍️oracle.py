@@ -37,7 +37,7 @@ class S:
 
 
 def table(tool, case, session, figures, tolerances={}):
-    exact = lambda v: v if v is None or isinstance(v, str) else round(float(v), 9)
+    exact = lambda v: v if v is None or isinstance(v, (str, dict)) else round(float(v), 9)
     CASES.append({"tool": session.name, "name": case, "scene": session.scene, "events": list(session.events), "figures": {name: [exact(value), tolerances.get(name, TOLERANCE)] for name, value in figures.items()}})
 
 
@@ -670,9 +670,128 @@ for tool, kind in (("🪓️chamfer", "chamfer"), ("🍥️fillet", "fillet")):
 # endregion 🔖️Curve corners
 
 
+# region 🔖️Solid edges
+CUBOID = {"id": "block", "typology": "spatial.shape.primitive.box", "origin": [0, 0, 0], "extent": [4, 3, 2], "yaw": 0.0}
+ELL = {"id": "ell", "typology": "spatial.shape.solid.derived", "solid": {"kind": "prism", "outline": [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]], "height": 1}}
+SHORTEST = 1e-4
+
+
+def on(name, kind, *at):
+    return {"object": name, "kind": kind, "at": list(at)}
+
+
+for tool, size in (("🍥️fillet", "radius"), ("🪓️chamfer", "distance")):
+    front, top = on("block", "edge", 2, 0, 2), on("block", "face", 2, 1.5, 2)
+    one = {"edges": 1, "length": 4, "inward": None, "limit": min(3, 2) - SHORTEST}
+    picking = lambda *picks, objects=(CUBOID,): S(tool, objects)("selection.changed", list(picks))
+    sizing = lambda: picking(front)("confirm")
+    state = f"set_edge_{size}"
+    table(tool, "solid: one edge of a block", picking(front), one)
+    table(tool, "solid: the top face stands for its four edges", picking(top), {"edges": 4, "length": 2 * (4 + 3), "inward": None, "limit": min(4 / 2, 3 / 2, 2) - SHORTEST})
+    table(tool, "solid: the inward edge of an L prism", picking(on("ell", "edge", 2, 2, 0.5), objects=(ELL,)), {"edges": 1, "length": 1, "inward": 1, "limit": 2 - SHORTEST})
+    table(tool, "solid: edges of two bodies are refused and confirm stays", picking(front, on("ell", "edge", 2, 2, 0.5), objects=(CUBOID, ELL))("confirm"), {"state": f"select_first_curve_to_{tool[2:]}", "limit": None})
+    table(tool, "solid: confirm starts at a tenth of a metre", sizing(), {"state": state, size: 0.1, "limit": one["limit"], "edges": 1, "length": 4, "dimension:reach": 0.1})
+    table(tool, "solid: a drag into the top face sizes the blend", sizing().move(2, 0.7, 2), {"state": state, size: 0.7, "dimension:reach": 0.7})
+    table(tool, "solid: a drag beyond the solid stops at the largest size", sizing().move(2, 9, 2), {"state": state, size: one["limit"]}, {size: 1e-6})
+    table(tool, "solid: a click applies the dragged size", sizing().click(2, 0.35, 2), {"state": "committed"})
+    table(tool, "solid: a typed size beyond the largest stays in the state", sizing()(f"set.{size}", 5).move(2, 0.5, 2)("confirm").click(2, 0.5, 2), {"state": state, size: 5, "limit": one["limit"], "dimension:reach": 5})
+    table(tool, "solid: a typed size commits with confirm", sizing()(f"set.{size}", 0.75)("confirm"), {"state": "committed"})
+    table(tool, "solid: undo keeps the picked edges", sizing()("undo.pick"), {"state": f"select_first_curve_to_{tool[2:]}", **one})
+    table(tool, "solid: two confirms commit the top face", picking(top)("confirm")("confirm"), {"state": "committed"})
+# endregion 🔖️Solid edges
+
+
+# region 🔖️Press, drag and release
+def gesture(tool, start, end, released=True, **held):
+    """🤏️ Press at `start`, move to `end` and, with `released`, let go there, one screen pixel covering a centimetre."""
+    pointer = lambda point: {"point": list(point), "unitsPerPixel": 0.01, **held}
+    session = S(tool)("press", pointer(start))("pointer.move", pointer(end))
+    return session("release", pointer(end)) if released else session
+
+
+def tap(tool, start):
+    """👆️ A press let go three pixels away: a plain click."""
+    session = S(tool)("press", {"point": list(start), "unitsPerPixel": 0.01})
+    return session("release", {"point": [start[0] + 0.03, start[1], start[2]], "unitsPerPixel": 0.01})
+
+
+length = math.dist((0, 0), (4, 3))
+table("placeWall", "one drag draws a 4-3-5 segment and the tool stays open", gesture("placeWall", (0, 0, 0), (4, 3, 0)), {"state": "drawing", "total": length, "segments": 1, "volume": length * 0.2 * 2.7})
+table("placeWall", "Shift held during the drag: the segment runs at 0 degrees", gesture("placeWall", (0, 0, 0), (4, 0.7, 0), shift=True), {"state": "drawing", "total": 4.0, "volume": 4 * 0.2 * 2.7})
+table("placeWall", "Shift held during the drag: the segment runs at 270 degrees", gesture("placeWall", (0, 0, 0), (0.7, -3, 0), shift=True), {"state": "drawing", "total": 3.0, "volume": 3 * 0.2 * 2.7})
+table("placeWall", "a short press and release is only the first click", tap("placeWall", (0, 0, 0)), {"state": "drawing", "total": 0.0})
+run = math.dist((0.3, 0.4), (4.3, 3.4))
+table("line", "a drag shows the length before letting go", gesture("🖊️line", (0.3, 0.4, 0), (4.3, 3.4, 0), False), {"state": "end_of_line", "length": run, "angle": atan2(3, 4), "dimension:length": run})
+table("line", "letting go after the drag commits the line", gesture("🖊️line", (0.3, 0.4, 0), (4.3, 3.4, 0)), {"state": "committed"})
+table("line", "Shift held during the drag: the line keeps its length at 0 degrees", gesture("🖊️line", (0, 0, 0), (4, 1, 0), False, shift=True), {"length": math.hypot(4, 1), "angle": 0.0, "dy": 0.0})
+table("line", "a short press and release stays at the first point", tap("🖊️line", (0.3, 0.4, 0)), {"state": "end_of_line"})
+table("plane", "a drag shows the rectangle before letting go", gesture("✈️plane", (0, 0, 0), (3, 2, 0), False), {"state": "other_corner_or_length", "width": 3, "depth": 2, "area": 6, "perimeter": 10})
+table("plane", "letting go after the drag commits the rectangle", gesture("✈️plane", (0, 0, 0), (3, 2, 0)), {"state": "committed"})
+table("plane", "Shift held during the drag: a square with the larger side, to the left and up", gesture("✈️plane", (0, 0, 0), (-3, 2, 0), False, shift=True), {"width": 3, "depth": 3, "area": 9, "perimeter": 12})
+table("plane", "Shift drag along one axis still commits a square", gesture("✈️plane", (0, 0, 0), (3, 0, 0), shift=True), {"state": "committed"})
+table("plane", "a short press and release stays at the first corner", tap("✈️plane", (0, 0, 0)), {"state": "other_corner_or_length"})
+table("box", "one drag draws the footprint, the height follows", gesture("📦️box", (0, 0, 0), (3, 2, 0)), {"state": "first_corner_height", "area": 6, "height": 0.25, "volume": 6 * 0.25})
+table("box", "Shift held during the drag: a square footprint in the direction of the drag", gesture("📦️box", (0, 0, 0), (3, -2, 0), shift=True), {"state": "first_corner_height", "area": 9, "dimension:width": 3, "dimension:depth": 3, "volume": 9 * 0.25})
+table("box", "a short press and release stays at the first corner", tap("📦️box", (0, 0, 0)), {"state": "first_corner_other_or_length"})
+table("placeSlab", "a drag shows the slab before letting go", gesture("placeSlab", (0, 0, 0), (6, 4, 0), False), {"state": "sizing", "area": 24, "perimeter": 20, "volume": 24 * 0.2})
+table("placeSlab", "letting go after the drag commits the slab", gesture("placeSlab", (0, 0, 0), (6, 4, 0)), {"state": "committed"})
+table("placeSlab", "Shift held during the drag: a square slab with the larger side", gesture("placeSlab", (0, 0, 0), (-6, 4, 0), False, shift=True), {"area": 36, "perimeter": 24, "dimension:length": 6, "dimension:width": 6})
+table("placeSlab", "a short press and release stays at the first corner", tap("placeSlab", (0, 0, 0)), {"state": "sizing"})
+# endregion 🔖️Press, drag and release
+
+
+# region 🔖️Live results
+def cube(name, origin, size):
+    return {"id": name, "typology": "spatial.shape.primitive.box", "origin": origin, "extent": size, "yaw": 0.0}
+
+
+def joined(*ids):
+    return ",".join(ids)
+
+
+REFUSED = {"status": "refused", "refused": "empty-shape", "reason": {"en": "the operation produced an empty shape", "de": "die Operation ergab eine leere Form"}}
+ready = lambda **measures: {"status": "ready", **measures}
+ONE, OTHER, APART = cube("a", [0, 0, 0], [2, 2, 2]), cube("b", [1, 1, 1], [2, 2, 2]), cube("far", [6, 0, 0], [1, 1, 1])
+OVERLAP = 1 * 1 * 1
+RAIL, FENCE = curve("run", [[0, 0, 0], [4, 0, 0]]), curve("cut", [[1, -1, 0], [1, 1, 0]])
+
+
+def shown(tool, case, operands, commits, measures, members):
+    """🔮️ One tool with complete operands: rows while computing, when ready and when refused, then the committed ids."""
+    at = operands()
+    table(tool, f"{case}: no measure while computing", at, {name: None for name in (*members, "reason")})
+    table(tool, f"{case}: the measures of a ready result", operands()("result", ready(**measures)), {**measures, "reason": None})
+    table(tool, f"{case}: a refused result shows its reason", operands()("result", REFUSED), {**{name: None for name in members}, "reason": REFUSED["reason"]})
+    table(tool, f"{case}: the commit takes the picked objects", operands()("confirm"), {"state": "committed", **{f"commit:{name}": ids for name, ids in commits.items()}})
+
+
+def pair(tool, first, second, *scene):
+    return lambda: S(tool, scene)("selection.changed", first)("confirm")("selection.changed", second)
+
+
+shown("➕️booleanUnion", "union of two boxes", lambda: S("➕️booleanUnion", [ONE, OTHER])("selection.changed", ["a", "b"]), {"targets": joined("a", "b")}, {"volume": 8 + 8 - OVERLAP, "overlapVolume": OVERLAP, "parts": 1}, ("volume", "overlapVolume", "parts"))
+shown("✖️booleanIntersection", "intersection of two boxes", pair("✖️booleanIntersection", ["a"], ["b"], ONE, OTHER), {"first": "a", "second": "b"}, {"volume": OVERLAP, "parts": 1}, ("volume", "parts"))
+shown("➖️booleanDifference", "one box less another", pair("➖️booleanDifference", ["a"], ["b"], ONE, OTHER), {"base": "a", "cutters": "b"}, {"volume": 8 - OVERLAP, "removedVolume": OVERLAP, "parts": 1}, ("volume", "removedVolume", "parts"))
+shown("✂️split", "split of a line", pair("✂️split", ["run"], ["cut"], RAIL, FENCE), {"targets": "run", "cutters": "cut"}, {"length": 1 + 3, "parts": 2}, ("volume", "length", "parts"))
+shown("✏️trim", "trim of a line", pair("✏️trim", ["cut"], ["run"], RAIL, FENCE), {"targets": "run", "cutters": "cut"}, {"length": 4 - 1, "removedLength": 1, "parts": 1}, ("volume", "removedVolume", "length", "removedLength", "parts"))
+table("➕️booleanUnion", "one operand: the refusal stays behind the tool's own prompt", S("➕️booleanUnion", [ONE])("selection.changed", ["a"])("result", REFUSED), {"reason": None, "objects": 1})
+table("➖️booleanDifference", "the same objects twice: the refusal stays behind the tool's own message", pair("➖️booleanDifference", ["a"], ["a"], ONE)()("result", REFUSED), {"reason": None})
+table("➕️booleanUnion", "disjoint boxes stay two parts", S("➕️booleanUnion", [ONE, APART])("selection.changed", ["a", "far"])("result", ready(volume=9, overlapVolume=0, parts=2)), {"volume": 9, "overlapVolume": 0, "parts": 2})
+
+for tool, size, section in (("🍥️fillet", "radius", 0.5 ** 2 * (1 - pi / 4)), ("🪓️chamfer", "distance", 0.5 ** 2 / 2)):
+    front = on("block", "edge", 2, 0, 2)
+    sizing = lambda: S(tool, (CUBOID,))("selection.changed", [front])("confirm")(f"set.{size}", 0.5)
+    blended = {"volume": 24 - 4 * section, "volumeChange": -4 * section, "parts": 1}
+    table(tool, "solid: the measures of the blended solid follow", sizing()("result", ready(**blended)), {**blended, "reason": None, size: 0.5})
+    table(tool, "solid: a refused blend shows its reason", sizing()("result", REFUSED), {"volume": None, "reason": REFUSED["reason"]})
+    table(tool, "solid: a size beyond the largest keeps the tool's own message alone", sizing()(f"set.{size}", 5)("result", REFUSED), {"reason": None})
+    table(tool, "solid: the commit takes the radius that was shown", sizing()("confirm"), {"state": "committed", f"commit:{size}": 0.5})
+# endregion 🔖️Live results
+
+
 def rendered():
     dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
-    head = {"schema": "cad.interaction-spec.figures", "note": "Figures the tools show, expected from geometry and building rules. A figure is a readout row id, dimension:<id>, angle:<id> (degrees, unsigned), volume:<parts id> or state; value and absolute tolerance. The event [confirm, {until: state}] confirms until the tool is in that state. Run by simulate-interaction.py --check."}
+    head = {"schema": "cad.interaction-spec.figures", "note": "Figures the tools show, expected from geometry and building rules. A figure is a readout row id, dimension:<id>, angle:<id> (degrees, unsigned), volume:<parts id>, commit:<parameter> (a size, or the committed ids joined by commas) or state; value and absolute tolerance. The event [confirm, {until: state}] confirms until the tool is in that state; [result, {…}] is the live result the tool is given, since a simulator has no exact kernel. Run by simulate-interaction.py --check."}
     return "{\n" + "".join(f"  {dump(k)}: {dump(v)},\n" for k, v in head.items()) + '  "cases": [\n' + ",\n".join("    " + dump(case) for case in CASES) + "\n  ]\n}\n"
 
 

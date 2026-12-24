@@ -893,6 +893,18 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/rename-gas-material/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-glazing-material/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-glazing-material/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-gas-material/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-gas-material/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-material-roughness/schema.json"
     },
     {

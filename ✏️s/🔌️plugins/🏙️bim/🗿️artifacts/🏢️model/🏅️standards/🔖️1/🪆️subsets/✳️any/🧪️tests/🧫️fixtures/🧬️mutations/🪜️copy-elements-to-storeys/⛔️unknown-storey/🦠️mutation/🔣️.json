@@ -1,0 +1,14 @@
+{
+  "mutation": "copyElementsToStoreys",
+  "ids": [
+    "w-south"
+  ],
+  "storeys": [
+    "st-gone"
+  ],
+  "vector": {
+    "x": 0,
+    "y": 0
+  },
+  "prefix": "cp"
+}

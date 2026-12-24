@@ -6,6 +6,7 @@
 
 
 // #region 🔌️Adapters
+import { reportMissingName } from "./🚨️missing-name/🟦️.ts";
 import * as React from "react";
 import { sizeVar } from "@semio-tech/ui-styling";
 import { resolvePropertyRowStacked, type PropertyLayout } from "./📐️layout/🟦️.ts";
@@ -181,17 +182,8 @@ interface LabelProps {
 export function Label({ id, rowId, label, labelElementId, className, children, labelLayoutKind = "property", propertyLayout = "auto" }: LabelProps) {
   const localizedLabel = useIdLabel(id);
   const resolvedLabel = label ?? localizedLabel;
-  const fallbackLabel = reactHostPort.useMemo(() => {
-    if (!id) return "";
-    const trailingToken = id.split(".").pop() ?? id;
-    const normalizedToken = trailingToken.replace(/[-_]+/g, " ").trim();
-    if (!normalizedToken) return id;
-    return normalizedToken
-      .split(/\s+/)
-      .map((word) => (word.length > 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word))
-      .join(" ");
-  }, [id]);
-  const displayLabel = resolvedLabel ?? fallbackLabel;
+  if (resolvedLabel === undefined && id) reportMissingName(`Label "${id}" has no translation: register it in every locale or pass a label`);
+  const displayLabel = resolvedLabel ?? id ?? "";
   const controlHint = useControlAccessibleLabel(id);
   const { level, isLastAtLevel, showLines, isTree, indentMultiplier } = reactHostPort.useContext(TreeContext);
   const isInsideTreeRow = reactHostPort.useContext(TreeRowAlignmentContext);
@@ -269,7 +261,7 @@ export function Label({ id, rowId, label, labelElementId, className, children, l
 
   if (labelLayoutKind === "treeGroupHeader") {
     const treeGroupHeaderLabel = (
-      <span data-slot="tree-label" id={labelElementId} title={controlHint} className="flex min-w-0 flex-1 items-center text-xs font-normal text-start truncate h-medium" style={treeItemLabelStyle}>
+      <span data-slot="tree-label" id={labelElementId} title={controlHint} className="flex min-w-0 flex-1 items-center text-xs font-normal text-start break-words min-h-medium" style={treeItemLabelStyle}>
         {displayLabel}
       </span>
     );
@@ -304,8 +296,8 @@ export function Label({ id, rowId, label, labelElementId, className, children, l
 
   const propertyLabelElement = isTree ? (
     <div ref={propertyLabelRef} data-slot="property-label-tree" className="flex min-w-0 items-center" style={{ paddingInlineStart: detailPanelIndentLen(level, indentMultiplier) }}>
-      <div className="inline-flex min-w-0 h-medium">
-        <label htmlFor={id} data-slot="property-label" id={labelElementId} title={controlHint} onClick={focusControl} className="inline-flex w-max max-w-full items-center text-xs font-medium flex-shrink-0 text-start truncate cursor-pointer transition-colors h-medium ps-single">
+      <div className="inline-flex min-w-0 min-h-medium">
+        <label htmlFor={id} data-slot="property-label" id={labelElementId} title={controlHint} onClick={focusControl} className="inline-flex w-max max-w-full items-center text-xs font-medium text-start break-words cursor-pointer transition-colors min-h-medium ps-single">
           {displayLabel}
         </label>
       </div>
@@ -318,7 +310,7 @@ export function Label({ id, rowId, label, labelElementId, className, children, l
         id={labelElementId}
         title={controlHint}
         onClick={focusControl}
-        className="inline-flex w-max max-w-full items-center text-xs font-medium flex-shrink-0 text-start truncate cursor-pointer transition-colors text-element hover:bg-hover-interactive-fill hover:text-emphasized h-medium"
+        className="inline-flex w-max max-w-full items-center text-xs font-medium text-start break-words cursor-pointer transition-colors text-element hover:bg-hover-interactive-fill hover:text-emphasized min-h-medium"
       >
         {displayLabel}
       </label>

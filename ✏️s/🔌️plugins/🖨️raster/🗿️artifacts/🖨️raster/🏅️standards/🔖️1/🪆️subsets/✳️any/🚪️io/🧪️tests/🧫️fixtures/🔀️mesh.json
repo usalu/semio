@@ -1,0 +1,9 @@
+{
+  "note": "Six RGBA pixels of a 3x2 raster document, row order. `opaque` for formats without transparency, `translucent` for the others.",
+  "width": 3,
+  "height": 2,
+  "opaque": [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 128, 64, 32, 255],
+  "translucent": [255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 255, 255, 255, 255, 0, 0, 0, 64, 128, 64, 32, 255],
+  "jpegTolerance": 6,
+  "jpegSolid": [200, 100, 50, 255]
+}

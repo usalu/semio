@@ -1,0 +1,158 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+index 36e22f6..2c42b9a 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+@@ -105,23 +105,29 @@ fn issues_output(model: &ModelSnapshot) -> Result<Output, Fault> {
+ /// ✍️ The file of `format` for `model` from its inference.
+ pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Output, Fault> {
+     let stem = stem(&model.project.name);
++    let mut notes = Vec::new();
+     let (extension, mime_type, data, encoding) = match format {
+         "bcf" => return issues_output(model),
+         "ifc2x3" | "ifc4" => {
+             let (document, notes) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
+-            return document_output(format, &stem, model, document, &notes);
++            return document_output(format, &stem, model, document, notes);
++        }
++        "gbxml" => {
++            let (text, written) = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?;
++            notes = written;
++            ("gbxml", "application/xml", text, None)
+         }
+-        "gbxml" => ("gbxml", "application/xml", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?.0, None),
+         "glb" => {
+-            let (scene, _) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
++            let (scene, written) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
+             let bytes = scene.to_glb().map_err(|error| failed(format, error))?;
++            notes = written;
+             ("glb", "model/gltf-binary", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
+         }
+         "svg" => ("svg", "image/svg+xml", semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::views_to_svg(model, &inferred.view_linework).map_err(|error| failed(format, error))?, None),
+         "csv" => ("csv", "text/csv", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv::report_csv(model, inferred), None),
+         other => return Err(refusal(other)),
+     };
+-    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding, left_out: LeftOut::default() })
++    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding, left_out: LeftOut { underlays: 0, notes } })
+ }
+ 
+ /// 🔖️ The IFC schema a format writes, `None` for the other formats.
+@@ -133,7 +139,7 @@ pub fn schema_of(format: &str) -> Option<Schema> {
+     }
+ }
+ 
+-fn document_output(format: &str, stem: &str, model: &ModelSnapshot, document: semio_s_artifact_stdio_contract::part21::Part21Document, notes: &[String]) -> Result<Output, Fault> {
++fn document_output(format: &str, stem: &str, model: &ModelSnapshot, document: semio_s_artifact_stdio_contract::part21::Part21Document, notes: Vec<String>) -> Result<Output, Fault> {
+     let bytes = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(schema_of(format).unwrap_or(Schema::Ifc2x3), document).map_err(|error| failed(format, error))?;
+     let (data, encoding) = binary(&bytes);
+     let left_out = LeftOut::of(model.underlays.len(), notes, UNDERLAYS_NOTE);
+@@ -141,9 +147,9 @@ fn document_output(format: &str, stem: &str, model: &ModelSnapshot, document: se
+ }
+ 
+ fn download(output: Output, labels: Option<&'static BimLabels>) -> Emit<ModelMutation, BimConfigMutation> {
+-    let left_out = output.left_out;
++    let notice = labels.and_then(|labels| output.left_out.notice(&output.filename, labels));
+     let mut emit: Emit<ModelMutation, BimConfigMutation> = crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) });
+-    emit.effects.extend(labels.into_iter().flat_map(|labels| left_out.notices(labels)));
++    emit.effects.extend(notice);
+     emit
+ }
+ 
+@@ -209,7 +215,7 @@ impl ExportJob {
+ 
+ fn advance_ifc(format: &str, snapshot: &ModelSnapshot, inferred: &ModelInference, writer: &mut StagedExport) -> Result<Advance, Fault> {
+     match writer.step(snapshot, inferred) {
+-        Some((document, notes)) => document_output(format, &stem(&snapshot.project.name), snapshot, document, &notes).map(Advance::Done),
++        Some((document, notes)) => document_output(format, &stem(&snapshot.project.name), snapshot, document, notes).map(Advance::Done),
+         None => Ok(Advance::Progress("bim-export-encode")),
+     }
+ }
+@@ -308,7 +314,7 @@ impl ModelExportWork {
+         let writer = writer.original_mut().expect("active spatial IFC exporter retains its writer");
+         if let Some((doc, notes)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(download(document_output(format, &stem(&snapshot.project.name), snapshot, doc, &notes)?, labels)));
++            return Ok(ArtifactCommandWorkStep::Complete(download(document_output(format, &stem(&snapshot.project.name), snapshot, doc, notes)?, labels)));
+         }
+         Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW })
+     }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
+index 77e6bc0..18f56a9 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
+@@ -27,7 +27,8 @@ use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ #[allow(unused_imports)]
+ use value_derive::{FromValue, ToValue};
+-use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, LeftOut, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{ctx, demo, empty_instance, run};
+ use semio_framework::RetainedCloneGrant;
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+@@ -392,3 +393,15 @@ async fn the_command_downloads_the_file_of_the_one_shot_path() {
+     let refused = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "dwg".into(), pressed: None }, doc, cfg, &mut context));
+     assert_eq!(refused.err().map(|error| error.code.0.to_string()), Some("bim.export.format-unknown".to_string()));
+ }
++
++#[test]
++fn a_file_with_notes_is_reported_by_its_name_and_one_line_per_thing_left_out() {
++    let notes = vec!["underlays: 2 underlays are not part of an IFC file".to_string(), "wall w1: no layer".to_string(), "space r1: no storey".to_string()];
++    let message = |left_out: LeftOut, labels| left_out.notice("house.ifc", labels).map(|effect| match effect {
++        Effect::Notify { message } => message,
++        other => panic!("{other:?}"),
++    });
++    assert_eq!(message(LeftOut::default(), &BimLabels::NATIVE_EN), None);
++    assert_eq!(message(LeftOut::of(2, notes.clone(), "underlays: "), &BimLabels::NATIVE_EN).as_deref(), Some("house.ifc\n2 underlays are not part of an IFC file\nwall w1: no layer\nspace r1: no storey"));
++    assert_eq!(message(LeftOut::of(2, notes, "underlays: "), &BimLabels::NATIVE_DE).as_deref(), Some("house.ifc\n2 Unterlagen gehören nicht in eine IFC-Datei\nwall w1: no layer\nspace r1: no storey"));
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🕳️left-out/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🕳️left-out/🦀️.rs
+index 2a5174d..51ca6d2 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🕳️left-out/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🕳️left-out/🦀️.rs
+@@ -1,23 +1,25 @@
+-//! 🕳️ What a written export does not carry, and the notices that say so.
++//! 🕳️ What a written export does not carry, and the notice that says so.
+ 
+ use semio_plugin::Effect;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ 
+-/// 🕳️ The underlays of the model and the objects its writer could not write.
+-#[derive(Clone, Copy, Debug, Default, PartialEq)]
++/// 🕳️ The number of underlays the file leaves out, and one note for everything else its writer left out or assumed.
++#[derive(Clone, Debug, Default, PartialEq)]
+ pub struct LeftOut {
+     pub underlays: usize,
+-    pub objects: usize,
++    pub notes: Vec<String>,
+ }
+ 
+ impl LeftOut {
+     /// 🧮️ What the writer of `notes` left out of a model with `underlays` underlays; a note starting with `underlay_note` speaks of those.
+-    pub fn of(underlays: usize, notes: &[String], underlay_note: &str) -> Self {
+-        Self { underlays, objects: notes.iter().filter(|note| !note.starts_with(underlay_note)).count() }
++    pub fn of(underlays: usize, notes: Vec<String>, underlay_note: &str) -> Self {
++        Self { underlays, notes: notes.into_iter().filter(|note| !note.starts_with(underlay_note)).collect() }
+     }
+ 
+-    /// 📣️ One notice for each kind of thing left out.
+-    pub fn notices(self, labels: &BimLabels) -> impl Iterator<Item = Effect> {
+-        [(self.underlays, labels.export_underlays_left_out.as_str()), (self.objects, labels.export_objects_left_out.as_str())].into_iter().filter(|(count, _)| *count > 0).map(|(count, message)| Effect::Notify { message: message.replace("{count}", &count.to_string()) })
++    /// 📋️ The notice of the written file: its name, then one line for the underlays and one per note, which the shell shows as a counted list; none when nothing was left out.
++    pub fn notice(self, filename: &str, labels: &BimLabels) -> Option<Effect> {
++        let underlays = (self.underlays > 0).then(|| labels.export_underlays_left_out.as_str().replace("{count}", &self.underlays.to_string()));
++        let lines: Vec<String> = underlays.into_iter().chain(self.notes).collect();
++        (!lines.is_empty()).then(|| Effect::Notify { message: std::iter::once(filename.to_string()).chain(lines).collect::<Vec<_>>().join("\n") })
+     }
+ }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+index 5dd304c..da93ee4 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -113,7 +113,6 @@ macro_rules! bim_label_rows_faults {
+     underlay_picture_limit: "This window shows pictures up to {pixels} pixels; this one has {actual}. It prints in full.", "Dieses Fenster zeigt Bilder bis {pixels} Pixel; dieses hat {actual}. Gedruckt wird es vollständig.";
+     selection_skipped: "Selected elements not shown in this window and left unchanged: {count}", "Ausgewählte Bauteile, die dieses Fenster nicht anzeigt und unverändert lässt: {count}";
+     export_underlays_left_out: "{count} underlays are not part of an IFC file", "{count} Unterlagen gehören nicht in eine IFC-Datei";
+-    export_objects_left_out: "The IFC file was written with {count} remarks", "Die IFC-Datei wurde mit {count} Hinweisen geschrieben";
+     option_automatic: "Automatic", "Automatisch";
+     option_height: "Height (0 = storey top)", "Höhe (0 = bis Geschossdecke)";
+     option_offset: "Base offset", "Basisversatz";

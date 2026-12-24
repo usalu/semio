@@ -42,3 +42,9 @@ test("the ledger totals the effort and names failed and heaviest steps", () => {
 test("the IFC expectation follows the model and the drawn openings", () => {
   expect(ifcExpectations({ building: 1, storey: 2, wall: 12, slab: 1, grid: 5 })).toMatchObject({ IfcBuildingStorey: 2, IfcWall: 12, IfcDoor: 2, IfcWindow: 4, IfcRoof: 0, IfcGrid: 1 });
 });
+
+test("the first tool brings the containers once and the storey button brings them without a wall type", () => {
+  expect(ADDS["first-tool"]).toEqual({ site: 1, building: 1, storey: 1, view: 1, material: 1, "wall-type": 1, wall: 1 });
+  expect(expectedCounts({}, ADDS.storeys!)).toMatchObject({ site: 1, building: 1, storey: HOUSE.storeys });
+  expect(expectedCounts(ADDS.storeys!, ADDS["outer-walls"]!)).toMatchObject({ "wall-type": 1, wall: 4 });
+});

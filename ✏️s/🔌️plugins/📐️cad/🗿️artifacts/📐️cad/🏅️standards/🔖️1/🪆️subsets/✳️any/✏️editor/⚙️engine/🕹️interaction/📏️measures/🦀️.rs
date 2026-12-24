@@ -22,6 +22,7 @@ pub enum Quantity {
     Distance,
     Area,
     Volume,
+    Angle,
 }
 
 impl Quantity {
@@ -30,6 +31,7 @@ impl Quantity {
             Self::Distance => "distance",
             Self::Area => "area",
             Self::Volume => "volume",
+            Self::Angle => "angle",
         }
     }
 }
@@ -59,6 +61,9 @@ pub fn vertex_position(scene: &CommitScene, id: &str) -> Option<Point> {
 pub fn vertex_distance(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
     let position = |key: &str| request.params.get(key).and_then(|value| value.as_str()).and_then(|id| vertex_position(request.scene, id)).ok_or_else(|| RefusalReason::VertexNotInDocument.of(key));
     let (a, b) = (position("a")?, position("b")?);
+    if super::annotations::keeps(request) {
+        return super::annotations::kept_distance(request, a, b);
+    }
     Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Distance, value: norm(sub(a, b)) }))
 }
 
@@ -123,6 +128,7 @@ pub fn create_anchor(request: &Request<'_, impl Fn(&str) -> String>) -> Result<C
         extent: Some([ANCHOR_SIZE; 3]),
         solid_handle: None,
         primitives: vec![CadPrimitiveSlot { slot: format!("host.{host_kind}"), primitive_id: host_id.into(), kind: "host".into() }],
+        styling: Default::default(),
     };
     Ok(CommitOutcome::Replace(super::results::Replacement::new(vec![CreatedObject { object, geometry: None, attributes: Vec::new() }], Vec::new())))
 }

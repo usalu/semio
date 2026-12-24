@@ -1,5 +1,6 @@
 use super::*;
 use crate::precompute::PrecomputedModel;
+use crate::zone_hvac::{ZoneEquipment, ZoneEquipmentRequest};
 
 #[path = "../../../⚡️electrical/🧪️tests/🔆️pv-plane/🦀️.rs"]
 mod solar_pv;
@@ -206,4 +207,163 @@ fn unfunded_nonthermal_timestep_does_not_advance_and_funded_step_reports_progres
     step.set_stage_for_gate(TimestepStage::Complete);
     let turn = step.step_funded(&model, &config, &pre, &mut state, RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 });
     assert_eq!(turn.progress, RetainedCloneProgress::default());
+}
+
+#[test]
+fn zone_equipment_matches_the_independent_reference() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🌡️zone_hvac/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let equipment: ZoneEquipment = serde_json::from_value(case["equipment"].clone()).unwrap();
+        let request: ZoneEquipmentRequest = serde_json::from_value(case["request"].clone()).unwrap();
+        let actual = serde_json::to_value(equipment.simulate(&request)).unwrap();
+        for (key, expected) in case["expected"].as_object().unwrap() {
+            let (actual, expected) = (actual[key].as_f64().unwrap(), expected.as_f64().unwrap());
+            assert!((actual - expected).abs() <= 1e-9 * expected.abs().max(1.0), "{} {key}: {actual} != {expected}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn an_electric_baseboard_burns_no_gas_and_a_ventilation_fan_uses_electricity() {
+    use crate::model::*;
+    use crate::schedule::ConstantSchedule;
+    let mut model = crate::model::test_model_single_zone();
+    model.ideal_loads.clear();
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(901), value: 20.0 });
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(902), value: 30.0 });
+    model.thermostats[0].heating_setpoint_schedule_id = ScheduleId(901);
+    model.thermostats[0].cooling_setpoint_schedule_id = ScheduleId(902);
+    model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(92), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w: 2000.0, cooling_capacity_w: 0.0 });
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
+    model.mechanical_ventilations.push(MechanicalVentilation { id: EntityId(93), zone_id: EntityId(1), schedule_id: ScheduleId(900), design_flow_m3_s: 0.1, fan_total_efficiency: 0.6, fan_delta_pressure_pa: 300.0 });
+    let pre = PrecomputedModel::build(&model, 60, 60);
+    let mut weather = default_weather(10);
+    weather.dry_bulb_c = -20.0;
+    let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+    let config = SimulationConfig { schedules: model.schedules.clone(), ..Default::default() };
+    for hour in 0..48 {
+        SimulationKernel::advance_timestep(&model, &config, &pre, &mut state, &weather, &SimDate::new(2026, 1, 1), f64::from(hour % 24)).unwrap();
+    }
+    let delivered = &state.zones.get(&EntityId(1)).unwrap().delivered;
+    assert!(delivered.heating_w > 0.0);
+    assert_eq!((delivered.heating_gas_w, delivered.cooling_electric_w), (0.0, 0.0));
+    assert!((delivered.heating_electric_w - delivered.equipment_heating_w).abs() < 1e-9);
+    assert!((delivered.fan_w - 0.1 * 0.5 * 300.0 / 0.6).abs() < 1e-9);
+}
+
+#[test]
+fn purchased_energy_per_carrier_equals_the_sum_over_equipment() {
+    use crate::model::*;
+    use crate::results::ledger::{Carrier, EndUse};
+    use crate::schedule::ConstantSchedule;
+    let mut model = crate::model::test_model_single_zone();
+    model.ideal_loads.clear();
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(901), value: 20.0 });
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(902), value: 30.0 });
+    model.thermostats[0].heating_setpoint_schedule_id = ScheduleId(901);
+    model.thermostats[0].cooling_setpoint_schedule_id = ScheduleId(902);
+    for (id, heating_capacity_w) in [(92, 300.0), (94, 500.0)] {
+        model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(id), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w, cooling_capacity_w: 0.0 });
+    }
+    model.mechanical_ventilations.push(MechanicalVentilation { id: EntityId(93), zone_id: EntityId(1), schedule_id: ScheduleId(900), design_flow_m3_s: 0.1, fan_total_efficiency: 0.6, fan_delta_pressure_pa: 300.0 });
+    model.shw_systems.push(ShwSystemConfig { id: EntityId(95), heater_capacity_w: 3000.0, storage_volume_m3: 0.2, setpoint_c: 60.0, schedule_id: ScheduleId(900) });
+    model.refrigeration_systems.push(RefrigerationConfig { id: EntityId(96), case_count: 1, design_load_w: 1000.0, defrost_schedule_id: ScheduleId(900) });
+    model.water_systems.push(WaterSystemConfig { id: EntityId(97), fixture_count: 1, peak_flow_l_s: 0.002, schedule_id: ScheduleId(900) });
+    let pre = PrecomputedModel::build(&model, 60, 60);
+    let mut weather = default_weather(10);
+    weather.dry_bulb_c = -20.0;
+    let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+    let config = SimulationConfig { schedules: model.schedules.clone(), ..Default::default() };
+    for hour in 0..48 {
+        SimulationKernel::advance_timestep(&model, &config, &pre, &mut state, &weather, &SimDate::new(2026, 1, 1), f64::from(hour % 24)).unwrap();
+    }
+    let zone = state.zones.get(&EntityId(1)).unwrap().delivered;
+    let purchases: Vec<_> = state.zones.get(&EntityId(1)).unwrap().purchases().into_iter().chain(state.delivered_total.facility_purchases()).collect();
+    let bought = |carrier: Carrier, end_use: EndUse| purchases.iter().filter(|purchase| purchase.0 == carrier && purchase.1 == end_use).map(|purchase| purchase.2).sum::<f64>();
+    assert!(zone.equipment_heating_w > 0.0 && zone.equipment_heating_w <= 800.0 + 1e-9);
+    assert!((bought(Carrier::Electricity, EndUse::Heating) - zone.equipment_heating_w).abs() < 1e-9);
+    assert_eq!(bought(Carrier::Electricity, EndUse::Cooling), 0.0);
+    assert!((bought(Carrier::Electricity, EndUse::WaterSystems) - 3000.0 * 0.5 * 0.3).abs() < 1e-9);
+    assert!((bought(Carrier::Electricity, EndUse::Refrigeration) - 1000.0 * 0.5).abs() < 1e-9);
+    assert!((bought(Carrier::Electricity, EndUse::Pumps) - 0.002 * 1000.0 * 0.5 * 50.0).abs() < 1e-9);
+    assert_eq!(purchases.iter().filter(|purchase| purchase.0 != Carrier::Electricity).map(|purchase| purchase.2).sum::<f64>(), 0.0);
+    assert!((zone.fan_w - 0.1 * 0.5 * 300.0 / 0.6).abs() < 1e-9);
+}
+
+#[test]
+fn battery_dispatch_matches_the_independent_reference_and_stays_within_its_limits() {
+    use crate::model::*;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔋️battery/🔣️.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    let mut model = crate::model::test_model_single_zone();
+    model.zones[0].multiplier = number(&fixture["zoneMultiplier"]) as u32;
+    for (index, battery) in fixture["batteries"].as_array().unwrap().iter().enumerate() {
+        model.battery_storage.push(BatteryAssignment { id: EntityId(200 + index as u32), capacity_kwh: number(&battery["capacityKwh"]), max_charge_w: number(&battery["maxChargeW"]), max_discharge_w: number(&battery["maxDischargeW"]), round_trip_efficiency: number(&battery["roundTripEfficiency"]) });
+    }
+    let pre = PrecomputedModel::build(&model, 60, 60);
+    let weather = default_weather(0);
+    let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+    for (hour, row) in fixture["hours"].as_array().unwrap().iter().enumerate() {
+        let zone = state.zones.get_mut(&EntityId(1)).unwrap();
+        zone.lighting_w = number(&row["zoneElectricityW"]);
+        state.delivered_total = DeliveredEnergy { pv_generation_w: number(&row["generationW"]), shw_electric_w: number(&row["facilityElectricityW"]), ..Default::default() };
+        let mut work = TimestepWork::new(&model, &pre, HourWeather { previous: weather, current: weather, next: weather }, SimDate::new(2026, 1, 1), hour as f64);
+        work.stage = TimestepStage::SecondaryBattery;
+        while !work.is_complete() {
+            work.step_battery_bounded(&model, &pre, &mut state);
+        }
+        let total = state.delivered_total;
+        for (actual, key) in [(total.battery_charge_w, "chargeW"), (total.battery_discharge_w, "dischargeW"), (total.grid_import_w, "importW"), (total.grid_export_w, "exportW")] {
+            assert!((actual - number(&row[key])).abs() < 1e-6, "hour {hour} {key}: {actual} != {}", row[key]);
+        }
+        for (index, battery) in model.battery_storage.iter().enumerate() {
+            assert!((0.0..=1.0).contains(&state.battery_soc[index]), "hour {hour}");
+            assert!((state.battery_soc[index] - number(&row["soc"][index])).abs() < 1e-9, "hour {hour} battery {}", battery.id.0);
+        }
+        assert!(total.battery_charge_w <= model.battery_storage.iter().map(|battery| battery.max_charge_w).sum::<f64>() + 1e-9);
+        assert!(total.battery_discharge_w <= model.battery_storage.iter().map(|battery| battery.max_discharge_w).sum::<f64>() + 1e-9);
+    }
+}
+
+#[test]
+fn a_day_with_pv_battery_and_a_zone_multiplier_conserves_electricity() {
+    use crate::model::*;
+    use crate::schedule::ConstantSchedule;
+    let mut model = crate::model::test_model_single_zone();
+    model.zones[0].multiplier = 3;
+    model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
+    model.equipment.push(EquipmentGain { id: EntityId(90), zone_id: EntityId(1), schedule_id: ScheduleId(900), watts_per_area: 20.0, radiant_fraction: 0.3, latent_fraction: 0.0 });
+    model.shw_systems.push(ShwSystemConfig { id: EntityId(95), heater_capacity_w: 1000.0, storage_volume_m3: 0.2, setpoint_c: 60.0, schedule_id: ScheduleId(900) });
+    model.water_systems.push(WaterSystemConfig { id: EntityId(97), fixture_count: 1, peak_flow_l_s: 0.002, schedule_id: ScheduleId(900) });
+    model.pv_systems.push(PvSystemAssignment { id: EntityId(98), dc_capacity_w: 12_000.0, area_m2: 60.0, tilt_deg: 30.0, azimuth_deg: 180.0, module_efficiency: 0.2, inverter_efficiency: 0.96, temperature_coefficient: -0.004, faiman_heat_loss_constant_w_m2k: 25.0, faiman_heat_loss_wind_w_s_m3k: 6.84, mounting: PhotovoltaicMounting::OpenRack });
+    let battery = BatteryAssignment { id: EntityId(99), capacity_kwh: 6.0, max_charge_w: 2500.0, max_discharge_w: 1500.0, round_trip_efficiency: 0.81 };
+    model.battery_storage.push(battery.clone());
+    let pre = PrecomputedModel::build(&model, 60, 60);
+    let config = SimulationConfig { schedules: model.schedules.clone(), ..Default::default() };
+    let mut state = SimulationKernel::initialize(&model, &pre, &default_weather(0));
+    let (mut import, mut balance, mut charged, mut discharged) = (0.0, 0.0, 0.0, 0.0);
+    for hour in 0..24 {
+        let mut weather = default_weather(hour);
+        if (8..17).contains(&hour) {
+            weather.direct_normal_irradiance_w_m2 = 800.0;
+            weather.diffuse_horizontal_irradiance_w_m2 = 100.0;
+        }
+        let before = state.battery_soc[0];
+        SimulationKernel::advance_timestep(&model, &config, &pre, &mut state, &weather, &SimDate::new(2026, 6, 21), f64::from(hour)).unwrap();
+        let total = state.delivered_total;
+        let electricity = |purchases: &[(crate::results::ledger::Carrier, crate::results::ledger::EndUse, f64)]| purchases.iter().filter(|purchase| purchase.0 == crate::results::ledger::Carrier::Electricity).map(|purchase| purchase.2).sum::<f64>();
+        let load = 3.0 * electricity(&state.zones.get(&EntityId(1)).unwrap().purchases()) + electricity(&total.facility_purchases());
+        let efficiency = battery.round_trip_efficiency.sqrt();
+        let losses = total.battery_charge_w * (1.0 - efficiency) + total.battery_discharge_w * (1.0 / efficiency - 1.0);
+        let stored = (state.battery_soc[0] - before) * battery.capacity_kwh * 1000.0;
+        assert!(total.battery_charge_w <= battery.max_charge_w + 1e-9 && total.battery_discharge_w <= battery.max_discharge_w + 1e-9);
+        assert!((0.0..=1.0).contains(&state.battery_soc[0]));
+        import += total.grid_import_w;
+        balance += load - total.pv_generation_w + total.grid_export_w + losses + stored;
+        charged += total.battery_charge_w;
+        discharged += total.battery_discharge_w;
+    }
+    assert!(charged > 0.0 && discharged > 0.0);
+    assert!((import - balance).abs() < 1e-6, "{import} != {balance}");
 }

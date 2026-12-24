@@ -1,6 +1,7 @@
 //! 📋️ Jack manifest: the app manifest stitch of `create_trinity_jack_app`.
 
 use super::*;
+use crate::standards::v1::subsets::any::io::exchange::{GraphFormat, Language};
 
 //#region 🔖️Manifest
 /// 🎯️ `create_trinity_jack_app` → `Editor::builder(TRINITY_JACK_DIALECT)…build_definition()`
@@ -26,8 +27,8 @@ pub fn create_trinity_jack_app() -> semio_plugin::AppDefinition {
                 schema: "trinity.graph".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                    export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+                    export_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::export_stdio_kinds(),
+        import_stdio_kinds: crate::standards::v1::subsets::any::io::exchange::import_stdio_kinds(),
     })
             .icon_id("trinity")
             .mode_def(edit::definition())
@@ -69,6 +70,17 @@ pub fn create_trinity_jack_app() -> semio_plugin::AppDefinition {
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("textSelect", LocalizedLabel::native("Select Jack Query Text", "Jack-Abfragetext auswählen"), ActionKind::View, "text-cursor") })
             .command(semio_plugin::CommandDefinition::new("formatDocument", LocalizedLabel::native("Format Jack Query", "Jack-Abfrage formatieren"), "document", "typography", ActionKind::Mutation))
             .action_with(semio_plugin::ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+            .command(semio_plugin::CommandDefinition::new("exportGraph", LocalizedLabel::native("Export Graph…", "Graph exportieren…"), "transfer", "download", ActionKind::Shell))
+            .command_args("exportGraph", vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), GraphFormat::ALL.into_iter().map(|format| ActionArgOption::new(format.id(), LocalizedLabel::native(format.label(Language::En), format.label(Language::De)))).collect()).required().default_value(&"json"),
+            ])
+            .command(semio_plugin::CommandDefinition::new("importGraphRequest", LocalizedLabel::native("Import Graph…", "Graph importieren…"), "transfer", "upload", ActionKind::Shell))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .command_args("importGraph", ActionArgDef::file_drop(&crate::editor::jack::commands::graph_files::graph_file_extensions().each_ref().map(String::as_str), crate::editor::jack::commands::graph_files::JACK_GRAPH_FILE_RAW_BYTES))
+            .action_destructive("importGraph")
+            .action_interactive_job("exportGraph", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importGraphRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importGraph", InteractiveJobClassification::Migrated)
             .action_interactive_job("runQuery", InteractiveJobClassification::Migrated)
             .action_interactive_job("loadExampleQuery", InteractiveJobClassification::Migrated)
             .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
@@ -130,6 +142,9 @@ pub fn create_trinity_jack_app() -> semio_plugin::AppDefinition {
             .action_describe("loadExampleQuery", LocalizedLabel::native("Makes one of the bundled example queries the document's query, runs it and shows its matches in the given results window.", "Macht eine der mitgelieferten Beispielabfragen zur Abfrage des Dokuments, führt sie aus und zeigt ihre Treffer im angegebenen Ergebnisfenster."))
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document with a bundled fixture (the Nakagin capsule tower or the branch chain) and its example query, by example id.", "Ersetzt das gesamte Dokument durch eine mitgelieferte Fixture (den Nakagin Capsule Tower oder die Astkette) samt Beispielabfrage, anhand der Beispiel-Id."))
             .action_describe("loadDocumentJson", LocalizedLabel::native("Replaces the whole component graph with one parsed from the given document JSON; invalid JSON changes nothing.", "Ersetzt den gesamten Bauteilgraphen durch einen, der aus dem angegebenen Dokument-JSON gelesen wird; ungültiges JSON ändert nichts."))
+            .action_describe("exportGraph", LocalizedLabel::native("Writes the document as a graph file in the chosen format to a download; JSON, text and GraphML hold the whole document.", "Schreibt das Dokument als Graphdatei im gewählten Format in einen Download; JSON, Text und GraphML enthalten das ganze Dokument."))
+            .action_describe("importGraphRequest", LocalizedLabel::native("Opens the host's file picker for a graph file whose graph then replaces the component graph.", "Öffnet die Dateiauswahl des Hosts für eine Graphdatei, deren Graph dann den Bauteilgraphen ersetzt."))
+            .action_describe("importGraph", LocalizedLabel::native("Replaces the component graph with the graph of an imported JSON, text or GraphML file, as one undoable edit; a Jack file also sets the query and the root.", "Ersetzt den Bauteilgraphen durch den Graphen einer importierten JSON-, Text- oder GraphML-Datei, als eine rückgängig machbare Änderung; eine Jack-Datei setzt auch Abfrage und Wurzel."))
             .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
             .action_destructive("runQuery")
             .build_definition()

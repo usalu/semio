@@ -89,6 +89,7 @@ message SpaceConditionsPatch {
   optional double heating_setpoint = 3;
   optional double cooling_setpoint = 4;
   optional double ventilation_rate = 5;
+  optional double air_change_rate = 9;
   optional double lighting_power_density = 6;
   optional double equipment_power_density = 7;
   optional string schedule = 8;
@@ -243,6 +244,7 @@ message ViewportPatch {
   optional uint32 scale = 4;
   optional ViewCrop crop = 5;
   optional string label = 6;
+  optional TableFrame table = 7;
 }
 
 message SheetRevisionPatch {
@@ -323,6 +325,7 @@ message WindowTypePatch {
   optional string material = 8;
   optional double u_value = 9;
   optional double g_value = 10;
+  optional double visible_transmittance = 12;
   optional double frame_fraction = 11;
 }
 
@@ -395,6 +398,7 @@ message CurtainWallTypePatch {
   optional string mullion_material = 8;
   optional double u_value = 9;
   optional double g_value = 10;
+  optional double visible_transmittance = 12;
   optional double frame_fraction = 11;
 }
 

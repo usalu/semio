@@ -21,6 +21,9 @@
     },
     "untouched": ["solid", "quantity", "totals", "schedule", "zone", "scheme", "diagnostics", "diagnostic-index", "sheet", "probe", "clash-set", "rule", "envelope", "energy-totals", "structural-analysis"]
   },
+  "first": {
+    "plan": ["storey", "wall-layout", "curtain-layout", "opening-frame", "room", "option-scope"]
+  },
   "guard": {
     "wall": "w-south",
     "offset": 0.1,

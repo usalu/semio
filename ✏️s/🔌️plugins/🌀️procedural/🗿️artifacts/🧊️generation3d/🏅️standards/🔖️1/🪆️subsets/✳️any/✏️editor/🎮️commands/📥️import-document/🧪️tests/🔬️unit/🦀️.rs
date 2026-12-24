@@ -14,3 +14,16 @@ fn an_import_above_one_artifact_lane_edit_is_refused_by_name() {
     let refused = admit_payload(&"x".repeat(GENERATION3D_IMPORT_TOTAL_BYTES + 1)).expect_err("one byte above the budget is refused");
     assert_eq!(refused.code.0, GENERATION3D_IMPORT_CAPACITY_CODE);
 }
+
+#[test]
+fn dxf_import_notice_is_localized_and_absent_without_a_view() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json")).expect("fixture");
+    let case = &fixture["dxf"];
+    let payload = super::ImportDocument { name: case["name"].as_str().expect("name").into(), payload: case["text"].as_str().expect("text").into(), widget_id: None, channel: None, texture_id: None };
+    for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let notices = super::notices(&payload, Some(&view));
+        assert!(matches!(notices.as_slice(), [semio_plugin::Effect::Notify { message }] if message == case["notice"][language].as_str().expect("notice")), "{notices:?}");
+    }
+    assert!(super::notices(&payload, None).is_empty());
+}

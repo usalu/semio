@@ -1755,8 +1755,8 @@
             "id": "hint-flat",
             "role": "prompt",
             "text": {
-              "native": {"en": "Flat roof: click the first wall corner · m changes the form", "de": "Flachdach: erste Wandecke anklicken · m Dachform wechseln"},
-              "reuse": {"en": "Flat roof: click the first wall corner · m changes the form", "de": "Flachdach: erste Wandecke anklicken · m Dachform wechseln"}
+              "native": {"en": "Flat roof: click the first wall corner", "de": "Flachdach: erste Wandecke anklicken"},
+              "reuse": {"en": "Flat roof: click the first wall corner", "de": "Flachdach: erste Wandecke anklicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"},
             "when": "isFlatForm"
@@ -1766,8 +1766,8 @@
             "id": "hint-shed",
             "role": "prompt",
             "text": {
-              "native": {"en": "Shed roof: click the first wall corner · m changes the form", "de": "Pultdach: erste Wandecke anklicken · m Dachform wechseln"},
-              "reuse": {"en": "Shed roof: click the first wall corner · m changes the form", "de": "Pultdach: erste Wandecke anklicken · m Dachform wechseln"}
+              "native": {"en": "Shed roof: click the first wall corner", "de": "Pultdach: erste Wandecke anklicken"},
+              "reuse": {"en": "Shed roof: click the first wall corner", "de": "Pultdach: erste Wandecke anklicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"},
             "when": "isShedForm"
@@ -1778,12 +1778,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Gable roof: click the first wall corner · m changes the form",
-                "de": "Satteldach: erste Wandecke anklicken · m Dachform wechseln"
+                "en": "Gable roof: click the first wall corner",
+                "de": "Satteldach: erste Wandecke anklicken"
               },
               "reuse": {
-                "en": "Gable roof: click the first wall corner · m changes the form",
-                "de": "Satteldach: erste Wandecke anklicken · m Dachform wechseln"
+                "en": "Gable roof: click the first wall corner",
+                "de": "Satteldach: erste Wandecke anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
@@ -1871,12 +1871,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Flat roof: drag or type the eave height, then click to place · m form",
-                "de": "Flachdach: Traufhöhe ziehen oder eingeben, dann zum Platzieren klicken · m Dachform"
+                "en": "Flat roof: drag or type the eave height, then click",
+                "de": "Flachdach: Traufhöhe ziehen oder eingeben, dann klicken"
               },
               "reuse": {
-                "en": "Flat roof: drag or type the eave height, then click to place · m form",
-                "de": "Flachdach: Traufhöhe ziehen oder eingeben, dann zum Platzieren klicken · m Dachform"
+                "en": "Flat roof: drag or type the eave height, then click",
+                "de": "Flachdach: Traufhöhe ziehen oder eingeben, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1888,12 +1888,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Shed roof: drag or type the pitch, then click to place · o fall direction · m form",
-                "de": "Pultdach: Neigung ziehen oder eingeben, dann zum Platzieren klicken · o Gefällerichtung · m Dachform"
+                "en": "Shed roof: drag or type the pitch, then click",
+                "de": "Pultdach: Neigung ziehen oder eingeben, dann klicken"
               },
               "reuse": {
-                "en": "Shed roof: drag or type the pitch, then click to place · o fall direction · m form",
-                "de": "Pultdach: Neigung ziehen oder eingeben, dann zum Platzieren klicken · o Gefällerichtung · m Dachform"
+                "en": "Shed roof: drag or type the pitch, then click",
+                "de": "Pultdach: Neigung ziehen oder eingeben, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1905,12 +1905,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Gable roof: drag or type the pitch, then click to place · r ridge direction · m form",
-                "de": "Satteldach: Neigung ziehen oder eingeben, dann zum Platzieren klicken · r Firstrichtung · m Dachform"
+                "en": "Gable roof: drag or type the pitch, then click",
+                "de": "Satteldach: Neigung ziehen oder eingeben, dann klicken"
               },
               "reuse": {
-                "en": "Gable roof: drag or type the pitch, then click to place · r ridge direction · m form",
-                "de": "Satteldach: Neigung ziehen oder eingeben, dann zum Platzieren klicken · r Firstrichtung · m Dachform"
+                "en": "Gable roof: drag or type the pitch, then click",
+                "de": "Satteldach: Neigung ziehen oder eingeben, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1922,12 +1922,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Shed roof: drag or type the eave height and click · o fall direction · m form",
-                "de": "Pultdach: Traufhöhe ziehen oder eingeben und klicken · o Gefällerichtung · m Dachform"
+                "en": "Shed roof: drag or type the eave height, then click",
+                "de": "Pultdach: Traufhöhe ziehen oder eingeben, dann klicken"
               },
               "reuse": {
-                "en": "Shed roof: drag or type the eave height and click · o fall direction · m form",
-                "de": "Pultdach: Traufhöhe ziehen oder eingeben und klicken · o Gefällerichtung · m Dachform"
+                "en": "Shed roof: drag or type the eave height, then click",
+                "de": "Pultdach: Traufhöhe ziehen oder eingeben, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1939,12 +1939,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Gable roof: drag or type the eave height and click · r ridge direction · m form",
-                "de": "Satteldach: Traufhöhe ziehen oder eingeben und klicken · r Firstrichtung · m Dachform"
+                "en": "Gable roof: drag or type the eave height, then click",
+                "de": "Satteldach: Traufhöhe ziehen oder eingeben, dann klicken"
               },
               "reuse": {
-                "en": "Gable roof: drag or type the eave height and click · r ridge direction · m form",
-                "de": "Satteldach: Traufhöhe ziehen oder eingeben und klicken · r Firstrichtung · m Dachform"
+                "en": "Gable roof: drag or type the eave height, then click",
+                "de": "Satteldach: Traufhöhe ziehen oder eingeben, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

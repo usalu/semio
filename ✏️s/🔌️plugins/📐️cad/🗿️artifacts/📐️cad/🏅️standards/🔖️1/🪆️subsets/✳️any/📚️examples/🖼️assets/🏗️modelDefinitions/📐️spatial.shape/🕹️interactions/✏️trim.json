@@ -377,12 +377,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Step 2 of 2: select what to trim, then press Enter. Curves lose the piece at their start; solids lose the side holding their origin",
-                "de": "Schritt 2 von 2: zu Stutzendes auswählen, dann Enter. Kurven verlieren das Anfangsstück; Körper die Seite mit ihrem Ursprung"
+                "en": "Select what to trim, then press Enter",
+                "de": "Zu Stutzendes wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Step 2 of 2: select what to trim, then press Enter. Curves lose the piece at their start; solids lose the side holding their origin",
-                "de": "Schritt 2 von 2: zu Stutzendes auswählen, dann Enter. Kurven verlieren das Anfangsstück; Körper die Seite mit ihrem Ursprung"
+                "en": "Select what to trim, then press Enter",
+                "de": "Zu Stutzendes wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -497,6 +497,66 @@
                 "tone": {"kind": "definition", "name": "trimmedTone"}
               }
             ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "removedVolume",
+                "label": {"native": {"en": "Removed volume", "de": "Entferntes Volumen"}, "reuse": {"en": "Removed volume", "de": "Entferntes Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "removedVolume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "length"}]},
+                "quantity": "length"
+              },
+              {
+                "id": "removedLength",
+                "label": {"native": {"en": "Removed length", "de": "Entfernte Länge"}, "reuse": {"en": "Removed length", "de": "Entfernte Länge"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "removedLength"}]},
+                "quantity": "length"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "definition", "name": "trimReady"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
           }
         ]
       }
@@ -514,8 +574,11 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "edit.trim"}, "resultKind": {"kind": "const", "value": "trim"}}
+      "action": "edit.trim",
+      "params": {
+        "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "trimmedObjects"}]},
+        "cutters": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cutters"}]}
+      }
     }
   }
 }

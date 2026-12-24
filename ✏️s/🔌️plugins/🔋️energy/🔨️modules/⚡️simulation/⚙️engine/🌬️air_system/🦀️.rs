@@ -243,7 +243,7 @@ struct CoilRunResult {
 fn run_coils(cooling: &CoolingCoil, heating: Option<&HeatingCoil>, mixed_t: f64, mixed_w: f64, m_dot: f64, request: &AirSystemRequest, pressure_pa: f64) -> CoilRunResult {
     let inlet = CoilAirState { temperature_c: mixed_t, humidity_ratio: mixed_w, mass_flow_kg_s: m_dot, pressure_pa };
     let cool = cooling_coil_output_w(cooling, &inlet, request.total_cooling_load_w, 0.08);
-    let heat = heating.map_or(crate::coils::HeatingCoilOutput { outlet: cool.outlet, total_heating_w: 0.0, gas_consumption_w: 0.0, water_heat_removal_w: 0.0 }, |h| heating_coil_output_w(h, &cool.outlet, request.total_heating_load_w));
+    let heat = heating.map_or(crate::coils::HeatingCoilOutput { outlet: cool.outlet, total_heating_w: 0.0, gas_consumption_w: 0.0, electric_power_w: 0.0, water_heat_removal_w: 0.0 }, |h| heating_coil_output_w(h, &cool.outlet, request.total_heating_load_w));
     CoilRunResult { outlet: heat.outlet, cooling_w: cool.total_cooling_w, heating_w: heat.total_heating_w, compressor_w: cool.compressor_power_w }
 }
 

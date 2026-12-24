@@ -10,7 +10,9 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingContentKind;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content::{append_content, AppendContent, REMODELING_CONTENT_LEAVES_PER_OP};
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::rebind_asset;
+use crate::editor::remodeling::commands::import_model_file;
 use crate::editor::remodeling::commands::import_video_bytes_payload;
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::exchange_import_format;
 use crate::editor::remodeling::commands::import_video_frame_payload::{import_transaction, import_window_required, refuse_while_streaming};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingImport;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
@@ -128,6 +130,10 @@ fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: O
 pub fn handle_in_window(payload: &ImportFramePayload, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, window: &RemodelingWindowTransient, view: Option<&semio_plugin::ViewModel>) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, RemodelingWindowTransient), Fault> {
     let scene = doc.snapshot;
     let total = payload.total.max(1);
+    if total == 1 && exchange_import_format(&payload.name).is_some() {
+        let emit = import_model_file::handle_viewed(&import_model_file::ImportModelFile { payload: payload.payload.clone(), name: payload.name.clone() }, doc, view)?;
+        return Ok((emit, window.clone()));
+    }
     if total == 1 && payload_from_data_url(&payload.payload).is_some_and(|(mime, _)| mime.starts_with("video/")) {
         let emit = import_video_bytes_payload::handle_viewed(&import_video_bytes_payload::ImportVideoBytesPayload { payload: payload.payload.clone(), name: payload.name.clone() }, doc, view)?;
         return Ok((emit, window.clone()));

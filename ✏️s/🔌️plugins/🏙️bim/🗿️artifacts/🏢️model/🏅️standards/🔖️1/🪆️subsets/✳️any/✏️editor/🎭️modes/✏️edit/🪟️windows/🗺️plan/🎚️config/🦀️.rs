@@ -3,7 +3,7 @@
 use crate::editor::bim::kit::path;
 use crate::editor::bim::kit::window_config;
 
-use crate::editor::bim::kit::{OptionSelection, WorksetVisibility};
+use crate::editor::bim::kit::{recalled_pose, remember_pose, OptionSelection, ViewPose, WorksetVisibility};
 
 window_config! {
     window: crate::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID,
@@ -19,8 +19,28 @@ window_config! {
     hidden_elements: Vec<String> = Vec::new();
     selected_options: Vec<OptionSelection> = Vec::new();
     workset_visibility: Vec<WorksetVisibility> = Vec::new();
+    cameras: Vec<ViewPose> = Vec::new();
     #[dsl(block)]
     viewport: store::Viewport2d = store::Viewport2d { x: 0.0, y: 0.0, zoom: 40.0 };
+}
+
+impl BimPlanWindowConfig {
+    /// 🎥️ The configuration that shows `view` after `shown`: the camera on `shown` is remembered and the one `view` was left with comes back. All plan views share one plane, so a view this window never left keeps the current scale and place.
+    pub fn showing(&self, shown: Option<&str>, view: &str) -> Self {
+        let mut next = self.clone();
+        if shown == Some(view) {
+            next.view = view.to_owned();
+            return next;
+        }
+        if let Some(shown) = shown.filter(|_| self.framed) {
+            remember_pose(&mut next.cameras, shown, &self.viewport);
+        }
+        if let Some(viewport) = recalled_pose(&next.cameras, view) {
+            (next.viewport, next.framed) = (viewport, true);
+        }
+        next.view = view.to_owned();
+        next
+    }
 }
 
 #[cfg(test)]

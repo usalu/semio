@@ -20,6 +20,10 @@ pub struct UtilityDefinition {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    /// 🏷️ What people read for `group`; one utility of a group declaring it is enough.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub group_label: Option<LocalizedLabel>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub keys: Option<String>,
@@ -46,7 +50,7 @@ pub struct UtilityDefinition {
 impl UtilityDefinition {
     /// 🔐️ A utility with sensible defaults (no group/keys/cursor/category/run, gates actions while active).
     pub fn new(id: impl Into<String>, label: impl Into<LocalizedLabel>, icon_id: impl Into<IconName>) -> Self {
-        Self { id: id.into(), label: label.into(), icon_id: icon_id.into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None }
+        Self { id: id.into(), label: label.into(), icon_id: icon_id.into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None }
     }
 }
 //#endregion 🔖️Utilities

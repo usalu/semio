@@ -29,7 +29,7 @@ fn model(revisions: usize) -> ModelSnapshot {
 fn marks(revisions: usize) -> SheetMarks {
     let model = model(revisions);
     let drawings: BTreeMap<&str, &ViewLinework> = BTreeMap::new();
-    sheet_marks(&layout_of(&model, "sh-1", &drawings), &labels())
+    sheet_marks(&layout_of(&model, "sh-1", &drawings, &Default::default()), &labels())
 }
 
 fn texts(marks: &[Mark]) -> Vec<(&'static str, String)> {

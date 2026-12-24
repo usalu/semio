@@ -96,6 +96,10 @@ pub enum CadToolEntry {
     MovePrimitives { pane: CadPaneId, moves: Vec<(String, [f64; 3])> },
     /// 🧱️ The leaves a primitive move lands on one topology child (`breps` slot), published in the same emit as the model leaves.
     BrepLeaves { child_id: String, leaves: Vec<semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation> },
+    /// 🗒️ A dimension or note the document itself takes, published in the same emit.
+    Annotate(Box<semio_s_artifact_cad_cad_model::snapshot::CadAnnotation>),
+    /// 🧭️ A construction plane the document itself takes.
+    Plane(Box<semio_s_artifact_cad_cad_model::snapshot::CadConstructionPlane>),
 }
 
 /// 🧱️ One leaf the transform tool yields: a child-lane leaf on `pane`'s composed model child.
@@ -124,15 +128,45 @@ impl CadPaneModels {
         self.0.iter().find(|(_, _, model)| model.elements.iter().any(|element| element.id == element_id)).map(|(pane, _, _)| *pane)
     }
 
+    /// 🗂️ The pane of every element, for a run of lookups over many ids.
+    pub fn owners(&self) -> std::collections::HashMap<&str, CadPaneId> {
+        self.0.iter().rev().flat_map(|(pane, _, model)| model.elements.iter().map(move |element| (element.id.as_str(), *pane))).collect()
+    }
+
     /// 🔎️ `pane`'s model content.
     pub fn model(&self, pane: CadPaneId) -> Option<&SemioModelSnapshot> {
         self.0.iter().find(|(candidate, _, _)| *candidate == pane).map(|(_, _, model)| model)
     }
 }
 
-/// 🪆️ Reads every pane's composed `s.stdio.semio@v1/model` child out of `children`; a pane without a handle, or whose
-/// child is not composed as that dialect, contributes nothing.
-pub fn cad_pane_models(snapshot: &CadSnapshot, children: &ChildContentView) -> CadPaneModels {
+/// 📏️ The models as they are and as they were one edit ago, for a second document.
+const PANE_MODELS_CACHE_CAPACITY: usize = 4;
+
+type PaneModelsKey = (String, [Option<(String, Option<[u8; 32]>)>; 4]);
+
+thread_local! {
+    static PANE_MODELS: std::cell::RefCell<Vec<(PaneModelsKey, Arc<CadPaneModels>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// 🪆️ Every pane's composed `s.stdio.semio@v1/model` child out of `children`, cloned once per child revision and shared; a
+/// pane without a handle, or whose child is not composed as that dialect or cannot be read, contributes nothing (commits are
+/// refused while a live child cannot be read).
+pub fn cad_pane_models(snapshot: &CadSnapshot, children: &ChildContentView) -> Arc<CadPaneModels> {
+    let key: PaneModelsKey = (snapshot.id.clone(), CadPaneId::all().map(|pane| cad_pane_model(snapshot, pane).map(|child| (child.child_id.clone(), children.revision(cad_pane_model_slot(pane), &child.child_id).ok()))));
+    if let Some(models) = PANE_MODELS.with_borrow(|cache| cache.iter().find(|(held, _)| *held == key).map(|(_, models)| models.clone())) {
+        return models;
+    }
+    let models = Arc::new(read_pane_models(snapshot, children));
+    PANE_MODELS.with_borrow_mut(|cache| {
+        if cache.len() >= PANE_MODELS_CACHE_CAPACITY {
+            cache.remove(0);
+        }
+        cache.push((key, models.clone()));
+    });
+    models
+}
+
+fn read_pane_models(snapshot: &CadSnapshot, children: &ChildContentView) -> CadPaneModels {
     CadPaneModels(
         CadPaneId::all()
             .into_iter()
@@ -257,11 +291,12 @@ pub fn cad_tool_yields(models: &CadPaneModels, entries: &[CadToolEntry]) -> Vec<
             CadToolEntry::Transform(record) if record.moves() => states
                 .iter()
                 .filter_map(|(pane, state)| {
-                    let owned: Vec<String> = record.targets.iter().filter(|id| state.elements.iter().any(|element| element.id == **id)).cloned().collect();
+                    let held: std::collections::HashSet<&str> = state.elements.iter().map(|element| element.id.as_str()).collect();
+                    let owned: Vec<String> = record.targets.iter().filter(|id| held.contains(id.as_str())).cloned().collect();
                     (!owned.is_empty()).then(|| (format!("transform:{index}:{}", pane.model_definition_id()), *pane, record.leaf(owned)))
                 })
                 .collect(),
-            CadToolEntry::Transform(_) | CadToolEntry::MovePrimitives { .. } | CadToolEntry::BrepLeaves { .. } => Vec::new(),
+            CadToolEntry::Transform(_) | CadToolEntry::MovePrimitives { .. } | CadToolEntry::BrepLeaves { .. } | CadToolEntry::Annotate(_) | CadToolEntry::Plane(_) => Vec::new(),
             CadToolEntry::Create { pane, element } | CadToolEntry::CreateDerived { pane, element, .. } => vec![(format!("create:{index}"), *pane, SemioModelMutation::InsertElement(InsertElement { element: element.clone(), at: None }))],
             CadToolEntry::Reshape { pane, element, .. } => vec![(format!("reshape:{index}"), *pane, SemioModelMutation::SetElement(SetElement { id: element.id.clone(), class: None, placement: Some(element.placement.clone()), geometry: Some(element.geometry.clone()), spatial_id: None, psets: Some(element.psets.clone()) }))],
             CadToolEntry::Remove { id } => states.iter().find(|(_, state)| state.elements.iter().any(|element| element.id == *id)).map(|(pane, _)| vec![(format!("remove:{index}"), *pane, SemioModelMutation::RemoveElement(RemoveElement { id: id.clone() }))]).unwrap_or_default(),
@@ -309,7 +344,18 @@ pub fn cad_transform_tool_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, 
 pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
     let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
-    let mut emit = cad_model_entries_emit(doc, verb, entries)?;
+    let (document_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().partition(|entry| matches!(entry, CadToolEntry::Annotate(_) | CadToolEntry::Plane(_)));
+    let mut emit = if entries.is_empty() { Emit::default() } else { cad_model_entries_emit(doc, verb, entries)? };
+    for entry in document_entries {
+        match entry {
+            CadToolEntry::Annotate(annotation) => emit.artifact_mutations.push(CadMutation::CreateAnnotation(semio_s_artifact_cad_cad_mut_documents::create_annotation::CreateAnnotation { annotation: *annotation, index: None })),
+            CadToolEntry::Plane(mut plane) => {
+                plane.label = format!("P{}", doc.snapshot.construction_planes.len() + 1);
+                emit.artifact_mutations.push(CadMutation::CreateConstructionPlane(semio_s_artifact_cad_cad_mut_documents::create_construction_plane::CreateConstructionPlane { plane: *plane, index: None }));
+            }
+            _ => {}
+        }
+    }
     for entry in brep_entries {
         if let CadToolEntry::BrepLeaves { child_id, leaves } = entry {
             emit.child_preparations.push_back(ChildEmitPreparation::of_owned::<SemioBrepSnapshot, SemioBrepMutation>("breps", child_id, leaves));
@@ -365,26 +411,41 @@ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entri
     Ok(emit)
 }
 
-/// 🧊️ Publishes actual topology and its model reference in the same exact tool transaction.
-pub fn cad_import_object_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, verb: &str, mut imported: semio_s_artifact_cad_cad_io::CadImportedObject) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-    use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
-    use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+/// 🧊️ Publishes every imported object's topology and model reference in one exact tool transaction, creating the layers the file names that the document lacks.
+pub fn cad_import_objects_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, verb: &str, imported: Vec<semio_s_artifact_cad_cad_io::CadImportedObject>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
     let operation = doc.operation_optional().filter(|operation| !operation.authoring_seed.is_empty()).ok_or_else(|| refused("geometry import requires exact operation authoring authority"))?;
-    let id = semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}", operation.authoring_seed).as_bytes());
-    let child_id = format!("brep-{id}");
-    if doc.snapshot.breps.iter().any(|child| child.child_id == child_id) { return Err(refused("geometry import requires a fresh topology identity")); }
-    let index = u32::try_from(doc.snapshot.breps.len()).map_err(|_| refused("topology sibling count exceeds the portable u32 domain"))?;
-    imported.element.id = format!("object-{id}");
-    imported.element.geometry = GeometryRef::Brep { brep_id: child_id.clone() };
-    let mut emit = cad_transform_tool_emit(doc, verb, vec![CadToolEntry::Create { pane, element: imported.element }]);
-    if emit.child_preparations.is_empty() {
-        return Err(refused("geometry import requires an available composed model"));
+    let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
+    let mut births = Vec::new();
+    let entries: Vec<CadToolEntry> = imported
+        .into_iter()
+        .enumerate()
+        .map(|(index, mut object)| {
+            object.element.id = format!("object-{}", semio_os_kernel::content_id("cad-geometry", format!("{}:{pane:?}:{index}", operation.authoring_seed).as_bytes()));
+            if let Some(layer) = object.layer {
+                let id = match layers.iter().find(|(name, _)| *name == layer.name) {
+                    Some((_, id)) => id.clone(),
+                    None => {
+                        let id = format!("layer-{}", semio_os_kernel::content_id("cad-layer", format!("{}:{}", operation.authoring_seed, layer.name).as_bytes()));
+                        layers.push((layer.name.clone(), id.clone()));
+                        births.push(semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: id.clone(), name: layer.name, color: layer.color, ..Default::default() });
+                        id
+                    }
+                };
+                let property = Property { key: "layer".into(), value: PsetValue::Text { value: id } };
+                match object.element.psets.iter_mut().find(|set| set.name == semio_s_artifact_cad_cad_model::geometry::CAD_OBJECT_PSET) {
+                    Some(set) => set.properties.push(property),
+                    None => object.element.psets.push(PropertySet { name: semio_s_artifact_cad_cad_model::geometry::CAD_OBJECT_PSET.into(), properties: vec![property] }),
+                }
+            }
+            CadToolEntry::CreateDerived { pane, element: object.element, geometry: object.geometry }
+        })
+        .collect();
+    let mut emit = cad_model_entries_emit(doc, verb, entries).map_err(|_| refused("geometry import requires an available composed model and fresh topology identities"))?;
+    for layer in births {
+        emit.artifact_mutations.push(CadMutation::CreateLayer(semio_s_artifact_cad_cad_mut_layers::create_layer::CreateLayer { layer, index: None }));
     }
-    let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "brep".into() } };
-    let genesis=semio_plugin::app::ChildEmitGenesis{reference:target.clone(),initial_pack:<SemioBrepSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&imported.geometry)};
-    emit.artifact_mutations.push(CadMutation::CreateBrep(semio_s_artifact_cad_cad_mut_documents::create_brep::CreateBrep { child_id: child_id.clone(), target, index }));
-    emit.child_preparations.push_front(ChildEmitPreparation::with_genesis::<SemioBrepSnapshot, SemioBrepMutation>("breps", child_id, genesis, Vec::new()));
     Ok(emit)
 }
 //#endregion 🛠️TransformTool

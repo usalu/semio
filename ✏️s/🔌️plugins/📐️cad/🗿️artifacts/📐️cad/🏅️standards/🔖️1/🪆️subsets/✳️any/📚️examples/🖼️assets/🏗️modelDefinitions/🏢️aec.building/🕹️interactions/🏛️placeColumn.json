@@ -1843,12 +1843,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Grid: click the first intersection · Tab single column · s section shape · p size · r rotate · l level",
-                "de": "Raster: ersten Achsschnittpunkt anklicken · Tab Einzelstütze · s Querschnittsform · p Größe · r drehen · l Geschoss"
+                "en": "Click the first grid intersection",
+                "de": "Ersten Rasterschnittpunkt anklicken"
               },
               "reuse": {
-                "en": "Grid: click the first intersection · Tab single column · s section shape · p size · r rotate · l level",
-                "de": "Raster: ersten Achsschnittpunkt anklicken · Tab Einzelstütze · s Querschnittsform · p Größe · r drehen · l Geschoss"
+                "en": "Click the first grid intersection",
+                "de": "Ersten Rasterschnittpunkt anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1860,12 +1860,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click to place the column · Tab grid · s section shape · p size · r rotate · l level",
-                "de": "Klicken, um die Stütze zu platzieren · Tab Raster · s Querschnittsform · p Größe · r drehen · l Geschoss"
+                "en": "Click to place the column",
+                "de": "Klicken, um die Stütze zu setzen"
               },
               "reuse": {
-                "en": "Click to place the column · Tab grid · s section shape · p size · r rotate · l level",
-                "de": "Klicken, um die Stütze zu platzieren · Tab Raster · s Querschnittsform · p Größe · r drehen · l Geschoss"
+                "en": "Click to place the column",
+                "de": "Klicken, um die Stütze zu setzen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}
@@ -2123,12 +2123,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Drag to the last grid intersection · [ ] number of bays · click to place",
-                "de": "Zum letzten Rasterschnittpunkt ziehen · [ ] Felderanzahl · Klick platziert"
+                "en": "Drag to the last grid intersection, then click",
+                "de": "Zum letzten Rasterschnittpunkt ziehen, dann klicken"
               },
               "reuse": {
-                "en": "Drag to the last grid intersection · [ ] number of bays · click to place",
-                "de": "Zum letzten Rasterschnittpunkt ziehen · [ ] Felderanzahl · Klick platziert"
+                "en": "Drag to the last grid intersection, then click",
+                "de": "Zum letzten Rasterschnittpunkt ziehen, dann klicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

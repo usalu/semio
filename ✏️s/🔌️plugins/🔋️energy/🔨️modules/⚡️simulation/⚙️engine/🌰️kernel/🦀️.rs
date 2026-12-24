@@ -40,7 +40,7 @@ use crate::calendar::{RunPeriod, SimDate};
 use crate::controls::{HumidistatSpec, ThermostatSpec};
 use crate::curves::PerformanceCurve;
 use crate::daylight::{dimmed_lighting_power_w, lighting_dimming_fraction, reference_point_illuminance_lux, simplified_daylight_factor};
-use crate::electrical::{grid_balance, PvSystem, Transformer};
+use crate::electrical::{Battery, PvSystem};
 use crate::envelope::{eliminate_chain, exterior_convection_w_m2k, exterior_radiation_w_m2k, interior_convection_w_m2k, is_windward, substitute_chain, wind_speed_at_height};
 use crate::error::Error;
 use crate::fenestration::{gap_conductance_w_m2k, glazing_interior_convection_w_m2k};
@@ -50,6 +50,7 @@ use crate::model::{EntityId, FixedTable, Model, OutsideBoundary, MAX_PANES};
 use semio_framework_math_dense::{DenseSolveBudget,DenseSolveCursor,DenseSolveDemand,DenseSolveFault,DenseSolveStatus,DenseSolveTurn};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
 use crate::plant::{PlantLoopSimulation, PlantStream, Pump};
+use crate::results::ledger::{Carrier, EndUse};
 use crate::precompute::{EnclosureFace, EnclosureRadiation, PrecomputedModel};
 use crate::props::{moist_air_cp_j_per_kg_k, moist_air_density};
 use crate::schedule::{ScheduleContext, ScheduleSet};
@@ -57,7 +58,7 @@ use crate::site::{sun_direction, GroundTemperatureModel, TimestepWeather, Weathe
 use crate::solar::{beam_overlap_m2, incidence_cosine, sunlit_fraction, SkyState};
 use crate::units::STEFAN_BOLTZMANN;
 use crate::zone_air::ZoneAirState;
-use crate::zone_hvac::{ZoneEquipment, ZoneEquipmentRequest};
+use crate::zone_hvac::{HeatSource, Heater, ZoneEquipment, ZoneEquipmentRequest};
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
 
@@ -95,6 +96,7 @@ impl SimulationKernel {
         state.surfaces.admit(pre.surfaces.len()).expect("test surface state backing");
         state.windows.admit(pre.windows.len()).expect("test window state backing");
         state.solver.reserve(pre.maximum_enclosure_faces, pre.maximum_nodes).expect("test solver backing");
+        state.admit_batteries(model.battery_storage.len()).expect("test battery backing");
         for zone in &model.zones {
             let _ = state.zones.insert(zone.id, ZoneState::new(weather.dry_bulb_c, weather.humidity_ratio()));
         }
@@ -128,6 +130,9 @@ impl SimulationKernel {
     }
 }
 // #endregion 🔖️Kernel
+
+#[path = "🧾️coverage/🦀️.rs"]
+pub mod coverage;
 
 #[path = "🧰️kernel-helpers/🦀️.rs"]
 mod kernel_helpers;

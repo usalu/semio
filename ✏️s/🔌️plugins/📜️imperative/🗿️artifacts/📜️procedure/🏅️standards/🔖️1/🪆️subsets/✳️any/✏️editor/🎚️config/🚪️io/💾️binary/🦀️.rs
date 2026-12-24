@@ -48,6 +48,11 @@ pub struct PathRef {
 //#endregion 🔖️Types
 
 //#region 🔖️ArtifactKind
+/// 📥️ The foreign kinds a procedure is read from; pdf keeps no list nesting.
+pub const PROCEDURE_IMPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.txt"];
+/// 📤️ The foreign kinds a procedure is written to.
+pub const PROCEDURE_EXPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.pdf", "stdio.txt"];
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
 /// `crate::editor::procedure::create_imperative_app`'s `🔖️Manifest` region.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -62,8 +67,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: PROCEDURE_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.json".into()],
+        export_stdio_kinds: PROCEDURE_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: PROCEDURE_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

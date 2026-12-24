@@ -26,6 +26,7 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
+                    pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod binary {
                         #[path = "../../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
@@ -46,6 +47,54 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod md {
+                                    #[path = "."]
+                                    pub mod v_commonmark {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod docx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️docx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod html {
+                                    #[path = "."]
+                                    pub mod v_5 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🌐️html/🔖️5/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod pdf {
+                                    #[path = "."]
+                                    pub mod v_1_4 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }

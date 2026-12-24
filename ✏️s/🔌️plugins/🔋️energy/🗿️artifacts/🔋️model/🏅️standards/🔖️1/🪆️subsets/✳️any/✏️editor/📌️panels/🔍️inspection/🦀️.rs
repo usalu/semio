@@ -18,7 +18,7 @@
 //! `change-*` leaf on release. Name fields bind `Trigger::Commit` with the blur policy: one edit per rename.
 
 use crate::editor_interaction::{
-    energy_entity_kind, energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL,
+    energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL,
     ENERGY_GRANULARITY_HVAC, ENERGY_GRANULARITY_LOAD, ENERGY_GRANULARITY_SHADING, ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_THERMOSTAT, ENERGY_GRANULARITY_ZONE,
 };
 use crate::editor_config::EnergyModelConfig;
@@ -58,6 +58,9 @@ use semio_plugin::REFERENCE_SELECT_ITEMS_MAX;
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
 use semio_ui_contract as ui;
+
+#[path = "🗂️entities/🦀️.rs"]
+mod entities;
 
 //#region 🔖️Constants
 pub const BODY_KEY: &str = "energy.model.inspection";
@@ -813,10 +816,8 @@ fn results_section(builder: PanelTreeBuilder, config: &EnergyModelConfig, locale
 }
 
 //#region 🔖️Render
-/// 📋️ What the `"energyModel"` domain shows when it selects nothing: what this document is, how much
-/// of it there is, and the site — which is a singleton with no `EntityId` and therefore has no other
-/// place to be edited from.
-fn summary(model: &EnergyRowsView<'_>, config: &EnergyModelConfig, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+fn summary(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, config: &EnergyModelConfig, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let view = snapshot.model.read();
     let mut counts = UiFixedList::default();
     push(&mut counts, read_only_row("summary.name", say(locale, "Model", "Modell"), &model.name))?;
     for (suffix, label, count) in [
@@ -830,25 +831,20 @@ fn summary(model: &EnergyRowsView<'_>, config: &EnergyModelConfig, locale: Local
     ] {
         push(&mut counts, read_only_row(suffix, label, count))?;
     }
-    let builder = PanelTreeBuilder::new(ROOT)?
-        .section(format!("{ROOT}.summary"), Some(ui_label(say(locale, "Document", "Dokument"))?), true, counts)?
-        .section(format!("{ROOT}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, site_rows(model, locale)?)?;
+    let mut network = UiFixedList::default();
+    push(&mut network, toggle_row("airflow.present", say(locale, "Airflow network", "Luftströmungsnetz"), view.airflow_network.is_some(), crate::editor_commands::SET_ENTITY_FIELD_ACTION_ID, "present", crate::editor_interaction::catalogue::NETWORK_TARGET))?;
+    if let Some(note) = crate::editor_interaction::catalogue::family_note("airflow_network", locale) {
+        push(&mut network, read_only_row("airflow.note", say(locale, "Simulation", "Simulation"), note))?;
+    }
+    let builder = PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.summary"), Some(ui_label(say(locale, "Document", "Dokument"))?), true, counts)?;
+    let builder = entities::problems_section(builder, windows, &view, locale)?;
+    let builder = builder.section(format!("{ROOT}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, site_rows(model, locale)?)?;
+    let builder = entities::add_section(builder, windows, locale)?;
+    let builder = entities::library_section(builder, windows, None, locale)?;
+    let builder = entities::ground_section(builder, windows, &view, locale)?;
+    let builder = builder.section(format!("{ROOT}.airflow"), Some(ui_label(say(locale, "Airflow", "Luftströmung"))?), false, network)?;
+    let builder = entities::findings_section(builder, windows, snapshot, locale)?;
     results_section(builder, config, locale)
-}
-
-/// 🎯️ The selected entity's verbs — one grouped row, never one per form row, so a page of controls
-/// costs the argument arena one map each and the tree keeps its own credit.
-fn action_rows(id: &str, kind: &str, locale: Locale) -> UiAssemblyResult<Option<UiFixedList<BuiltNode>>> {
-    let (action, key) = match kind {
-        ENERGY_GRANULARITY_ZONE => (DELETE_ZONE_ACTION_ID, "zone"),
-        ENERGY_GRANULARITY_SURFACE => (DELETE_SURFACE_ACTION_ID, "surface"),
-        _ => return Ok(None),
-    };
-    let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
-    args.push(key.to_owned(), ui_value_text(id)?).map_err(|_| ui_error("ui.value.map.entry"))?;
-    let mut rows = UiFixedList::default();
-    push(&mut rows, action_button(&format!("{ROOT}.actions.delete"), say(locale, "Delete", "Löschen"), energy_model_action(action, Some(UiValue::Map(args.finish())))?))?;
-    Ok(Some(rows))
 }
 
 /// 🗂️ The panel body: the first resolvable selected entity's editable fields, or the document +
@@ -864,11 +860,12 @@ pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteracti
 }
 
 fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let Some((id, kind)) = interaction.selected_ids.iter().find_map(|id| energy_entity_kind(snapshot, id).map(|kind| (id.as_str(), kind))) else {
-        return summary(model, config, locale);
+    let view = snapshot.model.read();
+    let Some((id, family, index)) = interaction.selected_ids.iter().find_map(|id| crate::editor_interaction::catalogue::resolve(&view, id).map(|(family, index)| (id.as_str(), family, index))) else {
+        return summary(model, snapshot, config, locale, windows);
     };
-    let Ok(raw) = id.parse::<u32>() else { return summary(model, config, locale) };
-    let entity = crate::model::EntityId(raw);
+    let kind = family.granularity.as_str();
+    let entity = crate::model::EntityId(id.parse().unwrap_or(0));
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if interaction.selected_ids.len() > 1 {
         let title = format!("{} {}", interaction.selected_ids.len(), say(locale, "selected", "ausgewählt"));
@@ -918,10 +915,15 @@ fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, inter
             let shading = model.shading_surfaces.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
             geometry_section(builder.section(format!("{ROOT}.shading"), Some(ui_label(say(locale, "Shading surface", "Verschattungsfläche"))?), true, shading_rows(windows, model, &shading, locale)?)?, windows, "shading", id, &shading.vertices_m, SET_SHADING_PROPERTY_ACTION_ID, locale)?
         }
-        _ => return summary(model, config, locale),
+        _ => entities::family_sections(builder, windows, &view, family, index, id, locale)?,
     };
-    if let Some(rows) = action_rows(id, kind, locale)? {
-        builder = builder.section(format!("{ROOT}.actions"), Some(ui_label(say(locale, "Actions", "Aktionen"))?), true, rows)?;
+    builder = entities::coverage_section(builder, family, locale)?;
+    if family.family == "surfaces" {
+        builder = entities::adjacency_section(builder, windows, &view, id, locale)?;
+    }
+    builder = entities::entity_actions(builder, windows, family, id, locale)?;
+    if family.family == "zones" {
+        builder = entities::library_section(builder, windows, Some(id), locale)?;
     }
     results_section(builder, config, locale)
 }

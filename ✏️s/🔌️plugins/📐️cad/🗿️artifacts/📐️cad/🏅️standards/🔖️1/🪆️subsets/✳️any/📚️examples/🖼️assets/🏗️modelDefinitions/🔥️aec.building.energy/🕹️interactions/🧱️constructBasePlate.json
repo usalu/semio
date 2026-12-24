@@ -1355,8 +1355,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Base plate: click a corner (a surface, p rectangle)", "de": "Bodenplatte: Ecke anklicken (a Fläche, p Rechteck)"},
-              "reuse": {"en": "Base plate: click a corner (a surface, p rectangle)", "de": "Bodenplatte: Ecke anklicken (a Fläche, p Rechteck)"}
+              "native": {"en": "Base plate: click a corner", "de": "Bodenplatte: Ecke anklicken"},
+              "reuse": {"en": "Base plate: click a corner", "de": "Bodenplatte: Ecke anklicken"}
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -1523,12 +1523,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Base plate: n e b w mark attached north, east, south and west sides, i U-value, s thickness, f creates",
-                "de": "Bodenplatte: n e b w markieren angebaute Nord-, Ost-, Süd- und Westseite, i U-Wert, s Dicke, f erstellt"
+                "en": "Mark the attached sides, then press Enter",
+                "de": "Angebaute Seiten markieren, dann Enter drücken"
               },
               "reuse": {
-                "en": "Base plate: n e b w mark attached north, east, south and west sides, i U-value, s thickness, f creates",
-                "de": "Bodenplatte: n e b w markieren angebaute Nord-, Ost-, Süd- und Westseite, i U-Wert, s Dicke, f erstellt"
+                "en": "Mark the attached sides, then press Enter",
+                "de": "Angebaute Seiten markieren, dann Enter drücken"
               }
             },
             "position": {

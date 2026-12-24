@@ -35,7 +35,8 @@ use semio_renderer_wgpu_shell_view_overlays::{
 use semio_renderer_wgpu_shell_view_paint::SHELL_WINDOW_PAINT_OPPORTUNITIES;
 use semio_renderer_wgpu_shell_view_panels::{PanelsViewCtx, empty_dock_notice_lines};
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
-use semio_renderer_wgpu_shell_window_actions::{KEYBINDING_UNOWNED_CODE, WindowActionsCtx, window_activation_is_user_v1};
+use semio_renderer_wgpu_shell_window_actions::{WindowActionsCtx, window_activation_is_user_v1};
+use semio_renderer_wgpu_shell_commands::KEYBINDING_UNOWNED_CODE;
 use semio_renderer_wgpu_shell_windows::{PanelAnchor, world_projection_initial_seed, world_projection_template};
 use semio_renderer_wgpu_test_support::shell_source;
 use semio_renderer_wgpu_ui_engine_tests::fixture_original_turn;

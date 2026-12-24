@@ -7,3 +7,24 @@ message BimPresence {
   semio.framework.ui.viewport.Viewport2d camera = 3;
   repeated string owned_worksets = 4;
 }
+message BimPresenceMutation {
+  oneof mutation {
+    Typed typed = 1;
+    LookedThrough looked_through = 2;
+    MovedToStorey moved_to_storey = 3;
+    ClaimedWorkset claimed_workset = 4;
+  }
+  message Typed {
+    string engagement_input = 1;
+  }
+  message LookedThrough {
+    semio.framework.ui.viewport.Viewport2d camera = 1;
+  }
+  message MovedToStorey {
+    string storey = 1;
+  }
+  message ClaimedWorkset {
+    string workset = 1;
+    bool claimed = 2;
+  }
+}

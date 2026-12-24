@@ -112,6 +112,9 @@ semio_plugin::app_commands! {
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
         "importAbort" as "import-abort" => import_abort::ImportAbort,
         "playFrames" as "play-frames" => play_frames::PlayFrames,
+        "importModel" as "import-model" => import_model::ImportModel,
+        "importModelFile" as "import-model-file" => import_model_file::ImportModelFile,
+        "exportModel" as "export-model" => export_model::ExportModel,
     }
 }
 

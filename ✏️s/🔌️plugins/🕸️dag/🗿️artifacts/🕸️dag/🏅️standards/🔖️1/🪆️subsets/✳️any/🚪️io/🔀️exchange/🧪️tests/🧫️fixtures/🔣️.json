@@ -1,0 +1,7 @@
+{
+  "nodes": [
+    { "id": "amount", "kind": "slider", "x": 12.5, "y": -40.0 },
+    { "id": "total", "kind": "computation", "x": 320.0, "y": 80.0 }
+  ],
+  "edges": [ { "id": "e1", "source": "amount@out", "target": "total@in" } ]
+}

@@ -2,6 +2,49 @@
 
 Read from code and earlier logs. No build was started; `--snapshot-sources` has not been run for `describe` by me.
 
+## Handing a warm lane to a new snapshot
+
+A lane belongs to one source root (`lane.json` `origin` = SHA-256 of its real path), so every new capture opens an empty lane and compiles into a build image that the old lane still fills. Seen with attempt 103: new lane `peb9ddb` ran out of space while `p4caeb1` held about 1,100 finished units.
+
+After capturing, and with no `components describe` running:
+
+```sh
+sh "$T/lane-handover.sh" p4caeb1 /Users/ueli/.l/3f08/c/<new hash>
+```
+
+- The lane id is the last part of `CARGO_BUILD_BUILD_DIR` (`.../m/u/l/<id>`) in the previous build log.
+- It removes the empty lane already opened for the new snapshot and rewrites the warm lane's `origin` and hold time (30 minutes; start the build within it).
+- It edits the lane pool's own state by hand; a handover command in the tool would replace it.
+- Current snapshot: `6b7bed99a372`, digest `6b7bed99a3727f2692e1db053f167673ebd6d834bced6ce4b022d02b4e641866`. It replaces `fd531dd5d7e7` in the section below (start command, `--source-root`, `--source-cut`); start it with `playground-snapshot.sh <digest> <log> <build log>`. Do not capture again while it is needed.
+
+## Playground and acceptance from the attempt-102 snapshot (20:40)
+
+Read from code; neither command has been run. Snapshot `/Users/ueli/.l/3f08/c/fd531dd5d7e7` (Rust, manifests, locks and TypeScript at about 17:35).
+
+### Start command
+
+```sh
+cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en SEMIO_OFFLOAD_FLEET_SLOTS=0 SEMIO_BUILD_MODE=prototype repo ./📜️script.ts dev playground bim react prototype --source-cut=fd531dd5d7e7d2528572d6db42f811a9175e7acf99aad8edf4d993bc965aea18
+```
+
+- Never `--source-cut` without the digest (captures the live tree again) and never without the flag (builds from live).
+- Do not capture another snapshot before the playground holds this one: retention removes older captures.
+- Do not use `--serve-existing`: activation judges modules against the live tree, and contract files (`plugin/🖥️host/🔔️wake`) differ, which refuses under every stale policy.
+
+### What this route reads
+
+- Catalog, session selection, component, emitter and the served TypeScript come from the snapshot: the playground runs a child `📜️script.ts` from a private overlay copy of it. The catalog in the snapshot contains `bim`, so "current compiled descriptors: bim" is not asked of the live tree. No `--published-emitter` is needed; the emitter is then built from the snapshot.
+- `describe` only pre-fills the cache: the playground builds the component again from the same sources in the same lane (expected to be mostly reuse).
+- The parent process is today's live tool. Under the `🛠️dev` command folder it is identical to the snapshot; under `🧑‍💻dev` only `agent-bridge-rendezvous` differs.
+- `bim` has no prepared renderer engine (only `flow` and `cad` do). Besides the component and emitter it stages the preview2 shim, shard worker and font artifact.
+- TypeScript is therefore not live, so there is no wire mismatch with newer TypeScript and no stand-in hook. The snapshot already holds the two stand-ins (media route, pressure; pen pressure is ignored). TypeScript edits made after 17:35 are not served.
+
+### Acceptance runner inputs
+
+- `--source-root /Users/ueli/.l/3f08/c/fd531dd5d7e7 --source-cut fd531dd5d7e7d2528572d6db42f811a9175e7acf99aad8edf4d993bc965aea18`
+- `--provenance`: the receipt of the run that produced the served component, `<lane build dir>/semio-cargo-provenance/cargo-unit-provenance-release-<key>.json`; the lane build dir is `CARGO_BUILD_BUILD_DIR` in the log (`~/.l/3f08/x/p-16c1dec9/m/u/l/p4caeb1`). It must have `status` 0 and `cwd` equal to the source root.
+- `--component-sha256`: `wasmSha256` of the manifest served on the playground port (6307); the receipt must list the same digest for `semio_hub_bim_component.wasm`.
+
 ## Next build
 
 ```sh

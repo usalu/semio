@@ -14,6 +14,14 @@ use semio_s_artifact_trinity_jack_semio_content::{SemioJackContent, SemioJackCon
 pub use semio_s_artifact_trinity_rewriting_schema::standards::v1::subsets::any::content::read;
 pub use read::{read, WORKING_CHILD_SLOT};
 
+/// 🖼️ The working graphs of the shipped examples, by child id.
+pub const EXAMPLE_GRAPHS: &[(&str, &str)] = &[
+    ("nakagin-jack-demo-content", include_str!("../🖼️assets/🎬️demo/🪆️working-graph/🔣️.json")),
+    ("rewriting-prune-stubs-content", include_str!("../🖼️assets/✂️prune-stubs/🪆️working-graph/🔣️.json")),
+    ("rewriting-cap-open-ports-content", include_str!("../🖼️assets/🧢️cap-open-ports/🪆️working-graph/🔣️.json")),
+    ("rewriting-grow-chain-content", include_str!("../🖼️assets/🌱️grow-chain/🪆️working-graph/🔣️.json")),
+];
+
 /// 🆕️ Creates a blank rule with an admitted empty member for its working graph.
 pub fn empty_rule_state() -> RewritingSnapshot {
     let working_graph = JackSnapshot { name: String::new(), ..empty_trinity_graph_snapshot::<SemioJackContent>() };
@@ -52,12 +60,9 @@ pub fn genesis_working_child_pack(parent: &RewritingSnapshot, slot: &str, child_
         return Ok(Some(empty.encode_pack()));
     }
     let dialect = &handle.target.dialect;
-    if child_id == "nakagin-jack-demo-content" && handle.target.artifact_id == child_id
-        && dialect.artifact_kind == "s.stdio.semio" && dialect.standard == "v1" && dialect.subset == "graph"
-    {
-        let child = semio_s_artifact_stdio_semio_graph::io::text::snapshot::decode_semio_graph_snapshot_json(
-            include_str!("../🖼️assets/🎬️demo/🪆️working-graph/🔣️.json"),
-        )?;
+    let shipped = EXAMPLE_GRAPHS.iter().find(|(id, _)| *id == child_id);
+    if let Some((_, graph)) = shipped.filter(|_| handle.target.artifact_id == child_id && dialect.artifact_kind == "s.stdio.semio" && dialect.standard == "v1" && dialect.subset == "graph") {
+        let child = semio_s_artifact_stdio_semio_graph::io::text::snapshot::decode_semio_graph_snapshot_json(graph)?;
         return Ok(Some(child.encode_pack()));
     }
     Ok(None)
@@ -90,7 +95,7 @@ pub fn admit(work: &mut SemioGraphSnapshot, leaf: &SemioGraphMutation) -> bool {
 /// 📢️ The localized notices of rewriting's own refusal codes (design §20.12).
 pub fn rewriting_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
     use semio_ui_locale::LocalizedLabel;
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 8]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 11]> = std::sync::LazyLock::new(|| {
         [
             ("trinity.rewriting.child-refused", LocalizedLabel::native("The example graph of this rule is not loaded as a Semio graph.", "Der Beispielgraph dieser Regel ist nicht als Semio-Graph geladen.")),
             ("trinity.rewriting.child-projection", LocalizedLabel::native("The example graph of this rule cannot be restored.", "Der Beispielgraph dieser Regel lässt sich nicht wiederherstellen.")),
@@ -99,6 +104,9 @@ pub fn rewriting_fault_notices() -> &'static [(&'static str, semio_ui_locale::Lo
             ("trinity.rewriting.lod", LocalizedLabel::native("This level-of-detail name is too long.", "Dieser Detailstufen-Name ist zu lang.")),
             ("trinity.rewriting.viewport", LocalizedLabel::native("This viewport is not valid.", "Dieser Ausschnitt ist ungültig.")),
             ("trinity.rewriting.node-graph.row", LocalizedLabel::native("This graph edit is not possible on this canvas.", "Diese Graphänderung ist auf dieser Fläche nicht möglich.")),
+            ("trinity.rewriting.exchange-format", LocalizedLabel::native("This graph file format is not supported.", "Dieses Graphdateiformat wird nicht unterstützt.")),
+            ("trinity.rewriting.exchange-unreadable", LocalizedLabel::native("This graph file cannot be read.", "Diese Graphdatei lässt sich nicht lesen.")),
+            ("trinity.rewriting.exchange-unwritable", LocalizedLabel::native("This graph cannot be written in the chosen format.", "Dieser Graph lässt sich im gewählten Format nicht schreiben.")),
             ("trinity.rewriting.retained-capacity", LocalizedLabel::native("This edit is too large to apply in one step.", "Diese Änderung ist zu groß, um sie in einem Schritt anzuwenden.")),
         ]
     });

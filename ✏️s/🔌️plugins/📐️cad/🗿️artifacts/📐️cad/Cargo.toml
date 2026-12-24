@@ -5,6 +5,7 @@ resolver = "2"
 members = [
     "🎬️interaction-spec/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🏁️commits/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🌍️commit-scene/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧬️typology/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧲️picking/📦️packages/🦀️rust",
@@ -15,6 +16,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗂️catalog/✂️shape-edits/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗂️catalog/〰️shape-curves/📦️packages/🦀️rust",
@@ -43,6 +45,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📄️documents/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️layers/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️nodes/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️references/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️slots/📦️packages/🦀️rust",
@@ -126,6 +129,9 @@ path = "../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-import]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc-geometry]
+path = "../../../🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-step]
 path = "../../../🗄️stdio/🗿️artifacts/📐️step/📦️packages/🦀️rust"
@@ -300,6 +306,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 [workspace.dependencies.semio-s-artifact-cad-cad-mut-documents]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📄️documents/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-cad-cad-mut-layers]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️layers/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-cad-cad-mut-nodes]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️nodes/📦️packages/🦀️rust"
 
@@ -372,6 +381,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️en
 [workspace.dependencies.semio-s-artifact-cad-cad-interaction-commits]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🏁️commits/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-cad-cad-interaction-scene]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🌍️commit-scene/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-cad-cad-picking]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧲️picking/📦️packages/🦀️rust"
 
@@ -398,6 +410,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️c
 
 [workspace.dependencies.semio-s-artifact-cad-cad-panels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-manifest]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-cad-cad-editor]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust"

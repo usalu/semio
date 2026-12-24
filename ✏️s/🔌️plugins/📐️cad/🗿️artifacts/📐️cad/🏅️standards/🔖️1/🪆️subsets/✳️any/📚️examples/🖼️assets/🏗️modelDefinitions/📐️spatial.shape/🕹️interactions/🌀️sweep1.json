@@ -650,12 +650,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Check rail and section. S picks another section, Enter continues",
-                "de": "Schiene und Querschnitt prüfen. S wählt einen anderen Querschnitt, Enter fährt fort"
+                "en": "Check rail and section, then press Enter",
+                "de": "Schiene und Querschnitt prüfen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Check rail and section. S picks another section, Enter continues",
-                "de": "Schiene und Querschnitt prüfen. S wählt einen anderen Querschnitt, Enter fährt fort"
+                "en": "Check rail and section, then press Enter",
+                "de": "Schiene und Querschnitt prüfen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
@@ -703,8 +703,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"},
-              "reuse": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"}
+              "native": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"},
+              "reuse": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

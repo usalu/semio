@@ -8,8 +8,8 @@ use std::mem::size_of;
 const BITMAP_RETAINED_COMMAND_SCHEMA: &str = "s.wfc.bitmap/v1.tool-command.v1";
 
 /// 🎒️ Wire ceiling for one bitmap tool dispatch. The largest payload is a `set-input-pixels` region
-/// covering the schema maximum 512 × 512 pixels, plus a bounded command envelope.
-pub(super) const BITMAP_RETAINED_RAW_BYTES: usize = pin_solution::BITMAP_MAXIMUM_OUTPUT_CELLS.div_ceil(3) * 4 + 16_384;
+/// covering the schema maximum 512 × 512 pixels or one opened picture file, plus a bounded command envelope.
+pub(super) const BITMAP_RETAINED_RAW_BYTES: usize = media::BITMAP_FILE_PAYLOAD_BYTES + 16_384;
 
 /// 📬️ The batch envelope allows 64 bytes per forward and inverse pin plus its frame.
 pub(super) const BITMAP_MUTATION_OUTPUT_MAXIMUM_BYTES: usize = pin_solution::BITMAP_MAXIMUM_OUTPUT_CELLS * 128 + 16_384;
@@ -63,6 +63,9 @@ const BITMAP_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     window_config_route("setCamera"),
     window_config_route("pick-color"),
     artifact_route("fill-region"),
+    host_only_route("exportMedia"),
+    host_only_route("loadMediaRequest"),
+    artifact_route("importMediaFile"),
 ];
 
 const fn artifact_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
@@ -118,10 +121,11 @@ pub(super) struct BitmapCommandWork {
     pin: Option<pin_solution::BitmapPinCursor>,
     remnant: Option<semio_framework_value::retirement::controlled::ControlledRetirement<pin_solution::BitmapPinCursor>>,
     closing: bool,
+    announced: bool,
 }
 
 impl BitmapCommandWork {
-    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, consumed: false, pin: None, remnant: None, closing: false } }
+    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, consumed: false, pin: None, remnant: None, closing: false, announced: false } }
 
     fn pin_step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BitmapEditor>>, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() || cx.fuel_exhausted() || cx.deadline_exceeded() { return Ok(ArtifactCommandWorkStep::Pending { stage: "bitmap-pin-yield", preview: b"" }); }
@@ -179,6 +183,7 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
     ) -> Option<usize> {
         match command {
             command if keeps_everything(command, snapshot, interaction, context.map(|context| context.transient.as_ref())) => pin_solution::pin_work_items(snapshot),
+            BitmapEditorCommand::ImportMediaFile { .. } => Some(2),
             _ => BITMAP_TOOL_IDS.contains(&bitmap_command_id(command)).then_some(1),
         }
     }
@@ -191,6 +196,10 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BitmapEditor>>, semio_framework_job::OriginalTurnFailure> {
         if keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) { return self.pin_step(input, cx); }
+        if matches!(input.command, BitmapEditorCommand::ImportMediaFile { .. }) && !self.announced {
+            self.announced = true;
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "bitmap-import-decode", preview: b"{\"en\":\"Reading the file\",\"de\":\"Datei wird gelesen\"}" });
+        }
         let original: Result<_, Fault> = (|| {
         if self.consumed {
             return Err(Fault::from("wfc-bitmap-retained-work-repeated"));
@@ -215,6 +224,16 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
             let shown = pin_solution::solved_colors(input.snapshot, pixels, context.transient.output_decided.as_deref())?;
             let addressed = interaction::addressed_cells(input.snapshot, cells, selection);
             return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(hand::keep(input.snapshot, (!addressed.is_empty()).then_some(addressed.as_slice()), &shown).map_err(pin_solution::excluded_fault)?)));
+        }
+        if let BitmapEditorCommand::ExportMedia { format } = input.command {
+            let pixels = match format.as_str() {
+                "json" | "txt" => None,
+                _ => {
+                    let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
+                    Some(media::exportable_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?)
+                }
+            };
+            return Ok(ArtifactCommandWorkStep::Complete(media::export(format, input.snapshot, pixels, view_state)?));
         }
         let pointer = input.command.brush_pointer();
         if pointer.is_some() || matches!(input.command, BitmapEditorCommand::PaintStroke { .. }) {

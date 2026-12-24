@@ -104,9 +104,10 @@ impl RasterHost {
 
     /// 🧲️ The snapper of this view for a gesture: `let snapper = host.snapper(&moving_ids); |p| snapper.snap(p)`.
     /// Points are document coordinates; `exclude` names the layers being dragged, whose own edges must not catch them.
+    /// While Ctrl or Cmd is held nothing snaps.
     pub fn snapper(&self, exclude: &[String]) -> Snapper {
         let aids = &self.view_aids;
-        if !aids.settings.snapping {
+        if !aids.settings.snapping || self.transform.modifiers.ctrl {
             return Snapper::off();
         }
         let mut layers = Vec::new();
@@ -139,7 +140,7 @@ impl RasterHost {
         let mut snapper = self.snapper(&[]);
         if let Some(index) = drag.index {
             let guides: Vec<Guide> = self.view_aids.guides.iter().enumerate().filter(|(at, _)| *at != index).map(|(_, guide)| *guide).collect();
-            if self.view_aids.settings.snapping {
+            if self.view_aids.settings.snapping && !self.transform.modifiers.ctrl {
                 let mut layers = Vec::new();
                 layer_boxes(&self.document.layers, Affine::IDENTITY, &[], &mut layers);
                 snapper = Snapper::new(&SnapScene { canvas: self.view_aids.canvas, guides: &guides, layers: &layers, grid: self.view_aids.settings.grid.then(|| f64::from(self.view_aids.settings.grid_spacing)) }, self.camera.zoom);
@@ -211,7 +212,9 @@ impl RasterHost {
                     }
                 }
             }
-            scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, Color::from_rgba8(0, 200, 255, 255), None, &path);
+            if !path.elements().is_empty() {
+                scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, Color::from_rgba8(0, 200, 255, 255), None, &path);
+            }
         }
         if settings.rulers {
             self.append_rulers(scene, [low.x, low.y], [high.x, high.y]);

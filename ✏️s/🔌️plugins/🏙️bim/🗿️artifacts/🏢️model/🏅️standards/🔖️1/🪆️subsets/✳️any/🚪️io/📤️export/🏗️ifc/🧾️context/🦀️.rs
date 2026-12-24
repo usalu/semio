@@ -64,7 +64,7 @@ pub struct Staged {
     pub storeys: BTreeMap<String, StoreyRef>,
     pub buildings: BTreeMap<String, BuildingRef>,
     pub links: Links,
-    pub notes: Vec<String>,
+    pub notes: Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>,
 }
 
 impl Staged {
@@ -83,7 +83,7 @@ pub struct Export<'a> {
     pub storeys: BTreeMap<String, StoreyRef>,
     pub buildings: BTreeMap<String, BuildingRef>,
     pub links: Links,
-    pub notes: Vec<String>,
+    pub notes: Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>,
 }
 
 impl<'a> Export<'a> {
@@ -144,8 +144,8 @@ impl<'a> Export<'a> {
     }
 
     /// 📝️ Records that an item could not be written.
-    pub fn skip(&mut self, kind: &str, id: &str, reason: &str) {
-        self.notes.push(format!("{kind} {id}: {reason}"));
+    pub fn skip(&mut self, kind: &str, id: &str, code: &str) {
+        self.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped(kind, id, code));
     }
 
     /// 📌️ Registers a written product: contained in its storey, findable by element id.

@@ -74,7 +74,7 @@ struct Kernel<T: Send> {
     install: fn(&ArtifactView<'_, LowpolySnapshot>, &ConfigView<'_, LowpolyConfig>, &mut LowpolyScratch, T) -> StagedEdit,
 }
 
-impl<T: Send> StagedWork for Kernel<T> {
+impl<T: Send + 'static> StagedWork for Kernel<T> {
     fn pending(&self) -> Option<(&'static str, &'static [u8])> {
         self.result.is_none().then(|| (self.stage, preview(self.previews, self.job.spent(), self.estimate)))
     }

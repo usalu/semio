@@ -100,7 +100,6 @@ fn p7c1_every_independent_maximum_plus_one_dimension_rejects() {
         water: 1,
         weather_records: 1,
         timesteps: 1,
-        meters: 1,
         series: 1,
         samples: 1,
         history_values: 1,
@@ -143,7 +142,6 @@ fn p7c1_every_independent_maximum_plus_one_dimension_rejects() {
     rejects!(water, Water);
     rejects!(weather_records, WeatherRecords);
     rejects!(timesteps, Timesteps);
-    rejects!(meters, Meters);
     rejects!(series, Series);
     rejects!(samples, Samples);
     rejects!(history_values, HistoryValues);

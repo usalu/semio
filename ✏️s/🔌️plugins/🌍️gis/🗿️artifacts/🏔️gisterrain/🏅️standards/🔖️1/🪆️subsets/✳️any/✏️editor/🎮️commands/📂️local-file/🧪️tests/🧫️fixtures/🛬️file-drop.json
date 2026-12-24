@@ -1,0 +1,51 @@
+{
+  "ports": [
+    {
+      "command": "importElevationGridFile",
+      "accept": [
+        ".asc"
+      ],
+      "maximumBytes": 262144,
+      "readAs": "text"
+    },
+    {
+      "command": "importGeoJsonFile",
+      "accept": [
+        ".geojson",
+        ".json"
+      ],
+      "maximumBytes": 262144,
+      "readAs": "text"
+    }
+  ],
+  "files": [
+    {
+      "name": "dem.asc",
+      "command": "importElevationGridFile"
+    },
+    {
+      "name": "DEM.ASC",
+      "command": "importElevationGridFile"
+    },
+    {
+      "name": "sites.geojson",
+      "command": "importGeoJsonFile"
+    },
+    {
+      "name": "sites.json",
+      "command": "importGeoJsonFile"
+    },
+    {
+      "name": "dem.tif",
+      "command": null
+    },
+    {
+      "name": "dem.asc.zip",
+      "command": null
+    },
+    {
+      "name": "sites.kml",
+      "command": null
+    }
+  ]
+}

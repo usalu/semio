@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.surface.revolve",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Surface of revolution",
+      "de": "Rotationsfläche"
+    },
+    "reuse": {
+      "en": "Surface of revolution",
+      "de": "Rotationsfläche"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by solid.revolve.",
+      "de": "Typologie, die von solid.revolve erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by solid.revolve.",
+      "de": "Typologie, die von solid.revolve erzeugt wird."
+    }
+  },
+  "actions": [
+    "solid.revolve"
+  ],
+  "interactions": [
+    "solid.revolve"
+  ],
+  "primitiveKinds": [
+    "surface"
+  ]
+}

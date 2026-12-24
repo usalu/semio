@@ -184,14 +184,14 @@ impl ArtifactEditor for LayoutPlayApp {
 
     /// 📏️ A dropped or pasted file is staged up to exactly what `importFile` accepts.
     fn import_maximum_bytes(action: &str) -> usize {
-        if action == LAYOUT_FILE_TOOL { import_file::MAX_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+        if action == LAYOUT_FILE_TOOL || action == LAYOUT_DOCUMENT_FILE_TOOL { import_file::MAX_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<LayoutCommand>> {
         static PROVIDER: semio_plugin::OriginalActionCommandBridge<LayoutCommand> = semio_plugin::OriginalActionCommandBridge(
             <LayoutPlayApp as ArtifactEditor>::command_from_action,
             |command| match command {
-                LayoutCommand::ImportFile(_) => LAYOUT_FILE_RAW_BYTES,
+                LayoutCommand::ImportFile(_) | LayoutCommand::ImportDocument(_) => LAYOUT_FILE_RAW_BYTES,
                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
             },
         );
@@ -309,6 +309,9 @@ impl ArtifactEditor for LayoutPlayApp {
                 request, output, cx, LayoutCommand::command_id, 8192, 1, false,
                 |_| image_picker::LayoutImagePickerWork::default(),
             );
+        }
+        if tool_id == LAYOUT_DOCUMENT_FILE_TOOL {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, LayoutCommand::command_id, LAYOUT_FILE_RAW_BYTES, LAYOUT_RETAINED_WORK_ITEMS, false, |_| LayoutWindowWork::new(LAYOUT_DOCUMENT_FILE_TOOL));
         }
         if tool_id == LAYOUT_FILE_TOOL {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, LayoutCommand::command_id, LAYOUT_FILE_RAW_BYTES, LAYOUT_RETAINED_WORK_ITEMS, false, |_| LayoutWindowWork::new(LAYOUT_FILE_TOOL));

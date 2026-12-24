@@ -102,10 +102,12 @@ export function useWorldHandleDrag(core: WorldCore5) {
       const modifiers = event ? modifiersOf(event) : { shift: false, alt: false, ctrl: false };
       const at = event ? pointerAt(event) : session.position;
       const s = event && event.type !== "pointercancel" ? parameterAt(event, session) : null;
+      const armed = session.state;
+      if (armed && !armed.moved && s !== null) fire({ dispatch: { trigger: "activate", input: { handle: armed.handle, s, origin: armed.origin, modifiers, at } } });
       stepSession(session, s === null ? { kind: "cancel", modifiers, at } : { kind: "release", s, modifiers, at });
       return true;
     },
-    [parameterAt, pointerAt, stepSession],
+    [fire, parameterAt, pointerAt, stepSession],
   );
 
   useEffect(() => {

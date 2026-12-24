@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.pyramid",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Pyramid", "de": "Pyramide" },
+    "reuse": { "en": "Pyramid", "de": "Pyramide" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

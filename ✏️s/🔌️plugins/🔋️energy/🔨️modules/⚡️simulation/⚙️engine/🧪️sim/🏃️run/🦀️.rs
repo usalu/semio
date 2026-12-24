@@ -69,11 +69,7 @@ impl EnergyJobAuthority {
                 EnergyRun::Yield
             }
             EnergyJobStage::AggregateFacility => {
-                let complete = self.step_aggregate_facility();
-                if self.aggregate_facility_work.as_ref().is_some_and(|work| work.backing_rejected) {
-                    { return self.begin_fault(); }
-                }
-                if complete {
+                if self.step_ledger_hour() {
                     self.hour_index = self.hour_index.saturating_add(1);
                     self.checkpoint_due = self.hour_index.is_multiple_of(24);
                     self.set_stage(context, EnergyJobStage::PublishTimestep);
@@ -260,6 +256,9 @@ impl EnergyJobAuthority {
         if self.state.as_mut().expect("state exists while reserving the solver").solver.reserve(faces, nodes).is_err() {
             { return self.begin_fault(); }
         }
+        if self.state.as_mut().expect("state exists while reserving batteries").admit_batteries(self.model.battery_storage.len()).is_err() {
+            { return self.begin_fault(); }
+        }
         self.set_stage(context, EnergyJobStage::InitializeWarmupHistory);
         self.begin_preview(context)
     }
@@ -401,7 +400,6 @@ impl EnergyJobAuthority {
     /// 🔧️ Starts the run period after the warmup.
     fn run_start_run(&mut self, context: &mut StepContext<'_>) -> EnergyRun {
         let series = self.numerical_census.series;
-        let meters = self.numerical_census.meters;
         match self.run_backing_stage {
             0 => {
                 let period = SimulationKernel::run_period(&self.config);
@@ -419,32 +417,26 @@ impl EnergyJobAuthority {
                 self.result_backing.series_slots = self.time_series.series.capacity();
             }
             2 => {
-                if self.meters.meters.admit(meters).is_err() {
-                    { return self.begin_fault(); }
-                }
-                self.result_backing.meter_slots = self.meters.meters.capacity();
-            }
-            3 => {
                 if self.time_series_order.try_reserve_exact(series).is_err() {
                     { return self.begin_fault(); }
                 }
             }
-            4 => {
-                if self.meter_order.try_reserve_exact(meters).is_err() {
-                    { return self.begin_fault(); }
-                }
-            }
-            5 => {
+            3 => {
                 if self.zone_temperature_history.try_reserve_exact(self.numerical_census.history_values).is_err() {
                     { return self.begin_fault(); }
                 }
                 self.result_backing.history_slots = self.zone_temperature_history.capacity();
             }
-            6 => {
+            4 => {
                 if self.final_summaries.annual_energy.try_reserve_exact(self.numerical_census.summary_rows).is_err() {
                     { return self.begin_fault(); }
                 }
                 self.result_backing.summary_slots = self.final_summaries.annual_energy.capacity();
+            }
+            5 => {
+                if !self.admit_ledger() {
+                    { return self.begin_fault(); }
+                }
             }
             _ => {
                 self.set_stage(context, EnergyJobStage::RunZoneTimestep);
@@ -465,6 +457,9 @@ impl EnergyJobAuthority {
             };
             let Some(record)=self.weather_index(date,hour)else{self.weather_fault=Some(WeatherFault::RunHourMissing);return self.begin_fault();};
             let Some(weather)=self.hour_weather(record,false)else{return self.begin_fault();};
+            if let Some(ledger) = self.ledger.as_mut() {
+                ledger.begin_hour(date.month, weather.current.dry_bulb_c);
+            }
             self.timestep_builder = Some(TimestepBuilder::new(weather, date, self.hour_index as f64));
             return EnergyRun::Yield;
         }

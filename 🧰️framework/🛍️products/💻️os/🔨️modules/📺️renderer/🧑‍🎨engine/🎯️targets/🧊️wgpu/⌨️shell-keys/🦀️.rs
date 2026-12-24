@@ -1,8 +1,10 @@
 //! ⌨️ Shell keys: the keyboard, touch and focus use-cases and the deferred action pump, as extension traits of the pointer context.
 
 extern crate infinite_canvas as infinite_world;
+use semio_renderer_wgpu_shell_frame_pumps::ActionsGesture;
 use semio_renderer_wgpu_shell_pointer::*;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+use semio_renderer_wgpu_shell_chrome_state::{window_actions_surface_id, window_search_surface_id};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
 #[cfg(target_arch = "wasm32")]

@@ -6,7 +6,7 @@ use semio_s_artifact_cad_cad_typology::load_typology;
 use semio_ui_locale::{AppLabels, Locale, Terminology};
 use semio_plugin::ViewModel;
 use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName};
-use semio_s_artifact_cad_cad_model::snapshot::CadNode;
+use semio_s_artifact_cad_cad_model::snapshot::{CadLayer, CadMaterial, CadNode};
 
 //#region 🔖️Terminology
 semio_ui_locale::app_labels! {
@@ -45,8 +45,7 @@ semio_ui_locale::app_labels! {
         none_placeholder: native_en "(none)", native_de "(keine)", reuse_en "(none)", reuse_de "(keine)";
         schema: native_en "Schema", native_de "Schema", reuse_en "Schema", reuse_de "Schema";
         utility: native_en "Utility", native_de "Werkzeug", reuse_en "Utility", reuse_de "Werkzeug";
-        action_placeholder: native_en "Action", native_de "Aktion", reuse_en "Action", reuse_de "Aktion";
-        ok: native_en "OK", native_de "OK", reuse_en "OK", reuse_de "OK";
+        action_placeholder: native_en "Key, value or command (f, 3, dist 3)", native_de "Taste, Wert oder Befehl (f, 3, dist 3)", reuse_en "Key, value or command (f, 3, dist 3)", reuse_de "Taste, Wert oder Befehl (f, 3, dist 3)";
         selected: native_en "selected", native_de "ausgewählt", reuse_en "selected", reuse_de "ausgewählt";
         step: native_en "Step", native_de "Schritt", reuse_en "Step", reuse_de "Schritt";
         step_idle: native_en "Idle", native_de "Bereit", reuse_en "Idle", reuse_de "Bereit";
@@ -55,13 +54,57 @@ semio_ui_locale::app_labels! {
         step_rotated: native_en "Rotated", native_de "Gedreht", reuse_en "Rotated", reuse_de "Gedreht";
         step_scaled: native_en "Scaled", native_de "Skaliert", reuse_en "Scaled", reuse_de "Skaliert";
         step_nothing: native_en "Nothing to commit", native_de "Nichts zu übernehmen", reuse_en "Nothing to commit", reuse_de "Nichts zu übernehmen";
-        step_committed: native_en "object(s) committed", native_de "Objekt(e) übernommen", reuse_en "object(s) committed", reuse_de "Objekt(e) übernommen";
+        step_committed: native_en "objects added", native_de "Objekte übernommen", reuse_en "building components added", reuse_de "Baukomponenten übernommen";
+        step_committed_one: native_en "object added", native_de "Objekt übernommen", reuse_en "building component added", reuse_de "Baukomponente übernommen";
+        step_ambiguous: native_en "Ambiguous", native_de "Mehrdeutig", reuse_en "Ambiguous", reuse_de "Mehrdeutig";
+        step_not_yet: native_en "Nothing to confirm yet", native_de "Noch nichts zu bestätigen", reuse_en "Nothing to confirm yet", reuse_de "Noch nichts zu bestätigen";
+        step_no_tool: native_en "No tool is running: choose one first", native_de "Kein Werkzeug aktiv: zuerst eines wählen", reuse_en "No tool is running: choose one first", reuse_de "Kein Werkzeug aktiv: zuerst eines wählen";
+        this_object: native_en "the selected object", native_de "das ausgewählte Objekt", reuse_en "the selected building component", reuse_de "die ausgewählte Baukomponente";
+        picked: native_en "Picked", native_de "Gewählt", reuse_en "Picked", reuse_de "Gewählt";
+        tool_other_window: native_en "belongs to another view: click into that view first", native_de "gehört zu einer anderen Ansicht: zuerst in diese Ansicht klicken", reuse_en "belongs to another view: click into that view first", reuse_de "gehört zu einer anderen Ansicht: zuerst in diese Ansicht klicken";
+        select_to_edit: native_en "Select an object to edit its properties", native_de "Ein Objekt auswählen, um seine Eigenschaften zu bearbeiten", reuse_en "Select a building component to edit its properties", reuse_de "Eine Baukomponente auswählen, um ihre Eigenschaften zu bearbeiten";
         step_done: native_en "Committed", native_de "Übernommen", reuse_en "Committed", reuse_de "Übernommen";
         step_rejected: native_en "Rejected", native_de "Abgelehnt", reuse_en "Rejected", reuse_de "Abgelehnt";
         step_distance: native_en "Distance", native_de "Abstand", reuse_en "Distance", reuse_de "Abstand";
         step_area: native_en "Area", native_de "Fläche", reuse_en "Area", reuse_de "Fläche";
         step_volume: native_en "Volume", native_de "Volumen", reuse_en "Volume", reuse_de "Volumen";
         step_unknown: native_en "Unknown", native_de "Unbekannt", reuse_en "Unknown", reuse_de "Unbekannt";
+        layer: native_en "Layer", native_de "Ebene", reuse_en "Layer", reuse_de "Ebene";
+        layers: native_en "Layers", native_de "Ebenen", reuse_en "Layers", reuse_de "Ebenen";
+        add_layer: native_en "Add layer", native_de "Ebene hinzufügen", reuse_en "Add layer", reuse_de "Ebene hinzufügen";
+        name: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
+        color: native_en "Colour", native_de "Farbe", reuse_en "Colour", reuse_de "Farbe";
+        material: native_en "Material", native_de "Material", reuse_en "Material", reuse_de "Material";
+        inherit_color: native_en "Use inherited colour", native_de "Geerbte Farbe verwenden", reuse_en "Use inherited colour", reuse_de "Geerbte Farbe verwenden";
+        unassigned: native_en "(none)", native_de "(keine)", reuse_en "(none)", reuse_de "(keine)";
+        move_up: native_en "Move up", native_de "Nach oben", reuse_en "Move up", reuse_de "Nach oben";
+        move_down: native_en "Move down", native_de "Nach unten", reuse_en "Move down", reuse_de "Nach unten";
+        assign_selection: native_en "Move selection here", native_de "Auswahl hierher verschieben", reuse_en "Move selection here", reuse_de "Auswahl hierher verschieben";
+        members: native_en "Members", native_de "Mitglieder", reuse_en "Members", reuse_de "Mitglieder";
+        step_angle: native_en "Angle", native_de "Winkel", reuse_en "Angle", reuse_de "Winkel";
+        step_annotated: native_en "Annotation added", native_de "Beschriftung hinzugefügt", reuse_en "Annotation added", reuse_de "Beschriftung hinzugefügt";
+        step_plane_set: native_en "Construction plane set", native_de "Konstruktionsebene gesetzt", reuse_en "Construction plane set", reuse_de "Konstruktionsebene gesetzt";
+        annotations: native_en "Annotations", native_de "Beschriftungen", reuse_en "Annotations", reuse_de "Beschriftungen";
+        construction_planes: native_en "Construction planes", native_de "Konstruktionsebenen", reuse_en "Construction planes", reuse_de "Konstruktionsebenen";
+        plane_world_xy: native_en "Ground plane (XY)", native_de "Grundebene (XY)", reuse_en "Ground plane (XY)", reuse_de "Grundebene (XY)";
+        plane_world_xz: native_en "Front plane (XZ)", native_de "Frontebene (XZ)", reuse_en "Front plane (XZ)", reuse_de "Frontebene (XZ)";
+        plane_world_yz: native_en "Side plane (YZ)", native_de "Seitenebene (YZ)", reuse_en "Side plane (YZ)", reuse_de "Seitenebene (YZ)";
+        construction_plane: native_en "Construction plane", native_de "Konstruktionsebene", reuse_en "Construction plane", reuse_de "Konstruktionsebene";
+        plane_activate: native_en "Draw on this plane", native_de "Auf dieser Ebene zeichnen", reuse_en "Draw on this plane", reuse_de "Auf dieser Ebene zeichnen";
+        plane_active: native_en "Active", native_de "Aktiv", reuse_en "Active", reuse_de "Aktiv";
+        remove_entry: native_en "Delete", native_de "Löschen", reuse_en "Delete", reuse_de "Löschen";
+        annotation_linear: native_en "Linear dimension", native_de "Lineare Bemaßung", reuse_en "Linear dimension", reuse_de "Lineare Bemaßung";
+        annotation_aligned: native_en "Aligned dimension", native_de "Ausgerichtete Bemaßung", reuse_en "Aligned dimension", reuse_de "Ausgerichtete Bemaßung";
+        annotation_angular: native_en "Angle dimension", native_de "Winkelbemaßung", reuse_en "Angle dimension", reuse_de "Winkelbemaßung";
+        annotation_radial: native_en "Radius dimension", native_de "Radiusbemaßung", reuse_en "Radius dimension", reuse_de "Radiusbemaßung";
+        annotation_note: native_en "Note", native_de "Notiz", reuse_en "Note", reuse_de "Notiz";
+        annotation_text: native_en "Text", native_de "Text", reuse_en "Text", reuse_de "Text";
+        annotation_offset_x: native_en "Offset X", native_de "Versatz X", reuse_en "Offset X", reuse_de "Versatz X";
+        annotation_offset_y: native_en "Offset Y", native_de "Versatz Y", reuse_en "Offset Y", reuse_de "Versatz Y";
+        annotation_offset_z: native_en "Offset Z", native_de "Versatz Z", reuse_en "Offset Z", reuse_de "Versatz Z";
+        annotation_measured: native_en "Measured value", native_de "Messwert", reuse_en "Measured value", reuse_de "Messwert";
+        plane_label: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
+        plane_origin: native_en "Origin", native_de "Ursprung", reuse_en "Origin", reuse_de "Ursprung";
     }
 }
 
@@ -107,5 +150,19 @@ pub fn node_name(node: &CadNode, labels: &CadLabels) -> String {
     }
     let ordinal = node.id.rsplit_once('-').map_or(node.id.as_str(), |(_, ordinal)| ordinal);
     format!("{} {ordinal}", labels.node.as_str())
+}
+
+/// 🗂️ A layer's name as the viewer reads it: typed text as is, an unnamed layer as the viewer's word for a layer followed by the ordinal of its id.
+pub fn layer_name(layer: &CadLayer, labels: &CadLabels) -> String {
+    if !layer.name.is_empty() {
+        return layer.name.clone();
+    }
+    let ordinal = layer.id.rsplit_once('-').map_or(layer.id.as_str(), |(_, ordinal)| ordinal);
+    format!("{} {ordinal}", labels.layer.as_str())
+}
+
+/// 🧱️ A catalogue material's name in the viewer's language.
+pub fn material_name(material: &CadMaterial, labels: &CadLabels) -> &'static str {
+    if labels.locale() == Locale::De { material.label_de } else { material.label_en }
 }
 //#endregion 🔖️Terminology

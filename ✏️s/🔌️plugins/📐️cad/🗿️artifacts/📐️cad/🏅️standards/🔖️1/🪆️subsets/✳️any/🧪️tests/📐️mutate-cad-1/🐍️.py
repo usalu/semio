@@ -48,7 +48,10 @@ SLOTS = {"shape-model": "shapeModel", "building-model": "buildingModel", "energy
 """🧷 The four fixed child slots. Each is OPTIONAL: `delete-<slot>` removes the member outright, so a
 document without it is well formed."""
 
-MEMBERS = REQUIRED + tuple(SLOTS.values())
+LISTS = ("annotations", "constructionPlanes", "layers")
+"""🗒️ The three members that are present only while they hold a row."""
+
+MEMBERS = REQUIRED + LISTS + tuple(SLOTS.values())
 """🗂️ Every member that may appear — and the cross-language projection."""
 
 REFERENCE_FIELDS = {"change-reference-hidden": ("hidden", "newHidden"), "change-reference-locked": ("locked", "newLocked"), "change-reference-width": ("widthWorld", "newWidthWorld"), "move-reference": ("origin", "newOrigin")}
@@ -80,6 +83,19 @@ KINDS = (
     "move-reference",
     "replace-reference-media",
     "replace-references",
+    "create-annotation",
+    "replace-annotation",
+    "delete-annotation",
+    "create-construction-plane",
+    "delete-construction-plane",
+    "create-layer",
+    "delete-layer",
+    "rename-layer",
+    "reorder-layer",
+    "change-layer-hidden",
+    "change-layer-locked",
+    "change-layer-color",
+    "change-layer-material",
 )
 """🏷️ Every kind the catalog declares, in its declared order."""
 
@@ -124,6 +140,26 @@ OUTCOMES = (
     ("replace-reference-media", "no-op"),
     ("replace-reference-media", "rejected"),
     ("replace-references", "no-op"),
+    ("create-annotation", "rejected"),
+    ("replace-annotation", "rejected"),
+    ("delete-annotation", "rejected"),
+    ("create-construction-plane", "rejected"),
+    ("delete-construction-plane", "rejected"),
+    ("replace-annotation", "no-op"),
+    ("create-layer", "rejected"),
+    ("delete-layer", "rejected"),
+    ("rename-layer", "no-op"),
+    ("rename-layer", "rejected"),
+    ("reorder-layer", "no-op"),
+    ("reorder-layer", "rejected"),
+    ("change-layer-hidden", "no-op"),
+    ("change-layer-hidden", "rejected"),
+    ("change-layer-locked", "no-op"),
+    ("change-layer-locked", "rejected"),
+    ("change-layer-color", "no-op"),
+    ("change-layer-color", "rejected"),
+    ("change-layer-material", "no-op"),
+    ("change-layer-material", "rejected"),
 )
 """🚦️ The kind and non-applied status of every committed no-op and rejected vector, in the feature's order."""
 
@@ -299,6 +335,10 @@ def classify(document, kind, payload):
             raise Verdict("no-op")
         for member, argument in fields:
             reference[member] = copy.deepcopy(payload[argument])
+    elif kind.endswith(("-annotation", "-construction-plane")):
+        document = classify_entry(document, kind, payload)
+    elif kind in LAYER_KINDS:
+        document = classify_layer(document, kind, payload)
     elif kind == "replace-references":
         references_of(document, payload["modelDefinitionId"], kind, "mutate")
         if document["referencesByModelDefinitionId"][payload["modelDefinitionId"]] == payload["references"]:
@@ -307,6 +347,124 @@ def classify(document, kind, payload):
     else:
         raise AssertionError("mutate-%s: this implementation declares no verb for that kind" % kind)
     return document
+
+
+LAYER_FIELDS = {"rename-layer": ("name", "newName"), "change-layer-hidden": ("hidden", "newHidden"), "change-layer-locked": ("locked", "newLocked"), "change-layer-color": ("color", "newColor"), "change-layer-material": ("material", "newMaterial")}
+"""🗂️ The five single-field layer setters; an unset colour or material is absent from the layer row."""
+
+LAYER_KINDS = ("create-layer", "delete-layer", "reorder-layer", *LAYER_FIELDS)
+
+MATERIALS = ("concrete", "steel", "timber", "brick", "glass", "aluminium", "insulation")
+
+
+def canonical_color(text):
+    """🎨️ Whether `text` is a lowercase `#rrggbb` colour."""
+    return len(text) == 7 and text[0] == "#" and all(digit in "0123456789abcdef" for digit in text[1:])
+
+
+def classify_layer(document, kind, payload):
+    """🗂️ Applies one layer verb to the ordered layer list; a list without rows is absent."""
+    rows = document.get("layers", [])
+    identity = payload["layer"]["id"] if kind == "create-layer" else payload["layerId"]
+    at = next((index for index, row in enumerate(rows) if row["id"] == identity), None)
+    invariant = Verdict("rejected", "mutation.invariant", [identity])
+    if kind == "create-layer":
+        if at is not None:
+            raise Verdict("rejected", "mutation.duplicate-id", [identity])
+        row = payload["layer"]
+        index = payload.get("index", len(rows))
+        if index > len(rows) or ("color" in row and not canonical_color(row["color"])) or row.get("material", MATERIALS[0]) not in MATERIALS:
+            raise invariant
+        rows.insert(index, copy.deepcopy(row))
+    elif at is None:
+        raise Verdict("rejected", "mutation.target-missing", [identity])
+    elif kind == "delete-layer":
+        rows.pop(at)
+    elif kind == "reorder-layer":
+        if payload["newIndex"] >= len(rows):
+            raise invariant
+        if payload["newIndex"] == at:
+            raise Verdict("no-op")
+        rows.insert(payload["newIndex"], rows.pop(at))
+    else:
+        member, argument = LAYER_FIELDS[kind]
+        value = payload.get(argument)
+        if (member == "name" and not value.strip()) or (value is not None and ((member == "color" and not canonical_color(value)) or (member == "material" and value not in MATERIALS))):
+            raise invariant
+        if rows[at].get(member) == value:
+            raise Verdict("no-op")
+        rows[at].pop(member, None)
+        if value is not None:
+            rows[at][member] = value
+    document.pop("layers", None)
+    if rows:
+        document["layers"] = rows
+    return document
+
+
+def inverse_layer(document, kind, payload):
+    """↩️ The inverse of a layer verb against the pre-mutation document."""
+    rows = document.get("layers", [])
+    if kind == "create-layer":
+        return [("delete-layer", {"layerId": payload["layer"]["id"]})]
+    at = next(index for index, row in enumerate(rows) if row["id"] == payload["layerId"])
+    if kind == "delete-layer":
+        return [("create-layer", {"layer": copy.deepcopy(rows[at]), "index": at})]
+    if kind == "reorder-layer":
+        return [(kind, {"layerId": payload["layerId"], "newIndex": at})]
+    member, argument = LAYER_FIELDS[kind]
+    return [(kind, {"layerId": payload["layerId"], argument: rows[at].get(member)})]
+
+
+ANCHORS = {"linear": 2, "aligned": 2, "angular": 3, "radial": 2, "note": 1}
+
+
+def entry_of(kind):
+    """🗒️ The list member, the payload row member and the payload id member of an annotation or plane kind."""
+    return ("annotations", "annotation", "annotationId") if kind.endswith("-annotation") else ("constructionPlanes", "plane", "planeId")
+
+
+def classify_entry(document, kind, payload):
+    """🗒️ Creates, replaces or deletes one annotation or construction plane; a list without rows is absent."""
+    member, row_member, id_member = entry_of(kind)
+    rows = document.get(member, [])
+    identity = payload[id_member] if kind.startswith("delete-") else payload[row_member]["id"]
+    at = next((index for index, row in enumerate(rows) if row["id"] == identity), None)
+    if kind.startswith("create-"):
+        if at is not None:
+            raise Verdict("rejected", "mutation.duplicate-id", [identity])
+    elif at is None:
+        raise Verdict("rejected", "mutation.target-missing", [identity])
+    if not kind.startswith("delete-"):
+        row = payload[row_member]
+        if member == "annotations" and (ANCHORS.get(row["kind"]) != len(row["anchors"]) or (row["kind"] == "note" and not row["text"].strip())):
+            raise Verdict("rejected", "mutation.invariant", [identity])
+    if kind.startswith("create-"):
+        rows.insert(payload.get("index", len(rows)), copy.deepcopy(payload[row_member]))
+    elif kind.startswith("delete-"):
+        rows.pop(at)
+    elif rows[at] == payload[row_member]:
+        raise Verdict("no-op")
+    else:
+        rows[at] = copy.deepcopy(payload[row_member])
+    document.pop(member, None)
+    if rows:
+        document[member] = rows
+    return document
+
+
+def inverse_entry(document, kind, payload):
+    """↩️ The inverse of an annotation or plane kind against the pre-mutation document."""
+    member, row_member, id_member = entry_of(kind)
+    rows = document.get(member, [])
+    noun = kind.split("-", 1)[1]
+    if kind.startswith("create-"):
+        return [("delete-" + noun, {id_member: payload[row_member]["id"]})]
+    identity = payload[id_member] if kind.startswith("delete-") else payload[row_member]["id"]
+    at = next(index for index, row in enumerate(rows) if row["id"] == identity)
+    if kind.startswith("delete-"):
+        return [("create-" + noun, {row_member: copy.deepcopy(rows[at]), "index": at})]
+    return [(kind, {row_member: copy.deepcopy(rows[at])})]
 
 
 def addressed_reference(document, payload, kind):
@@ -341,6 +499,10 @@ def inverse_mutation(document, kind, payload):
         if slot not in document:
             raise AssertionError("inverse-%s: the before-snapshot holds no %s slot to vacate" % (kind, slot))
         return [("create-" + kind[len("delete-"):], {"childId": document[slot]["childId"], "target": print_target(document[slot])})]
+    if kind.endswith(("-annotation", "-construction-plane")):
+        return inverse_entry(document, kind, payload)
+    if kind in LAYER_KINDS:
+        return inverse_layer(document, kind, payload)
     if kind == "create-drawing":
         return [("delete-drawing", {"childId": payload["childId"]})]
     if kind == "delete-drawing":

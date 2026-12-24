@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "intervalMs": 15000,
+  "settleMs": 20000,
+  "lookbackMs": 43200000,
+  "excludedSegments": [
+    ".git",
+    "node_modules",
+    "target",
+    ".cache",
+    "🗑️generated",
+    "🎫️tickets",
+    "🧫️fixtures",
+    "__pycache__"
+  ],
+  "messages": {
+    "missing-file": {
+      "en": "Half-sent change: {importer} names {path}, which is not on live.",
+      "de": "Halb gesendete Änderung: {importer} nennt {path}, das auf live fehlt."
+    },
+    "missing-export": {
+      "en": "Half-sent change: {importer} imports {names} from {path}, which does not export it on live.",
+      "de": "Halb gesendete Änderung: {importer} importiert {names} aus {path}, das es auf live nicht exportiert."
+    },
+    "workspace-load": {
+      "en": "The Cargo workspace of {path} does not load: {names}",
+      "de": "Der Cargo-Arbeitsbereich von {path} lädt nicht: {names}"
+    },
+    "sent-by": {
+      "en": "Sent by {origin} at {time}.",
+      "de": "Gesendet von {origin} um {time}."
+    },
+    "held-by": {
+      "en": "{origin} holds the other half; staged in {stage}. Place it with: place {key}",
+      "de": "{origin} hat die andere Hälfte; bereitgestellt in {stage}. Ablegen mit: place {key}"
+    },
+    "no-holder": {
+      "en": "No machine that answered holds the other half.",
+      "de": "Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+    },
+    "clean": {
+      "en": "No half-sent change on live.",
+      "de": "Keine halb gesendete Änderung auf live."
+    },
+    "placed": {
+      "en": "Placed {path} from {origin}.",
+      "de": "{path} von {origin} abgelegt."
+    },
+    "does-not-add": {
+      "en": "Refused: the staged file does not add what is missing.",
+      "de": "Abgelehnt: die bereitgestellte Datei ergänzt das Fehlende nicht."
+    },
+    "removes-names": {
+      "en": "Refused: the staged file removes exports that live has.",
+      "de": "Abgelehnt: die bereitgestellte Datei entfernt Exporte, die live hat."
+    },
+    "live-moved": {
+      "en": "Refused: live has changed since the file was staged.",
+      "de": "Abgelehnt: live hat sich seit dem Bereitstellen geändert."
+    },
+    "not-authors": {
+      "en": "Refused: the staged bytes are not the author's file any more.",
+      "de": "Abgelehnt: die bereitgestellten Bytes sind nicht mehr die Datei des Autors."
+    },
+    "receive-only": {
+      "en": "{origin} is receive-only and publishes nothing; its last put is from {time}.",
+      "de": "{origin} empfängt nur und veröffentlicht nichts; sein letzter Put ist vom {time}."
+    },
+    "unpublished": {
+      "en": "{origin} holds {count} files unpublished for more than an hour, the oldest {path} from {time} ({coverage}).",
+      "de": "{origin} hat {count} Dateien seit mehr als einer Stunde nicht veröffentlicht, die älteste {path} vom {time} ({coverage})."
+    },
+    "coverage-all": {
+      "en": "all folders looked at",
+      "de": "alle Ordner angesehen"
+    },
+    "coverage-part": {
+      "en": "{count} folders looked at so far",
+      "de": "bisher {count} Ordner angesehen"
+    },
+    "report": {
+      "en": "{count} half-sent changes on live from {origin}, first: {first}",
+      "de": "{count} halb gesendete Änderungen auf live von {origin}, erste: {first}"
+    },
+    "missing-feature": {
+      "en": "Half-sent change: {importer} asks for feature {names} of {path}, which does not declare it on live.",
+      "de": "Halb gesendete Änderung: {importer} verlangt das Feature {names} von {path}, das es auf live nicht deklariert."
+    },
+    "tug-of-war": {
+      "en": "Tug of war over {path}: {back} sent content {sha} again (seen {times} times), which puts back {count} lines that {other} had removed: {lines}",
+      "de": "Tauziehen um {path}: {back} hat den Inhalt {sha} erneut gesendet ({times}-mal gesehen) und damit {count} Zeilen zurückgebracht, die {other} entfernt hatte: {lines}"
+    },
+    "imported-twice": {
+      "en": "{path} imports {names} twice; the file cannot load. Sent by {origin}",
+      "de": "{path} importiert {names} zweimal; die Datei lädt nicht. Gesendet von {origin}"
+    },
+    "few-serving": {
+      "en": "Only {serving} of {total} workers have served for {minutes} minutes; not serving: {reasons}",
+      "de": "Seit {minutes} Minuten dienen nur {serving} von {total} Workern; nicht bereit: {reasons}"
+    },
+    "new-folder": {
+      "en": "{origin} has a new folder that no machine has published for {minutes} minutes: {path} ({files} files)",
+      "de": "{origin} hat einen neuen Ordner, den seit {minutes} Minuten keine Maschine veröffentlicht hat: {path} ({files} Dateien)"
+    },
+    "again": {
+      "en": "UNCONFIRMED after {minutes} minutes, ring {rings}: {line} Confirm with: ack {key}",
+      "de": "UNBESTÄTIGT nach {minutes} Minuten, Ruf {rings}: {line} Bestätigen mit: ack {key}"
+    }
+  },
+  "storeRoots": [
+    "/Users/Shared/semio-store",
+    "/Volumes/semio-store",
+    "/mnt/semio-store"
+  ],
+  "askMs": 30000,
+  "stateDirectory": ".local/share/semio/missing-half",
+  "unpublishedAfterMs": 3600000,
+  "sweepEveryMs": 3600000,
+  "sweepFolders": 240,
+  "sweepRoots": [
+    "🧰️framework",
+    "✏️s"
+  ],
+  "askOrigins": 5,
+  "askParallel": 2,
+  "completePerTick": 5,
+  "servingQuietMs": 120000,
+  "servingStaleMs": 300000,
+  "repeatMs": 180000,
+  "newFolderQuietMs": 180000,
+  "folderCandidates": 24,
+  "alarmOrigin": "g1-server",
+  "unfinishedRepeatMs": 3600000
+}

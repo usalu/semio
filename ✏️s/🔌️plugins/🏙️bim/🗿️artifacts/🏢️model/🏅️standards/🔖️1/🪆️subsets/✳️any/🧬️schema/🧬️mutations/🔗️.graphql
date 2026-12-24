@@ -958,6 +958,7 @@ type SetViewport {
   scale: Int
   crop: ViewCrop
   label: JSON
+  table: JSON
 }
 
 type DeleteViewport {
@@ -1153,6 +1154,7 @@ type SetSpaceConditions {
   heating_setpoint: JSON
   cooling_setpoint: JSON
   ventilation_rate: JSON
+  air_change_rate: JSON
   lighting_power_density: JSON
   equipment_power_density: JSON
   schedule: JSON
@@ -1166,6 +1168,7 @@ type SetTypeThermalData {
   id: String!
   u_value: JSON
   g_value: JSON
+  visible_transmittance: JSON
   frame_fraction: JSON
 }
 

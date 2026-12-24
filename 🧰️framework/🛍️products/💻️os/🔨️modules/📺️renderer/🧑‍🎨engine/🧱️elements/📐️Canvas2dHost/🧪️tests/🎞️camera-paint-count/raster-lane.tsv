@@ -1,0 +1,5 @@
+asset id selects its lane row	[["a","data:image/png;base64,AA=="],["b","data:image/png;base64,AQ=="]]	b	data:image/png;base64,Ag==	data:image/png;base64,AQ==
+unknown asset paints nothing	[["a","data:image/png;base64,AA=="],["b","data:image/png;base64,AQ=="]]	c	data:image/png;base64,Ag==	-
+no asset id keeps the inline source	[["a","data:image/png;base64,AA=="],["b","data:image/png;base64,AQ=="]]	-	data:image/png;base64,Ag==	data:image/png;base64,Ag==
+unreadable lane paints nothing for an asset	{	a	data:image/png;base64,Ag==	-
+empty lane keeps the inline source	[]	-	data:image/png;base64,AA==	data:image/png;base64,AA==

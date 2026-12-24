@@ -74,6 +74,13 @@ it("F5: an open bottom-left pane whose body sits under a side dock moves clear o
  expect(chromePanelOpenSafeArea({left:0,top:29,right:300,bottom:989},{left:0,top:29,right:800,bottom:1000},"top-left",[chips,band,dock],"either",-0.5,32,0.5),"F4 stays: a top-left pane yields to the dock over its header").toEqual({inlinePx:300,blockPx:0});
 });
 
+it("moves an open pane beside a dock although only a narrower one fits there",()=>{
+ const pane={left:0,top:639,right:300,bottom:971},dock={left:0,top:29,right:300,bottom:971};
+ for(const [width,shift] of [[448,300],[420,300],[419,0]] as const)expect(chromePanelOpenSafeArea(pane,{left:0,top:29,right:width,bottom:971},"bottom-left",[dock],"either",0,32,0.5),`a window of ${width}`).toEqual({inlinePx:shift,blockPx:0});
+ const mirrored={left:148,top:639,right:448,bottom:971};
+ expect(chromePanelOpenSafeArea(mirrored,{left:0,top:29,right:448,bottom:971},"bottom-right",[{left:148,top:29,right:448,bottom:971}],"either",0,32,0.5)).toEqual({inlinePx:300,blockPx:0});
+});
+
 it("places the full top-right panel beside the navbar controls", () => {
  const reserve = 88;
  expect(chromeHostedPanelTrailingClearStyle("top-left", reserve)).toBeUndefined();

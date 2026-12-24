@@ -387,12 +387,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Choose how to build the curve: L line, P polyline, A arc, C circle, I through points, W pick existing curves",
-                "de": "Kurve erstellen mit: L Linie, P Polylinie, A Bogen, C Kreis, I durch Punkte, W vorhandene Kurven wählen"
+                "en": "Choose how to build the curve",
+                "de": "Art der Kurve wählen"
               },
               "reuse": {
-                "en": "Choose how to build the curve: L line, P polyline, A arc, C circle, I through points, W pick existing curves",
-                "de": "Kurve erstellen mit: L Linie, P Polylinie, A Bogen, C Kreis, I durch Punkte, W vorhandene Kurven wählen"
+                "en": "Choose how to build the curve",
+                "de": "Art der Kurve wählen"
               }
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}

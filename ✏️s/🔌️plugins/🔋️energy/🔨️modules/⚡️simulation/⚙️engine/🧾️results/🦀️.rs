@@ -1,14 +1,15 @@
 //! 📋️ Canonical simulation results and summary tables.
 
+extern crate semio_s_plugin_energy_engine_comfort as comfort;
 extern crate semio_s_plugin_energy_engine_error as error;
 extern crate semio_s_plugin_energy_engine_meters as meters;
 extern crate semio_s_plugin_energy_engine_metrics as metrics;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_output as output;
+extern crate semio_s_plugin_energy_engine_props as props;
 
 use crate::error::Diagnostics;
-use crate::meters::MeterTable;
-use crate::metrics::{EnvironmentalMetrics, ResilienceMetrics};
+use crate::metrics::ResilienceMetrics;
 use crate::model::{EntityId, FixedTable, FixedTableError};
 use crate::output::TimeSeriesTable;
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
@@ -132,7 +133,7 @@ pub struct SurfaceEnergySummary {
 }
 
 /// 🧺️ `EntityId`-keyed per-surface energy table, admitted exactly once like
-/// [`crate::meters::MeterTable`]'s own backing: one row per opaque surface and one per window, never
+/// the result ledger's own backing: one row per opaque surface and one per window, never
 /// growing after admission.
 ///
 /// Two `FixedTable`s rather than one, because `FixedTable::insert` only accepts keys in ascending
@@ -213,16 +214,24 @@ impl SurfaceEnergyTable {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct Results {
     pub time_series: TimeSeriesTable,
-    pub meters: MeterTable,
+    /// 📒️ The byte image of the run's [`ledger::Ledger`], the only source of its energy figures. Empty when
+    /// the run never reached its run period.
+    pub ledger: Vec<u8>,
     pub summaries: SummaryTables,
     pub sizing: SizingTables,
-    pub environmental: EnvironmentalMetrics,
     pub resilience: ResilienceMetrics,
     pub diagnostics: Diagnostics,
     pub run_metadata: RunMetadata,
     /// 🧱️ One row per opaque surface and per window, integrated over the run period only (warmup is
     /// excluded). Empty when the run never reached its run period.
     pub per_surface: Vec<SurfaceEnergySummary>,
+}
+
+impl Results {
+    /// 📋️ The figures the ledger states, `None` before a run period.
+    pub fn figures(&self) -> Option<ledger::LedgerFigures> {
+        ledger::LedgerFigures::read(&self.ledger.as_slice())
+    }
 }
 
 /// 🏷️ Run metadata.
@@ -236,6 +245,9 @@ pub struct RunMetadata {
     pub elapsed_ms: u64,
 }
 // #endregion 🔖️Results
+
+#[path = "📒️ledger/🦀️.rs"]
+pub mod ledger;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

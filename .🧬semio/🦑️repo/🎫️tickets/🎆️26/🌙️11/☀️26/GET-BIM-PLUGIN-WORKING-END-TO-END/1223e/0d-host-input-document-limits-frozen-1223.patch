@@ -1,0 +1,462 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+index a235292..97940ff 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+@@ -4,8 +4,9 @@ import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/mem
+ import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+ import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
++import { OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
+ import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+-import { DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, SAVED_MEMBER_MAXIMUM_BYTES_V1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ 
+ const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
+ 
+@@ -22,6 +23,39 @@ describe("the size of a saved document", () => {
+     expect(encodeSavableArchiveV1(archive(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1))).toBeNull();
+   });
+ 
++  it("applies the member bound just below and just above it, before and after encoding", () => {
++    const holding = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [{ ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(bytes) }] }) as unknown as Parameters<typeof archiveExcessV1>[0];
++    expect(archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1))).toBeNull();
++    const excess = archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))!;
++    expect(excess).toEqual({ part: "member", bytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1, maximumBytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 });
++    expect(encodeSavableArchiveV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))).toBeNull();
++    expect(documentTooLargeTextV1("import", excess, "a.zip", "en")).toBe("“a.zip” was not opened. A part of it takes 256.01 KiB; a part can be at most 256 KiB.");
++  });
++
++  it("applies the document bound to encoded bytes and words the size and the limit", () => {
++    expect(encodedArchiveExcessV1(new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1))).toBeNull();
++    const excess = encodedArchiveExcessV1(new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1 + 1))!;
++    expect(excess.part).toBe("document");
++    expect(documentTooLargeTextV1("kept", excess, "Haus", "de")).toBe("„Haus“ wurde nicht gespeichert; früher Gespeichertes bleibt unverändert. Es belegt 8 MiB; ein Dokument darf höchstens 7,99 MiB groß sein.");
++  });
++
++  it("asks to view read-only as a question without options", async () => {
++    const host = new OpenWithPromptHostV1();
++    const signal = new AbortController().signal;
++    const viewed = host.request({ name: "a.ifc", options: [], signal, text: { title: "t" } });
++    host.choose(host.snapshot()!.id, "");
++    expect(await viewed).toBe("");
++    const dismissed = host.request({ name: "a.ifc", options: [], signal });
++    host.cancel(host.snapshot()!.id);
++    expect(await dismissed).toBeNull();
++  });
++
++  it("marks only the instance that is viewed read-only", () => {
++    const program = {};
++    holdViewOnlyV1(program, 3);
++    expect([isViewOnlyV1(program, 3), isViewOnlyV1(program, 4), isViewOnlyV1({}, 3)]).toEqual([true, false, false]);
++  });
++
+   it("tells once per step of five percent from 75 on", () => {
+     const watch = new DocumentFillWatchV1();
+     const told = [10, 74, 75, 76, 79, 80, 78, 91, 94, 95, 100, 100].map((percent) => watch.due(percent * 1000, 100_000));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+index 5de07aa..41859ae 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -5,7 +5,7 @@ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+-import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+@@ -135,7 +135,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       let bytes: Uint8Array;
+       if (actor === null) {
+         if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+-        bytes = encodeDocumentArchiveBytes(await owned.handle.readAppDocumentArchive(owned.target.instanceId));
++        const archive = await owned.handle.readAppDocumentArchive(owned.target.instanceId);
++        const excess = archiveExcessV1(archive);
++        if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
++        bytes = encodeDocumentArchiveBytes(archive);
+       } else {
+         const { entry, current } = actor;
+         if (entry.scope === undefined) throw new Error("document-backbone.archive-owner-unavailable");
+@@ -143,6 +146,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         if (!current()) throw new Error("document-backbone.archive-owner-retired");
+       }
+       task.signal.throwIfAborted();
++      const excess = encodedArchiveExcessV1(bytes);
++      if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
+       downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
+       notifyDocumentTransfer("exported", file, "info");
+     } catch (error) {
+@@ -198,6 +203,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         return notifyDocumentTransfer("import-unreadable", picked.name, "warning");
+       }
+       if (!current()) throw new Error("archive-file.owner-retired");
++      const excess = archiveExcessV1(archive);
++      if (excess !== null) return tellDocumentTooLargeV1("import", excess, picked.name, uiLocaleRef, showTransientNoticeRef);
+       instanceId = await owned.handle.createApp(owned.target.app.id);
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const archiveInstanceId = instanceId;
+@@ -267,7 +274,11 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     const archive = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+     const after = await owner.handle.readAppDocumentIdentity(instanceId);
+     if (!stillKept() || after.parent_document_id !== kept.documentId) throw new Error("natural-file.archive-owner-changed");
+-    if (archive.length > SAVED_DOCUMENT_MAXIMUM_BYTES_V1) throw new Error("natural-file.document-too-large");
++    const excess = encodedArchiveExcessV1(archive);
++    if (excess !== null) {
++      tellDocumentTooLargeV1("kept", excess, kept.name || name, uiLocaleRef, showTransientNoticeRef);
++      throw new Error("natural-file.document-too-large");
++    }
+     if (!await core.writeLocalDocumentRef.current({ document: kept, archive, binding: localCatalogBindingV1(kept) })) throw new Error("natural-file.archive-not-persisted");
+     if (!stillKept()) throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
+     const fresh = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+@@ -300,7 +311,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         } catch {}
+         return held;
+       };
+-      if (expected.length > SAVED_DOCUMENT_MAXIMUM_BYTES_V1) return { runtimeKey, entry, expected, heldArchive, kept: false };
++      if (encodedArchiveExcessV1(expected) !== null) return { runtimeKey, entry, expected, heldArchive, kept: false };
+       const readback = await awaitVerifiedReadbackV1<Uint8Array>({
+         signal: signal, timeoutMs: LOCAL_CATALOG_WRITE_DEADLINE_MS_V1,
+         current: heldArchive,
+@@ -330,6 +341,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       return core.loadedPluginsRef.current.some(entry => entry.handle === owner.handle) && host !== null && ((host.pluginId === owner.session.pluginId && host.instanceId === owner.session.instanceId && host.app.id === owner.session.app.id) || parsePanelState(host.viewState)?.spawnedApps.some(entry => entry.pluginId === owner.session.pluginId && entry.appId === owner.session.app.id && entry.instanceId === owner.session.instanceId) === true);
+     };
+     if (task.signal.aborted || !held()) throw task.signal.reason ?? new Error("program-retirement.owner-stale");
++    if (isViewOnlyV1(owner.handle, owner.session.instanceId)) return;
+     const entries = [...core.openDocumentSessionsRef.current.values()].filter(entry => entry.plugin === owner.handle && entry.session.instanceId === owner.session.instanceId && entry.session.app.id === owner.session.app.id);
+     if (entries.length === 0) {
+       const identity = await owner.handle.readAppDocumentIdentity(owner.session.instanceId);
+@@ -557,6 +569,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     const hostSession = core.sessionRef.current;
+     let pickedName = "";
+     let converted = false;
++    let viewOnly = false;
+     return openPickedFileV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File>({
+       select: async () => {
+         const picked = dropped ?? (await requestFileSelectionV1(acceptedExtensions))[0];
+@@ -641,12 +654,29 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       commit: async (owner, instanceId, task) => {
+         if (core.pluginOpInFlightRef.current.has(owner.handle.pluginId)) throw new Error("natural-file.program-retiring");
+         const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
+-        return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), (current) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current));
++        const held = (): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
++        const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
++        const archive = await owner.handle.readAppDocumentArchive?.(instanceId);
++        const excess = archive === undefined ? null : archiveExcessV1(archive);
++        if (excess === null) return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
++        const locale = uiLocaleRef.current;
++        const chosen = await core.openWithPrompts.request({
++          name: pickedName,
++          signal: task.signal,
++          options: [],
++          text: { title: documentTooLargeLabelV1("title", pickedName, locale), body: documentTooLargeTextV1("converted", excess, pickedName, locale), submit: documentTooLargeLabelV1("view", pickedName, locale), cancel: documentTooLargeLabelV1("cancel", pickedName, locale) },
++        });
++        if (chosen === null) task.cancel();
++        task.signal.throwIfAborted();
++        holdViewOnlyV1(owner.handle, instanceId);
++        viewOnly = true;
++        return publish(held);
+       },
+       destroy: (owner, instanceId) => owner.handle.destroyApp(instanceId),
+       report: (message, error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error),
+       notify: (outcome) => {
+         if (outcome.kind === "refused") return showTransientNoticeRef.current(pickedFileRefusalTextV1(outcome.reason, outcome.name, uiLocaleRef.current), "warning", pickedFileRefusalCodeV1(outcome.reason));
++        if (outcome.kind === "opened" && viewOnly) return showTransientNoticeRef.current(documentTooLargeLabelV1("viewOnly", outcome.name, uiLocaleRef.current), "warning", "shell.document-view-only");
+         const notice: DocumentTransferNoticeV1 = outcome.kind === "opened" ? (converted ? "file-opened-converted" : "file-opened") : outcome.kind === "cancelled" ? "open-cancelled" : outcome.kind === "busy" ? "transfer-busy" : "file-open-failed";
+         notifyDocumentTransfer(notice, outcome.name, outcome.kind === "failed" ? "error" : "info");
+       },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+index 6e18c9e..b70215b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -20,6 +20,7 @@ import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-trave
+ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { appFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { documentTooLargeLabelV1, isViewOnlyV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+@@ -312,8 +313,9 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
+     if (!UNOWNED_WORLD_GESTURE_ACTION_IDS_V1.has(action.action)) console.error(undeclared.message, undeclared);
+     return refuse("undeclared-action", undeclared.message);
+   }
+-  if (targetSession.app.role === "viewer" && (command?.kind === "mutation" || targetSession.app.windowKinds.some((kind) => resolveWindowActions(targetSession.app, kind).some((entry) => entry.id === action.action && entry.kind === "mutation")))) {
+-    core.showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
++  const viewOnly = isViewOnlyV1(plugin, targetSession.instanceId);
++  if ((viewOnly || targetSession.app.role === "viewer") && (command?.kind === "mutation" || targetSession.app.windowKinds.some((kind) => resolveWindowActions(targetSession.app, kind).some((entry) => entry.id === action.action && entry.kind === "mutation")))) {
++    core.showTransientNotice(viewOnly ? documentTooLargeLabelV1("refused", "", uiLocale) : viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
+     return refuse("viewer-read-only", undefined, true);
+   }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+index 4d90c09..4031b12 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+@@ -5,7 +5,7 @@ import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+ import { type DocumentScope } from "@semio-tech/framework/document/scope";
+ import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
+-import { DocumentFillWatchV1, encodeSavableArchiveV1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { archiveExcessV1, DocumentFillWatchV1, documentTooLargeReasonV1, encodeSavableArchiveV1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { saveFailureTextV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "./🔏️archive-owner/🟦️.ts";
+ import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+@@ -52,21 +52,28 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
+       const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder");
+       const filling = new DocumentFillWatchV1();
+       const persistence = new FolderArchivePersistenceV1(async () => {
+-        if (!persistToFolder || openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+-        const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
+-        worker.postMessage({ wire: capture }, [capture.buffer]);
+-        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current);
++        if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
++        if (persistToFolder) {
++          const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
++          worker.postMessage({ wire: capture }, [capture.buffer]);
++        }
++        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current).catch((error: unknown) => {
++          if (persistToFolder) throw error;
++          console.warn(`[os-shell] ${runtimeKey} could not be measured`, error);
++          return null;
++        });
+         if (archive === null) return;
+         const archiveBytes = encodeSavableArchiveV1(archive);
+         const tooLarge = archiveBytes === null;
+         if (tooLarge !== (entry.tooLarge === true)) {
+           entry.tooLarge = tooLarge;
+           if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge) });
+-          if (tooLarge) showTransientNoticeRef.current(saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current), "error", "shell.document-too-large");
++          if (tooLarge) showTransientNoticeRef.current(`${saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current)} ${documentTooLargeReasonV1(archiveExcessV1(archive)!, uiLocaleRef.current)}`, "error", "shell.document-too-large");
+         }
+         if (archiveBytes === null) return;
+         const percent = filling.due(archiveBytes.length);
+         if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
++        if (!persistToFolder) return;
+         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
+         worker.postMessage({ wire }, [wire.buffer]);
+       });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔶️catalog/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔶️catalog/🟦️.ts
+index 1e9bfbf..1f8d2e2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔶️catalog/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔶️catalog/🟦️.ts
+@@ -1,6 +1,6 @@
+ /** 🔶️ The catalog phase of useDirectoryAndRoute. */
+ import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
+-import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { encodedArchiveExcessV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
+ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+ import { localCatalogActorConfig } from "@semio-tech/framework/backbone/config-lane";
+@@ -28,7 +28,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
+     retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey,
+     inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef,
+     localDataDir, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef,
+-    presenceCursorRef, openDocumentSessionsRef, ensureBackboneWorker
++    presenceCursorRef, openDocumentSessionsRef, ensureBackboneWorker, showTransientNoticeRef
+   } = core;
+   //#region FrameworkOsShell
+   //#region 🗂️LocalCatalog
+@@ -54,7 +54,11 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
+    * failed PUT never counts as kept. `false` once the deadline passes. */
+   const writeLocalDocumentRef = useRef(async (_admission: LocalCatalogAdmissionV1): Promise<boolean> => false);
+   writeLocalDocumentRef.current = async (admission: LocalCatalogAdmissionV1): Promise<boolean> => {
+-    if (admission.archive.length > SAVED_DOCUMENT_MAXIMUM_BYTES_V1) return false;
++    const excess = encodedArchiveExcessV1(admission.archive);
++    if (excess !== null) {
++      tellDocumentTooLargeV1("kept", excess, admission.document.name || admission.document.documentId, uiLocaleRef, showTransientNoticeRef);
++      return false;
++    }
+     const worker = ensureBackboneWorker();
+     const clientInstanceId = crypto.randomUUID();
+     const { documentId, schema } = admission.document;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx
+index da7822f..6002bbd 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx
+@@ -5,10 +5,11 @@ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+ import labels from "./🔣️.json" with { type: "json" };
+ 
+ export type OpenWithOptionV1 = Readonly<{ id: string; label: string }>;
+-export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal }>;
+-export type OpenWithViewV1 = Readonly<{ id: number; name: string; options: readonly OpenWithOptionV1[] }>;
++export type OpenWithTextV1 = Readonly<Partial<Record<"title" | "body" | "submit" | "cancel", string>>>;
++export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal; text?: OpenWithTextV1 }>;
++export type OpenWithViewV1 = Readonly<{ id: number; name: string; options: readonly OpenWithOptionV1[]; text?: OpenWithTextV1 }>;
+ 
+-/** 🧭️ The shell-owned "open with" question of the Open file flow: one open question at a time, settled with the chosen option or `null`; a newer question, the request's own abort or `dispose` settles it with `null`. */
++/** 🧭️ The shell-owned "open with" question of the Open file flow: one open question at a time, settled with the chosen option or `null` (without options and with its own `text` it is a yes-or-no question, settled with `""`); a newer question, the request's own abort or `dispose` settles it with `null`. */
+ export class OpenWithPromptHostV1 {
+   private view: OpenWithViewV1 | null = null;
+   private settle: ((option: string | null) => void) | null = null;
+@@ -19,7 +20,7 @@ export class OpenWithPromptHostV1 {
+     return () => { this.listeners.delete(listener); };
+   };
+   readonly snapshot = (): OpenWithViewV1 | null => this.view;
+-  readonly request = ({ name, options, signal }: OpenWithRequestV1): Promise<string | null> => {
++  readonly request = ({ name, options, signal, text }: OpenWithRequestV1): Promise<string | null> => {
+     this.finish(null);
+     if (signal.aborted) return Promise.resolve(null);
+     const id = this.nextId++;
+@@ -30,11 +31,11 @@ export class OpenWithPromptHostV1 {
+         resolve(option);
+       };
+       signal.addEventListener("abort", onAbort, { once: true });
+-      this.view = { id, name, options };
++      this.view = { id, name, options, ...(text === undefined ? {} : { text }) };
+       this.publish();
+     });
+   };
+-  readonly choose = (id: number, option: string): void => { if (this.view?.id === id && this.view.options.some((entry) => entry.id === option)) this.finish(option); };
++  readonly choose = (id: number, option: string): void => { if (this.view?.id === id && (this.view.options.length === 0 ? option === "" : this.view.options.some((entry) => entry.id === option))) this.finish(option); };
+   readonly cancel = (id: number): void => { if (this.view?.id === id) this.finish(null); };
+   readonly dispose = (): void => this.finish(null);
+   private finish(option: string | null): void {
+@@ -61,13 +62,13 @@ const APP_ARG_V1: ActionArgDef = { id: "app", label: "", schema: { kind: "string
+ export function OpenWithPrompt({ host, locale }: Readonly<{ host: OpenWithPromptHostV1; locale: string }>): React.ReactElement | null {
+   const view = React.useSyncExternalStore(host.subscribe, host.snapshot, () => null);
+   if (view === null) return null;
+-  const text = (part: keyof typeof labels): string => openWithTextV1(part, view.name, locale);
++  const text = (part: keyof typeof labels): string => (part === "field" ? undefined : view.text?.[part]) ?? openWithTextV1(part, view.name, locale);
+   const fallback = view.options[0]?.id ?? "";
+   const dialog = {
+     id: "openWith",
+     title: text("title"),
+     body: text("body"),
+-    args: [{ ...APP_ARG_V1, label: text("field"), default: fallback }],
++    args: view.options.length === 0 ? [] : [{ ...APP_ARG_V1, label: text("field"), default: fallback }],
+     submitAction: "openWith",
+     submitLabel: text("submit"),
+     cancelLabel: text("cancel"),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs
+index ed4b7d9..2478c4f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs
+@@ -64,7 +64,7 @@ async fn read_kept_archive(request: &KeptFileRequest, cancel: &CancelToken) -> R
+ #[cfg(not(target_arch = "wasm32"))]
+ async fn read_kept_archive(request: &KeptFileRequest, cancel: &CancelToken) -> Result<Option<Vec<u8>>, String> {
+     let storage = store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(&request.target));
+-    let limit = protocol::channel::archive_reopen_route::DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES;
++    let limit = protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
+     let cancelled = || cancel.is_cancelled_now();
+     let Some(mut source) = storage.open_archive_source(&request.document_id, &request.schema, limit, &cancelled).map_err(|error| error.to_string())? else {
+         return Err("natural-file.kept-archive-unavailable".into());
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+index 2802b76..65a9d44 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+@@ -2,7 +2,7 @@
+ import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
+ import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
+ import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
+-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
++import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS } from "../../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
+ import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+ 
+@@ -10,12 +10,101 @@ const COMMAND_HEADER_BYTES = 32;
+ /** 📐️ The largest archive a document is saved with: a larger one could not be opened again, because opening hands it to the program in one command. */
+ export const SAVED_DOCUMENT_MAXIMUM_BYTES_V1 = Math.min(DOCUMENT_ARCHIVE_MAXIMUM_BYTES, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES - COMMAND_HEADER_BYTES);
+ 
+-/** 🗃️ The bytes to save, or `null` when the document has become too large. */
+-export function encodeSavableArchiveV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): Uint8Array | null {
++/** 🧩️ The largest member document a program loads again (the store's member envelope bound). */
++export const SAVED_MEMBER_MAXIMUM_BYTES_V1 = 262_144;
++
++/** 🚫️ Why an archive would not open again: the whole `document` or one `member` of it is above its limit. */
++export type ArchiveExcessV1 = Readonly<{ part: "document" | "member"; bytes: number; maximumBytes: number }>;
++
++function measureArchiveV1(archive: DocumentArchivePack, maximumBytes: number): Readonly<{ excess: ArchiveExcessV1; bytes: null }> | Readonly<{ excess: null; bytes: Uint8Array }> {
+   const content = archive.members.reduce((sum, member) => sum + member.envelope_pack.length, archive.parent_pack.length + archive.parent_spr.length);
+-  if (content > maximumBytes) return null;
++  if (content > maximumBytes) return { excess: { part: "document", bytes: content, maximumBytes }, bytes: null };
++  const member = archive.members.reduce((largest, entry) => Math.max(largest, entry.envelope_pack.length), 0);
++  if (member > SAVED_MEMBER_MAXIMUM_BYTES_V1) return { excess: { part: "member", bytes: member, maximumBytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 }, bytes: null };
+   const bytes = encodeDocumentArchiveBytes(archive);
+-  return bytes.length > maximumBytes ? null : bytes;
++  return bytes.length > maximumBytes ? { excess: { part: "document", bytes: bytes.length, maximumBytes }, bytes: null } : { excess: null, bytes };
++}
++
++/** ⚖️ The one check of every way a document is kept or handed out; `null` when it opens again. */
++export function archiveExcessV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): ArchiveExcessV1 | null {
++  return measureArchiveV1(archive, maximumBytes).excess;
++}
++
++/** ⚖️ {@link archiveExcessV1} of encoded bytes; bytes that are no archive are only measured. */
++export function encodedArchiveExcessV1(bytes: Uint8Array, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): ArchiveExcessV1 | null {
++  if (bytes.length > maximumBytes) return { part: "document", bytes: bytes.length, maximumBytes };
++  let archive: DocumentArchivePack;
++  try {
++    archive = decodeDocumentArchiveBytes(bytes);
++  } catch {
++    return null;
++  }
++  return archiveExcessV1(archive, maximumBytes);
++}
++
++/** 🗃️ The bytes to save, or `null` when the document would not open again. */
++export function encodeSavableArchiveV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): Uint8Array | null {
++  return measureArchiveV1(archive, maximumBytes).bytes;
++}
++
++export const DOCUMENT_TOO_LARGE_LABELS_V1 = {
++  document: { en: "It takes {size}; a document can be at most {limit}.", de: "Es belegt {size}; ein Dokument darf höchstens {limit} groß sein." },
++  member: { en: "A part of it takes {size}; a part can be at most {limit}.", de: "Ein Teil davon belegt {size}; ein Teil darf höchstens {limit} groß sein." },
++  kept: { en: "“{file}” was not saved; what was saved before is unchanged.", de: "„{file}“ wurde nicht gespeichert; früher Gespeichertes bleibt unverändert." },
++  export: { en: "Not exported, because the file could not be opened again. Export the content in its file format (for example IFC) instead.", de: "Nicht exportiert, weil sich die Datei nicht mehr öffnen ließe. Exportieren Sie den Inhalt stattdessen in seinem Dateiformat (zum Beispiel IFC)." },
++  import: { en: "“{file}” was not opened.", de: "„{file}“ wurde nicht geöffnet." },
++  converted: { en: "Converted, “{file}” is too large to be saved. You can view it read-only; nothing of it is saved, the file itself stays unchanged.", de: "Umgewandelt ist „{file}“ zu groß zum Speichern. Sie können es schreibgeschützt ansehen; davon wird nichts gespeichert, die Datei selbst bleibt unverändert." },
++  viewOnly: { en: "“{file}” is open read-only and is not saved.", de: "„{file}“ ist schreibgeschützt geöffnet und wird nicht gespeichert." },
++  refused: { en: "This document is open read-only, because it is too large to be saved.", de: "Dieses Dokument ist schreibgeschützt geöffnet, weil es zu groß zum Speichern ist." },
++  title: { en: "Too large to save", de: "Zu groß zum Speichern" },
++  view: { en: "View read-only", de: "Schreibgeschützt ansehen" },
++  cancel: { en: "Cancel", de: "Abbrechen" },
++} as const;
++
++/** 🏷️ One part of {@link DOCUMENT_TOO_LARGE_LABELS_V1} in the shell locale. */
++export function documentTooLargeLabelV1(part: keyof typeof DOCUMENT_TOO_LARGE_LABELS_V1, file: string, locale: string): string {
++  return localizedLabelTextV1(DOCUMENT_TOO_LARGE_LABELS_V1[part], locale).replaceAll("{file}", file);
++}
++
++function sizeTextV1(bytes: number, locale: string, round: (value: number) => number): string {
++  const mebi = bytes >= 1024 * 1024;
++  const value = round((bytes * 100) / (mebi ? 1024 * 1024 : 1024)) / 100;
++  let format: Intl.NumberFormat;
++  try {
++    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
++  } catch {
++    format = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
++  }
++  return `${format.format(value)} ${mebi ? "MiB" : "KiB"}`;
++}
++
++/** 📐️ How large the archive is, rounded up, and what the limit is, rounded down. */
++export function documentTooLargeReasonV1(excess: ArchiveExcessV1, locale: string): string {
++  return localizedLabelTextV1(DOCUMENT_TOO_LARGE_LABELS_V1[excess.part], locale)
++    .replaceAll("{size}", sizeTextV1(excess.bytes, locale, Math.ceil))
++    .replaceAll("{limit}", sizeTextV1(excess.maximumBytes, locale, Math.floor));
++}
++
++/** 🗣️ What did not happen, then {@link documentTooLargeReasonV1}. */
++export function documentTooLargeTextV1(action: "kept" | "export" | "import" | "converted", excess: ArchiveExcessV1, file: string, locale: string): string {
++  return `${documentTooLargeLabelV1(action, file, locale)} ${documentTooLargeReasonV1(excess, locale)}`;
++}
++
++/** 📣️ Shows {@link documentTooLargeTextV1} after the caller's own generic refusal, so that it is the notice that stays. */
++export function tellDocumentTooLargeV1(action: "kept" | "export" | "import", excess: ArchiveExcessV1, file: string, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "error", code: string) => void }>): void {
++  setTimeout(() => show.current(documentTooLargeTextV1(action, excess, file, locale.current), "error", "shell.document-too-large"), 0);
++}
++
++const viewOnlyInstancesV1 = new WeakMap<object, Set<number>>();
++
++/** 👁️ Marks an instance that is shown but never saved, so the shell refuses its mutations. */
++export function holdViewOnlyV1(program: object, instanceId: number): void {
++  viewOnlyInstancesV1.set(program, (viewOnlyInstancesV1.get(program) ?? new Set()).add(instanceId));
++}
++
++/** 👁️ Whether {@link holdViewOnlyV1} marked the instance. */
++export function isViewOnlyV1(program: object, instanceId: number): boolean {
++  return viewOnlyInstancesV1.get(program)?.has(instanceId) === true;
+ }
+ 
+ const FIRST_STEP_PERCENT = 75;

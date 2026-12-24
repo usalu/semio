@@ -1,0 +1,44 @@
+diff --git a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs
+index 3851db0..ebe9af7 100644
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs
+@@ -14,3 +14,14 @@ fn copy_extent_is_the_allocation_of_a_native_copy() {
+         assert_eq!(copy, view);
+     }
+ }
++
++#[test]
++fn a_chunked_retirement_releases_the_extent() {
++    let mut view = ViewModel::new(Locale::En, Terminology::Native);
++    view.panel_json = Some("α🙂".repeat(300));
++    view.window_instances = vec![ViewWindowInstance { id: "plan".into(), window_kind_id: "bim-plan".into() }; 300];
++    let copy = view.clone();
++    let expected = copy.copy_extent().1;
++    let ((), heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| <ViewModel as semio_framework_value::FromValue>::retire_decoded(copy));
++    assert_eq!(heap.released_bytes, expected);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
+index 4b2106d..b92d76c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
+@@ -69,8 +69,20 @@ impl OriginalSurfaceRefresh{
+   retired(cx,d,|_|{self.cursor.take();Ok(step(d))})?;
+   Ok(self.cursor.is_none())
+  }
++ /// 📦️ Retires a displaced view that fits one body grant as one accounted chunk; its ordered maps release through their own native retirement.
++ fn retire_chunk(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let Some((None,view,strings))=self.displaced.as_ref()else{return Ok(false)};
++  if view.as_ref().is_some_and(|view|std::mem::size_of_val(view.tree_windows.as_slice()).saturating_add(std::mem::size_of_val(view.window_instances.as_slice()))>self.body){return Ok(false)}
++  let heap=view.as_ref().map_or(0,|view|view.copy_extent().1)+strings.iter().flatten().map(String::capacity).sum::<usize>();
++  let d=RetirementDemand{copy_bytes:size_of::<Displaced>(),release_bytes:heap,depth:1,..Default::default()};
++  if heap>self.body||d.copy_bytes>self.body{return Ok(false)}
++  if !retained_clone_grant_admits(cx.retained_grant(),d){return Ok(false)}
++  retired(cx,d,|_|{if let Some((_,view,strings))=self.displaced.take(){if let Some(view)=view{<ViewModel as semio_framework_value::FromValue>::retire_decoded(view)}drop(strings)}Ok(step(d))})?;
++  Ok(true)
++ }
+  fn close_displaced(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let body=self.body;
++  if self.retirement.is_empty()&&self.retire_chunk(cx)?{return Ok(self.displaced.is_none())}
+   if !self.retirement.is_empty(){let selected=self.retirement.select(body)?;let d=selected.demands();retired_poll(cx,d,|effect|selected.step(effect))?;return Ok(false)}
+   if self.displaced.is_some(){let d=self.retirement.next_owner_demands::<Displaced>(true,&None,body)?;begun(cx,d,|effect|self.retirement.begin_granted(&mut self.displaced,effect))?;return Ok(false)}
+   Ok(true)

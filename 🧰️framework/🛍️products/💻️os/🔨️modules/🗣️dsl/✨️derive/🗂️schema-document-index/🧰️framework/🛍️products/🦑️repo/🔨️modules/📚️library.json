@@ -380,6 +380,7 @@
     "semio:repo/build/graph/owner-isolation/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧬️schema/🔣️.json",
     "semio:repo/canonical-test-aggregate/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate/🧬️schema/🔣️.json",
     "semio:repo/private-native-test-process/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌱️genuine-birth/🧫️private-workspace/🧬️schema/🔣️.json",
+    "semio:repo:checkout-test:promotion-cause:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🩺️cause/🧬️schema/🔣️.json",
     "semio:repo:dependencies:fence-budget:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧮️fence/🧬️schema/🔣️.json",
     "semio:repo:dependencies:ownership-walk:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🕓️walk/🧬️schema/🔣️.json",
     "semio:repo:plan-preflight": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️plan-preflight/🧬️schema/🔣️.json",

@@ -1,0 +1,29 @@
+{
+  "kind": "s.test.graph",
+  "attributes": [
+    { "key": "name", "value": { "kind": "str", "value": "Demo <graph> & \"friends\"\nsecond line" } },
+    { "key": "camera", "value": { "kind": "map", "entries": [ { "key": "zoom", "value": { "kind": "float", "lexeme": "1.5" } } ] } }
+  ],
+  "graph": {
+    "schema": "stdio.semio.graph",
+    "nodes": [
+      { "id": { "value": "a" }, "kind": "source", "label": "Källa ⊕", "position": { "x": 10.0, "y": 20.5 }, "width": 140.0, "height": 64.0,
+        "ports": [ { "name": "out", "kind": "out", "category": "number", "properties": [ { "key": "unit", "value": { "kind": "str", "value": "mm" } } ] } ],
+        "properties": [
+          { "key": "count", "value": { "kind": "int", "lexeme": "-3" } },
+          { "key": "ratio", "value": { "kind": "float", "lexeme": "0.1" } },
+          { "key": "enabled", "value": { "kind": "bool", "value": true } },
+          { "key": "label", "value": { "kind": "str", "value": "  padded  " } },
+          { "key": "nothing", "value": { "kind": "null" } },
+          { "key": "tags", "value": { "kind": "list", "items": [ { "kind": "str", "value": "x,y" } ] } }
+        ] },
+      { "id": { "value": "b" }, "kind": "sink", "label": "", "position": { "x": 260.0, "y": 20.0 }, "width": 0.0, "height": 0.0,
+        "ports": [ { "name": "in", "kind": "in", "category": "", "properties": [] } ], "properties": [] }
+    ],
+    "edges": [
+      { "id": { "value": "e1" }, "source": { "value": "a" }, "target": { "value": "b" }, "kind": "data", "label": "flows", "sourcePort": "out", "targetPort": "in",
+        "properties": [ { "key": "weight", "value": { "kind": "float", "lexeme": "2.0" } } ] },
+      { "id": { "value": "e2" }, "source": { "value": "b" }, "target": { "value": "a" }, "kind": "", "label": "", "properties": [] }
+    ]
+  }
+}

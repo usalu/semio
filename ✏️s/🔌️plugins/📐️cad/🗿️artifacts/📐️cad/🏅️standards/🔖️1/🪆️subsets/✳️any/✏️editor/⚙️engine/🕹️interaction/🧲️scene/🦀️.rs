@@ -50,6 +50,9 @@ pub struct CommitScene {
     pub geometry: Option<CadGeometry>,
     /// 🕳️ The openings recorded on host elements, by element id.
     pub openings: std::collections::HashMap<String, Vec<Opening>>,
+    positions: std::sync::OnceLock<std::collections::HashMap<String, usize>>,
+    /// 🧭️ The construction plane the objects are placed in; commits are mapped back out of it.
+    pub plane: super::work_plane::WorkPlane,
 }
 
 /// 🏷️ The attribute a host element records its openings under.
@@ -157,7 +160,14 @@ fn scaled_extent(object: &CadObject) -> Option<Point> {
 
 impl CommitScene {
     pub fn new(objects: Vec<CadObject>, geometry: Option<CadGeometry>) -> Self {
-        Self { objects, geometry, openings: std::collections::HashMap::new() }
+        Self { objects, geometry, openings: std::collections::HashMap::new(), positions: Default::default(), plane: Default::default() }
+    }
+
+    /// 🧭️ The same scene as seen from the construction plane `plane`.
+    pub fn on_plane(self, plane: super::work_plane::WorkPlane) -> Self {
+        let mut scene = plane.scene_to_local(self);
+        scene.plane = plane;
+        scene
     }
 
     /// 🕳️ The same scene with the openings its host elements record.
@@ -166,13 +176,16 @@ impl CommitScene {
         self
     }
 
+    /// 🔎️ The object `id` by an index built on the first lookup; an id the index no longer places is searched for.
     pub fn object(&self, id: &str) -> Option<&CadObject> {
-        self.objects.iter().find(|object| object.id == id)
+        let positions = self.positions.get_or_init(|| self.objects.iter().enumerate().map(|(at, object)| (object.id.clone(), at)).collect());
+        positions.get(id).and_then(|at| self.objects.get(*at)).filter(|object| object.id == id).or_else(|| self.objects.iter().find(|object| object.id == id))
     }
 
     /// ➕️ This scene with `created` objects the running commit already produced (a delegated call's result).
     pub fn with_created(&self, created: &[CreatedObject]) -> Self {
         let mut next = self.clone();
+        next.positions = Default::default();
         for created in created {
             let mut object = created.object.clone();
             if let Some(snapshot) = &created.geometry {

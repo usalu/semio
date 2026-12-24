@@ -1,0 +1,110 @@
+{
+  "layers": [
+    {
+      "id": "layer-1",
+      "name": "Base",
+      "color": "#204060",
+      "material": "steel",
+      "hidden": false,
+      "locked": false
+    },
+    {
+      "id": "layer-2",
+      "name": "Frame",
+      "material": "timber",
+      "hidden": false,
+      "locked": false
+    }
+  ],
+  "cases": [
+    {
+      "name": "own colour wins",
+      "styling": {
+        "layer": "layer-1",
+        "color": "#ff8000",
+        "material": "glass"
+      },
+      "color": "#ff8000",
+      "material": "glass"
+    },
+    {
+      "name": "own material wins over the layer",
+      "styling": {
+        "layer": "layer-1",
+        "material": "glass"
+      },
+      "color": "#9fc9d9",
+      "material": "glass"
+    },
+    {
+      "name": "layer colour wins over the layer material",
+      "styling": {
+        "layer": "layer-1"
+      },
+      "color": "#204060",
+      "material": "steel"
+    },
+    {
+      "name": "layer material colours a layer without colour",
+      "styling": {
+        "layer": "layer-2"
+      },
+      "color": "#b98a54",
+      "material": "timber"
+    },
+    {
+      "name": "nothing set",
+      "styling": {},
+      "color": null,
+      "material": null
+    }
+  ],
+  "linear": [
+    {
+      "color": "#000000",
+      "linear": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "color": "#ffffff",
+      "linear": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "color": "#ff8000",
+      "linear": [
+        1.0,
+        0.2158605,
+        0.0
+      ]
+    }
+  ],
+  "step": {
+    "input": "ISO-10303-21;\nDATA;\n#1=(GEOMETRIC_REPRESENTATION_CONTEXT(3)REPRESENTATION_CONTEXT('',''));\n#2=MANIFOLD_SOLID_BREP('',#2000);\n#3=MANIFOLD_SOLID_BREP('',#2001);\nENDSEC;\nEND-ISO-10303-21;\n",
+    "colors": [
+      [
+        1.0,
+        0.5,
+        0.0
+      ],
+      null
+    ],
+    "added": [
+      "#4=COLOUR_RGB('',1.000000,0.500000,0.000000);",
+      "#5=FILL_AREA_STYLE_COLOUR('',#4);",
+      "#6=FILL_AREA_STYLE('',(#5));",
+      "#7=SURFACE_STYLE_FILL_AREA(#6);",
+      "#8=SURFACE_SIDE_STYLE('',(#7));",
+      "#9=SURFACE_STYLE_USAGE(.BOTH.,#8);",
+      "#10=PRESENTATION_STYLE_ASSIGNMENT((#9));",
+      "#11=STYLED_ITEM('color',(#10),#2);",
+      "#12=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',(#11),#1);"
+    ]
+  }
+}

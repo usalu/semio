@@ -26,7 +26,7 @@ test("the source offset stays aligned until a new source is set", () => {
 });
 
 test("a retouch stroke dispatches grid positions and the tonal range", () => {
-  expect(retouchStrokeArgs("dodge", "p", fixture.args.path as unknown as Point[], null, fixture.args.tools as PaintTools)).toEqual(fixture.args.expected as never);
+  expect(retouchStrokeArgs("dodge", "p", fixture.args.path as unknown as Point[], null, fixture.args.tools as unknown as PaintTools)).toEqual(fixture.args.expected as never);
 });
 
 test("a soft dab ramps as the fixture says in the live stroke and as sharp renders the same radial gradient", async () => {

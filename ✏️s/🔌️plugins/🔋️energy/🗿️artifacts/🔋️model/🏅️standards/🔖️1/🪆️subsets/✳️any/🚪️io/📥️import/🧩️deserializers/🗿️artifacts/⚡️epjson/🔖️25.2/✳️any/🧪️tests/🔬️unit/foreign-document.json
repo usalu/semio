@@ -1,0 +1,35 @@
+{
+  "document": {
+    "Building": { "Office": { "north_axis": 30, "terrain": "Suburbs" } },
+    "GlobalGeometryRules": { "Rules": { "starting_vertex_position": "UpperLeftCorner", "vertex_entry_direction": "Clockwise", "coordinate_system": "Relative" } },
+    "Zone": { "South": { "x_origin": 10, "y_origin": 20, "z_origin": 0, "volume": "Autocalculate" } },
+    "ZoneList": { "All": { "zones": [ { "zone_name": "South" } ] } },
+    "Material": { "Concrete": { "roughness": "Rough", "thickness": 0.2, "conductivity": 1.4, "density": 2300, "specific_heat": 880 } },
+    "Construction": { "Slab": { "outside_layer": "Concrete" } },
+    "BuildingSurface:Detailed": {
+      "Floor": { "surface_type": "Floor", "construction_name": "Slab", "zone_name": "South", "outside_boundary_condition": "Foundation", "vertices": [ { "vertex_x_coordinate": 0, "vertex_y_coordinate": 0, "vertex_z_coordinate": 0 }, { "vertex_x_coordinate": 5, "vertex_y_coordinate": 0, "vertex_z_coordinate": 0 }, { "vertex_x_coordinate": 5, "vertex_y_coordinate": 4, "vertex_z_coordinate": 0 }, { "vertex_x_coordinate": 0, "vertex_y_coordinate": 4, "vertex_z_coordinate": 0 } ] }
+    },
+    "Schedule:Compact": {
+      "Office Hours": { "data": [ { "field": "Through: 12/31" }, { "field": "For: Weekdays" }, { "field": "Until: 08:00" }, { "field": 0 }, { "field": "Until: 18:00" }, { "field": 1 }, { "field": "Until: 24:00" }, { "field": 0 }, { "field": "For: AllOtherDays" }, { "field": "Until: 24:00" }, { "field": 0 } ] }
+    },
+    "People": { "Staff": { "zone_or_zonelist_or_space_or_spacelist_name": "All", "number_of_people_schedule_name": "OFFICE HOURS", "number_of_people_calculation_method": "People", "number_of_people": 4, "sensible_heat_fraction": 0.6, "activity_level_schedule_name": "Office Hours" } },
+    "Lights": { "Ceiling lights": { "zone_or_zonelist_or_space_or_spacelist_name": "South", "schedule_name": "Office Hours", "design_level_calculation_method": "LightingLevel", "lighting_level": 200 } },
+    "HVACTemplate:Zone:IdealLoadsAirSystem": { "Template": { "zone_name": "South" } }
+  },
+  "expected": {
+    "firstFloorVertexXY": [10, 24],
+    "peoplePerAreaM2": 0.2,
+    "lightingWattsPerM2": 10,
+    "workdayHour12": 1,
+    "weekendHour12": 0,
+    "notices": [
+      ["epjson.object.unknown-type", "HVACTemplate:Zone:IdealLoadsAirSystem", "Template"],
+      ["epjson.field.ignored", "Building", "Office"],
+      ["epjson.schedule.name-not-kept", "Schedule:Compact", "Office Hours"],
+      ["epjson.surface.boundary-approximated", "BuildingSurface:Detailed", "Floor"],
+      ["epjson.zone.volume-derived", "Zone", "South"],
+      ["epjson.gain.converted-per-area", "People", "Staff"],
+      ["epjson.gain.converted-per-area", "Lights", "Ceiling lights"]
+    ]
+  }
+}

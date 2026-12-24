@@ -12,6 +12,12 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️Ids
 pub const WFC_BITMAP_DOCUMENT_SCHEMA: &str = "s.wfc.bitmap";
 
+/// 📥️ The formats a bitmap opens: a picture as its sample, or a whole document.
+pub const WFC_BITMAP_IMPORT_STDIO_KINDS: &[&str] = &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.tiff", "stdio.txt"];
+
+/// 📤️ The formats a bitmap writes: the solved output as a picture, or the whole document.
+pub const WFC_BITMAP_EXPORT_STDIO_KINDS: &[&str] = &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.tiff", "stdio.txt"];
+
 /// 🎨️ The largest palette a document may carry — one byte per pixel is the whole point of the
 /// owned index buffer, so index 255 is the ceiling and 256 entries the count.
 pub const BITMAP_MAX_PALETTE: usize = 256;

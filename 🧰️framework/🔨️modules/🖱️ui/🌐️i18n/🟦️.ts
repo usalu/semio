@@ -17,6 +17,7 @@ import { shellChromeDe, shellChromeEn } from "./🧭️shell-chrome/🟦️.ts";
 import { configurationDe, configurationEn } from "./⚙️configuration/🟦️.ts";
 import { contentHostsDe, contentHostsEn } from "./🧩️content-hosts/🟦️.ts";
 import { collaborationDe, collaborationEn } from "./🤝️collaboration/🟦️.ts";
+import { mapDe, mapEn } from "./🗺️map/🟦️.ts";
 import { guidanceDe, guidanceEn } from "./🎓️guidance/🟦️.ts";
 
 export { resolveUiLabel };
@@ -41,7 +42,7 @@ export const uiChromeTranslationBundles = {
   // #region 🇩️🇪️ German Bundle
   de: {
     translation: {
-      ui: { ...shellChromeDe, ...configurationDe, ...contentHostsDe, ...collaborationDe },
+      ui: { ...shellChromeDe, ...configurationDe, ...contentHostsDe, ...collaborationDe, map: mapDe },
       ...guidanceDe,
     } satisfies UiTranslationSchema,
   },
@@ -50,7 +51,7 @@ export const uiChromeTranslationBundles = {
   // #region 🇬️🇧️ English Bundle
   en: {
     translation: {
-      ui: { ...shellChromeEn, ...configurationEn, ...contentHostsEn, ...collaborationEn },
+      ui: { ...shellChromeEn, ...configurationEn, ...contentHostsEn, ...collaborationEn, map: mapEn },
       ...guidanceEn,
     } satisfies UiTranslationSchema,
   },

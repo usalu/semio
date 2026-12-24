@@ -15,12 +15,14 @@ type Decoder=(semio_framework_value_native_owned::NativeAllocationIdentity,u64);
 /// 🪙️ One quoted construction runs inside one actual original effect: its work is the performed receipt, debited once, and its physical receipt is retained; `false` retries on a fresh turn.
 fn built<O>(cx:&mut semio_framework_job::StepContext<'_>,output:&mut Option<O>,demand:semio_framework_job::OriginalConstructionDemand,construct:impl FnOnce()->Result<(O,semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>)->Result<bool,semio_framework_job::OriginalTurnFailure>{built_with(cx,output,demand,|_|construct())}
 fn built_with<O>(cx:&mut semio_framework_job::StepContext<'_>,output:&mut Option<O>,demand:semio_framework_job::OriginalConstructionDemand,construct:impl FnOnce(Option<Decoder>)->Result<(O,semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
- built_effect(cx,output,demand,|identity,effect|{if !effect.performed(1)?{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original tool construction is not funded"))}construct(identity)})
+ let mut unfunded=false;
+ match built_effect(cx,output,demand,|identity,effect|{if !effect.performed(1)?{unfunded=true;return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original tool construction is not funded"))}construct(identity)}){Err(_)if unfunded=>Ok(false),settled=>settled}
 }
 /// 🪙️ Runs a quoted action inside one actual original effect; the action debits its own work on the effect and the turn is charged exactly that receipt.
 fn built_effect<O>(cx:&mut semio_framework_job::StepContext<'_>,output:&mut Option<O>,demand:semio_framework_job::OriginalConstructionDemand,construct:impl FnOnce(Option<Decoder>,&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(O,semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
  let physical=semio_framework_value::RetirementDemand{copy_bytes:demand.copy_bytes,capacity_bytes:demand.capacity_bytes,release_bytes:demand.release_bytes,depth:demand.depth,..Default::default()};
- if cx.should_yield()||!cx.retained_work_can_enter(physical){return Ok(false)}
+ if cx.should_yield(){return Ok(false)}
+ if !cx.retained_work_can_enter(physical){return match semio_framework_job::turn_verdict(physical,cx.original_turn_ceiling().0,0){semio_framework_job::TurnVerdict::Wait=>Ok(false),semio_framework_job::TurnVerdict::Failed(refusal)=>Err(refusal.fault("tool run construction").into())}}
  let identity=cx.native_receiving_identity();let grant=cx.retained_grant();
  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|construct(identity,effect))?else{return Ok(false)};
  let progress=match &result{Ok((_,progress))=>*progress,Err(error)=>error.retained_progress()};

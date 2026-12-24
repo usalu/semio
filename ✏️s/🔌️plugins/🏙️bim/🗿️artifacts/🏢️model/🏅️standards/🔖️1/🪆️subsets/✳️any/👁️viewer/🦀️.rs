@@ -376,7 +376,7 @@ fn render_body(body_key: &str, instance: semio_s_artifact_bim_model_inferences::
         semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY => semio_s_artifact_bim_model_tests_5::render::plan_storey(snapshot, &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::current(cfg).storey).map_or_else(Demand::default, |storey| Demand::default().with(ModelNode::Plan(storey.to_string()))),
         _ => Demand::default(),
     };
-    let node = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_demand(instance, snapshot, &demand, |inference| match body_key {
+    let node = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_demand(instance, revision, snapshot, &demand, |inference| match body_key {
         semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY => {
             use semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world;
             let config = world::config::current(cfg);
@@ -428,7 +428,7 @@ impl ArtifactViewer for BimModelViewer {
     }
 
     fn reference_birth()->Option<fn()->Result<ModelSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot())
+        Ok(ModelSnapshot::default())
     })}
 
     fn build_config_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::Config, Self::ConfigMutation>>>> {
@@ -527,7 +527,7 @@ impl ArtifactViewer for BimModelViewer {
         factory: "BimViewCommandJobFactory",
         factory_type: BimViewCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(8_192, 1, 1, 16_384, 7_500),
-        tools: ["setCamera", "setProjection", "setProjectionParam", "setStoreyVisible", "setPlanStorey"]
+        tools: ["setCamera", "setProjection", "setProjectionParam", "setStoreyVisible", "setPlanStorey", "hideElements", "isolateElements", "showAllElements"]
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
@@ -604,7 +604,7 @@ fn localized(pick: fn(&semio_s_artifact_bim_model_tests::viewer::bim::terminolog
 }
 
 fn view_action(id: &str, label: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
-    ActionDefinition::bounded_catalog(id, label, ActionKind::View).with_args(args).in_palette(false)
+    ActionDefinition::bounded_catalog(id, label, ActionKind::View).with_args(args).in_palette(false).category("view")
 }
 
 /// 🧱️ The viewer manifest: the `view` mode with its world and plan windows, the eight window-configuration verbs (chrome audience), and the

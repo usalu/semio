@@ -7,6 +7,10 @@ use crate::schema::snapshot::ObjSnapshot;
 use crate::STDIO_OBJ_DOCUMENT_SCHEMA;
 use std::collections::HashMap;
 
+#[path = "🧱️mtl/🦀️.rs"]
+mod mtl;
+pub use mtl::{face_materials, parse_mtl, write_mtl, ObjMaterial, ObjMaterialLibrary, ObjTextureMap};
+
 /// 🔢 Resolves a raw OBJ index (1-based positive, or negative = relative to the
 /// current end of the list at parse time) against `current_len` — the OBJ spec's
 /// own negative-index rule.

@@ -104,7 +104,7 @@ export function sizeSharedBorderOverlay(svg: SVGSVGElement | null, width: number
 /** 🎨️ Shared state paint used by automatic frame overlays as well as window segments. */
 export function sharedBorderStroke(state: BorderState): string {
   if (state === "hover") return "var(--hover-base)";
-  if (state === "focus") return "var(--active-base)";
+  if (state === "focus") return "var(--focus-stroke)";
   if (state === "active") return "var(--active-base)";
   if (state === "invalid") return "var(--destructive-border)";
   if (state === "introduced") return "var(--introduced-border-color, var(--color-secondary))";

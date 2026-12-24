@@ -1,4 +1,4 @@
-//! 🌡️ `set-space-conditions` payload. Sparsely sets the thermal conditions of a space (occupancy type and density, heating and cooling set points, ventilation, lighting and equipment power density, schedule profile); the first use creates the record of the space, an assigned null clears a field. The envelope, the areas and the U-values are inferred.
+//! 🌡️ `set-space-conditions` payload. Sparsely sets the thermal conditions of a space (occupancy type and density, heating and cooling set points, ventilation, air change rate, lighting and equipment power density, schedule profile); the first use creates the record of the space, an assigned null clears a field. The envelope, the areas and the U-values are inferred.
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -22,6 +22,8 @@ pub struct SetSpaceConditions {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub ventilation_rate: Option<Assigned<Option<f64>>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub air_change_rate: Option<Assigned<Option<f64>>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub lighting_power_density: Option<Assigned<Option<f64>>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub equipment_power_density: Option<Assigned<Option<f64>>>,
@@ -39,6 +41,7 @@ impl SetSpaceConditions {
             heating_setpoint: Some(Assigned::new(record.heating_setpoint.clone())),
             cooling_setpoint: Some(Assigned::new(record.cooling_setpoint.clone())),
             ventilation_rate: Some(Assigned::new(record.ventilation_rate.clone())),
+            air_change_rate: Some(Assigned::new(record.air_change_rate.clone())),
             lighting_power_density: Some(Assigned::new(record.lighting_power_density.clone())),
             equipment_power_density: Some(Assigned::new(record.equipment_power_density.clone())),
             schedule: Some(Assigned::new(record.schedule.clone())),
@@ -49,12 +52,12 @@ impl SetSpaceConditions {
 impl SetSpaceConditions {
     /// 🩹 The sparse entity patch this payload names: every provided field, restated values included.
     pub fn patch(&self) -> SpaceConditionsPatch {
-        SpaceConditionsPatch { occupancy: self.occupancy.clone(), occupancy_density: self.occupancy_density.clone(), heating_setpoint: self.heating_setpoint.clone(), cooling_setpoint: self.cooling_setpoint.clone(), ventilation_rate: self.ventilation_rate.clone(), lighting_power_density: self.lighting_power_density.clone(), equipment_power_density: self.equipment_power_density.clone(), schedule: self.schedule.clone() }
+        SpaceConditionsPatch { occupancy: self.occupancy.clone(), occupancy_density: self.occupancy_density.clone(), heating_setpoint: self.heating_setpoint.clone(), cooling_setpoint: self.cooling_setpoint.clone(), ventilation_rate: self.ventilation_rate.clone(), air_change_rate: self.air_change_rate.clone(), lighting_power_density: self.lighting_power_density.clone(), equipment_power_density: self.equipment_power_density.clone(), schedule: self.schedule.clone() }
     }
 
     /// 🧩 The payload that provides exactly the fields `patch` names.
     pub fn from_patch(id: String, patch: SpaceConditionsPatch) -> Self {
-        Self { id, occupancy: patch.occupancy, occupancy_density: patch.occupancy_density, heating_setpoint: patch.heating_setpoint, cooling_setpoint: patch.cooling_setpoint, ventilation_rate: patch.ventilation_rate, lighting_power_density: patch.lighting_power_density, equipment_power_density: patch.equipment_power_density, schedule: patch.schedule }
+        Self { id, occupancy: patch.occupancy, occupancy_density: patch.occupancy_density, heating_setpoint: patch.heating_setpoint, cooling_setpoint: patch.cooling_setpoint, ventilation_rate: patch.ventilation_rate, air_change_rate: patch.air_change_rate, lighting_power_density: patch.lighting_power_density, equipment_power_density: patch.equipment_power_density, schedule: patch.schedule }
     }
 }
 

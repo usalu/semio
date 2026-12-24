@@ -377,12 +377,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Set 2 of 2: select the second surfaces or solids, then press Enter. u back",
-                "de": "Menge 2 von 2: zweite Flächen oder Körper auswählen, dann Enter. u zurück"
+                "en": "Select the second set, then press Enter",
+                "de": "Zweiten Satz wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Set 2 of 2: select the second surfaces or solids, then press Enter. u back",
-                "de": "Menge 2 von 2: zweite Flächen oder Körper auswählen, dann Enter. u zurück"
+                "en": "Select the second set, then press Enter",
+                "de": "Zweiten Satz wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -497,6 +497,48 @@
                 "tone": {"kind": "definition", "name": "secondTone"}
               }
             ]
+          },
+          {"kind": "result", "id": "result", "role": "result"},
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "volume"}]},
+                "quantity": "volume"
+              },
+              {
+                "id": "parts",
+                "label": {"native": {"en": "Parts", "de": "Teile"}, "reuse": {"en": "Parts", "de": "Teile"}},
+                "value": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "parts"}]},
+                "quantity": "count"
+              },
+              {
+                "id": "reason",
+                "label": {"native": {"en": "Not possible", "de": "Nicht möglich"}, "reuse": {"en": "Not possible", "de": "Nicht möglich"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "status"}]},
+                        "right": {"kind": "const", "value": "refused"}
+                      },
+                      {"kind": "definition", "name": "secondReady"}
+                    ]
+                  },
+                  "then": {"kind": "path", "root": "result", "segments": [{"kind": "field", "name": "reason"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "plain",
+                "tone": {"kind": "const", "value": "error"}
+              }
+            ]
           }
         ]
       }
@@ -514,8 +556,11 @@
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
-      "params": {"commandId": {"kind": "const", "value": "solid.booleanIntersection"}, "resultKind": {"kind": "const", "value": "booleanIntersection"}}
+      "action": "solid.intersection",
+      "params": {
+        "first": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]},
+        "second": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}
+      }
     }
   }
 }

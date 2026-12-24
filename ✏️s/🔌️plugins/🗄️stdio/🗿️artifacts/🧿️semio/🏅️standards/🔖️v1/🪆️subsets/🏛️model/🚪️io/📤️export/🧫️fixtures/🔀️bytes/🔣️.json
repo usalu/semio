@@ -1,0 +1,4 @@
+{
+  "spatial": [["site-guid", "site", null, "Site"], ["building-guid", "building", "site-guid", "House"], ["storey-guid", "storey", "building-guid", "Ground floor"]],
+  "walls": [["wall-guid", "storey-guid", [1.0, 2.0, 0.0]]]
+}

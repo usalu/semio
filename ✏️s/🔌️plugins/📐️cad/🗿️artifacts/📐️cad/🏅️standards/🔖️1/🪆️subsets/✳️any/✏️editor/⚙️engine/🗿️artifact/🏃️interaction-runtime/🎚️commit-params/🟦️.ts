@@ -1,7 +1,8 @@
-/** 🎚️ The optional commit parameters of the transform, feature, loft and curve commits: resolved, or refused by name with a localized reason. */
+/** 🎚️ The optional commit parameters of the blend, transform, feature, loft and curve commits: resolved, or refused by name with a localized reason. */
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { finiteOrNull, vec3OrNull } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { type LocalizedLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
+import { BLEND_REFUSALS } from "../../../🎬️actions/🎰️interaction-state/🎨️edge-blend/🗣️refusals/🟦️.ts";
 
 /** 🛑️ A commit whose operands are invalid or cannot be honoured, with the reason in both languages. */
 export class CommitRefusal extends Error {
@@ -12,9 +13,16 @@ export class CommitRefusal extends Error {
   }
 }
 
-type ParamKind = "ids" | "id" | "point" | "optionalPoint" | "unit" | "number" | "positive" | "flag" | "count" | "degree" | "points" | "sections" | "wire" | "wireList" | "network";
+type ParamKind = "ids" | "several" | "id" | "point" | "optionalPoint" | "unit" | "number" | "positive" | "flag" | "count" | "degree" | "points" | "sections" | "wire" | "wireList" | "network";
 
 const COMMIT_PARAMS: Readonly<Record<string, Readonly<Record<string, ParamKind>>>> = {
+  "edit.fillet": { edges: "ids", radius: "positive" },
+  "edit.chamfer": { edges: "ids", distance: "positive" },
+  "solid.union": { targets: "several" },
+  "solid.intersection": { first: "ids", second: "ids" },
+  "solid.difference": { base: "ids", cutters: "ids" },
+  "edit.split": { targets: "ids", cutters: "ids" },
+  "edit.trim": { targets: "ids", cutters: "ids" },
   "transform.copy": { targets: "ids", from: "point", to: "point", count: "count", spacing: "optionalPoint" },
   "transform.rotate": { targets: "ids", center: "point", angle: "number", keepOriginal: "flag" },
   "transform.mirror": { targets: "ids", start: "point", end: "point", keepOriginal: "flag" },
@@ -41,6 +49,7 @@ const record = (value: unknown): boolean => typeof value === "object" && value !
 
 const HOLDS: Readonly<Record<ParamKind, (value: unknown) => boolean>> = {
   ids: (value) => list(value, 1, (entry) => idOf(entry) !== null),
+  several: (value) => list(value, 1, (entry) => idOf(entry) !== null) && new Set((value as readonly unknown[]).map(idOf)).size >= 2,
   id: (value) => typeof value === "string" && value.length > 0,
   point: (value) => vec3OrNull(value) !== null,
   optionalPoint: (value) => vec3OrNull(value) !== null,
@@ -61,7 +70,15 @@ const HOLDS: Readonly<Record<ParamKind, (value: unknown) => boolean>> = {
 };
 
 const REASONS: Readonly<Record<string, readonly [string, string]>> = {
+  edges: [BLEND_REFUSALS["no-edges"].en, BLEND_REFUSALS["no-edges"].de],
+  radius: ["The radius must be greater than zero.", "Der Radius muss größer als null sein."],
+  distance: ["The distance must be greater than zero.", "Der Abstand muss größer als null sein."],
   targets: ["Select at least one object.", "Wähle mindestens ein Objekt."],
+  "solid.union targets": ["A union needs at least two solids.", "Eine Vereinigung braucht mindestens zwei Volumenkörper."],
+  first: ["Select at least one object for the first set.", "Wähle mindestens ein Objekt für die erste Menge."],
+  second: ["Select at least one object for the second set.", "Wähle mindestens ein Objekt für die zweite Menge."],
+  base: ["Select at least one base object.", "Wähle mindestens ein Basisobjekt."],
+  cutters: ["Select at least one cutter.", "Wähle mindestens ein Schneidwerkzeug."],
   faceIds: ["Select at least one face.", "Wähle mindestens eine Fläche."],
   wireId: ["Select a wire.", "Wähle einen Linienzug."],
   count: ["The number of copies must be a whole number from 1 to 256.", "Die Anzahl der Kopien muss eine ganze Zahl von 1 bis 256 sein."],
@@ -117,7 +134,7 @@ export function admitCommitParams(action: string, params: Readonly<Record<string
   const { resolved, refused } = resolveCommitParams(action, given);
   if (refused.length === 0) return resolved;
   const name = refused[0]!;
-  throw new CommitRefusal(...(REASONS[name] ?? ([`The parameter "${name}" is missing or not allowed here.`, `Der Parameter „${name}“ fehlt oder ist hier nicht erlaubt.`] as const)));
+  throw new CommitRefusal(...(REASONS[`${action} ${name}`] ?? REASONS[name] ?? ([`The parameter "${name}" is missing or not allowed here.`, `Der Parameter „${name}“ fehlt oder ist hier nicht erlaubt.`] as const)));
 }
 
 /** 🪞️ Where a geometric transform commit puts a point. */

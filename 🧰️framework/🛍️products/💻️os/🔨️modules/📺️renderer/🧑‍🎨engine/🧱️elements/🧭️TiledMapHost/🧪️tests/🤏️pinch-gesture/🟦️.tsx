@@ -99,6 +99,7 @@ function createStubSession(initialCamera: StubCamera = surfacePinchFixture.gestu
     featuresInPolygonJson: () => "{}",
     hitTestFeatureJson: vi.fn((_x: number, _y: number) => JSON.stringify(feature)),
     featureScreenJson: () => "null",
+    lonLatAtScreenJson: () => "null",
     currentLodJson: () => "{}",
     setMapThemeJson: call("setMapThemeJson"),
     rendererReady: () => true,

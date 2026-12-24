@@ -46,7 +46,7 @@ fn original_receiving_uses_the_layout_protocol_tag_for_the_page_drawing() {
 
 #[test]
 fn every_protocol_tag_round_trips_a_committed_witness() {
-    use protocol::SemanticMutation as _;
+    use semio_os_kernel::SemanticMutation as _;
     let witnesses = crate::parity::witnesses();
     let mut tags = std::collections::BTreeSet::new();
     for record in COMPONENT_PROTOCOL_SEMIO.lines().filter_map(|line| line.strip_prefix("record ")) {

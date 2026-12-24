@@ -11,6 +11,12 @@
 import { ButtonGroup, ButtonGroupItem } from "@semio-tech/ui-react";
 import { createIconComponent } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "button-group-default": "Views" } },
+  de: { translation: { "button-group-default": "Ansichten" } },
+});
 
 // 🔘️#region 🧵️ButtonGroup
 const Box = createIconComponent("box");

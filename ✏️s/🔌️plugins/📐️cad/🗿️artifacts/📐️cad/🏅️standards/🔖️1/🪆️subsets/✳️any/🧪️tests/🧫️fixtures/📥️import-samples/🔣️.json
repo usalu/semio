@@ -1,0 +1,25 @@
+{
+  "schema": "cad.io.import-samples",
+  "unit": "m",
+  "samples": [
+    {
+      "file": "🧱️two-parts.obj",
+      "writer": "three.js OBJExporter",
+      "objects": [
+        { "name": "Slab", "size": [4, 3, 0.2], "color": null },
+        { "name": "Wall", "size": [4, 0.3, 2.5], "color": null }
+      ]
+    },
+    {
+      "file": "🧱️two-parts.glb",
+      "writer": "glTF-Transform NodeIO",
+      "objects": [
+        { "name": "Slab", "size": [4, 3, 0.2], "color": "#a8a8a1" },
+        { "name": "Wall", "size": [4, 0.3, 2.5], "color": "#a64f3b" }
+      ]
+    },
+    { "file": "🧱️wall.stl", "writer": "three.js STLExporter", "objects": [{ "name": "exported", "size": [4, 0.3, 2.5], "color": null }] },
+    { "file": "🧱️wall.ply", "writer": "three.js PLYExporter", "objects": [{ "name": null, "size": [4, 0.3, 2.5], "color": null }] },
+    { "file": "🧱️opencascade-solid.step", "writer": "Open CASCADE 8.0 (millimetres)", "objects": [{ "name": null, "size": [0.01, 0.01, 0.01], "color": null }] }
+  ]
+}

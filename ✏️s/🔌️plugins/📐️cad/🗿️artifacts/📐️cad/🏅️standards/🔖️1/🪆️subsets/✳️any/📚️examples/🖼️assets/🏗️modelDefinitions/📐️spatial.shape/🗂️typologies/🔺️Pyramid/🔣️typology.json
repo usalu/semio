@@ -1,0 +1,34 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.pyramid",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Pyramid",
+      "de": "Pyramide"
+    },
+    "reuse": {
+      "en": "Pyramid",
+      "de": "Pyramide"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Typology produced by solid.pyramid.",
+      "de": "Typologie, die von solid.pyramid erzeugt wird."
+    },
+    "reuse": {
+      "en": "Typology produced by solid.pyramid.",
+      "de": "Typologie, die von solid.pyramid erzeugt wird."
+    }
+  },
+  "actions": [
+    "solid.pyramid"
+  ],
+  "interactions": [
+    "solid.pyramid"
+  ],
+  "primitiveKinds": [
+    "solid"
+  ]
+}

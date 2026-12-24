@@ -15,6 +15,69 @@ impl WorldAuthorityState {
 }
 
 impl WorldInteractionAuthority {
+    /// 🖌️ The samples of the open terrain stroke, for its preview.
+    pub fn terrain_press_samples(&self) -> Option<&[[u32; 2]]> {
+        self.terrain_press.as_ref().map(WorldTerrainStroke::samples)
+    }
+
+    /// 📏️ Reads the pointer for the terrain overlay buttons and the measure utility; `true` consumes the intent. A click is a
+    /// press released in place, so camera drags never pick. Escape arrives as a blur cancel and clears the measurement.
+    fn terrain_overlay_intent(&mut self, session: &WorldSessionState, camera: &WorldCameraState, terrain: &WorldTerrainState, intent: &WorldInteractionIntent) -> bool {
+        let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
+        if self.terrain_button_press {
+            if matches!(intent.phase, WorldInteractionPhase::Cancel | WorldInteractionPhase::Close) || !intent.down {
+                self.terrain_button_press = false;
+            }
+            return button || intent.down && intent.button == 0;
+        }
+        if button && intent.down {
+            if let Some(action) = terrain.terrain_overlay_action_at(intent.x, intent.y) {
+                match action {
+                    TerrainOverlayAction::ClearMeasure => self.terrain_measure.clear(),
+                    TerrainOverlayAction::Retry | TerrainOverlayAction::Cancel => self.terrain_load_request = Some(action),
+                }
+                self.terrain_button_press = true;
+                return true;
+            }
+        }
+        if intent.phase == WorldInteractionPhase::Cancel && WorldCancelReason::from_button(intent.button) == WorldCancelReason::Blur {
+            self.terrain_measure.clear();
+        }
+        if !terrain.terrain_measure_active() {
+            self.terrain_measure_press = None;
+            return false;
+        }
+        let hit = || {
+            if terrain.terrain_measure_panel.is_some_and(|panel| panel.contains(intent.x, intent.y)) {
+                return None;
+            }
+            let (x, y, viewport) = pointer_in_pick_rect(session, intent.x, intent.y)?;
+            let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&camera.orbit.to_camera(), camera.projection_spec, x, y, viewport.w, viewport.h);
+            terrain.pick_terrain_grid(origin.to_array().map(f64::from), direction.to_array().map(f64::from)).map(|hit| hit.coordinates)
+        };
+        match intent.phase {
+            WorldInteractionPhase::PointerButton if intent.button == 0 => {
+                if intent.down {
+                    self.terrain_measure_press = Some([intent.x, intent.y]);
+                } else if let Some([x, y]) = self.terrain_measure_press.take() {
+                    if (intent.x - x).hypot(intent.y - y) <= CLICK_DRAG_THRESHOLD_PX {
+                        if let Some(point) = hit() {
+                            self.terrain_measure.pick(point);
+                        }
+                    }
+                }
+            }
+            WorldInteractionPhase::PointerMove if !intent.down => self.terrain_measure.pointer = hit(),
+            WorldInteractionPhase::PointerLeave => {
+                self.terrain_measure.pointer = None;
+                self.terrain_measure_press = None;
+            }
+            WorldInteractionPhase::Wheel | WorldInteractionPhase::Cancel | WorldInteractionPhase::Close => self.terrain_measure_press = None,
+            _ => {}
+        }
+        false
+    }
+
     fn terrain_position_move(&mut self, session: &WorldSessionState, camera: &WorldCameraState, terrain: &WorldTerrainState, intent: &WorldInteractionIntent) -> Option<Option<WorldInteractionPlan>> {
         if matches!(intent.phase, WorldInteractionPhase::PointerLeave | WorldInteractionPhase::Cancel | WorldInteractionPhase::Wheel | WorldInteractionPhase::Close)
             || intent.button != 0
@@ -72,6 +135,16 @@ impl WorldInteractionAuthority {
         if !pressed && !stroke.as_ref().is_some_and(|stroke| stroke.is_current(terrain.terrain_revision, brush_digest)) {
             return Some(None);
         }
+        let stroke = match stroke {
+            Some(stroke) if !pressed && stroke.limited() => {
+                if released {
+                    return Some(plan_world3d_terrain_edit(session, intent.generation, brush, stroke));
+                }
+                self.terrain_press = Some(stroke);
+                return Some(None);
+            }
+            stroke => stroke,
+        };
         let Some((x, y, viewport)) = pointer_in_pick_rect(session, intent.x, intent.y) else { return Some(None) };
         let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(
             &camera.orbit.to_camera(), camera.projection_spec, x, y, viewport.w, viewport.h,
@@ -79,12 +152,12 @@ impl WorldInteractionAuthority {
         let Some(hit) = terrain.pick_terrain_sample(origin.to_array().map(f64::from), direction.to_array().map(f64::from)) else { return Some(None) };
         if pressed {
             self.terrain_press = Some(WorldTerrainStroke::new(hit, terrain.terrain_revision, brush_digest));
+            self.terrain_stroke_limited = false;
             return Some(None);
         }
         let mut stroke = stroke.expect("a continued terrain stroke has a live press");
-        if !stroke.sample(hit, brush.arguments.radius, released) {
-            return Some(None);
-        }
+        stroke.sample(hit, brush.arguments.radius, released);
+        self.terrain_stroke_limited = stroke.limited();
         if released {
             return Some(plan_world3d_terrain_edit(session, intent.generation, brush, stroke));
         }
@@ -226,6 +299,11 @@ impl WorldInteractionAuthority {
                 context.consume_fuel(1);
                 return WorldInteractionAuthorityStep::Pending;
             }
+            if let Some(cursor) = self.owed_tool_hover(session_state, camera_state, selection_state) {
+                self.active = Some(WorldInteractionActive::ToolPick { cursor });
+                context.consume_fuel(1);
+                return WorldInteractionAuthorityStep::Pending;
+            }
             if selection_state.engaged_everywhere() {
                 camera_state.camera_sync.hover_owed = false;
             }
@@ -250,6 +328,11 @@ impl WorldInteractionAuthority {
             self.faulted = true;
             return WorldInteractionAuthorityStep::Fault;
         }
+        if self.terrain_overlay_intent(session_state, camera_state, terrain_state, &intent) {
+            self.queue.retire_front(intent.generation);
+            context.consume_fuel(1);
+            return WorldInteractionAuthorityStep::Complete;
+        }
         if let Some(plan) = self.terrain_position_move(session_state, camera_state, terrain_state, &intent)
             .or_else(|| self.terrain_stroke(session_state, camera_state, terrain_state, &intent))
         {
@@ -265,6 +348,9 @@ impl WorldInteractionAuthority {
             if intent.phase == WorldInteractionPhase::PointerButton && !intent.down {
                 camera_state.camera_sync.owed = true;
             }
+        }
+        if let Some(step) = self.step_tool_pick(session_state, camera_state, selection_state, scene_state, &intent, context) {
+            return step;
         }
         if let Some(step) = self.step_handle_drag(session_state, camera_state, &intent, input, context) {
             return step;
@@ -445,6 +531,11 @@ impl WorldInteractionAuthority {
                     return WorldInteractionAuthorityStep::Complete;
                 }
             }
+        }
+        if self.marquee.is_none() && world_tool_pick_silences(selection_state, &intent) {
+            self.queue.retire_front(intent.generation);
+            context.consume_fuel(1);
+            return WorldInteractionAuthorityStep::Complete;
         }
         if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && !intent.down && session_state.active_utility == "brush" {
             match WorldBrushCommitJob::new(session_state, gumball_state, intent.generation) {
@@ -835,6 +926,7 @@ impl WorldInteractionAuthority {
                 }
             }
 
+            WorldInteractionActive::ToolPick { cursor } => self.step_tool_pick_cursor(cursor, session_state, selection_state, interaction_state, scene_state, generation, context),
             WorldInteractionActive::MarqueePick { mut cursor, retirement } => {
                 if let Some(outcome) = retirement {
                     if cursor.close_step() {

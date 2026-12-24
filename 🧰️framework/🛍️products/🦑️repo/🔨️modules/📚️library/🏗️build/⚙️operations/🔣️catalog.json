@@ -329,7 +329,7 @@
     {
       "name": "--json",
       "value": "none",
-      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "claim", "serve"],
+      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "claim", "serve", "run-record"],
       "description": { "en": "Print lists as JSON instead of one entry per line.", "de": "Gibt Listen als JSON statt eines Eintrags je Zeile aus." }
     },
     {
@@ -773,6 +773,10 @@
     {"name":"--platform","value":"required","valueName":"os-arch","operations":["fleet"],"description":{"en":"Require an operating system and architecture for a fleet operation, for example win32-x64.","de":"Verlangt ein Betriebssystem und eine Architektur für eine Flottenoperation, zum Beispiel win32-x64."}},
     {"name":"--capability","value":"required","valueName":"name","operations":["fleet"],"description":{"en":"Filter eligible workers by capability.","de":"Filtert passende Worker nach Fähigkeit."}},
     {"name":"--headroom","value":"required","valueName":"megabytes","operations":["fleet"],"description":{"en":"Minimum available memory of an eligible worker.","de":"Verfügbarer Mindestspeicher eines passenden Workers."}},
+    {"name":"--to","value":"required","valueName":"origin","operations":["fleet"],"description":{"en":"fleet agents send: the machine a keyed notice goes to.","de":"fleet agents send: die Maschine, an die eine Meldung mit Schlüssel geht."}},
+    {"name":"--notice","value":"required","valueName":"key","operations":["fleet"],"description":{"en":"fleet agents send: stable key of a notice; the same key is delivered once.","de":"fleet agents send: fester Schlüssel einer Meldung; derselbe Schlüssel wird einmal zugestellt."}},
+    {"name":"--en","value":"required","valueName":"text","operations":["fleet"],"description":{"en":"fleet agents send: the English text of a keyed notice.","de":"fleet agents send: der englische Text einer Meldung mit Schlüssel."}},
+    {"name":"--de","value":"required","valueName":"text","operations":["fleet"],"description":{"en":"fleet agents send: the German text of a keyed notice.","de":"fleet agents send: der deutsche Text einer Meldung mit Schlüssel."}},
     {"name":"--seconds","value":"required","valueName":"n","operations":["fleet"],"description":{"en":"Time budget of a fleet operation in seconds.","de":"Zeitbudget einer Flottenoperation in Sekunden."}},
     {
       "name": "--operation",
@@ -1542,12 +1546,13 @@
       "effect": "command",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "stage test <stage> [--json] [--language <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--language <en|de>] [--] [<file>...] | stage lock <stage> [--stale] [--json] [--language <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language <en|de>] -- <cargo args>",
+      "synopsis": "stage quickcheck <stage> [--json] [--language <en|de>] | stage test <stage> [--json] [--language <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--language <en|de>] [--] [<file>...] | stage lock <stage> [--stale] [--json] [--language <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language <en|de>] -- <cargo args>",
       "summary": { "en": "Test, type-check, re-lock or build a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet, prüft die Typen, erzeugt die Cargo-Locks neu oder baut einen vorbereiteten Änderungssatz in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
       "subcommands": [
+        { "name": "quickcheck", "synopsis": "stage quickcheck <stage>", "flags": ["--json"], "summary": { "en": "Type-check the staged files alone against live plus stage, without an overlay and in seconds; importers are not checked, the landing gate does that. Run it before a stage is queued for landing.", "de": "Prüft die Typen allein der vorbereiteten Dateien gegen Live plus Stage, ohne Overlay und in Sekunden; Importeure werden nicht geprüft, das übernimmt das Landungs-Gate. Vor dem Einreihen einer Stage zur Landung ausführen." } },
         { "name": "test", "synopsis": "stage test <stage> [--] [<file>...]", "flags": ["--json"], "summary": { "en": "Run the test files in the overlay of the stage (without files: the declared and affected tests of the staged paths, as the land check selects them).", "de": "Führt die Testdateien im Overlay der Stage aus (ohne Dateien: die deklarierten und betroffenen Tests der vorbereiteten Pfade, wie die Landungsprüfung sie wählt)." } },
         { "name": "typecheck", "synopsis": "stage typecheck <stage> [--] [<file>...]", "flags": ["--json"], "summary": { "en": "Type-check files in the overlay of the stage (without files: the staged scripts and the importers of the deleted ones).", "de": "Prüft die Typen von Dateien im Overlay der Stage (ohne Dateien: die vorbereiteten Skripte und die Importeure der gelöschten)." } },
         { "name": "lock", "synopsis": "stage lock <stage> [--stale]", "flags": ["--json", "--stale"], "summary": { "en": "Regenerate offline, in the overlay of the stage, the Cargo.lock of every workspace whose Cargo.toml the stage changes, adds or deletes (the path-dependency closure), with --stale also every Cargo.lock that fails the lock check, check that each lock resolves its manifests and stage the locks, so that repo land applies manifests and locks atomically; progress per workspace, Ctrl-C stages nothing.", "de": "Erzeugt offline im Overlay der Stage die Cargo.lock jedes Workspaces neu, dessen Cargo.toml die Stage ändert, hinzufügt oder löscht (der Abschluss der Pfadabhängigkeiten), mit --stale zudem jede Cargo.lock, die die Lock-Prüfung nicht besteht, prüft, dass jede Lock ihre Manifeste auflöst, und bereitet die Locks vor, damit repo land Manifeste und Locks atomar anwendet; Fortschritt je Workspace, Strg-C bereitet nichts vor." } },
@@ -2168,7 +2173,7 @@
         },
         { "name": "clear", "synopsis": "cache clear", "flags": [], "summary": { "en": "Empty the cache and print a CacheClear.", "de": "Leert den Cache und gibt einen CacheClear aus." } }
       ],
-      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--resource", "--deep", "--remote", "--repair", "--tasks", "--action-key", "--task", "--unreferenced"],
+      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--resource", "--within", "--deep", "--remote", "--repair", "--tasks", "--action-key", "--task", "--unreferenced"],
       "examples": [
         { "command": "repo cache status", "description": { "en": "Show every cache partition and area against its budget.", "de": "Zeigt jede Cache-Partition und jeden Bereich gegen sein Budget." } },
         { "command": "repo cache gc --dry-run", "description": { "en": "List what the collector would remove.", "de": "Listet auf, was der Sammler entfernen würde." } },
@@ -2417,7 +2422,7 @@
       "nativeHandlers": ["rust_change::try_run", "fleet::try_run"],
       "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
       "requires": "none",
-      "synopsis": "fleet status|hostname|broken|schedule|collect|run|why-not-ready|mesh",
+      "synopsis": "fleet status|hostname|broken|schedule|collect|run|why-not-ready|mesh|agents",
       "summary": {
         "en": "Show one picture of the shared workspace: who runs what (phase, progress, age, priority, code freshness), the queues with waiting-time estimates, memory admitted against really used, the Bazel servers, storage against its budgets, the sealed implementation and the last graph generation.",
         "de": "Zeigt ein Gesamtbild des gemeinsamen Arbeitsbereichs: wer was ausführt (Phase, Fortschritt, Alter, Priorität, Aktualität des Codes), die Warteschlangen mit Wartezeitschätzungen, zugesagter gegen tatsächlich genutzten Speicher, die Bazel-Server, den Speicher auf dem Datenträger gegen seine Budgets, die versiegelte Implementierung und die letzte Graph-Generation."
@@ -2484,6 +2489,15 @@
           "summary": {
             "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read, lost, service) on one peer, prints its answer and exits with its status (listing, read, lost and sweep-lost take their request object with --input=<json>, or --input=- from standard input, for example --input={\"paths\":[\"Cargo.toml\"]}; a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
             "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read, lost, service) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (listing, read, lost und sweep-lost nehmen ihr Anfrageobjekt mit --input=<json> oder --input=- von der Standardeingabe, zum Beispiel --input={\"paths\":[\"Cargo.toml\"]}; ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
+          }
+        },
+        {
+          "name": "agents",
+          "flags": ["--json", "--all", "--to", "--notice", "--en", "--de"],
+          "synopsis": "fleet agents list | fleet agents send <origin>[/<session>]|all <text...|-> [--reply-to=<id>] [--hours=<n>] | fleet agents inbox [--all] | fleet agents send --to=<origin> --notice=<key> --en=<text> --de=<text> | fleet agents status <id> | fleet agents hook <start|prompt|tool> | fleet agents service [--watch]",
+          "summary": {
+            "en": "See which agents run on which machine and message them: list shows the signed directory of every machine, send delivers a signed message to an agent, a machine or all machines, inbox shows unread messages (information from another agent, never the user's approval), status shows delivery and read receipts.",
+            "de": "Zeigt, welche Agenten auf welcher Maschine laufen, und schreibt ihnen: list zeigt das signierte Verzeichnis jeder Maschine, send stellt eine signierte Nachricht an einen Agenten, eine Maschine oder alle Maschinen zu, inbox zeigt ungelesene Nachrichten (Information eines anderen Agenten, nie eine Zustimmung des Benutzers), status zeigt Zustell- und Lesebestätigungen."
           }
         },
         {

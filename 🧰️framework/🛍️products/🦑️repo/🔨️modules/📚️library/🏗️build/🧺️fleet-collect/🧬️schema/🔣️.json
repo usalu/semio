@@ -384,6 +384,38 @@
       "en": "{class} failed: {message}",
       "de": "{class} schlug fehl: {message}"
      },
+     "reason.store-idle": {
+      "en": "content store, nothing to collect",
+      "de": "Inhaltsspeicher, nichts zu bereinigen"
+     },
+     "reason.store-collected": {
+      "en": "content store after its collection",
+      "de": "Inhaltsspeicher nach seiner Bereinigung"
+     },
+     "reason.pinned": {
+      "en": "pinned by a live holder",
+      "de": "von einem lebenden Halter festgehalten"
+     },
+     "reason.held": {
+      "en": "held by a unit-cache entry",
+      "de": "von einem Unit-Cache-Eintrag gehalten"
+     },
+     "reason.leased": {
+      "en": "leased by a running input transfer",
+      "de": "von einer laufenden Eingabeübertragung geliehen"
+     },
+     "reason.linked": {
+      "en": "hard-linked from outside the store",
+      "de": "von außerhalb des Speichers hart verlinkt"
+     },
+     "reason.expired": {
+      "en": "its lease ended",
+      "de": "die Leihfrist ist abgelaufen"
+     },
+     "reason.unreferenced": {
+      "en": "referenced by nothing",
+      "de": "von nichts referenziert"
+     },
      "reason.outside-roots": {
       "en": "outside the declared roots",
       "de": "außerhalb der deklarierten Wurzeln"

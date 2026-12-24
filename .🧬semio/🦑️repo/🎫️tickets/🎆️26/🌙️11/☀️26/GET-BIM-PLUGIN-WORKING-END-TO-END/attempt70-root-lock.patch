@@ -1,0 +1,10 @@
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -27409,7 +27409,6 @@
+  "semio-ui-prepared",
+  "semio-ui-prepared-staging",
+  "semio-ui-render",
+- "semio-ui-scene",
+  "semio-ui-scene-plane",
+  "semio-ui-text",
+  "semio-ui-theme",

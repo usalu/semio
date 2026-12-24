@@ -31,6 +31,18 @@ export function parseBimWorksetVisibility(value: unknown, at = "$"): BimWorksetV
   const row = exact(value, at, ["workset", "visible"]);
   return { workset: text(row.workset, `${at}.workset`), visible: flag(row.visible, `${at}.visible`) };
 }
+/** 🎥️ The camera a window last had on one view. */
+export interface BimViewPose {
+  view: string;
+  x: number;
+  y: number;
+  zoom: number;
+}
+/** 🚪️ Parses one exact remembered camera. */
+export function parseBimViewPose(value: unknown, at = "$"): BimViewPose {
+  const row = exact(value, at, ["view", "x", "y", "zoom"]);
+  return { view: text(row.view, `${at}.view`), x: num(row.x, `${at}.x`), y: num(row.y, `${at}.y`), zoom: num(row.zoom, `${at}.zoom`) };
+}
 /** 🎚️ Persisted section or elevation view and navigation of one exact BIM section window. */
 export interface BimSectionWindowConfig {
   view: string;
@@ -40,6 +52,7 @@ export interface BimSectionWindowConfig {
   hiddenElements: string[];
   selectedOptions: BimOptionSelection[];
   worksetVisibility: BimWorksetVisibility[];
+  cameras: BimViewPose[];
 }
 /** 🧬️ The one `replace` mutation of BimSectionWindowConfig: its payload is the window's whole configuration; its diff names only the fields that differ from the base. */
 export type BimSectionWindowConfigMutation = { kind: "replace"; config: BimSectionWindowConfig };
@@ -47,7 +60,7 @@ export type BimSectionWindowConfigMutation = { kind: "replace"; config: BimSecti
 export type BimSectionWindowConfigDiff = Partial<BimSectionWindowConfig>;
 /** 🚪️ Parses one exact BimSectionWindowConfig. */
 export function parseBimSectionWindowConfig(value: unknown): BimSectionWindowConfig {
-  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility"]);
+  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility", "cameras"]);
   return {
     view: text(row.view, "$.view"),
     framed: flag(row.framed, "$.framed"),
@@ -56,6 +69,7 @@ export function parseBimSectionWindowConfig(value: unknown): BimSectionWindowCon
     hiddenElements: list(row.hiddenElements, "$.hiddenElements", text),
     selectedOptions: list(row.selectedOptions, "$.selectedOptions", parseBimOptionSelection),
     worksetVisibility: list(row.worksetVisibility, "$.worksetVisibility", parseBimWorksetVisibility),
+    cameras: list(row.cameras, "$.cameras", parseBimViewPose),
   };
 }
 /** 🔺️ The sparse diff one exact BimSectionWindowConfig mutation produces over `base`. */

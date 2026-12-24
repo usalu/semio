@@ -1,0 +1,5 @@
+{
+  "mutation": "reorderLayer",
+  "layerId": "layer-2",
+  "newIndex": 1
+}

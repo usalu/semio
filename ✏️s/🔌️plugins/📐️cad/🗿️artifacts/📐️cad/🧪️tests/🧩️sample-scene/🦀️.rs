@@ -38,5 +38,6 @@ pub fn sample_object(id: &str, origin: [f64; 3]) -> semio_s_artifact_cad_cad_mod
         extent: Some([1.0, 1.0, 1.0]),
         solid_handle: Some(format!("solid-{id}")),
         primitives: vec![semio_s_artifact_cad_cad_model::geometry::CadPrimitiveSlot { slot: "solid".into(), primitive_id: format!("solid-{id}"), kind: "solid".into() }],
+        styling: Default::default(),
     }
 }

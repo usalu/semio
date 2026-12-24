@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "surface.planar",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Planar Surface", "de": "Ebene Fläche" },
+    "reuse": { "en": "Planar Surface", "de": "Ebene Fläche" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

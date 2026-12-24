@@ -20,8 +20,8 @@ fn page_bytes(payload: &RetainedJobPayload) -> Vec<u8> {
     (0..payload.page_count()).flat_map(|index| payload.page(index).expect("retained output page").iter().copied()).collect()
 }
 
-fn seen_step(job: &mut EnergyJob, context: &mut StepContext<'_>) -> Result<Seen,OriginalTurnFailure> {
-    Ok(match InteractiveJob::step(job, context)? {
+fn seen_step(job: &mut EnergyJob, caller: &mut OriginalEnergyCaller, grant: RetainedCloneGrant, fuel: u64, deadline_us: u64) -> Result<Seen,OriginalTurnFailure> {
+    caller.step_job(job, grant, fuel, deadline_us, |outcome| match outcome {
         None | Some(JobOutcomeBorrow::Yield { .. }) => Seen::Yield,
         Some(JobOutcomeBorrow::PreviewReady { .. }) => Seen::Preview,
         Some(JobOutcomeBorrow::CheckpointReady { .. }) => Seen::Checkpoint,
@@ -35,12 +35,13 @@ use crate::sim::testing::OriginalEnergyCaller;
 fn prepare_input_identity(job:&mut EnergyJob,caller:&mut OriginalEnergyCaller){for _ in 0..1_000_000{if caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|Ok(job.step_input_identity(cx))).unwrap().expect("original complete input identity"){return}}panic!("original input identity remained pending")}
 fn build_checkpoint_packet(job:&mut EnergyJob,caller:&mut OriginalEnergyCaller)->EnergyWirePacket{prepare_input_identity(job,caller);let hour_index = job.hour_index as u64;job.start_wire(EnergyWireKind::Checkpoint,hour_index,JobPayloadStream::CheckpointState).expect("checkpoint preflight");for _ in 0..1_000_000{if caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|Ok(job.step_wire_build(cx))).unwrap().expect("original checkpoint fragment"){return job.wire_ready.take().expect("sealed original checkpoint")}}panic!("original checkpoint did not seal")}
 fn retained_test_packet(_operation:Operation,identity:EnergyWireIdentity,bytes:&[u8],caller:&mut OriginalEnergyCaller)->EnergyWirePacket{
- use semio_framework_job_payload::{JobPayloadPageSource,RetainedPayloadBuilder};
- let mut builder:Option<Box<RetainedPayloadBuilder>>=None;let mut preborn=Some(JobPayloadPageSource::new());let mut payload=None;let mut written=false;
+ use semio_framework_job_payload::{JobPayloadPageSource,RetainedPayloadBuilder,JOB_PAYLOAD_PAGE_BYTES};
+ let mut builder:Option<Box<RetainedPayloadBuilder>>=None;let mut preborn:Option<JobPayloadPageSource>=None;let mut admitted=false;let mut payload=None;let mut written=false;
  for _ in 0..4096{
   caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|{
    if builder.is_none(){let turn=RetainedPayloadBuilder::admit_boxed(JobPayloadStream::CheckpointState,&mut builder,&*cx);semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(())}
    let b=builder.as_mut().unwrap();
+   if b.is_initialized()&&!admitted{let turn=JobPayloadPageSource::admit(JOB_PAYLOAD_PAGE_BYTES,cx.retained_grant());let turn=semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|page|match page{Some((page,progress))=>{preborn=Some(page);admitted=true;RetainedCloneStep::Complete(progress)}None=>RetainedCloneStep::Progress(Default::default())})};semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(())}
    let (turn,writing)=if !b.is_initialized(){(b.advance_initialization(&*cx),false)}
     else if preborn.is_some(){(b.accept_original_page(&mut preborn,cx),false)}
     else if !written&&b.staged_page_len().is_none(){(b.begin_staged_page_funded(cx),false)}
@@ -54,15 +55,15 @@ fn retained_test_packet(_operation:Operation,identity:EnergyWireIdentity,bytes:&
   }).expect("same original checkpoint page binding and retained sealed candidate");
   if payload.is_some(){break;}
  }
- assert!(preborn.is_none());
+ assert!(admitted&&preborn.is_none());
  EnergyWirePacket{kind:EnergyWireKind::Checkpoint,identity,payload:payload.expect("sealed original checkpoint payload"),preview:None,reservation:None}
 }
 fn step_restore(job:&mut EnergyRestoreJob,caller:&mut OriginalEnergyCaller)->Result<bool,EnergyWireRejection>{caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|Ok(job.step(cx))).expect("original restore source turn")}
 fn finish_restore(job:EnergyRestoreJob,caller:&mut OriginalEnergyCaller)->Result<EnergyJob,EnergyRestoreJob>{let mut input=Some(job);let mut output=None;let copied_bytes=std::mem::size_of::<EnergyRestoreJob>()+std::mem::size_of::<EnergyJob>();for _ in 0..4096{caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|{let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_depth==0{return Ok(())}output=Some(input.take().unwrap().finish(cx));cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()})?;Ok(())}).expect("original install retains candidate before receipt acceptance");if let Some(output)=output.take(){return output}}panic!("original install remained pending")}
 fn close_restore(job:&mut EnergyRestoreJob,caller:&mut OriginalEnergyCaller){for _ in 0..1_000_000{if job.terminal_is_empty(){return}caller.turn(ENERGY_BATCH_GRANT,64,u64::MAX,|cx|cx.with_original_retirement(|cx|job.close_step(cx))).expect("same original restore close");}panic!("original restore close remained pending")}
-fn close_rejected(job:&mut EnergyCheckpointRejected,caller:&mut OriginalEnergyCaller){for _ in 0..1_000_000{if job.terminal_is_empty(){return}let demand=job.close_demands().unwrap();caller.turn(ENERGY_BATCH_GRANT,64,u64::MAX,|cx|{crate::retirement::energy_retained_step(cx,demand,|loan|job.close_step(loan).map(|step|RetainedCloneStep::Progress(step.progress())))?;Ok(())}).expect("same original rejected restore close");}panic!("original rejected restore remained pending")}
-fn drive_energy_job_with_fuel(mut job:EnergyJob,caller:&mut OriginalEnergyCaller,fuel:u64)->(EnergyJob,Vec<EnergyJobPreview>,usize,Vec<u8>,std::time::Duration){let generation=job.operation.generation;let mut previews=Vec::new();let mut checkpoints=0;let mut worst=std::time::Duration::ZERO;let mut completed_bytes=None;for _ in 0..1_000_000{let start=Instant::now();let observed=caller.turn(ENERGY_BATCH_GRANT,fuel,u64::MAX,|cx|seen_step(&mut job,cx)).unwrap();worst=worst.max(start.elapsed());if let Some(mut lease)=job.take_commit_packet(generation).unwrap(){completed_bytes=Some(page_bytes(&lease.packet().payload));caller.close_packet(lease.packet_mut());let mut lease=Some(lease);caller.acknowledge(&mut job,&mut lease,EnergyWireKind::Commit);}match observed{Seen::Preview=>{let mut packet=job.take_preview_packet(generation).unwrap().unwrap();previews.push(packet.preview().unwrap().clone());caller.close_packet(&mut packet);},Seen::Checkpoint=>{let mut lease=job.take_checkpoint_packet(generation).unwrap().unwrap();caller.close_packet(lease.packet_mut());let mut lease=Some(lease);caller.acknowledge(&mut job,&mut lease,EnergyWireKind::Checkpoint);checkpoints+=1;},Seen::Complete(bytes)=>{caller.close_job(&mut job);return(job,previews,checkpoints,completed_bytes.unwrap_or(bytes),worst)},Seen::Yield=>{},other=>panic!("original energy replay ended with {other:?}")}}panic!("native original replay remained pending")}
-fn payload_bytes(mut payload:RetainedJobPayload,caller:&mut OriginalEnergyCaller)->Vec<u8>{let bytes=(0..payload.page_count()).flat_map(|i|payload.page(i).unwrap().iter().copied()).collect();while !payload.terminal_is_empty(){let demand=payload.retirement_demands().unwrap();caller.turn(ENERGY_BATCH_GRANT,64,u64::MAX,|cx|{crate::retirement::energy_retained_step(cx,demand,|loan|payload.close_step(loan))?;Ok(())}).unwrap();}bytes}
+fn close_rejected(job:&mut EnergyCheckpointRejected,caller:&mut OriginalEnergyCaller){for _ in 0..1_000_000{if job.terminal_is_empty(){return}let demand=job.close_demands().unwrap();caller.turn(ENERGY_BATCH_GRANT,64,u64::MAX,|cx|{crate::retirement::energy_effect_step(cx,demand,|effect|job.close_step(effect).map(|step|RetainedCloneStep::Progress(step.progress())))?;Ok(())}).expect("same original rejected restore close");}panic!("original rejected restore remained pending")}
+fn drive_energy_job_with_fuel(mut job:EnergyJob,caller:&mut OriginalEnergyCaller,fuel:u64)->(EnergyJob,Vec<EnergyJobPreview>,usize,Vec<u8>,std::time::Duration){let generation=job.operation.generation;let mut previews=Vec::new();let mut checkpoints=0;let mut worst=std::time::Duration::ZERO;let mut completed_bytes=None;for _ in 0..1_000_000{let start=Instant::now();let observed=seen_step(&mut job,caller,ENERGY_BATCH_GRANT,fuel,u64::MAX).unwrap();worst=worst.max(start.elapsed());if let Some(mut lease)=job.take_commit_packet(generation).unwrap(){completed_bytes=Some(page_bytes(&lease.packet().payload));caller.close_packet(lease.packet_mut());let mut lease=Some(lease);caller.acknowledge(&mut job,&mut lease,EnergyWireKind::Commit);}match observed{Seen::Preview=>{let mut packet=job.take_preview_packet(generation).unwrap().unwrap();previews.push(packet.preview().unwrap().clone());caller.close_packet(&mut packet);},Seen::Checkpoint=>{let mut lease=job.take_checkpoint_packet(generation).unwrap().unwrap();caller.close_packet(lease.packet_mut());let mut lease=Some(lease);caller.acknowledge(&mut job,&mut lease,EnergyWireKind::Checkpoint);checkpoints+=1;},Seen::Complete(bytes)=>{caller.close_job(&mut job);return(job,previews,checkpoints,completed_bytes.unwrap_or(bytes),worst)},Seen::Yield=>{},other=>panic!("original energy replay ended with {other:?}")}}panic!("native original replay remained pending")}
+fn payload_bytes(mut payload:RetainedJobPayload,caller:&mut OriginalEnergyCaller)->Vec<u8>{let bytes=(0..payload.page_count()).flat_map(|i|payload.page(i).unwrap().iter().copied()).collect();while !payload.terminal_is_empty(){let demand=payload.retirement_demands().unwrap();caller.turn(ENERGY_BATCH_GRANT,64,u64::MAX,|cx|{crate::retirement::energy_effect_step(cx,demand,|effect|payload.close_step(effect).result)?;Ok(())}).unwrap();}bytes}
 
 #[test]
 fn p7c2_wire_schema_maximum_plus_one_and_exact_restore_owner() {
@@ -189,7 +190,7 @@ fn p7c2_restored_commit_bytes_match_one_and_four_fuel_chronology() {
     let packet = loop {
         checkpoint_turns += 1;
         if checkpoint_turns > 100_000 { caller.close_job(&mut original); caller.finish(); panic!("one-fuel checkpoint must make finite progress"); }
-        match caller.turn(ENERGY_BATCH_GRANT,1,u64::MAX,|cx|seen_step(&mut original,cx)).expect("same original replay numerical turn") {
+        match seen_step(&mut original,&mut caller,ENERGY_BATCH_GRANT,1,u64::MAX).expect("same original replay numerical turn") {
             Seen::Preview => {
                 let mut packet = original.take_preview_packet(operation.generation).expect("fresh preview").expect("preview packet");
                 caller.close_packet(&mut packet);
@@ -257,7 +258,7 @@ fn cancelling_a_wire_build_mid_page_funds_the_whole_builder_release() {
             Ok(step)
         })).expect("funded builder close");
     }
-    assert!(job.wire_build.is_none() && job.builder_retiring.is_none());
+    assert!(job.terminal_is_empty(), "a terminal job holds neither a wire build nor a retiring builder");
     assert!(released >= std::mem::size_of::<semio_framework_job_payload::RetainedPayloadBuilder>(), "the box release is paid: {released}");
     caller.finish();
 }

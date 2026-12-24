@@ -81,6 +81,8 @@ pub struct World3dSceneInstanceEntry {
     pub component_source: Option<World3dSceneComponentSource>,
     #[serde(default)]
     pub component_pickable: Option<bool>,
+    #[serde(default)]
+    pub pick_kind: Option<String>,
     pub id: String,
     pub mesh_id: String,
     /// 🎯️ The TOPOLOGY target this rendered instance stands for — several instances of one channel
@@ -403,6 +405,8 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub shading: Option<String>,
     #[serde(default)]
+    pub tool_pick: Option<semio_os_infinite_world_components::WorldToolPickRequest>,
+    #[serde(default)]
     pub method: Option<String>,
     #[serde(default)]
     pub ids: Vec<String>,
@@ -517,6 +521,7 @@ pub fn world3d_scene_instance_interactions_are_bounded(instances: &[World3dScene
         && instances.iter().all(|instance| {
             instance.id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY
                 && instance.mesh_id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY
+                && instance.pick_kind.as_ref().is_none_or(|kind| kind.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY)
                 && instance.interaction_id.as_ref().is_none_or(|id| id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY)
                 && instance.interaction_granularity_id.as_ref().is_none_or(|id| id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY)
         })
@@ -688,6 +693,7 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
         interaction_state.instance_interaction_granularity_ids.insert(instance.id.clone(), instance.interaction_granularity_id.clone().expect("instance interaction granularity filtered above"));
     }
     interaction_state.component_unpickable_instance_ids = cursor.instances.iter().filter(|instance| instance.component_pickable == Some(false)).map(|instance| instance.id.clone()).collect();
+    interaction_state.instance_pick_kinds = cursor.instances.iter().filter_map(|instance| instance.pick_kind.clone().map(|kind| (instance.id.clone(), kind))).collect();
     scene_state.instance_positions.clear();
     for instance in &cursor.instances {
         scene_state.instance_positions.insert(instance.id.clone(), instance.position.unwrap_or([0.0; 3]));
@@ -839,7 +845,8 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     let component_ids:Vec<String>=record.component_ids.iter().filter_map(scene_component_id_text).collect();
     let (hovered_object,hovered_mode,hovered_id)=record.hovered_component.map_or((None,None,None),|hovered|(hovered.object_id,hovered.mode,hovered.id.as_ref().and_then(scene_component_id_text)));
     let gumball_target=record.gumball_target.filter(|target|target.iter().all(|value|value.is_finite()));
-    let changed=selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
+    let asked = selection_state.tool_pick.ask(record.tool_pick);
+    let changed=asked || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
         || gumball_state.gumball_active!=record.gumball_active
         || instance_hover_changed || selection_state.component_ids!=component_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
@@ -906,7 +913,19 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
 /// Idempotent: it advances the view revision only when it changed something.
 pub fn apply_world3d_pick_filter(session_state: &mut WorldSessionState, selection_state: &mut WorldSelectionState, scene_state: &mut WorldSceneState, filter: Option<semio_ui_declaration::ui::World3dPickGranularity>) {
     use semio_ui_declaration::ui::World3dPickGranularity as Granularity;
-    let Some(filter) = filter else { return };
+    let Some(filter) = filter else {
+        if std::mem::take(&mut selection_state.pick_filtered) {
+            selection_state.granularity = "object".into();
+            selection_state.selection_targets = WorldSelectionTargets::default();
+            selection_state.component_ids.clear();
+            selection_state.hovered_component_mode = None;
+            selection_state.hovered_component_id = None;
+            selection_state.hovered_component_object_id = None;
+            advance_world3d_view_revision(session_state, scene_state);
+        }
+        return;
+    };
+    selection_state.pick_filtered = true;
     let (granularity, targets) = match filter {
         Granularity::Shape => ("mesh", WorldSelectionTargets { vertex: false, edge: false, face: false }),
         Granularity::Face => ("face", WorldSelectionTargets { vertex: false, edge: false, face: true }),

@@ -565,12 +565,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Choose how to build the surface: G rectangle, P pick face, E line and extrude, L loft, W sweep (1 rail), T sweep (2 rails), N network",
-                "de": "Fläche erstellen mit: G Rechteck, P Fläche wählen, E Linie und Extrusion, L Loft, W Sweep (1 Schiene), T Sweep (2 Schienen), N Netzfläche"
+                "en": "Choose how to build the surface",
+                "de": "Art der Fläche wählen"
               },
               "reuse": {
-                "en": "Choose how to build the surface: G rectangle, P pick face, E line and extrude, L loft, W sweep (1 rail), T sweep (2 rails), N network",
-                "de": "Fläche erstellen mit: G Rechteck, P Fläche wählen, E Linie und Extrusion, L Loft, W Sweep (1 Schiene), T Sweep (2 Schienen), N Netzfläche"
+                "en": "Choose how to build the surface",
+                "de": "Art der Fläche wählen"
               }
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
@@ -600,8 +600,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Line placed. Press F to extrude it into a surface", "de": "Linie gesetzt. F drücken, um sie zu einer Fläche zu extrudieren"},
-              "reuse": {"en": "Line placed. Press F to extrude it into a surface", "de": "Linie gesetzt. F drücken, um sie zu einer Fläche zu extrudieren"}
+              "native": {"en": "Press Enter to extrude the line into a surface", "de": "Enter drücken, um die Linie zur Fläche zu extrudieren"},
+              "reuse": {"en": "Press Enter to extrude the line into a surface", "de": "Enter drücken, um die Linie zur Fläche zu extrudieren"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
@@ -615,8 +615,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Curves ready. Press F to loft them", "de": "Kurven bereit. F drücken, um sie zu loften"},
-              "reuse": {"en": "Curves ready. Press F to loft them", "de": "Kurven bereit. F drücken, um sie zu loften"}
+              "native": {"en": "Press Enter to loft the curves", "de": "Enter drücken, um die Kurven zu loften"},
+              "reuse": {"en": "Press Enter to loft the curves", "de": "Enter drücken, um die Kurven zu loften"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           }

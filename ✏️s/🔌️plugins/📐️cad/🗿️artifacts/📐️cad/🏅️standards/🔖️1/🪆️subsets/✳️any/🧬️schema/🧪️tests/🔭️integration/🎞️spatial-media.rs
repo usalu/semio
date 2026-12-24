@@ -122,8 +122,8 @@ async fn spatial_media_in_rejects_missing_members_and_installs_the_exact_typed_c
         assert!(app.child_store("breps", "topology-a").await.is_some());
         app.document_archive().await.unwrap()
     };
-    let (model, _) = semio_os_kernel::os_store::text_format::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "shape-original").unwrap().envelope_pack).await.unwrap();
-    let (topology, _) = semio_os_kernel::os_store::text_format::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "topology-a").unwrap().envelope_pack).await.unwrap();
+    let (model, _) = semio_os_kernel::os_store::serialization::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "shape-original").unwrap().envelope_pack).await.unwrap();
+    let (topology, _) = semio_os_kernel::os_store::serialization::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "topology-a").unwrap().envelope_pack).await.unwrap();
     let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let model_value = value.get("models").unwrap().as_array().unwrap()[0].get("semioModel").unwrap().clone();
     let brep_value = value.get("breps").unwrap().as_array().unwrap()[0].get("snapshot").unwrap().clone();

@@ -1,4 +1,4 @@
-"""🌐️ Language-agnostic check of every viewer-facing text the cad plugin ships as data: each `label`, `description`, `prompt` and label-item `text` of the model-definition assets (modelDefinition, typology, action, interaction, attribute, stat with its outputs, property, transformation) and of the extension components is a complete locale matrix, English and German both non-blank, and no plain string remains.
+"""🌐️ Language-agnostic check of every viewer-facing text the cad plugin ships as data: each `label`, `description`, `prompt` and label-item `text` of the model-definition assets (modelDefinition, typology, action, interaction, attribute, stat with its outputs, property, transformation) and of the extension components is a complete locale matrix, English and German both non-blank, and no plain string remains. A commit parameter named like a label that is a path expression (`{"kind": "path"}`) holds a value, not text.
 Independent oracle for the Rust tests `every_interaction_text_carries_both_languages_and_no_blank_cell` and `every_label_and_description_carries_english_and_german`: standard-library `json` only, no code of the cad crates.
 Run by path (`python3 🐍️.py`); exits non-zero with every defect listed. See `LocalizedLabel` (`🧰️framework/🔨️modules/🖱️ui/🌐️locale`)."""
 import json
@@ -13,10 +13,10 @@ ASSETS = next(SUBSET.glob("*/*/*modelDefinitions"))
 EXTENSIONS = pathlib.Path(__file__).resolve().parents[11] / "🧩️extensions"
 EXPECTED = {
     "spatial.modelDefinition": 9,
-    "spatial.typology": 49,
-    "spatial.action": 57,
-    "spatial.interaction": 63,
-    "spatial.attribute": 86,
+    "spatial.typology": 64,
+    "spatial.action": 120,
+    "spatial.interaction": 94,
+    "spatial.attribute": 87,
     "spatial.stat": 3,
     "spatial.property": 2,
     "spatial.transformation": 10,
@@ -46,7 +46,7 @@ def check_text(where, value):
 def walk(where, node, keys):
     if isinstance(node, dict):
         for key, child in node.items():
-            if key in keys:
+            if key in keys and not (isinstance(child, dict) and child.get("kind") == "path"):
                 check_text(f"{where}.{key}", child)
             else:
                 walk(f"{where}.{key}", child, keys)

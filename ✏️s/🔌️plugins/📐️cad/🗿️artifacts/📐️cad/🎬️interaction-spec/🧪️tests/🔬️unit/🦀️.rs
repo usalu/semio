@@ -80,7 +80,7 @@ async fn evaluate_expr_supports_path_const_var_and_boolean_combinators() {
     let mut context = std::collections::HashMap::new();
     context.insert("height".to_string(), DslValue::float(2.5));
     context.insert("origin".to_string(), DslValue::Array(vec![DslValue::float(0.0), DslValue::float(0.0), DslValue::float(0.0)]));
-    let env = ExprEnv { context: &context, event: None, definitions: None };
+    let env = ExprEnv { context: &context, event: None, definitions: None, result: None };
     let vars = std::collections::HashMap::new();
 
     let path_expr = Expr::Path { root: ExprPathRoot::Context, segments: vec![ExprPathSegment::Field { name: "height".into() }] };
@@ -110,10 +110,10 @@ async fn interaction_spec_guard_evaluates_against_context() {
     let raw = std::fs::read_to_string(fixture_path!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🕹️interactions/🚧️constructExternalWall.json")).expect("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🕹️interactions/🚧️constructExternalWall.json").leak();
     let spec: InteractionSpec = semio_framework_pack_json::from_json_str(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("parses");
     let mut context = std::collections::HashMap::new();
-    let env_without = ExprEnv { context: &context, event: None, definitions: None };
+    let env_without = ExprEnv { context: &context, event: None, definitions: None, result: None };
     assert!(!spec.guard("fromSelection", &env_without));
     context.insert("path".to_string(), DslValue::String("curve".to_string()));
-    let env_with = ExprEnv { context: &context, event: None, definitions: None };
+    let env_with = ExprEnv { context: &context, event: None, definitions: None, result: None };
     assert!(spec.guard("fromSelection", &env_with));
     assert!(!spec.guard("unknownGuard", &env_with));
 }
@@ -125,7 +125,7 @@ async fn expression_operator_fixture_evaluates_known_operators_and_refuses_unkno
     let cases = fixture.get("cases").and_then(semio_framework_pack_json::Value::as_array).expect("cases");
     assert!(cases.len() >= 20);
     let context = std::collections::HashMap::new();
-    let env = ExprEnv { context: &context, event: None, definitions: None };
+    let env = ExprEnv { context: &context, event: None, definitions: None, result: None };
     let vars = std::collections::HashMap::new();
     for case in cases {
         let name = case.get("name").and_then(semio_framework_pack_json::Value::as_str).expect("name");
@@ -176,7 +176,7 @@ async fn expression_function_fixture_evaluates_every_case() {
         }
         let expr = decoded.unwrap_or_else(|error| panic!("{name}: {error}"));
         let context = context_of(case.get("context"));
-        let env = ExprEnv { context: &context, event: case.get("event"), definitions: None };
+        let env = ExprEnv { context: &context, event: case.get("event"), definitions: None, result: None };
         let got = evaluate_expr(&expr, &env, &vars);
         let want = expect.get("value").expect("value");
         assert!(close(want, &got, tolerance), "{name}: want {want:?}, got {got:?}");
@@ -187,7 +187,7 @@ fn over(function: &str, points: &str) -> DslValue {
     let source = format!(r#"{{"kind":"call","function":"{function}","args":[{{"kind":"const","value":{points}}}]}}"#);
     let expr: Expr = semio_framework_pack_json::from_json_str(&source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("call");
     let context = std::collections::HashMap::new();
-    evaluate_expr(&expr, &ExprEnv { context: &context, event: None, definitions: None }, &std::collections::HashMap::new())
+    evaluate_expr(&expr, &ExprEnv { context: &context, event: None, definitions: None, result: None }, &std::collections::HashMap::new())
 }
 
 #[semio_framework_async_macros::async_test]
@@ -218,7 +218,7 @@ async fn definitions_resolve_earlier_names_and_refuse_unknown_later_and_duplicat
     let twice = format!(r#"[{one},{{"name":"two","value":{{"kind":"binop","operation":"+","left":{0},"right":{0}}}}}]"#, reference("one"));
     let spec = spec_with(&twice, &format!(r#"{{"kind":"binop","operation":"==","left":{},"right":{{"kind":"const","value":2}}}}"#, reference("two"))).expect("decodes");
     let context = std::collections::HashMap::new();
-    let env = ExprEnv { context: &context, event: None, definitions: None };
+    let env = ExprEnv { context: &context, event: None, definitions: None, result: None };
     let before = definition_evaluations();
     assert!(spec.guard("g", &env));
     assert_eq!(definition_evaluations() - before, 2);
@@ -235,5 +235,5 @@ async fn a_definition_never_sees_outer_variables() {
     )
     .expect("decodes");
     let context = std::collections::HashMap::new();
-    assert!(!spec.guard("g", &ExprEnv { context: &context, event: None, definitions: None }));
+    assert!(!spec.guard("g", &ExprEnv { context: &context, event: None, definitions: None, result: None }));
 }

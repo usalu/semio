@@ -1,0 +1,27 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index b3c7442..e2f4f47 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -77,7 +77,7 @@ macro_rules! bim_command_table {
+         $callback! {
+             "createEntity" as "create-entity" => create_entity::CreateEntity, [Artifact, WindowConfig]; Mutation, cmd_create_entity, cmd_create_entity_describe;
+             "createView" as "create-view" => create_view::CreateView, [Artifact, WindowConfig]; Mutation, cmd_create_view, cmd_create_view_describe;
+-            "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection, [Artifact]; Mutation, cmd_delete_selection, cmd_delete_selection_describe;
++            "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection, [Artifact, WindowTransient]; Mutation, cmd_delete_selection, cmd_delete_selection_describe;
+             "renameEntity" as "rename-entity" => rename_entity::RenameEntity, [Artifact]; Mutation, cmd_rename_entity, cmd_rename_entity_describe;
+             "setField" as "set-field" => set_field::SetField, [Artifact]; Mutation, cmd_set_field, cmd_set_field_describe;
+             "setView" as "set-view" => set_view::SetView, [WindowConfig, Presence]; View, cmd_set_view, cmd_set_view_describe;
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+index 5f39cd4..285ed29 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -845,3 +845,9 @@ fn every_window_kind_of_the_manifest_takes_arm_escape_enter_and_submit() {
+         .join()
+         .expect("window kinds law");
+ }
++
++#[test]
++fn delete_declares_every_lane_of_the_back_step_it_hands_a_running_gesture() {
++    let lanes = |id: &str| semio_s_artifact_bim_model_bim::editor::bim::BIM_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == id).expect("a declared command").lanes;
++    assert!(lanes("gestureBack").iter().all(|lane| lanes("deleteSelection").contains(lane)));
++}

@@ -55,3 +55,20 @@ async fn shooting_dsl_angle_deg_field_round_trips_bit_exactly() {
     assert_eq!(reparsed.scene.sun.azimuth, 30.0);
     assert_eq!(snapshot, reparsed);
 }
+
+/// 🫴️ The native carriers are read back whole, and the stored codecs read the same bytes and text.
+#[semio_framework_async_macros::async_test]
+async fn shooting_native_carriers_agree_with_the_stored_codecs() {
+    use pack::snapshot::{ArtifactDsl, ArtifactNativeSnapshot, ArtifactPack, NativeSnapshotEncoding, NativeSnapshotInput};
+    use semio_framework_test_original_snapshot_owners::{with_decoding, with_encoding};
+    use store::io_schema::IoPayload;
+    let snapshot = representative_snapshot();
+    let encode = |encoding| with_encoding(|owner| snapshot.encode_native_snapshot(encoding, owner.native())).expect("native encoding");
+    let IoPayload::Binary(bytes) = encode(NativeSnapshotEncoding::Binary) else { panic!("binary carrier") };
+    let IoPayload::Text(text) = encode(NativeSnapshotEncoding::Text) else { panic!("text carrier") };
+    assert_eq!(ShootingSnapshot::decode_pack(&bytes).expect("stored pack"), snapshot);
+    assert_eq!(ShootingSnapshot::parse_dsl(&text).expect("stored text"), snapshot);
+    for payload in [NativeSnapshotInput::Binary(&bytes), NativeSnapshotInput::Text(&text)] {
+        assert_eq!(with_decoding(|owner| ShootingSnapshot::decode_native_snapshot(payload, owner.native())).expect("native decoding"), snapshot);
+    }
+}

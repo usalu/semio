@@ -1,0 +1,114 @@
+{
+  "repeatMs": 180000,
+  "steps": [
+    {
+      "name": "raised at once",
+      "now": 0,
+      "holding": [
+        "a"
+      ],
+      "confirmed": [],
+      "ring": [
+        [
+          "a",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "quiet before the repeat",
+      "now": 179999,
+      "holding": [
+        "a"
+      ],
+      "confirmed": [],
+      "ring": []
+    },
+    {
+      "name": "raised again unconfirmed",
+      "now": 180000,
+      "holding": [
+        "a",
+        "b"
+      ],
+      "confirmed": [],
+      "ring": [
+        [
+          "a",
+          2
+        ],
+        [
+          "b",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "confirmed stays silent",
+      "now": 360000,
+      "holding": [
+        "a",
+        "b"
+      ],
+      "confirmed": [
+        "a"
+      ],
+      "ring": [
+        [
+          "b",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "gone is forgotten",
+      "now": 540000,
+      "holding": [],
+      "confirmed": [],
+      "ring": []
+    },
+    {
+      "name": "back is new",
+      "now": 540001,
+      "holding": [
+        "a"
+      ],
+      "confirmed": [],
+      "ring": [
+        [
+          "a",
+          1
+        ]
+      ]
+    }
+  ],
+  "folders": {
+    "now": 1000000,
+    "quietMs": 180000,
+    "live": [
+      "x/old"
+    ],
+    "journaled": [
+      "x/sent"
+    ],
+    "seen": {
+      "x/young": 900000,
+      "x/due": 100000
+    },
+    "listed": [
+      "x/old",
+      "x/sent",
+      "x/young",
+      "x/due",
+      "x/fresh"
+    ],
+    "mature": [
+      "x/due"
+    ],
+    "waiting": [
+      "x/due",
+      "x/fresh",
+      "x/young"
+    ]
+  }
+}

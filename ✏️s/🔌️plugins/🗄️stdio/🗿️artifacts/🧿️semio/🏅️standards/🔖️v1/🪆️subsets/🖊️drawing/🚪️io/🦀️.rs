@@ -158,6 +158,7 @@ pub enum SemioDrawingFormat {
     Dxf,
     Dwg,
     Png,
+    Pdf,
 }
 
 

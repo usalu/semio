@@ -33,6 +33,7 @@ macro_rules! bim_label_rows_model {
     kind_site: "Site", "Grundstück";
     kind_building: "Building", "Gebäude";
     kind_storey: "Storey", "Geschoss";
+    name_ground_floor: "Ground floor", "Erdgeschoss";
     kind_grid: "Grid line", "Rasterlinie";
     kind_wall: "Wall", "Wand";
     kind_curtain_wall: "Curtain wall", "Vorhangfassade";
@@ -204,6 +205,11 @@ macro_rules! bim_label_rows_model {
     field_crop: "Crop", "Zuschnitt";
     field_hidden: "Hidden categories", "Ausgeblendet";
     field_scale: "Scale 1:n", "Massstab 1:n";
+    field_table_width: "Table block width (mm)", "Breite eines Listenblocks (mm)";
+    field_table_height: "Largest table height (mm, 0 grows)", "Grösste Listenhöhe (mm, 0 wächst)";
+    field_table_columns: "Column blocks side by side", "Spaltenblöcke nebeneinander";
+    field_table_text_size: "Table text height (mm)", "Schrifthöhe der Liste (mm)";
+    field_table_continues: "Continues viewport", "Setzt Ansichtsfenster fort";
     field_detail: "Detail level", "Detailgrad";
     field_view_depth: "View depth", "Sichttiefe";
     field_overhang: "Overhang", "Überstand";

@@ -30,8 +30,8 @@ pub mod set_active_example {
             default_document()
         } else if example_id == CAD_EXAMPLE_FOREST_LEFT || example_id == "forest-left" {
             forest_play_scene()
-        } else if example_id == semio_s_artifact_cad_cad_examples::ID {
-            <CadSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_cad_cad_examples::PRIMARY_TEXT).map_err(|error| Fault::from(format!("cad.example.invalid: registered example `{example_id}` does not parse: {error:?}")))?
+        } else if let Some(text) = [(semio_s_artifact_cad_cad_examples::ID, semio_s_artifact_cad_cad_examples::PRIMARY_TEXT), (semio_s_artifact_cad_cad_examples::house::ID, semio_s_artifact_cad_cad_examples::house::PRIMARY_TEXT)].into_iter().find_map(|(id, text)| (id == example_id).then_some(text)) {
+            <CadSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| Fault::from(format!("cad.example.invalid: registered example `{example_id}` does not parse: {error:?}")))?
         } else {
             return Err(Fault::from(format!("cad.example.unknown: `{example_id}` is not an example this app ships")));
         };

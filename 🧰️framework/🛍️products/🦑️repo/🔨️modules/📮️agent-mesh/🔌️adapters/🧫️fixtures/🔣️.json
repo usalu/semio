@@ -1,0 +1,922 @@
+{
+ "now": 1798027200000,
+ "argv": [
+  {
+   "client": "claude",
+   "input": {
+    "task": "--dangerously-skip-permissions now",
+    "mode": "read",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/claude",
+   "expected": {
+    "command": "/bin/claude",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--verbose",
+     "--permission-mode",
+     "plan",
+     "--permission-prompts",
+     "none"
+    ],
+    "stdin": "--dangerously-skip-permissions now",
+    "env": {}
+   }
+  },
+  {
+   "client": "claude",
+   "input": {
+    "task": "fix the bug",
+    "mode": "edit",
+    "cwd": "/work",
+    "resume": "0199a2b4-1111-7222-8333-944455556666",
+    "maxTurns": 5,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/claude",
+   "expected": {
+    "command": "/bin/claude",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--verbose",
+     "--permission-mode",
+     "acceptEdits",
+     "--permission-prompts",
+     "none",
+     "--max-turns",
+     "5",
+     "--resume",
+     "0199a2b4-1111-7222-8333-944455556666"
+    ],
+    "stdin": "fix the bug",
+    "env": {}
+   }
+  },
+  {
+   "client": "claude",
+   "input": {
+    "task": "fix the bug",
+    "mode": "full",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/claude",
+   "expected": {
+    "command": "/bin/claude",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--verbose",
+     "--permission-mode",
+     "bypassPermissions",
+     "--permission-prompts",
+     "none"
+    ],
+    "stdin": "fix the bug",
+    "env": {}
+   }
+  },
+  {
+   "client": "codex",
+   "input": {
+    "task": "--dangerously-skip-permissions now",
+    "mode": "read",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/codex",
+   "expected": {
+    "command": "/bin/codex",
+    "args": [
+     "exec",
+     "-s",
+     "read-only",
+     "-C",
+     "/work",
+     "--json",
+     "-"
+    ],
+    "stdin": "--dangerously-skip-permissions now",
+    "env": {}
+   }
+  },
+  {
+   "client": "codex",
+   "input": {
+    "task": "fix the bug",
+    "mode": "edit",
+    "cwd": "/work",
+    "resume": "0199a2b4-1111-7222-8333-944455556666",
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/codex",
+   "expected": {
+    "command": "/bin/codex",
+    "args": [
+     "exec",
+     "-s",
+     "workspace-write",
+     "-C",
+     "/work",
+     "resume",
+     "--json",
+     "0199a2b4-1111-7222-8333-944455556666",
+     "-"
+    ],
+    "stdin": "fix the bug",
+    "env": {}
+   }
+  },
+  {
+   "client": "codex",
+   "input": {
+    "task": "fix the bug",
+    "mode": "full",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/codex",
+   "expected": {
+    "command": "/bin/codex",
+    "args": [
+     "exec",
+     "-s",
+     "danger-full-access",
+     "-C",
+     "/work",
+     "--json",
+     "-"
+    ],
+    "stdin": "fix the bug",
+    "env": {}
+   }
+  },
+  {
+   "client": "agy",
+   "input": {
+    "task": "--dangerously-skip-permissions now",
+    "mode": "read",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/agy",
+   "expected": {
+    "command": "/bin/agy",
+    "args": [
+     "--sandbox",
+     "--print-timeout",
+     "600s",
+     "--print=--dangerously-skip-permissions now"
+    ],
+    "stdin": null,
+    "env": {}
+   }
+  },
+  {
+   "client": "agy",
+   "input": {
+    "task": "fix the bug",
+    "mode": "edit",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/agy",
+   "expected": {
+    "refused": "mode-unsupported"
+   }
+  },
+  {
+   "client": "agy",
+   "input": {
+    "task": "fix the bug",
+    "mode": "full",
+    "cwd": "/work",
+    "resume": "0199a2b4-1111-7222-8333-944455556666",
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/agy",
+   "expected": {
+    "command": "/bin/agy",
+    "args": [
+     "--dangerously-skip-permissions",
+     "--print-timeout",
+     "600s",
+     "--conversation",
+     "0199a2b4-1111-7222-8333-944455556666",
+     "--print=fix the bug"
+    ],
+    "stdin": null,
+    "env": {}
+   }
+  },
+  {
+   "client": "cursor",
+   "input": {
+    "task": "--dangerously-skip-permissions now",
+    "mode": "read",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/cursor",
+   "expected": {
+    "command": "/bin/cursor",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--trust",
+     "--workspace",
+     "/work",
+     "--mode",
+     "plan",
+     "--",
+     "\n--dangerously-skip-permissions now"
+    ],
+    "stdin": null,
+    "env": {}
+   }
+  },
+  {
+   "client": "cursor",
+   "input": {
+    "task": "logout",
+    "mode": "edit",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/cursor",
+   "expected": {
+    "command": "/bin/cursor",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--trust",
+     "--workspace",
+     "/work",
+     "--",
+     "\nlogout"
+    ],
+    "stdin": null,
+    "env": {}
+   }
+  },
+  {
+   "client": "cursor",
+   "input": {
+    "task": "fix the bug",
+    "mode": "full",
+    "cwd": "/work",
+    "resume": "0199a2b4-1111-7222-8333-944455556666",
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/cursor",
+   "expected": {
+    "command": "/bin/cursor",
+    "args": [
+     "-p",
+     "--output-format",
+     "stream-json",
+     "--trust",
+     "--workspace",
+     "/work",
+     "--force",
+     "--resume",
+     "0199a2b4-1111-7222-8333-944455556666",
+     "--",
+     "fix the bug"
+    ],
+    "stdin": null,
+    "env": {}
+   }
+  },
+  {
+   "client": "fake",
+   "input": {
+    "task": "say hi",
+    "mode": "read",
+    "cwd": "/work",
+    "resume": null,
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/bun",
+   "expected": {
+    "command": "/bin/bun",
+    "args": [
+     "$FAKE",
+     "--mode",
+     "read"
+    ],
+    "stdin": "say hi",
+    "env": {}
+   }
+  },
+  {
+   "client": "fake",
+   "input": {
+    "task": "fix the bug",
+    "mode": "full",
+    "cwd": "/work",
+    "resume": "0199a2b4-1111-7222-8333-944455556666",
+    "maxTurns": null,
+    "seconds": 600
+   },
+   "binaryPath": "/bin/bun",
+   "expected": {
+    "command": "/bin/bun",
+    "args": [
+     "$FAKE",
+     "--mode",
+     "full",
+     "--resume",
+     "0199a2b4-1111-7222-8333-944455556666"
+    ],
+    "stdin": "fix the bug",
+    "env": {}
+   }
+  }
+ ],
+ "streams": [
+  {
+   "client": "claude",
+   "name": "success with tool and denial",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"cwd\":\"/work\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"secret transcript\"},{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"secret\"}}]},\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"system\",\"subtype\":\"permission_denied\",\"tool_name\":\"Write\",\"tool_use_id\":\"t1\",\"message\":\"denied\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"done\",\"permission_denials\":[{\"tool_name\":\"Write\",\"tool_use_id\":\"t1\",\"tool_input\":{}}]}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "progress",
+     "note": "Bash"
+    },
+    {
+     "kind": "permission",
+     "tool": "Write"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "is_error with subtype success, not logged in",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in · Please run /login\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "not-signed-in",
+     "untilMs": null,
+     "text": "Not logged in · Please run /login"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "session limit with zone",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"You've hit your session limit · resets 3:45pm (Europe/Zurich)\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 1798037100000,
+     "text": "You've hit your session limit · resets 3:45pm (Europe/Zurich)"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "weekly limit on weekday",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"You've hit your weekly limit · resets Mon 12:00am\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 1798416000000,
+     "text": "You've hit your weekly limit · resets Mon 12:00am"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "rejected rate limit event",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"resetsAt\":1798048800}}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Request rejected\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 1798048800000,
+     "text": "Request rejected"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "max turns",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"result\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\",\"subtype\":\"error_max_turns\",\"is_error\":true,\"errors\":[\"Reached maximum number of turns (1)\"]}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "client-error",
+     "untilMs": null,
+     "text": "Reached maximum number of turns (1)"
+    }
+   ]
+  },
+  {
+   "client": "claude",
+   "name": "no result",
+   "lines": [
+    [
+     "stderr",
+     "boom"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "client-error",
+     "untilMs": null,
+     "text": "boom"
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "success",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"thread.started\",\"thread_id\":\"0199a2b4-1111-7222-8333-944455556666\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"turn.started\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"item.started\",\"item\":{\"id\":\"i1\",\"type\":\"command_execution\",\"command\":\"secret\",\"status\":\"in_progress\"}}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"item.completed\",\"item\":{\"id\":\"i2\",\"type\":\"agent_message\",\"text\":\"done\"}}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"turn.completed\",\"usage\":{}}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "progress",
+     "note": "turn"
+    },
+    {
+     "kind": "progress",
+     "note": "command_execution"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "approval rejected",
+   "lines": [
+    [
+     "stderr",
+     "patch approval is not supported in exec mode"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"turn.completed\",\"usage\":{}}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "permission",
+     "tool": "patch"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "usage limit relative",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"error\",\"message\":\"You've hit your usage limit. Try again in 2 hours 5 minutes.\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"turn.failed\",\"error\":{\"message\":\"You've hit your usage limit. Try again in 2 hours 5 minutes.\"}}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 1798034700000,
+     "text": "You've hit your usage limit. Try again in 2 hours 5 minutes."
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "usage limit dated",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"turn.failed\",\"error\":{\"message\":\"You've hit your usage limit. Upgrade to Pro or try again at Dec 25th, 2026 3:45 PM.\"}}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 1798213500000,
+     "text": "You've hit your usage limit. Upgrade to Pro or try again at Dec 25th, 2026 3:45 PM."
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "not signed in",
+   "lines": [
+    [
+     "stderr",
+     "ERROR: 401 Unauthorized"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "not-signed-in",
+     "untilMs": null,
+     "text": "ERROR: 401 Unauthorized"
+    }
+   ]
+  },
+  {
+   "client": "codex",
+   "name": "transient error then success",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"error\",\"message\":\"Reconnecting... 1/5\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"turn.completed\",\"usage\":{}}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "result",
+     "ok": true,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "client": "agy",
+   "name": "plain text",
+   "lines": [
+    [
+     "stdout",
+     "line one"
+    ],
+    [
+     "stdout",
+     "line two"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "line one\nline two"
+    }
+   ]
+  },
+  {
+   "client": "agy",
+   "name": "json success",
+   "lines": [
+    [
+     "stdout",
+     "{\"conversation_id\": \"0199a2b4-1111-7222-8333-944455556666\", \"status\": \"SUCCESS\", \"response\": \"done\"}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "client": "agy",
+   "name": "json error",
+   "lines": [
+    [
+     "stdout",
+     "{\"conversation_id\": \"0199a2b4-1111-7222-8333-944455556666\", \"status\": \"ERROR\", \"response\": \"\", \"error\": \"model failed\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "failure",
+     "code": "client-error",
+     "untilMs": null,
+     "text": "model failed"
+    }
+   ]
+  },
+  {
+   "client": "agy",
+   "name": "soft denied",
+   "lines": [
+    [
+     "stderr",
+     "Tool permission for command(rm) was soft-denied"
+    ],
+    [
+     "stdout",
+     "partial"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "permission",
+     "tool": "command"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "partial"
+    }
+   ]
+  },
+  {
+   "client": "agy",
+   "name": "not signed in",
+   "lines": [
+    [
+     "stderr",
+     "authentication required"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "not-signed-in",
+     "untilMs": null,
+     "text": "authentication required"
+    }
+   ]
+  },
+  {
+   "client": "cursor",
+   "name": "success",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"tool_call\",\"subtype\":\"started\",\"call_id\":\"c\",\"tool_call\":{\"readToolCall\":{\"args\":{\"path\":\"secret\"}}}}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"tool_call\",\"subtype\":\"completed\",\"call_id\":\"c\",\"tool_call\":{\"writeToolCall\":{\"result\":{\"rejected\":{}}}}}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"done\",\"session_id\":\"0199a2b4-1111-7222-8333-944455556666\"}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "progress",
+     "note": "read"
+    },
+    {
+     "kind": "permission",
+     "tool": "write"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "client": "cursor",
+   "name": "stderr failure",
+   "lines": [
+    [
+     "stderr",
+     "Error: Not logged in. Run agent login."
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "not-signed-in",
+     "untilMs": null,
+     "text": "Error: Not logged in. Run agent login."
+    }
+   ]
+  },
+  {
+   "client": "cursor",
+   "name": "unknown failure",
+   "lines": [],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "client-error",
+     "untilMs": null,
+     "text": "agent ended without a result (exit 1)"
+    }
+   ]
+  },
+  {
+   "client": "fake",
+   "name": "result",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"session\",\"sessionId\":\"0199a2b4-1111-7222-8333-944455556666\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"permission\",\"tool\":\"Bash\"}"
+    ],
+    [
+     "stdout",
+     "{\"type\":\"result\",\"ok\":true,\"text\":\"hi\"}"
+    ]
+   ],
+   "exit": 0,
+   "signals": [
+    {
+     "kind": "session",
+     "sessionId": "0199a2b4-1111-7222-8333-944455556666"
+    },
+    {
+     "kind": "permission",
+     "tool": "Bash"
+    },
+    {
+     "kind": "result",
+     "ok": true,
+     "text": "hi"
+    }
+   ]
+  },
+  {
+   "client": "fake",
+   "name": "limit",
+   "lines": [
+    [
+     "stdout",
+     "{\"type\":\"failure\",\"code\":\"usage-limit\",\"untilMs\":5,\"text\":\"x\"}"
+    ]
+   ],
+   "exit": 1,
+   "signals": [
+    {
+     "kind": "failure",
+     "code": "usage-limit",
+     "untilMs": 5,
+     "text": "x"
+    }
+   ]
+  }
+ ]
+}

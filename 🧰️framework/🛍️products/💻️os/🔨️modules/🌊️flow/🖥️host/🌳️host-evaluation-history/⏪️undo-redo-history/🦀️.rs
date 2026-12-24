@@ -91,7 +91,7 @@ impl FlowHost {
     }
 
     /// 🔗️ The leaves of the wire, slider and move edits the open pointer gesture journalled in the dag (the gesture's own
-    /// narration, read without draining); a port insert is recorded where `add_*_port` runs, and a connect that displaced
+    /// narration, read without draining); inserts, deletes and port inserts are recorded where the authoring edit runs, and a connect that displaced
     /// the wire already feeding its target removes it first.
     fn gesture_journal_leaves(&self, baseline: &FlowHostSnapshot) -> Vec<FlowMutation> {
         let edits = self.dag.graph.graph_edits();
@@ -116,7 +116,7 @@ impl FlowHost {
                 }
                 dag::DagGraphEdit::Move { node_ids, .. } => leaves.extend(self.layout_leaf(node_ids.iter().map(String::as_str))),
                 dag::DagGraphEdit::SetSlider { node_id, .. } => leaves.extend(self.changed_widget_leaf(node_id)),
-                dag::DagGraphEdit::InsertPort { .. } => {}
+                dag::DagGraphEdit::InsertPort { .. } | dag::DagGraphEdit::Insert { .. } | dag::DagGraphEdit::InsertWired { .. } | dag::DagGraphEdit::Delete { .. } => {}
             }
         }
         leaves

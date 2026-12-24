@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { contrastRatio, WCAG_AA_LARGE_CONTRAST, WCAG_AA_CONTRAST, WCAG_AAA_CONTRAST, wcagContrastGrade, type Rgba8, contrastRatioRgba, themePaintContrast, type WcagContrastGrade, themePaintContrastPairs, THEME_CHROME_CONTRAST_PAIRS, type UiTheme, semioTheme, resolveThemeAppearancePalettes } from "../../../📦️packages/🟦️typescript/🟦️.ts";
+import { contrastRatio, WCAG_AA_LARGE_CONTRAST, WCAG_AA_CONTRAST, WCAG_AAA_CONTRAST, wcagContrastGrade, type Rgba8, contrastRatioRgba, themePaintContrast, type WcagContrastGrade, themePaintContrastPairs, THEME_CHROME_CONTRAST_PAIRS, THEME_FOCUS_STROKE_SHARE, themeContrastInk, type UiTheme, semioTheme, resolveThemeAppearancePalettes } from "../../../📦️packages/🟦️typescript/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -70,7 +70,7 @@ describe("chrome text-on-surface contrast pairs", () => {
     readonly cases: Record<string, { readonly text: string; readonly surface: string; readonly counterpart: string; readonly ratio: number; readonly grade: WcagContrastGrade } | null>;
   };
 
-  it("names the worst pair every paint takes part in, and no pair for a border", () => {
+  it("names the worst pair every paint takes part in, and none for an unpaired paint", () => {
     for (const [paintKey, expected] of Object.entries(fixture.cases)) {
       const worst = themePaintContrastPairs(fixture.palette, paintKey)[0] ?? null;
       if (expected === null) {
@@ -83,9 +83,9 @@ describe("chrome text-on-surface contrast pairs", () => {
     }
   });
 
-  it("never compares a text paint with another text paint, nor a border with anything", () => {
+  it("never compares a text paint with another text paint, and holds every other ink to the non-text floor", () => {
     for (const pair of THEME_CHROME_CONTRAST_PAIRS) {
-      expect(pair.text === "foreground" || pair.text.endsWith("Foreground")).toBe(true);
+      expect(pair.text === "foreground" || pair.text.endsWith("Foreground")).toBe(pair.minimum === undefined);
       expect(pair.surface.endsWith("Foreground") || pair.surface === "foreground" || pair.surface.startsWith("border")).toBe(false);
     }
   });
@@ -104,15 +104,23 @@ describe("chrome text-on-surface contrast pairs", () => {
       for (const appearance of ["light", "dark"] as const) {
         const chrome = resolveThemeAppearancePalettes(theme, appearance).chrome;
         for (const pair of THEME_CHROME_CONTRAST_PAIRS) {
-          const ratio = contrastRatioRgba(chrome[pair.text]!, chrome[pair.surface]!);
-          const [lighter, darker] = [luminance(chrome[pair.text]!), luminance(chrome[pair.surface]!)].sort((a, b) => b - a);
+          const ink = themeContrastInk(chrome, pair)!;
+          const ratio = contrastRatioRgba(ink, chrome[pair.surface]!);
+          const [lighter, darker] = [luminance(ink), luminance(chrome[pair.surface]!)].sort((a, b) => b - a);
           const oracle = (lighter! + 0.05) / (darker! + 0.05);
           expect(ratio, `${name} ${appearance} ${pair.text}/${pair.surface} oracle`).toBeCloseTo(oracle, 2);
-          if (ratio < WCAG_AA_CONTRAST) failures.push(`${name} ${appearance} ${pair.text}/${pair.surface}=${ratio.toFixed(2)}`);
+          if (ratio < (pair.minimum ?? WCAG_AA_CONTRAST)) failures.push(`${name} ${appearance} ${pair.text}/${pair.surface}=${ratio.toFixed(2)}`);
         }
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  it("draws the focus stroke the checker measures and the field ink and target floor the law names", () => {
+    const css = readFileSync(resolve(import.meta.dir, "../../../🖌️ui/🎨️.css"), "utf8");
+    expect(css).toContain(`--focus-stroke: color-mix(in srgb, var(--active-base) ${THEME_FOCUS_STROKE_SHARE * 100}%, var(--foreground));`);
+    expect(css).toContain("--field-ink: var(--foreground);");
+    expect(css).toContain("--layout-target-min: 1.5rem;");
   });
 
   it("the shipped default chrome palette is measured on the same pairs (surfaces the ladder gates pass AA with foreground)", () => {

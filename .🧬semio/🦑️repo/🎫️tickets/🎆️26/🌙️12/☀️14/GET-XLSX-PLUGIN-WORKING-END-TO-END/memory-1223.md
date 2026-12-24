@@ -148,3 +148,20 @@ What is in use after opening 30,000 cells (block counts of the last record and o
 ## Source window in parts (stage `memory`, not compiled yet)
 
 Up to 16,384 values the source stays one text with Apply and Discard. Above that it is a tree of parts: a part of at most 4,096 values opens into its own text and is applied at its own path; a larger one opens into its members. Only open parts are printed. Laws: `🪟️details/🧪️tests/🔬️unit/📜️source-parts-laws`.
+
+## merged-6 in the browser (job 2117, 2026-12-24 01:20)
+
+Linear memory in MiB; it never shrinks, so each value is the peak up to that step. The booted component is 42.5 at every size. Times until the grid shows or the edit is seen.
+
+| cells | opened | formula, number, saved | opened again | open ms | formula ms | number ms | save ms | open again ms |
+|---|---|---|---|---|---|---|---|---|
+| 10,000 | 82.2 | no growth | 82.3 | 2,315 | 1,232 | 649 | 7,122 | 2,328 |
+| 30,000 | 64.7 | no growth | 65.2 | 2,867 | 1,205 | 650 | 7,134 | 3,297 |
+| 60,000 | 89.9 | no growth | 91.3 | 4,922 | 1,013 | 620 | 7,433 | 5,416 |
+| 100,000 | 123.2 | no growth | 123.3 | 7,044 | 1,046 | 632 | 7,703 | 7,679 |
+
+Growth over the booted component per XML byte: 126 to 144 at 10,000 cells, 23 to 28 above. The 10,000-cell value is one step of 40.4 MiB on `surface-visible`, attributed to the Source window by its size and by the limit of 16 MiB, not by a trace. Bytes in use are not measured (stale start of the heap walk).
+
+## Follow-up: 4 KiB archive ingress pages (2026-12-24, from reading, not measured)
+
+`DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES` is 4,096 (`spr/channel/archive/ingress`), one page per guest turn when a stored document reopens. A 3 MB pack (100,000 cells) is about 750 turns; at the roughly 2 ms per turn measured on Save File that is about 1.5 s. A larger page changes the protocol on the Rust and TypeScript sides. Hashing the pack no longer takes a turn per 4 KiB (`paged-parent.rs`, parse-checked).

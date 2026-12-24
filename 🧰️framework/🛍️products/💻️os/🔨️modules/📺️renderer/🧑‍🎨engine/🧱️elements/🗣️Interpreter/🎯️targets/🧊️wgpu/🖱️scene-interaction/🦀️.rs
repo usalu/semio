@@ -731,7 +731,7 @@ pub(crate) fn press_paint_loading(input: &mut semio_ui_wgpu_input::InputState<Ac
 fn stage_world3d_handle_drag_bindings(states: &mut semio_renderer_wgpu_contracts::AdmittedSurfaceMap<infinite_world::world::World3dState>, host_id: &str, intent: Option<&semio_ui_retained_tree::UiIntentBindings>) {
     let Some(state) = states.get_mut(host_id) else { return };
     let of = |trigger: ui_contract::Trigger| intent.and_then(|bindings| bindings.descriptor_for(trigger, None));
-    state.set_handle_drag_bindings(of(ui_contract::Trigger::Delta), of(ui_contract::Trigger::Commit), of(ui_contract::Trigger::Abort));
+    state.set_handle_drag_bindings(of(ui_contract::Trigger::Delta), of(ui_contract::Trigger::Commit), of(ui_contract::Trigger::Abort), of(ui_contract::Trigger::Activate));
 }
 
 /// ⏱️ Whether one layout scheduling call was `window_id`'s own work: a step of its own job (or an `Idle` stall of a dirty layout)

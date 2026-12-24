@@ -175,11 +175,13 @@ pub struct ToolContext<'a> {
     /// 🗂️ The configuration of the section window addressed; its design options and worksets hide what is not picked.
     pub section: Option<&'a semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig>,
     pub entered: &'a str,
+    /// 🏢️ The storey the author works on.
+    pub working: &'a str,
 }
 
 impl<'a> ToolContext<'a> {
     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "" }
+        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "", working: "" }
     }
 
     /// 🪜️ The storey a plan or world tool draws on.
@@ -265,6 +267,19 @@ impl<'a> ToolContext<'a> {
     /// 🎯️ The element of the plan of the storey under the pointer within `reach` metres: a cut region containing it, else the nearest stroked line. With a model identity the plan is flattened and gridded once ([`PlanPick`]) and a move tests only
     /// the elements near the pointer; without one the plan is scanned.
     pub fn pick_element(&self, at: P, reach: f64) -> Option<String> {
+        self.plan_pick()?.at((at[0], at[1]), reach).0
+    }
+
+    /// ⬛️ The elements of a plan window whose area holds the pointer, the smallest first ([`PlanPick::areas`](semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::areas)); none elsewhere.
+    pub fn pick_areas(&self, at: P) -> Vec<String> {
+        if !matches!(self.surface, Surface::Plan { .. }) {
+            return Vec::new();
+        }
+        self.plan_pick().map(|pick| pick.areas((at[0], at[1]))).unwrap_or_default()
+    }
+
+    /// 🗂️ The pick of the plan of the storey as the window shows it, built once per model and lists where the model has an identity, else afresh.
+    fn plan_pick(&self) -> Option<std::sync::Arc<semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick>> {
         let storey = self.storey()?;
         let linework = self.inference.plan_linework.get(storey)?;
         let filtered = || {
@@ -274,13 +289,11 @@ impl<'a> ToolContext<'a> {
             linework
         };
         let all = self.hidden.is_empty() && self.isolated.is_empty() && self.admits.is_none();
-        if self.identity.is_none() {
-            let pick = |linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (at[0], at[1]), reach);
-            return if all { pick(linework) } else { pick(&filtered()) };
-        }
-        let key = self.view_key(storey);
         let build = || semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::of(&if all { linework.clone() } else { filtered() });
-        self.memo("plan-pick", &key, build).at((at[0], at[1]), reach).0
+        if self.identity.is_none() {
+            return Some(std::sync::Arc::new(build()));
+        }
+        Some(self.memo("plan-pick", &self.view_key(storey), build))
     }
 
     /// 🪓️ What the pointer hits: in a section or elevation window the drawing of its view, front to back (see [`SectionPick`]), else [`Self::pick_element`].

@@ -632,9 +632,19 @@ pub struct TrafficGroup {
     pub variable_id: String,
 }
 
+/// 📥️ The file formats the en1990 inputs are imported from, each through a leaf of the norm exchange contract.
+pub const EN1990_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
+
+/// 📤️ The file formats the en1990 inputs and verification report are exported to.
+pub const EN1990_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.json", "stdio.pdf", "stdio.tsv", "stdio.xlsx"];
+
 /// 🗿️ The computed-compliance artifact this standard publishes on its app's `report:out` port.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
-    app_surface::artifact_kind_spec("en1990", "EN 1990", EN1990_DOCUMENT_SCHEMA)
+    semio_plugin::ArtifactKindSpec {
+        export_stdio_kinds: EN1990_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: EN1990_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        ..app_surface::artifact_kind_spec("en1990", "EN 1990", EN1990_DOCUMENT_SCHEMA)
+    }
 }
 
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket

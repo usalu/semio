@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "curve.ellipse",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Ellipse", "de": "Ellipse" },
+    "reuse": { "en": "Ellipse", "de": "Ellipse" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

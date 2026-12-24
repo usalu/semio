@@ -286,11 +286,6 @@ pub fn staged_arg_row(row_id: String, control_id: &str, arg: &semio_framework::A
     UiTreeItemNode { id: row_id, label: Label::data(label), description, control, default_open: items.as_ref().map(|_| true), items, ..UiTreeItemNode::base(String::new(), Label::data(String::new())) }
 }
 
-/// 🧮️ A staged value read as a number — a number, or the text a number field committed.
-pub fn staged_number(value: &Value) -> Option<f64> {
-    value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().parse::<f64>().ok())).filter(|number| number.is_finite())
-}
-
 /// 🧩️ A stage verb's own coordinates (`window`/`action`/`arg` or `command`/`arg`) with one editor part's extra keys.
 fn staged_arg_args(base: Option<&DslValue>, extra: Value) -> Option<DslValue> {
     let mut args = base.map(dsl_value_as_json).and_then(|args| args.as_object().cloned()).unwrap_or_default();

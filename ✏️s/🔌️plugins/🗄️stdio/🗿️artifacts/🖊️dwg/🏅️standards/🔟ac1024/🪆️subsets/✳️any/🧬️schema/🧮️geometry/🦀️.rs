@@ -16,6 +16,18 @@
 // same file's own `R2004FileHeaderDecrypt`/`Lz77Variant` precedent ("kept here per ... rule 6").
 //#region DwgTypes
 /// 📐️ Hand-rolled DWG codec: a self-contained, round-trippable binary interchange format using the AC1015 (R2000) file magic and an R2000-flavored section-locator/CRC/handle container (bit primitives BS/BL/BD/handle refs per https://www.opendesign.com/files/guestdownloads/OpenDesign_Specification_for_.dwg_files.pdf). Entity/header field layouts are a semio-defined subset chosen for lossless round-tripping through this codec; byte-exact third-party AutoCAD/ODA interop needs follow-up validation against a real DWG viewer.
+/// 🧭️ The axes `[x, y, normal]` of the object coordinate system of `normal`, by the DXF arbitrary axis algorithm.
+pub fn object_axes(normal: [f64; 3]) -> [[f64; 3]; 3] {
+    let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let unit = |a: [f64; 3]| {
+        let length = a.iter().map(|value| value * value).sum::<f64>().sqrt();
+        if length > 0.0 { a.map(|value| value / length) } else { [0.0, 0.0, 1.0] }
+    };
+    let n = unit(normal);
+    let x = unit(if n[0].abs() < 1.0 / 64.0 && n[1].abs() < 1.0 / 64.0 { cross([0.0, 1.0, 0.0], n) } else { cross([0.0, 0.0, 1.0], n) });
+    [x, cross(n, x), n]
+}
+
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct DwgDrawing {
     pub layers: Vec<DwgLayer>,

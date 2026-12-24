@@ -1,0 +1,271 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
+index 92c9276..6bdd58d 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
+@@ -279,7 +279,10 @@ fn framed_scene<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInference, con
+     );
+     scene.domain_id = Some(BIM_ELEMENT_DOMAIN.into());
+     scene.domain_granularity_id = solids.first().and_then(|(id, _)| kind_holding(snapshot, id)).map(|row| row.kind.to_string());
+-    scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object([("enabled".to_string(), DslValue::Bool(!config.framed)), ("revision".to_string(), DslValue::float(f64::from(revision))), ("padding".to_string(), DslValue::float(1.25))])));
++    let bounds = (!config.framed).then(|| world_bounds(solids.iter().map(|(_, solid)| *solid))).flatten();
++    let fit = [("enabled".to_string(), DslValue::Bool(!config.framed)), ("revision".to_string(), DslValue::float(f64::from(revision))), ("padding".to_string(), DslValue::float(1.25))];
++    let extent = bounds.into_iter().flat_map(|(minimum, maximum)| [("boundsMin".to_string(), array(&minimum)), ("boundsMax".to_string(), array(&maximum))]);
++    scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object(fit.into_iter().chain(extent))));
+     scene.modelling_options = section_options(config);
+     scene.annotations = overlays.annotations.clone();
+     scene.scalar_field = overlays.scalar_field.clone();
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+index b7f673f..28a2e5f 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+@@ -90,6 +90,7 @@ fault_notices! {
+     "bim.tool.text-derived" => fault_tool_text_derived;
+     "bim.tool.option-invalid" => fault_tool_option_invalid;
+     "bim.tool.input-invalid" => fault_tool_input_invalid;
++    "bim.tool.none-active" => fault_tool_none_active;
+     "bim.gesture.retained-route" => fault_gesture_retained_route;
+     "bim.split.target-missing" => fault_split_target_missing;
+     "bim.split.fraction-invalid" => fault_split_fraction_invalid;
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+index 55938e8..ae23a03 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -180,6 +180,15 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
+             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::current(cfg);
+             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world;
+             let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&format!("{}{}", config.isolated_storey, config.projection.kind));
++            let window = view_state.window_id.as_deref().unwrap_or_default();
++            let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, window, revision);
++            let config = if config.framed {
++                config
++            } else {
++                let fresh = world::config::BimWorldWindowConfig { camera: world::framing_camera(&world::visible_solids(snapshot, inference, &config)), ..config.clone() };
++                let shown = semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_overview(instance, window, revision, held, fresh);
++                if held { world::config::BimWorldWindowConfig { framed: true, camera: shown.camera, ..config } } else { config }
++            };
+             let armed = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility);
+             let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::tab_cycles(snapshot, elements, utility, preview);
+             let empty = world::empty_world(snapshot, labels);
+@@ -196,6 +205,9 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
+         }
+         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY => {
+             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::current(cfg);
++            let painted = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).unwrap_or_default());
++            let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), painted);
++            let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig { framed: config.framed || held, ..config };
+             let (start, end) = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::plane_of(snapshot, &config).map_or(([0.0, 0.0], [0.0, 0.0]), |plane| ([plane.start.x, plane.start.y], [plane.end.x, plane.end.y]));
+             let per_pixel = 1.0 / config.viewport.zoom.max(0.01);
+             let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_records(inference, start, end, utility, preview, per_pixel);
+@@ -256,6 +268,8 @@ pub fn plan_body(instance: semio_s_artifact_bim_model_inferences::standards::v1:
+     let labels = bim_labels(view_state);
+     let config = plan::config::current(cfg);
+     let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&plan::active_view(snapshot, &config).unwrap_or_default());
++    let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), revision);
++    let config = plan::config::BimPlanWindowConfig { framed: config.framed || held, ..config };
+     let overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_records(snapshot, elements, utility, preview, 1.0 / config.viewport.zoom.max(0.01));
+     let shown = Demand::plan(&plan::active_view(snapshot, &config).unwrap_or_default(), &plan::active_storey(snapshot, &config).unwrap_or_default());
+     let build = |kept| with_view_demand(instance, doc, &asked(doc, shown), |inference, _| plan::static_layer_over(kept, snapshot, inference, &config, labels));
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+index 0c538f4..4f1714e 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -146,6 +146,7 @@ macro_rules! bim_label_rows_faults {
+     fault_tool_dimension_measures: "This dimension only measures; it drives nothing. Change the elements it measures.", "Diese Bemaßung misst nur, sie steuert nichts. Ändern Sie die bemaßten Bauteile.";
+     fault_tool_text_derived: "This text is derived from the model. Change the element or its type.", "Dieser Text wird aus dem Modell abgeleitet. Ändern Sie das Bauteil oder seinen Typ.";
+     fault_tool_input_invalid: "The typed entry is not a point, an offset, a length or an angle.", "Die Eingabe ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
++    fault_tool_none_active: "No tool is active. Press W for the wall tool, for example.", "Kein Werkzeug ist aktiv. Drücken Sie zum Beispiel W für das Wandwerkzeug.";
+     fault_gesture_retained_route: "Drawing gestures run only inside an open editor window.", "Zeichengesten laufen nur in einem geöffneten Editorfenster.";
+     fault_split_target_missing: "Select the wall to split.", "Wählen Sie die zu teilende Wand aus.";
+     fault_split_fraction_invalid: "Split strictly between the two ends of the wall, for example at 0.5.", "Teilen Sie echt zwischen den beiden Enden der Wand, zum Beispiel bei 0,5.";
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+index d0b7a8a..81359b1 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+@@ -855,3 +855,14 @@ async fn a_repeated_click_goes_down_the_stack_and_a_modified_one_stays_on_what_i
+         assert_eq!(step.pick.map(|pick| pick.targets), Some(vec![target("slab", picked)]), "{selected:?} {modifiers:?}");
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn a_line_typed_with_no_tool_active_is_refused_instead_of_being_ignored() {
++    let mut rig = Rig::plan("select", room());
++    for line in ["3, 4", "@4<0", "12", "wand"] {
++        let step = rig.typed(line);
++        assert_eq!(step.refused, Some(semio_s_artifact_bim_model_gestures::editor::bim::gestures::NONE_ACTIVE), "{line}");
++        assert!(step.mutations.is_empty() && step.pick.is_none(), "{line}: nothing is written or selected");
++    }
++    assert!(rig.typed("").refused.is_none(), "an empty line only finishes");
++}
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+index 93a3906..5cc6609 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+@@ -255,6 +255,9 @@ impl ToolSession {
+         if let Some(step) = self.tool.line(ctx, line) {
+             return (step, self.preview(ctx));
+         }
++        if self.utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY && self.tool.anchor().is_none() && !line.trim().is_empty() {
++            return (Step::refuse(NONE_ACTIVE), self.preview(ctx));
++        }
+         let anchor = self.tool.anchor().filter(|_| self.tool.dimensioned());
+         if let (Some(value), Field::Height | Field::Offset) = (number(line).filter(|_| anchor.is_some()), self.locks.focus) {
+             let step = if self.tool.set_dimension(self.locks.focus, value) { Step::default() } else { Step::refuse(semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID) };
+@@ -356,6 +359,8 @@ pub struct GestureOwner {
+     meshes: world::MeshCache,
+     section_scenes: section::SceneSlots,
+     caches: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolCaches,
++    worked: BTreeMap<String, Option<u32>>,
++    overviews: BTreeMap<String, (u32, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig)>,
+     tick: u64,
+     ghosts_before: u64,
+ }
+@@ -371,6 +376,27 @@ impl GestureOwner {
+         self.ghosts_before
+     }
+ 
++    /// ✍️ Notes that the author pressed, keyed or typed in `window`: the view it shows stays where it is from then on.
++    pub fn work(&mut self, window: &str) {
++        self.worked.insert(window.to_string(), None);
++    }
++
++    /// ✍️ Whether the author has worked in `window` on the view of this framing `revision`; the first paint after a step binds the step to the view it shows.
++    pub fn worked(&mut self, window: &str, revision: u32) -> bool {
++        self.worked.get_mut(window).is_some_and(|at| *at.get_or_insert(revision) == revision)
++    }
++
++    /// 🎥️ The unnavigated 3D window `window`: while `held`, the configuration it last painted on this `revision`, else `fresh`, which it then keeps.
++    pub fn overview(&mut self, window: &str, revision: u32, held: bool, fresh: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig) -> semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig {
++        match self.overviews.get(window) {
++            Some((at, kept)) if held && *at == revision => kept.clone(),
++            _ => {
++                self.overviews.insert(window.to_string(), (revision, fresh.clone()));
++                fresh
++            }
++        }
++    }
++
+     /// 🔢️ The order of the next window-transient publication: greater than every earlier one of this instance and than `seen`, the newest the window already holds.
+     pub fn tick(&mut self, seen: u64) -> u64 {
+         self.tick = self.tick.max(seen) + 1;
+@@ -446,6 +472,16 @@ impl GestureOwner {
+     }
+ }
+ 
++/// ✍️ [`GestureOwner::worked`] of `instance`; no for an instance whose owner is busy or absent.
++pub fn window_worked(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, revision: u32) -> bool {
++    instance.is_some_and(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.worked(window, revision))).unwrap_or_default())
++}
++
++/// 🎥️ [`GestureOwner::overview`] of `instance`; `fresh` for an instance whose owner is busy or absent.
++pub fn window_overview(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, revision: u32, held: bool, fresh: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig) -> semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig {
++    instance.and_then(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.overview(window, revision, held, fresh.clone()))).ok()).unwrap_or(fresh)
++}
++
+ /// 🧊️ The static layer of the plan window `window` for `key`: the one the instance kept when its key still holds, else the one `build` makes from the kept one and the instance keeps. An instance whose owner is busy or absent builds without keeping.
+ pub fn plan_layer(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: plan::LayerKey, build: impl FnOnce(Option<Arc<plan::StaticLayer>>) -> Arc<plan::StaticLayer>) -> Arc<plan::StaticLayer> {
+     let Some(owner) = instance else { return build(None) };
+@@ -652,6 +688,9 @@ pub fn pointer_of(ctx: &BimDispatchCtx, surface: &Surface, reach: f64, raw: &Raw
+ /// 🚫️ The refusal of a gesture command dispatched outside its retained route (no session owner).
+ pub const RETAINED_ROUTE: &str = "bim.gesture.retained-route";
+ 
++/// 🚫️ The refusal of a typed line while no tool is active and nothing is being dragged: the line stays in the entry field.
++pub const NONE_ACTIVE: &str = "bim.tool.none-active";
++
+ /// 🧱️ The emit of a step: its mutations as one history row, its selection request and the utility it arms; a refused step is the command's fault.
+ pub fn emit_of(step: Step, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     if let Some(code) = step.refused {
+@@ -793,6 +832,7 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
+     if sectioned {
+         demand.add(&semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::of(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ROOMS));
+     }
++    let motion = matches!(feed, Feed::Path(_) | Feed::Cursor { delta: Some(_), .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)));
+     let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
+         let (sight, sight_key) = (semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(model, ctx), semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight_key(ctx));
+         let mut tool = ToolContext::new(model, inference, drawn_on, seed);
+@@ -827,11 +867,13 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
+                     (true, picked, ctx.window_transient.preview.clone())
+                 }
+             };
++            if !motion {
++                owner.work(&window);
++            }
+             Ok((advanced, owner.sessions.get(&window).map_or(0, ToolSession::stage)))
+         })
+     })?;
+     let addressed = ctx.view.as_ref().is_some_and(|view| view.window_id.is_some());
+-    let motion = matches!(feed, Feed::Path(_) | Feed::Cursor { delta: Some(_), .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)));
+     let gesture = if motion { ctx.window_transient.gesture.clone() } else { GestureStage { utility: ctx.utility.clone(), stage } };
+     let mut step = step;
+     let opened = step.edit.take();
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🧷️app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🧷️app/🦀️.rs
+index 308d3b5..0a22425 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🧷️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🧷️app/🦀️.rs
+@@ -1,4 +1,4 @@
+-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, canvas_scene, dispatch_in, history_verb, view, world_scene};
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, canvas_scene, dispatch_in, dispatch_scoped, history_verb, view, world_scene};
+ use semio_s_artifact_bim_model_bim::editor::bim::BimCommand;
+ use semio_plugin::app::TypedOperationResultLane;
+ use semio_plugin::{Effect, PluginApp, ViewModel};
+@@ -328,3 +328,61 @@ fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
+         assert!(idle.selection_json.contains("\"engagementCycle\":true") && !flagged(idle), "Tab cycles the end distances of a new opening before its first click");
+     });
+ }
++
++#[test]
++fn the_plan_frames_an_opened_document_and_never_again_once_the_author_draws() {
++    on_a_big_stack(|| async {
++        let mut app = bim_app_with_demo().await;
++        let plan = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY;
++        let (select, wall) = (armed("select"), armed("wall"));
++        assert!(canvas_scene(&mut app, plan, &select).await.framing.is_some(), "an opened document is framed");
++        assert!(canvas_scene(&mut app, plan, &wall).await.framing.is_none(), "an active tool holds the view");
++        dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
++        dispatch_in(&mut app, release(10.0, 10.0), &wall).await;
++        dispatch_in(&mut app, press(14.0, 10.0), &wall).await;
++        assert!(canvas_scene(&mut app, plan, &select).await.framing.is_none(), "putting the tool down does not move the view");
++    });
++}
++
++#[test]
++fn a_line_submitted_with_no_tool_active_is_refused_with_its_reason() {
++    on_a_big_stack(|| async {
++        let mut app = bim_app_with_demo().await;
++        let refused = dispatch_scoped(&mut app, submitted("20, 20"), &armed("select")).await.expect_err("no tool hears the line");
++        assert!(refused.contains(semio_s_artifact_bim_model_gestures::editor::bim::gestures::NONE_ACTIVE), "{refused}");
++        assert_eq!(app.snapshot().expect("snapshot").walls.len(), 4);
++    });
++}
++
++fn armed_in(kind: &str, utility: &str) -> ViewModel {
++    ViewModel { active_utility_id: Some(utility.into()), ..view(Locale::En, &[(WINDOW, kind)], Some(WINDOW)) }
++}
++
++#[test]
++fn the_section_frames_an_opened_document_and_holds_while_a_tool_is_armed() {
++    on_a_big_stack(|| async {
++        let mut app = bim_app_with_demo().await;
++        use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
++        assert!(canvas_scene(&mut app, section::BODY_KEY, &armed_in(section::WINDOW_KIND_ID, "select")).await.framing.is_some());
++        assert!(canvas_scene(&mut app, section::BODY_KEY, &armed_in(section::WINDOW_KIND_ID, "wall")).await.framing.is_none());
++    });
++}
++
++#[test]
++fn the_3d_window_frames_the_whole_model_and_stands_still_once_the_author_draws() {
++    on_a_big_stack(|| async {
++        let mut app = bim_app_with_demo().await;
++        let kind = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID;
++        let opened = world_scene(&mut app, &armed_in(kind, "select")).await;
++        let fit = opened.fit_json.expect("a fit record");
++        assert!(fit.contains("boundsMin") && fit.contains("boundsMax"), "the fit is that of the whole model, not of the meshes already loaded: {fit}");
++        let armed = world_scene(&mut app, &armed_in(kind, "wall")).await;
++        assert!(!armed.fit_json.expect("a fit record").contains("boundsMin"), "an armed tool holds the view");
++        assert_eq!(armed.camera_json, opened.camera_json);
++        let ground = |x: f64, y: f64| BimCommand::WorldPointerDown(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_down::WorldPointerDown { position: vec![x, y, 0.0], ..Default::default() });
++        dispatch_in(&mut app, ground(40.0, 40.0), &armed_in(kind, "wall")).await;
++        dispatch_in(&mut app, ground(44.0, 40.0), &armed_in(kind, "wall")).await;
++        assert_eq!(app.snapshot().expect("snapshot").walls.len(), 5);
++        assert_eq!(world_scene(&mut app, &armed_in(kind, "select")).await.camera_json, opened.camera_json, "a wall far outside does not move the camera");
++    });
++}

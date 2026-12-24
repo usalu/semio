@@ -13,6 +13,9 @@ message CadDiff {
   optional CadBrepsDelta breps = 8;
   map<string, CadReferencesDelta> references_by_model_definition_id = 9;
   optional CadNodesDelta nodes = 10;
+  optional CadAnnotationsDelta annotations = 11;
+  optional CadConstructionPlanesDelta construction_planes = 12;
+  optional CadLayersDelta layers = 13;
 }
 message CadModelSlot { optional semio.framework.schema.artifact_child.ArtifactChild child = 1; }
 message CadNodeRemoval { string id = 1; uint64 index = 2; }
@@ -58,3 +61,18 @@ message CadNodesDelta {
   repeated CadNodeRelocation moved = 3;
   repeated CadNodeModification modified = 4;
 }
+message CadAnnotationRemoval { string id = 1; uint64 index = 2; }
+message CadAnnotationRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message CadAnnotationInsertion { uint64 index = 1; semio.s.cad.cad.artifact.CadAnnotation row = 2; }
+message CadAnnotationsDelta { repeated CadAnnotationRemoval removed = 1; repeated CadAnnotationInsertion inserted = 2; repeated CadAnnotationRelocation moved = 3; }
+message CadConstructionPlaneRemoval { string id = 1; uint64 index = 2; }
+message CadConstructionPlaneRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message CadConstructionPlaneInsertion { uint64 index = 1; semio.s.cad.cad.artifact.CadConstructionPlane row = 2; }
+message CadConstructionPlanesDelta { repeated CadConstructionPlaneRemoval removed = 1; repeated CadConstructionPlaneInsertion inserted = 2; repeated CadConstructionPlaneRelocation moved = 3; }
+message CadTextSet { optional string value = 1; }
+message CadLayerPatch { optional string name = 1; optional CadTextSet color = 2; optional CadTextSet material = 3; optional bool hidden = 4; optional bool locked = 5; }
+message CadLayerRemoval { string id = 1; uint64 index = 2; }
+message CadLayerRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message CadLayerInsertion { uint64 index = 1; semio.s.cad.cad.artifact.CadLayer row = 2; }
+message CadLayerModification { string id = 1; CadLayerPatch patch = 2; }
+message CadLayersDelta { repeated CadLayerRemoval removed = 1; repeated CadLayerInsertion inserted = 2; repeated CadLayerRelocation moved = 3; repeated CadLayerModification modified = 4; }

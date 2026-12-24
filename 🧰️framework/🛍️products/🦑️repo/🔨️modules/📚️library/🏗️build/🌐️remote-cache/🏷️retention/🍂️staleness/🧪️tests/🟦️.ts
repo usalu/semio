@@ -1,11 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {LRUCache} from "lru-cache";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {declareV1,judgeStalenessV1,openTreeDigestsV1,stalenessOnArrivalV1,workspaceRowsV1,type StalenessEntryV1,type StalenessVerdictV1} from "../🟦️.ts";
 import fixtures from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`staleness-${label}-`));scratch.push(path);return path;};
@@ -41,6 +43,40 @@ test("tree digests equal the SHA-256 of the file, are remembered by size, time a
  const second=await openTreeDigestsV1(root,memo);expect(await second.digest("a/x.rs")).toBe(sha("one"));expect(second.hashed,"the memory survived the restart").toBe(0);
  writeFileSync(join(root,"a/x.rs"),"changed");utimesSync(join(root,"a/x.rs"),new Date(Date.now()+5000),new Date(Date.now()+5000));
  expect(await second.digest("a/x.rs")).toBe(sha("changed"));expect(second.hashed).toBe(1);
+});
+
+const remembered=(memo:string):string[]=>readFileSync(memo,"utf8").split("\n").filter(line=>line!=="").map(line=>(JSON.parse(line) as [string])[0]);
+
+test("the digest memory keeps at most its bound, the least recently asked leave first and a gone file leaves at once, as the shared vectors say",async()=>{
+ for(const row of fixtures.memo){
+  const root=directory("bound"),memo=join(directory("bound-memo"),"digests.jsonl");write(root,Object.fromEntries(row.asks.map(path=>[path,path])));
+  const tree=await openTreeDigestsV1(root,memo,row.rows),oracle=new LRUCache<string,string>({max:row.rows});let hashed=0;
+  for(const [at,path] of row.asks.entries()){
+   for(const [index,name] of row.removed as unknown as readonly (readonly [number,string])[])if(index===at)rmSync(join(root,name),{force:true});
+   const answer=await tree.digest(path);
+   if(answer===null){oracle.delete(path);continue;}
+   expect(answer,row.name).toBe(sha(path));
+   if(oracle.get(path)===undefined){hashed++;oracle.set(path,answer);}
+  }
+  await tree.flush();
+  expect({hashed:tree.hashed,kept:remembered(memo)},row.name).toEqual({hashed:row.hashed,kept:row.kept});
+  expect({hashed,kept:[...oracle.rkeys()]},`${row.name} (lru-cache)`).toEqual({hashed:row.hashed,kept:row.kept});
+ }
+});
+
+test.skipIf(!python)("the independent Python model keeps the same paths in the digest memory",()=>{
+ const result=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({memo:fixtures.memo})),stdout:"pipe",stderr:"pipe"});
+ expect(result.exitCode,result.stderr.toString()).toBe(0);
+ expect(JSON.parse(result.stdout.toString())).toEqual(fixtures.memo.map(row=>({hashed:row.hashed,kept:row.kept})));
+});
+
+test("a memory written above the bound is cut to its newest paths on the next start and the cut is persisted; the authored bound is far above the paths of the tree",async()=>{
+ const root=directory("restart"),memo=join(directory("restart-memo"),"digests.jsonl");write(root,{a:"a",b:"b",c:"c"});
+ const first=await openTreeDigestsV1(root,memo);for(const path of ["a","b","c"])await first.digest(path);await first.flush();
+ const second=await openTreeDigestsV1(root,memo,2);await second.flush();
+ expect(remembered(memo)).toEqual(["b","c"]);
+ expect(await second.digest("c")).toBe(sha("c"));expect(second.hashed).toBe(0);
+ expect(schema.definitions.TreeDigestMemo.const.rows).toBeGreaterThanOrEqual(131072);
 });
 
 test("workspace rows keep sources below the workspace, drop generated roots, lane tokens, registry files and unreadable files, and sort",()=>{

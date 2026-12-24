@@ -27,11 +27,13 @@ semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-s-artifact-cad-cad-config = { workspace = true }
 semio-s-artifact-cad-cad-inferences = { workspace = true }
 semio-s-artifact-cad-cad-interaction = { workspace = true }
 semio-s-artifact-cad-cad-io = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
+semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-play = { workspace = true }
 semio-s-artifact-cad-cad-transformation = { workspace = true }
 semio-s-artifact-cad-cad-transform = { workspace = true }

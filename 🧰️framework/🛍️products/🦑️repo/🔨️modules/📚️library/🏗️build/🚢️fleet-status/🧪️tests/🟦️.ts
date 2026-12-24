@@ -2,9 +2,9 @@ import {expect,spyOn,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -264,13 +264,31 @@ test("the plain-file readers parse the Bazel slot files, the generation pointer 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+async function storageStore(){
+ const {repositoryCachePartitionRootDataV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts"),{nativeStorageBackendOfDirectoryV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts");
+ const root=mkdtempSync(join(tmpdir(),"fleet-storage-")),mount=repositoryCachePartitionRootDataV1(root,"products"),backing=join(dirname(mount),nativeStorageBackendOfDirectoryV1(dirname(mount)).backingFilename);
+ mkdirSync(join(mount,"entry"),{recursive:true});writeFileSync(join(mount,"entry","file"),"x");
+ return {root,backing,context:{root,environment:process.env,language:"en" as const,now:Date.now}};
+}
+
 test("the storage reader answers from the recorded usage of the cache partitions: after one measurement it never walks the machine cache again",async()=>{
- const {readFleetStorageV1}=await import("../📥️readers/🟦️.ts"),context={root:process.cwd(),environment:process.env,language:"en" as const,now:Date.now};
- await readFleetStorageV1(context);
- const fs=await import("node:fs"),walked:string[]=[],original=fs.readdirSync,spy=spyOn(fs,"readdirSync").mockImplementation(((path:unknown,...rest:unknown[])=>{walked.push(String(path));return (original as (...arguments_:unknown[])=>unknown)(path,...rest);}) as typeof fs.readdirSync);
- let facts:Awaited<ReturnType<typeof readFleetStorageV1>>;try{facts=await readFleetStorageV1(context);}finally{spy.mockRestore();}
- expect(facts.storage?.images.length).toBeGreaterThan(0);
- expect(walked.filter(path=>/[\\/]\.cache[\\/]b([\\/]|$)/u.test(path)),"directories of the machine cache walked by the second read").toEqual([]);
+ const {readFleetStorageV1}=await import("../📥️readers/🟦️.ts"),{root,backing,context}=await storageStore();
+ try{
+  writeFileSync(backing,"");
+  await readFleetStorageV1(context);
+  const fs=await import("node:fs"),walked:string[]=[],original=fs.readdirSync,spy=spyOn(fs,"readdirSync").mockImplementation(((path:unknown,...rest:unknown[])=>{walked.push(String(path));return (original as (...arguments_:unknown[])=>unknown)(path,...rest);}) as typeof fs.readdirSync);
+  let facts:Awaited<ReturnType<typeof readFleetStorageV1>>;try{facts=await readFleetStorageV1(context);}finally{spy.mockRestore();}
+  expect(facts.storage?.images.find(image=>image.id==="products")?.state).toBe("detached");
+  expect(walked.filter(path=>/[\\/]\.cache[\\/]b([\\/]|$)/u.test(path)),"directories of the machine cache walked by the second read").toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);
+
+test("the storage reader refuses a cache image that is a link: it never follows one out of its store",async()=>{
+ const {readFleetStorageV1}=await import("../📥️readers/🟦️.ts"),{root,backing,context}=await storageStore();
+ try{
+  writeFileSync(join(root,"elsewhere"),"");symlinkSync(join(root,"elsewhere"),backing,"junction");
+  await expect(readFleetStorageV1(context)).rejects.toThrow(/Single-link regular Native storage backing required/u);
+ }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 
 test("the fleet section lists every machine with load, pressure, queue, worker, offload and unit cache counters and the totals of the scheduler, in both languages, and satisfies the closed schema under both validators",()=>{

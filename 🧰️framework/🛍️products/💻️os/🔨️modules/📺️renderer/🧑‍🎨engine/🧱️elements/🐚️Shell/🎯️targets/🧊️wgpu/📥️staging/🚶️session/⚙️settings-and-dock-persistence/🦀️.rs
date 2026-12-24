@@ -69,6 +69,7 @@ impl<'ctx> SessionCtx<'ctx> {
             self.windows.window_title_overrides.remove(&window_id);
             self.windows.action_panel_expanded.remove(&window_id);
             self.commands.search_possibles_open.remove(&window_id);
+            self.commands.search_highlight.remove(&window_id);
             self.windows.measures_folded.remove(&window_id);
             self.windows.measures_expanded.remove(&window_id);
             self.windows.measures_width.remove(&window_id);

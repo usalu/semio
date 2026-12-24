@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.prism",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Prism", "de": "Prisma" },
+    "reuse": { "en": "Prism", "de": "Prisma" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

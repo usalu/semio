@@ -55,12 +55,13 @@ pub fn definition() -> ModeDefinition {
 /// 🪟️ The app's default window layout — this mode is the app's `default_mode_id`, so its layout IS the
 /// app-level `default_layout`.
 pub fn layout() -> WindowLayout {
-    lowpoly_layout(&[model::LOWPOLY_PLAY_WINDOW_MAIN], &[100.0])
+    lowpoly_layout(&[model::LOWPOLY_PLAY_WINDOW_MAIN], &[1.0])
 }
-/// 🪟️ Layout structure leaves window titles to their localized window-kind definitions.
+/// 🪟️ One window is the root stack, several share a split; `sizes` are their fractions of it, in (0, 1]. Layout structure leaves window titles to their localized window-kind definitions.
 pub fn lowpoly_layout(window_ids: &[&str], sizes: &[f64]) -> WindowLayout {
     use semio_plugin::{create_window_layout, Axis, WindowLayoutNode};
-    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: window_ids.iter().enumerate().map(|(index, id)| WindowLayoutNode::Stack { size: sizes.get(index).copied(), active_window_id: None, children: vec![create_window_layout(*id, None, None, None)] }).collect() } }
+    let mut stacks: Vec<WindowLayoutNode> = window_ids.iter().enumerate().map(|(index, id)| WindowLayoutNode::Stack { size: sizes.get(index).copied(), active_window_id: None, children: vec![create_window_layout(*id, None, None, None)] }).collect();
+    WindowLayout { root: if stacks.len() == 1 { stacks.remove(0) } else { WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: stacks } } }
 }
 //#endregion 🔖️Definition
 

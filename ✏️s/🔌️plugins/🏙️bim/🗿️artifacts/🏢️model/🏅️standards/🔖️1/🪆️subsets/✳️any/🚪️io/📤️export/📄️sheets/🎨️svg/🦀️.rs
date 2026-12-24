@@ -15,6 +15,7 @@ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::io::e
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
 use std::collections::BTreeMap;
 
 const NAMESPACE: &str = "http://www.w3.org/2000/svg";
@@ -60,14 +61,14 @@ fn window_text(window: &PaperRect) -> String {
     format!("{} {} {} {}", snap(window.x), snap(window.y), snap(window.width), snap(window.height))
 }
 
-fn viewport_group(model: &ModelSnapshot, placed: &PlacedViewport, drawing: Option<&ViewLinework>) -> SvgElement {
+fn viewport_group(model: &ModelSnapshot, placed: &PlacedViewport, kind: ViewKind, drawing: Option<&ViewLinework>) -> SvgElement {
     let view = model.views.get(&placed.view);
     let frame = Frame { min_x: placed.map.min_x, max_y: placed.map.max_y, left: placed.window.x, top: placed.window.y, mm: placed.map.mm };
     let slot = Slot {
         view: placed.view.clone(),
         building: view.map(|row| row.building.clone()).unwrap_or_default(),
         name: placed.label.clone(),
-        kind: placed.kind,
+        kind,
         storey: view.and_then(|row| row.storey.clone()),
         scale: placed.scale,
         x: 0.0,
@@ -76,11 +77,11 @@ fn viewport_group(model: &ModelSnapshot, placed: &PlacedViewport, drawing: Optio
         height: placed.window.height,
         frame,
     };
-    let mut common = CommonAttrs::new().with_id(xml_id("viewport", &placed.viewport)).with_class(format!("viewport {}", view_class(placed.kind)));
+    let mut common = CommonAttrs::new().with_id(xml_id("viewport", &placed.viewport)).with_class(format!("viewport {}", view_class(kind)));
     common.extra_attrs = vec![
         attr("data-viewport", &placed.viewport),
         attr("data-view", &placed.view),
-        attr("data-kind", view_class(placed.kind)),
+        attr("data-kind", view_class(kind)),
         attr("data-scale", placed.scale),
         attr("data-label", &placed.label),
         attr("data-window", window_text(&placed.window)),
@@ -119,10 +120,15 @@ pub fn sheet_svg(model: &ModelSnapshot, layout: &SheetLayout, drawings: &BTreeMa
         element("title", vec![], vec![text(&heading)]),
         element("desc", vec![], vec![text(&format!("Sheet {heading}: {} viewport(s) at paper size {}, paper millimetres.", layout.viewports.len(), layout.paper))]),
         element("style", vec![], vec![text(&format!("{}{SHEET_STYLE}", style::sheet()))]),
-        SvgElement::Defs { common: CommonAttrs::new(), children: layout.viewports.iter().map(clip_path).collect() },
+        SvgElement::Defs { common: CommonAttrs::new(), children: layout.viewports.iter().filter(|placed| placed.kind.is_some()).map(clip_path).collect() },
         group("frame", marks.frame.iter().map(mark_element).collect()),
     ];
-    children.extend(layout.viewports.iter().map(|placed| viewport_group(model, placed, drawings.get(placed.view.as_str()).copied())));
+    children.extend(layout.viewports.iter().filter_map(|placed| placed.kind.map(|kind| viewport_group(model, placed, kind, drawings.get(placed.view.as_str()).copied()))));
+    children.extend(marks.schedules.iter().map(|(viewport, marks)| {
+        let mut common = CommonAttrs::new().with_id(xml_id("schedule", viewport)).with_class("schedule");
+        common.extra_attrs = vec![attr("data-viewport", viewport)];
+        SvgElement::Group { common, children: marks.iter().map(mark_element).collect() }
+    }));
     children.push(group("captions", marks.captions.iter().map(mark_element).collect()));
     children.push(group("title-block", marks.title_block.iter().map(mark_element).collect()));
     if !marks.revisions.is_empty() {

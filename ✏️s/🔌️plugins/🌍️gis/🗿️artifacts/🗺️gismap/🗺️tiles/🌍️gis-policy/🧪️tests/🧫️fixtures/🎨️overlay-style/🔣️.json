@@ -1,0 +1,115 @@
+{
+  "document": {
+    "positions": [
+      {
+        "id": "p",
+        "label": "Depot",
+        "name": "Main depot",
+        "lon": 8.5,
+        "lat": 47.4,
+        "color": "#112233",
+        "opacity": 0.5
+      }
+    ],
+    "routes": [
+      {
+        "id": "r",
+        "label": "Tour",
+        "points": [
+          [
+            8.5,
+            47.4
+          ],
+          [
+            8.6,
+            47.5
+          ]
+        ],
+        "color": "red",
+        "stroke_width": 3.0,
+        "opacity": 2
+      }
+    ],
+    "regions": [
+      {
+        "id": "g",
+        "label": " Park ",
+        "ring": [
+          [
+            8.0,
+            47.0
+          ],
+          [
+            8.1,
+            47.0
+          ],
+          [
+            8.1,
+            47.1
+          ],
+          [
+            8.0,
+            47.0
+          ]
+        ],
+        "color": "#aabbcc",
+        "stroke_width": 0
+      }
+    ]
+  },
+  "overlays": {
+    "positions": [
+      {
+        "id": "p",
+        "coordinates": [
+          [
+            8.5,
+            47.4
+          ]
+        ],
+        "label": "Main depot",
+        "color": "#112233",
+        "opacity": 0.5
+      }
+    ],
+    "routes": [
+      {
+        "id": "r",
+        "coordinates": [
+          [
+            8.5,
+            47.4
+          ],
+          [
+            8.6,
+            47.5
+          ]
+        ],
+        "label": "Tour",
+        "width": 3.0
+      }
+    ],
+    "regions": [
+      {
+        "id": "g",
+        "coordinates": [
+          [
+            8.0,
+            47.0
+          ],
+          [
+            8.1,
+            47.0
+          ],
+          [
+            8.1,
+            47.1
+          ]
+        ],
+        "label": "Park",
+        "color": "#aabbcc"
+      }
+    ]
+  },
+  "tool": "editVertices"
+}

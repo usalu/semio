@@ -1,0 +1,129 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "into": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Semantic",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "mesh"
+      },
+      "into": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "flow"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "flow"
+      },
+      "into": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      }
+    }
+  ],
+  "invalidEntries": [
+    {
+      "from": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "fidelity": "Perfect",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.process.process3d",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+      },
+      "fidelity": "Lossy"
+    }
+  ],
+  "mismatches": [
+    {
+      "index": 1,
+      "field": "fidelity",
+      "value": "Exact"
+    },
+    {
+      "index": 0,
+      "field": "sniffs",
+      "value": true
+    }
+  ]
+}

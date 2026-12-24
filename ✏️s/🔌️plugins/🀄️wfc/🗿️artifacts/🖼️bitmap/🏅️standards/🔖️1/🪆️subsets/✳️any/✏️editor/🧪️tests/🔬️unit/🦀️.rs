@@ -216,6 +216,7 @@ fn complete_args(action: &str) -> Option<serde_json::Value> {
         "restrict-cells" => serde_json::json!({ "colors": [0] }),
         "pick-color" | "fill-region" => serde_json::json!({ "x": 0, "y": 0 }),
         "commit-fill-solve" => serde_json::json!({ "pixels": "", "contradiction": false, "width": 1, "height": 1, "sourceRevision": "AA==" }),
+        "importMediaFile" => serde_json::json!({ "name": "sample.png", "payload": "" }),
         _ => return None,
     })
 }

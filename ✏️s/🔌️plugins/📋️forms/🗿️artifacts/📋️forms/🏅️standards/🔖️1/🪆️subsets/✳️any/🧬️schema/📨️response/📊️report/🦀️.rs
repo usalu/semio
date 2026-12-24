@@ -205,8 +205,8 @@ impl Tally {
 
     fn count(&mut self, label: String) {
         if label.is_empty() { return; }
-        match self.bars.iter_mut().find(|bar| bar.label == label) {
-            Some(bar) => bar.count += 1,
+        match self.bars.iter().position(|bar| bar.label == label) {
+            Some(index) => self.bars[index].count += 1,
             None if self.bars.len() < BAR_LIMIT => self.bars.push(ReportBar { label, count: 1 }),
             None => {}
         }

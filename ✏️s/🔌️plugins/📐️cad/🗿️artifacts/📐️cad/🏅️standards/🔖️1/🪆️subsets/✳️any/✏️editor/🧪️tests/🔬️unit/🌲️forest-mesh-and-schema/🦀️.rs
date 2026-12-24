@@ -47,10 +47,10 @@ async fn mesh_lane_is_cached_per_materialized_scene() {
     let objects = &scene.building_objects;
     let geometry = scene.building_geometry.as_ref();
     let started = std::time::Instant::now();
-    let first = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), objects, geometry);
+    let first = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), objects, geometry, 0);
     let cold = started.elapsed();
     let started = std::time::Instant::now();
-    let second = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), objects, geometry);
+    let second = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), objects, geometry, 0);
     let warm = started.elapsed();
     assert_eq!(first, second);
     assert_eq!(first, edit::world_meshes_json(objects, geometry), "the cached lane is byte-identical to a fresh tessellation");
@@ -59,16 +59,16 @@ async fn mesh_lane_is_cached_per_materialized_scene() {
     widened[0].extent = Some([9.0, 9.0, 9.0]);
     widened[0].solid_handle = None;
     widened[0].primitives.clear();
-    let edited = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), &widened, geometry);
+    let edited = edit::world_meshes_json_cached(CadPaneId::Building, Some(&scene), &widened, geometry, 0);
     assert_ne!(edited, first);
     assert_eq!(edited, edit::world_meshes_json(&widened, geometry));
     let reminted = std::sync::Arc::new(forest_working_scene());
-    let again = edit::world_meshes_json_cached(CadPaneId::Building, Some(&reminted), &reminted.building_objects, reminted.building_geometry.as_ref());
+    let again = edit::world_meshes_json_cached(CadPaneId::Building, Some(&reminted), &reminted.building_objects, reminted.building_geometry.as_ref(), 0);
     assert_eq!(again, first);
     let started = std::time::Instant::now();
-    let _ = edit::world_meshes_json_cached(CadPaneId::Building, Some(&reminted), &reminted.building_objects, reminted.building_geometry.as_ref());
+    let _ = edit::world_meshes_json_cached(CadPaneId::Building, Some(&reminted), &reminted.building_objects, reminted.building_geometry.as_ref(), 0);
     assert!(started.elapsed() < cold / 4 || started.elapsed().as_millis() < 2);
-    let fallback = edit::world_meshes_json_cached(CadPaneId::Shape, None, &[], None);
+    let fallback = edit::world_meshes_json_cached(CadPaneId::Shape, None, &[], None, 0);
     assert!(fallback.contains(CAD_FALLBACK_MESH_KIND));
 }
 
@@ -108,31 +108,27 @@ async fn world_instances_carry_their_typology_colour_not_a_selection_premix() {
     assert_eq!(with_selection[0]["color"], instances[0]["color"], "selection never rewrites the colour lane");
 }
 
-/// 🧲️ The geometry pick overlay rides the `engagementPreview` lane only while the live session's
-/// state accepts a selection, and it is capped so a forest-scale pane can never overrun the lane.
+/// 🧲️ While a state accepts a selection the preview lane holds the tool's own items only: the viewports outline the one
+/// element a click would take, so no candidate is drawn. The hit-testable rows stay bounded.
 #[semio_framework_async_macros::async_test]
-async fn the_pick_overlay_is_bounded_and_only_published_while_a_selection_is_accepted() {
-    use semio_s_artifact_cad_cad_interaction::{accepts_selection, start_session};
-    let scene = forest_working_scene();
-    let document = forest_play_scene();
-    let idle = edit::build_world_scene_for_pane(&view(document, CadPlayRuntime::default()), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("idle scene");
-    let idle_scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(idle)).expect("projected")).expect("world scene");
-    assert!(idle_scene.engagement_preview_json.is_none(), "no session, no overlay");
+async fn a_selecting_tool_draws_no_pick_candidates() {
+    use semio_s_artifact_cad_cad_interaction::{accepts_selection, preview_viewport, start_session};
+    let published = |runtime: CadPlayRuntime| -> semio_plugin::World3dScene {
+        let tree = edit::build_world_scene_for_pane(&view(forest_play_scene(), runtime), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
+        semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).expect("projected")).expect("world scene")
+    };
+    let idle = published(CadPlayRuntime::default());
+    assert!(idle.engagement_preview_json.is_none() && idle.pick_targets_json.is_none(), "no session, no lanes");
 
     let session = start_session("feature.extrudeWire", CadPaneId::Building).expect("extrude-wire session");
     assert!(accepts_selection(&session), "extrudeWire opens on its `selectWire` selection state");
-    assert!(!accepts_selection(&start_session("primitive.box", CadPaneId::Shape).expect("box session")), "a construction interaction that starts on a ground pick publishes no overlay");
-
-    let overlay = edit::pick_target_preview_items(&scene.building_objects, scene.building_geometry.as_ref(), CadPaneId::Building);
-    assert!(!overlay.is_empty(), "a selection state publishes the pick overlay");
-    assert!(overlay.len() <= edit::CAD_PICK_OVERLAY_ITEM_BUDGET, "the overlay stays inside its budget, got {}", overlay.len());
-    for item in &overlay {
-        let kind = item.get("kind").and_then(semio_framework_value::DslValue::as_str).expect("item kind");
-        assert!(matches!(kind, "point" | "segment"), "{kind} is not a pick-overlay wire kind");
-        assert!(item.get("role").and_then(semio_framework_value::DslValue::as_str).is_some_and(|role| role.contains(':')), "every item carries its `kind:id` pick key as its role");
-    }
-    assert!(overlay.iter().any(|item| item.get("kind").and_then(semio_framework_value::DslValue::as_str) == Some("segment")), "a solid pane draws its members as segments");
-    assert!(edit::pick_target_preview_items(&scene.building_objects, None, CadPaneId::Building).is_empty(), "a pane with no kernel geometry offers no overlay");
+    let own = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(preview_viewport(&session, semio_ui_locale::Terminology::Native).items));
+    let mut runtime = CadPlayRuntime::default();
+    runtime.engagement_session = Some(session);
+    let selecting = published(runtime);
+    assert_eq!(selecting.engagement_preview_json.as_deref(), Some(own.as_str()), "only the tool's own preview is drawn");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&selecting.pick_targets_json.expect("pick targets")).expect("pick target rows");
+    assert!(!rows.is_empty() && rows.len() <= edit::CAD_PICK_TARGET_LANE_BUDGET, "{} pick targets", rows.len());
 }
 
 #[semio_framework_async_macros::async_test]

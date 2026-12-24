@@ -1,0 +1,65 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
+index fc83626..8259fd5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
+@@ -91,10 +91,10 @@ fn surface_read_law(selected:bool){
+  use semio_plugin_plugin_program::surface_context::{SurfaceContexts,OriginalSurfaceViewCapture};
+  let read_law:serde_json::Value=serde_json::from_str(include_str!("binding-read.json")).unwrap();let surface=read_law["surface"].as_str().unwrap();
+  let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();
+- let mut copy_turns=[0usize;2];
++ let mut copy_turns=[0usize;2];let mut decode_turns=[0usize;2];
+  for (size,rows) in [0usize,300].into_iter().enumerate(){for cut in [0,1,8,32,128,1024,1000000]{
+   let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String("α🙂".repeat(8197));if rows>0{value["treeWindows"]=serde_json::Value::Array((0..rows).map(|row|serde_json::json!({"bodyKey":"library","nodeKey":format!("folder-{row}"),"offset":0,"rows":24})).collect());}let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let bytes_len=bytes.len();let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut metadata=None;let mut metadata_admission=Default::default();let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=1<<24;limits.max_depth=64;
+-  turn(&mut caller,&mut decoder,TURN,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits,cx,&mut metadata_admission,&mut metadata));let decoding=std::time::Instant::now();for index in 0..1000000{if turn(&mut caller,&mut decoder,TURN,|cx|metadata.as_mut().unwrap().advance("actor-71",71,cx)){if cut==1000000{eprintln!("view decode: {rows} tree rows, {} bytes, {index} turns, {:?}",bytes_len,decoding.elapsed())}break}assert!(index<999999)}
++  turn(&mut caller,&mut decoder,TURN,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits,cx,&mut metadata_admission,&mut metadata));let decoding=std::time::Instant::now();for index in 0..1000000{if turn(&mut caller,&mut decoder,TURN,|cx|metadata.as_mut().unwrap().advance("actor-71",71,cx)){if cut==1000000{decode_turns[size]=index;eprintln!("view decode: {rows} tree rows, {} bytes, {index} turns, {:?}",bytes_len,decoding.elapsed())}break}assert!(index<999999)}
+   let input=metadata.as_ref().unwrap().meta.as_ref().unwrap().view_state.as_deref().unwrap();let mut registry=if selected{SurfaceContexts::original_surface_read_fixture(surface,input)}else{SurfaceContexts::original_read_fixture(input)};let view=if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()};let original=(view.panel_json.as_ref().unwrap().as_ptr(),view.window_instances.as_ptr(),view.active_utility_by_window_id.original_root_identity(),view.tool_run_trace_cursor_by_window_id.original_root_identity());let mut capture=None;let mut capture_admission=Default::default();
+   let d=OriginalSurfaceViewCapture::birth_demand();for denied in [RetainedCloneGrant{maximum_items:0,..TURN},RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-1,..TURN},RetainedCloneGrant{maximum_capacity_bytes:d.capacity_bytes-1,..TURN},RetainedCloneGrant{maximum_depth:0,..TURN}]{assert!(!turn(&mut caller,&mut decoder,denied,|cx|OriginalSurfaceViewCapture::admit(cx,&mut capture_admission,&mut capture)));assert!(capture.is_none());assert_eq!(if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()}.panel_json.as_ref().unwrap().as_ptr(),original.0)}
+   turn(&mut caller,&mut decoder,TURN,|cx|OriginalSurfaceViewCapture::admit(cx,&mut capture_admission,&mut capture));let mut foreign=OriginalJobDecodeOwner::empty();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(TURN,&mut foreign,|cx|if selected{capture.as_mut().unwrap().advance_surface(&mut registry,surface,cx)}else{capture.as_mut().unwrap().advance(&mut registry,cx)}));assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let mut output=None;
+@@ -106,4 +106,5 @@ fn surface_read_law(selected:bool){
+   for index in 0..1000000{if registry.original_terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|registry.close_original_step(cx)));assert!(index<999999)}for index in 0..1000000{if metadata.as_ref().unwrap().terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|metadata.as_mut().unwrap().close_step(cx)));assert!(index<999999)}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{metadata.take();})?;Ok(())}));for decoder in [&mut decoder,&mut foreign]{while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(32768)?;decoder.close_on_source(cx)?;Ok(())})).unwrap()}}caller.retire(TURN);
+  }}
+  assert_eq!(copy_turns[0],copy_turns[1],"a view copy takes the same turns at every size");
++ assert_eq!(decode_turns[0],decode_turns[1],"a view decode takes the same turns at every size");
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+index 07f112a..e10afaa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+@@ -10,6 +10,9 @@ use semio_plugin_decl_emission::ViewLease;
+ use semio_plugin_job_receiving::original_steps::{begun,fixed,funded,receipt,receiver_close,receiving,receiving_primary,retired,retired_poll};
+ use crate::{adopted,built,built_with,unbuilt};
+ 
++/// 📦️ A view up to this many bytes is decoded as one accounted chunk; a larger one keeps the stepped machines.
++const CHUNKED_VIEW_BYTES:usize=1<<18;
++
+ pub(super) struct OriginalManifestMetadata{
+  binding:OriginalSourceBinding,decoder:(NativeAllocationIdentity,u64),body:usize,units:Option<u64>,bytes:ManuallyDrop<Option<Vec<u8>>>,limits:store::os_pack::PackLimits,maximum:usize,parser:ManuallyDrop<Option<RetainedIntrinsicBody<'static>>>,failure:ManuallyDrop<Option<OriginalCommandPackFailure>>,place:ManuallyDrop<Option<semio_framework_job::OriginalDomainReservation<OriginalCommandPackFailure>>>,admission:ManuallyDrop<Option<RetainedCloneSourceAdmission<DslValue,DslValue,()>>>,parsed:ManuallyDrop<Option<DslValue>>,source:ManuallyDrop<Option<RetainedCloneSource<DslValue>>>,receiver:ManuallyDrop<Option<NativeReceivingOriginal<DslValue,ViewModel>>>,owned_view:ManuallyDrop<Option<ViewModel>>,allocation:NativeSharedAdmission<ViewModel>,view:ManuallyDrop<Option<ViewLease>>,actor:ManuallyDrop<Option<String>>,pub meta:ManuallyDrop<Option<ActionMeta>>,retirement:RetainedCloneClose,construction:OriginalConstructionAdmission,actor_source:Option<(usize,usize)>,offset:usize,phase:u8,closing:bool,pub(super) view_key:Option<[u8;32]>,view_armed:bool,
+ }
+@@ -50,10 +53,25 @@ impl OriginalManifestMetadata{
+  pub(super) fn share_view_with_cache(&mut self)->Option<([u8;32],std::sync::Arc<ViewModel>)>{
+   let key=self.view_key.take()?;let view=self.meta.as_ref()?.view_state.clone()?;Some((key,view))
+  }
+- pub fn advance(&mut self,actor:&str,instance_id:u32,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++ /// 📦️ Decodes a bounded view in one paid turn: copied bytes are the input and the view, one fuel unit per value. A view the chunk refuses is left untouched, so the stepped machines report its exact refusal.
++fn decode_chunk(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let Some((length,capacity))=self.bytes.as_ref().map(|bytes|(bytes.len(),bytes.capacity()))else{return Ok(false)};
++  let copy_bytes=length.saturating_add(size_of::<ViewModel>());
++  if length>CHUNKED_VIEW_BYTES||capacity>2*CHUNKED_VIEW_BYTES||copy_bytes>self.body{return Ok(false)}
++  let d=RetirementDemand{copy_bytes,capacity_bytes:16*length,release_bytes:capacity,depth:1};
++  if cx.should_yield(){return Ok(true)}
++  if cx.fuel_remaining()<length as u64||!retained_clone_grant_admits(cx.retained_grant(),d){return Ok(false)}
++  let options=store::os_pack::PackDecodeOptions{limits:self.limits.clone(),..Default::default()};
++  let Some(Ok(value))=self.bytes.as_deref().map(|bytes|store::pack_rt::decode_wire_value_with_options(bytes,&options))else{return Ok(false)};
++  let Ok(view)=<ViewModel as semio_framework_value::FromValue>::from_value(value)else{return Ok(false)};
++  let(values,heap)=view.copy_extent();let values=values+view.active_utility_by_window_id.len()+view.tool_run_trace_cursor_by_window_id.len();
++  *self.owned_view=Some(view);drop(self.bytes.take());self.phase=12;
++  cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy_bytes,retained_capacity_bytes:heap.min(d.capacity_bytes),released_bytes:capacity})?;cx.consume_fuel(values as u64);Ok(true)
++}
++pub fn advance(&mut self,actor:&str,instance_id:u32,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   self.validate(cx)?;if self.closing{return Err(refusal("original metadata is closing"))}if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original metadata receiving cancelled").into())}if self.failure.is_some()||self.place.is_some(){return match self.admit_failure(cx)?{Some(error)=>Err(error),None=>Ok(false)}}if self.ready(){return Ok(true)}let body=self.body;
+   match self.phase{
+-   11=>{let d=fixed::<Option<RetainedIntrinsicBody<'static>>>();let limits=self.limits.clone();let maximum=self.maximum;funded(cx,d,|effect|{let Some(bytes)=self.bytes.take()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(bad("original metadata lost its source bytes")),work:0})};match RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(bytes),limits,maximum,effect){Ok(parser)=>*self.parser=Some(parser),Err((original,RetainedIntrinsicInput::OwnedBytes(bytes)))=>{*self.bytes=Some(bytes);*self.failure=Some(OriginalCommandPackFailure{original})},Err(_)=>unreachable!()}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(receipt(d))),work:1})})?;if self.parser.is_some(){self.phase=0}},
++   11=>{if self.decode_chunk(cx)?{return Ok(false)}let d=fixed::<Option<RetainedIntrinsicBody<'static>>>();let limits=self.limits.clone();let maximum=self.maximum;funded(cx,d,|effect|{let Some(bytes)=self.bytes.take()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(bad("original metadata lost its source bytes")),work:0})};match RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(bytes),limits,maximum,effect){Ok(parser)=>*self.parser=Some(parser),Err((original,RetainedIntrinsicInput::OwnedBytes(bytes)))=>{*self.bytes=Some(bytes);*self.failure=Some(OriginalCommandPackFailure{original})},Err(_)=>unreachable!()}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(receipt(d))),work:1})})?;if self.parser.is_some(){self.phase=0}},
+    0=>{let parser=self.parser.as_mut().unwrap();let d=match parser.original_step_demands(){Ok(d)=>d,Err(original)=>{*self.failure=Some(OriginalCommandPackFailure{original});return Ok(false)}};let cancelled=cx.is_cancelled();let mut call=None;funded(cx,d,|effect|{let turn=parser.advance_original_step(effect,cancelled);let work=effect.performed_work();call=Some(turn.result);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(turn.progress)),work})})?;match call{Some(Err(original))=>*self.failure=Some(OriginalCommandPackFailure{original}),Some(Ok(step))if step.complete=>self.phase=1,_=>{}}},
+    1=>{if paid(cx,size_of::<DslValue>())?{*self.parsed=self.parser.as_mut().unwrap().take_output();self.phase=2}},
+    2=>{if paid(cx,size_of::<Option<RetainedCloneSourceAdmission<DslValue,DslValue,()>>>())?{*self.admission=Some(RetainedCloneSource::admission_owned(self.parsed.take().ok_or_else(||refusal("original metadata lost its parsed value"))?,()));self.phase=3}},

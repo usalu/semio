@@ -32,6 +32,9 @@ async fn trinity_jack_command_text_and_binary_round_trip() {
     let commands = vec![
         TrinityJackCommand::LoadDocumentJson { json: "{}".into() },
         TrinityJackCommand::DeleteSelection,
+        TrinityJackCommand::ExportGraph { format: "graphml".into() },
+        TrinityJackCommand::ImportGraphRequest,
+        TrinityJackCommand::ImportGraph { name: "graph.json".into(), payload: "{}".into() },
         TrinityJackCommand::PatchNodes { node_ids: vec!["a".into()], field: "name".into(), value: "Renamed".into() },
         TrinityJackCommand::RunQuery { query: Some("MATCH (a:Piece) RETURN a".into()), results_window_id: "results".into() },
         TrinityJackCommand::RunQuery { query: None, results_window_id: "results".into() },

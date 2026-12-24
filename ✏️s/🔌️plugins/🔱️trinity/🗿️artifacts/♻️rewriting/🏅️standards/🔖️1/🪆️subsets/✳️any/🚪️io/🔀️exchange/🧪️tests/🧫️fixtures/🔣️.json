@@ -1,0 +1,7 @@
+{
+  "nodes": [
+    { "id": "n0", "kind": "piece", "label": "Kern <1>", "x": 12.5, "y": -40.0 },
+    { "id": "n1", "kind": "piece", "label": "Capsule", "x": 320.0, "y": 80.0 }
+  ],
+  "edges": [ { "id": "e1", "kind": "connection", "source": "n0", "target": "n1" } ]
+}

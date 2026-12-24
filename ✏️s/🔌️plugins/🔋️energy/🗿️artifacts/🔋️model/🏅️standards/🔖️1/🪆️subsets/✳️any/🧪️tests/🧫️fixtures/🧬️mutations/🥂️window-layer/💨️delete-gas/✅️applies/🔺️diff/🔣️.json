@@ -1,0 +1,12 @@
+{
+  "model": {
+    "gas_materials": {
+      "removed": [
+        {
+          "index": 1,
+          "key": 2
+        }
+      ]
+    }
+  }
+}

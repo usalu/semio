@@ -629,3 +629,11 @@ record change-pv-system-faiman-heat-loss-wind tag=307
 field payload bytes
 record change-pv-system-mounting tag=308
 field payload bytes
+record create-glazing-material tag=309
+field payload bytes
+record delete-glazing-material tag=310
+field payload bytes
+record create-gas-material tag=311
+field payload bytes
+record delete-gas-material tag=312
+field payload bytes

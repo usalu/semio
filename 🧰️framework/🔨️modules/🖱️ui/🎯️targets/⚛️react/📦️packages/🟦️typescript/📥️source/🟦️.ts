@@ -5,4 +5,4 @@ export type { ProgressProps, StatCellProps, DividerProps, RadioGroupProps, Radio
 export { LanguageChoice, type LanguageChoiceOption, type LanguageChoiceProps } from "../../../🟦️.tsx";
 export { CatalogIcon, INTRODUCTION_DEMO_GESTURE_DEFAULT_CURSOR, type CatalogIconProps } from "../../../🟦️.tsx";
 export { elementsSurfaceDeviceForLayout, type ElementsSurfaceLayout } from "../../../🪟️chrome/🟦️.ts";
-export { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeSurfaceV1, type EscapeSurfaceV1, appPanelEdgeV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, spansOverlapV1, type AppPanelEdgeV1, type AppPanelSpanV1, type SpanPxV1 } from "../../../🟦️.tsx";
+export { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeKeeperV1, registerEscapeSurfaceV1, type EscapeSurfaceV1, appPanelEdgeV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, spansOverlapV1, type AppPanelEdgeV1, type AppPanelSpanV1, type SpanPxV1 } from "../../../🟦️.tsx";

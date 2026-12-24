@@ -112,7 +112,7 @@ import hashlib, posixpath
 FAMILY_ROOT = "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/👪️family"
 GRAMMAR, PROTOCOL, RS = "📖️.grammar.semio", "📡️.protocol.semio", "🦀️.rs"
 FACETS = ["🗣️dsl", "🔧️op", "🔺️diff", "🎒️pack", "📡️spr", "🧬️mutations"]
-VERBS = set("create delete insert remove add rename change update move drag resize rotate scale reorder edit replace duplicate connect disconnect bind unbind group ungroup flatten unflatten split merge extract inline clear fix toggle apply set format open load save import export lint request select hover evaluate run retry calibrate place commit input submit abort patch paint nudge reset focus step query fill snap ingest".split())
+VERBS = set("create delete insert remove add rename change update move drag resize rotate scale reorder edit replace duplicate connect disconnect bind unbind group ungroup flatten unflatten splice split merge extract inline clear fix toggle apply set format open load save import export lint request select hover evaluate run retry calibrate place commit input submit abort patch paint nudge reset focus step query fill snap ingest".split())
 RESERVED = {"grammar", "start", "extension", "dialect", "use", "schema", "protocol"}
 
 

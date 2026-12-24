@@ -1,0 +1,22 @@
+{
+  "schema": null,
+  "id": null,
+  "shapeModel": null,
+  "buildingModel": null,
+  "energyModel": null,
+  "structureClassicModel": null,
+  "drawings": null,
+  "breps": null,
+  "referencesByModelDefinitionId": null,
+  "nodes": null,
+  "annotations": {
+    "removed": [
+      {
+        "id": "annotation-1",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": []
+  }
+}

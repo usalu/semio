@@ -5,6 +5,7 @@
  * Usage: `repo tools exec --light bun -- <this file> --url <origin> --out <directory> [--group <name>] [--checks a,b]`, or as the runner's scenarios of the same group names. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { keepEvidence } from "./bim-evidence.ts";
 import { createDriver, launchEditorPage, type Driver, type Language, type Window } from "./bim-editor-driver.ts";
 import { writeLargeIfc } from "./bim-large-ifc.ts";
 import { HOUSE, countDifferences, type Counts, type Point } from "./bim-model-from-scratch-plan.ts";
@@ -59,9 +60,41 @@ const exportModel = async (driver: Driver, name: string): Promise<Buffer> => {
   driver.expect(file.subarray(0, 12).equals(Buffer.from("ISO-10303-21")), `${name} is no STEP file`);
   return file;
 };
-const openFile = async (driver: Driver, path: string) => driver.chooseFile(path, () => driver.command("openArtifactFile"));
-const openWith = (driver: Driver) => driver.page.getByRole("dialog").filter({ hasText: /Open with|Öffnen mit/u }).first();
-const chooseBim = async (driver: Driver, dialog: any) => {
+/** 🌳️ The names of the rows of the open tree that begin with `kind`. */
+const rowNames = (driver: Driver, kind: string): Promise<string[]> => driver.page.evaluate(({ kind }: { kind: string }) => [...document.querySelectorAll<HTMLElement>("[role=treeitem]")].map((row) => row.innerText.trim().split("\n")[0]!).filter((name) => name.startsWith(kind)), { items: true, kind });
+const rowShown = async (driver: Driver, name: string, when: string) => {
+  const row: { selected: boolean; inView: boolean } = await driver.page.evaluate(({ name }: { name: string }) => {
+    const found = [...document.querySelectorAll<HTMLElement>("[role=treeitem]")].find((element) => element.innerText.trim().split("\n")[0] === name);
+    if (!found) return { selected: false, inView: false };
+    const box = found.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + Math.min(box.width / 2, 80), box.y + Math.min(box.height / 2, 12));
+    return { selected: found.getAttribute("aria-selected") === "true" || found.querySelector('[aria-selected="true"], [data-selected="true"]') !== null, inView: hit !== null && (found.contains(hit) || hit.contains(found)) };
+  }, { shown: true, name });
+  driver.expect(row.selected, `${name} is not selected ${when}`);
+  driver.expect(row.inView, `${name} is outside the visible part of the list ${when}`);
+};
+/** ⚓️ Scrolls the open tree away from its selected row, lets the editor refresh twice (a tool key and back) and tells when the list moved by itself. A list that cannot scroll is told too: it proves nothing. */
+const staysPut = async (driver: Driver, what: string) => {
+  const offset = (scroll: boolean): Promise<{ top: number; room: number }> => driver.page.evaluate(({ scroll }: { scroll: boolean }) => {
+    let list = document.querySelector<HTMLElement>("[role=treeitem]")?.parentElement ?? null;
+    while (list && !(list.scrollHeight > list.clientHeight + 4 && /auto|scroll/u.test(getComputedStyle(list).overflowY))) list = list.parentElement;
+    if (!list) return { top: 0, room: 0 };
+    const room = list.scrollHeight - list.clientHeight;
+    if (scroll) list.scrollTop = list.scrollTop > room / 2 ? 0 : room;
+    return { top: list.scrollTop, room };
+  }, { offset: true, scroll });
+  const left = await offset(true);
+  if (left.room === 0) { driver.note(`${what} is too short to scroll: whether it stays put was not checked`); return; }
+  await driver.settle(500);
+  await driver.show("plan");
+  await driver.click(await driver.within("plan", 0.95, 0.9));
+  for (const key of ["w", "v"]) { await driver.press(key); await driver.settle(900); }
+  const now = await offset(false);
+  driver.expect(Math.abs(now.top - left.top) <= 2, `${what} was scrolled away by hand and moved by itself from ${Math.round(left.top)} to ${Math.round(now.top)} px`);
+};
+export const openFile = async (driver: Driver, path: string) => driver.chooseFile(path, () => driver.command("openArtifactFile"));
+export const openWith = (driver: Driver) => driver.page.getByRole("dialog").filter({ hasText: /Open with|Öffnen mit/u }).first();
+export const chooseBim = async (driver: Driver, dialog: any) => {
   const radios = dialog.getByRole("radio");
   for (let index = 0; index < (await radios.count()); index += 1) {
     if (await dialog.getByRole("radio", { name: /BIM/u }).first().isChecked()) break;
@@ -147,6 +180,7 @@ export const CHECKS: readonly Check[] = [
       await pick(driver, SOUTH);
       await driver.press("h");
       await driver.settle(1500);
+      if (!(await driver.visible(toggle))) { await driver.click(driver.byId("framework.window.bimEditPlan.measures.unfold")); await driver.settle(600); }
       driver.expect(await driver.visible(toggle), "no show-everything toggle while a wall is hidden");
       await driver.click(toggle);
       await driver.idle();
@@ -182,7 +216,7 @@ export const CHECKS: readonly Check[] = [
       await undoneInOne(driver, "cut", before);
       await driver.idle();
       await driver.rightClick(on(driver, [5, -3]));
-      await driver.click(driver.page.getByRole("menuitem", { name: "Paste", exact: true }).first());
+      await driver.click(driver.page.getByRole("menuitem", { name: /(^|\s)Paste Tool(\s|$)/u }).first());
       await driver.settle(1500);
       expectAdded(driver, "context menu Paste", before, await driver.counts(), { wall: 1, opening: 2 });
       await driver.undo();
@@ -237,6 +271,36 @@ export const CHECKS: readonly Check[] = [
       await driver.press("PageDown");
       await driver.settle(2000);
       await driver.restores(ground, "plan", "PageDown");
+    },
+  },
+  {
+    id: "new-item-shown", group: "gaps-editing",
+    async run(driver) {
+      await driver.panel(driver.language === "de" ? "Bibliothek" : "Library", driver.language === "de" ? "Katalog" : "Catalogue");
+      for (const [button, kind] of [["Add Material", "Material"], ["Add Property template", "Property template"], ["Add Wall type", "Wall type"]] as const) {
+        const before = await rowNames(driver, kind);
+        const add = driver.page.getByText(button, { exact: true }).first();
+        await add.scrollIntoViewIfNeeded().catch(() => undefined);
+        await driver.click(add);
+        await driver.settle(1500);
+        const added = (await rowNames(driver, kind)).filter((name) => !before.includes(name));
+        driver.expect(added.length === 1, `${button} brought ${added.length} new rows`);
+        if (added.length === 1) await rowShown(driver, added[0]!, "after it was created");
+      }
+      await staysPut(driver, "the library");
+    },
+  },
+  {
+    id: "picked-item-shown", group: "gaps-editing",
+    async run(driver) {
+      await driver.panel(driver.word("outliner"), driver.language === "de" ? "Dokument" : "Artifact");
+      for (const [point, what] of [[WEST, "wall"], [PARTITION, "wall"], [DOOR, "door"]] as const) {
+        await pick(driver, point);
+        const chosen: string | null = await driver.page.evaluate(() => document.querySelector<HTMLElement>('[role=treeitem][aria-selected="true"]')?.innerText.trim().split("\n")[0] ?? null, { chosen: true });
+        driver.expect(chosen !== null, `the outliner marks nothing for the picked ${what}`);
+        if (chosen !== null) await rowShown(driver, chosen, "after it was picked in the plan");
+      }
+      await staysPut(driver, "the outliner");
     },
   },
   {
@@ -648,6 +712,35 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
+    id: "plan-menu", group: "gaps-groups",
+    async run(driver) {
+      const before = await driver.counts();
+      const entry = (name: string) => driver.page.getByRole("menuitem", { name: new RegExp(`(^|\\s)${name}(\\s|$)`, "u") }).first();
+      const open = async (at: Point, what: string) => { await driver.rightClick(at); await menuOpens(driver, what); };
+      await driver.idle();
+      await open(on(driver, WEST), "right click on a wall");
+      for (const name of ["Move Tool", "Rotate Tool", "Copy Tool", "Mirror Tool", "Duplicate", "Group", "Ungroup", "Select All of This Type", "Isolate Elements", "Hide Elements", "Show All Elements", "Paste Tool", "Paste in Place", "Delete Selection"]) driver.expect(await driver.visible(entry(name)), `the menu of a wall offers no ${name}`);
+      await driver.click(entry("Duplicate"));
+      await driver.settle(1500);
+      expectAdded(driver, "Duplicate", before, await driver.counts(), { wall: 1 });
+      await driver.undo();
+      await pick(driver, WEST);
+      await driver.press("ControlOrMeta+c");
+      await open(on(driver, [2, 3]), "right click on empty ground");
+      await driver.click(entry("Paste in Place"));
+      await driver.settle(1500);
+      expectAdded(driver, "Paste in Place", before, await driver.counts(), { wall: 1 });
+      await driver.undo();
+      await driver.idle();
+      await open(on(driver, WEST), "right click before deleting");
+      await driver.click(entry("Delete Selection"));
+      await driver.settle(1500);
+      expectAdded(driver, "Delete Selection", before, await driver.counts(), { wall: -1 });
+      await driver.undo();
+      await expectModel(driver, "the menu commands did not undo", before);
+    },
+  },
+  {
     id: "context-pick-touch", group: "gaps-groups",
     async run(driver) {
       await groupWalls(driver);
@@ -965,7 +1058,7 @@ export const CHECKS: readonly Check[] = [
 const informs = (finding: string) => /^(imported|measured) /u.test(finding);
 
 /** 🏃️ Runs the checks one after the other on the drawn house; a failed check never stops the next one, which starts from a house drawn anew. */
-export async function runChecks(driver: Driver, checks: readonly Check[], context: Context, pageErrors: string[] = [], log: (line: string) => void = console.log): Promise<Result[]> {
+export async function runChecks(driver: Driver, checks: readonly Check[], context: Context, pageErrors: string[] = [], log: (line: string) => void = console.log, evidence?: (step: string, findings: readonly string[]) => Promise<unknown>): Promise<Result[]> {
   const results: Result[] = [];
   let drawn: Counts | null = null;
   for (const check of checks) {
@@ -986,6 +1079,7 @@ export async function runChecks(driver: Driver, checks: readonly Check[], contex
     const saved = await driver.page.screenshot({ path: join(driver.out, screenshot) }).then(() => screenshot, () => null);
     const findings = [...driver.notes];
     const status = findings.some((finding) => !informs(finding)) ? "failed" : check.look ? "look" : "ok";
+    if (status === "failed") await evidence?.(screenshot.replace(/\.png$/u, ""), findings);
     results.push({ check: id, group: check.group, status, look: check.look ?? null, screenshot: saved, ...driver.effort, ms: Date.now() - started, findings });
     log(`${status === "failed" ? "FAILED" : status.padEnd(6)} ${id.padEnd(24)} ms=${Date.now() - started}${findings.length ? ` | ${findings.join(" | ")}` : ""}${status === "look" ? ` | look at ${saved}: ${check.look}` : ""}`);
   }
@@ -1021,9 +1115,9 @@ async function main(argv: readonly string[]): Promise<number> {
   await mkdir(options.out, { recursive: true });
   const results: Result[] = [];
   for (const [language, checks] of languageRuns(options.checks)) {
-    const { browser, page, errors } = await launchEditorPage(language);
+    const { browser, page, errors, heard } = await launchEditorPage(language);
     try {
-      results.push(...(await runChecks(createDriver(page, options.url, options.out, language), checks, options.context, errors)));
+      results.push(...(await runChecks(createDriver(page, options.url, options.out, language), checks, options.context, errors, console.log, (step, findings) => keepEvidence(page, heard, options.out, step, findings))));
     } finally {
       await browser.close();
     }

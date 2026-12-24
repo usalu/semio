@@ -20,7 +20,7 @@ pub fn label(snapshot: &ModelSnapshot, id: &str, name: &str) -> String {
         row.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(b.2)));
         row.iter().position(|(_, _, key)| *key == own).map_or(0, |index| index + 1)
     };
-    let placed = snapshot.viewports.iter().filter(|(_, viewport)| viewport.view == id).filter_map(|(key, viewport)| snapshot.sheets.get(&viewport.sheet).map(|sheet| (sheet.number.as_str(), rank(&viewport.sheet, key)))).min();
+    let placed = snapshot.viewports.iter().filter(|(_, viewport)| viewport.draws(id)).filter_map(|(key, viewport)| snapshot.sheets.get(&viewport.sheet).map(|sheet| (sheet.number.as_str(), rank(&viewport.sheet, key)))).min();
     placed.map_or_else(|| name.to_string(), |(sheet, number)| format!("{number} / {sheet}"))
 }
 

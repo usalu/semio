@@ -33,4 +33,5 @@ semio-s-artifact-procedural-3d-set-widget-input = { workspace = true }
 [dev-dependencies]
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 serde_json = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 

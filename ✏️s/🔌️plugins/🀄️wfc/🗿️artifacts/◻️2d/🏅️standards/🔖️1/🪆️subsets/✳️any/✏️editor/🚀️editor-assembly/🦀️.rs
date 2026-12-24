@@ -29,6 +29,20 @@ fn wfc2d_example_arg() -> Vec<ActionArgDef> {
     )]
 }
 
+/// 🗂️ The export picker: one option per declared export kind, svg first.
+fn wfc2d_format_arg() -> Vec<ActionArgDef> {
+    let label = |format: &str| match format {
+        "svg" => LocalizedLabel::native("SVG picture", "SVG-Bild"),
+        "png" => LocalizedLabel::native("PNG picture", "PNG-Bild"),
+        "pdf" => LocalizedLabel::native("PDF page", "PDF-Seite"),
+        "dxf" => LocalizedLabel::native("DXF drawing", "DXF-Zeichnung"),
+        "dwg" => LocalizedLabel::native("DWG drawing", "DWG-Zeichnung"),
+        "json" => LocalizedLabel::native("JSON problem", "JSON-Problem"),
+        _ => LocalizedLabel::native("Text problem", "Text-Problem"),
+    };
+    vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), crate::standards::v1::subsets::any::io::exchange::EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(*format, label(format))).collect()).default_value(&"svg")]
+}
+
 /// 🎯️ One id argument that may stay blank: the verb then acts on the row the human selected in the artifact tree (or the slots selected on the canvas), see `dispatch_selected`.
 fn wfc2d_id_arg(key: &'static str, en: &'static str, de: &'static str) -> ActionArgDef {
     ActionArgDef::text(key, LocalizedLabel::native(en, de))
@@ -98,6 +112,11 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .command_args("restrict-slots", vec![wfc2d_id_arg("tileIds", "Tiles to keep (comma separated)", "Zu behaltende Kacheln (durch Komma getrennt)").required()])
         .command(semio_plugin::CommandDefinition::new(WFC_2D_SET_ACTIVE_EXAMPLE, LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .command_args(WFC_2D_SET_ACTIVE_EXAMPLE, wfc2d_example_arg())
+        .command(wfc2d_command("exportMedia", "Export Board", "Brett exportieren", ActionKind::View))
+        .command_args("exportMedia", wfc2d_format_arg())
+        .command(wfc2d_command("loadMediaRequest", "Import Board…", "Brett importieren …", ActionKind::View))
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..wfc2d_command("importMediaFile", "Import Board File", "Brettdatei importieren", ActionKind::Mutation) })
+        .action_destructive("importMediaFile")
         .action_destructive("delete-slot")
         .action_destructive(WFC_2D_SET_ACTIVE_EXAMPLE)
         .command(wfc2d_command("create-tile", "Create Tile", "Kachel erstellen", ActionKind::Mutation))
@@ -181,6 +200,9 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("create-rule", LocalizedLabel::native("Allows or forbids tile B next to tile A under a named relation; along each edge the solve only places tile pairs the rules allow.", "Erlaubt oder verbietet Kachel B neben Kachel A unter einer benannten Relation; entlang jeder Kante setzt der Löser nur erlaubte Kachelpaare."))
         .action_describe("delete-rule", LocalizedLabel::native("Removes one adjacency rule by id, withdrawing the permission or ban it stated.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id und nimmt die Erlaubnis oder das Verbot zurück, das sie ausdrückte."))
         .action_describe("change-active-tile", LocalizedLabel::native("Arms the tile that a pin gesture in this window assigns; only the editor's view state changes, not the document.", "Wählt die Kachel, die eine Anheften-Geste in diesem Fenster zuweist; nur der Ansichtszustand des Editors ändert sich, nicht das Dokument."))
+        .action_describe("exportMedia", LocalizedLabel::native("Downloads the board as the preview shows it (svg, png, pdf, dxf, dwg; unsolved slots as outlines) or the whole problem (json, text); the document does not change.", "Lädt das Brett so herunter, wie die Vorschau es zeigt (svg, png, pdf, dxf, dwg; ungelöste Slots als Umriss), oder das ganze Problem (json, Text); das Dokument ändert sich nicht."))
+        .action_describe("loadMediaRequest", LocalizedLabel::native("Opens a file picker for a json or wfc2d text board, which then replaces this document.", "Öffnet die Dateiauswahl für ein JSON- oder wfc2d-Textbrett, das dann dieses Dokument ersetzt."))
+        .action_describe("importMediaFile", LocalizedLabel::native("Takes the opened board file and replaces the whole document with it as one undoable step; svg, pdf, dxf and dwg are pictures and are not read.", "Übernimmt die geöffnete Brettdatei und ersetzt damit das ganze Dokument in einem rückgängig machbaren Schritt; svg, pdf, dxf und dwg sind Bilder und werden nicht gelesen."))
         .action_audience("canvasPointerDown", semio_plugin::CapabilityAudience::Input)
         .action_audience("canvasPointerMove", semio_plugin::CapabilityAudience::Input)
         .action_audience("canvasPointerUp", semio_plugin::CapabilityAudience::Input)

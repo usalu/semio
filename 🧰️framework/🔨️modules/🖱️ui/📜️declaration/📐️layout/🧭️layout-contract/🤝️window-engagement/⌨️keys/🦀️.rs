@@ -84,6 +84,12 @@ pub fn engagement_shortcut_option<'a>(event: EngagementKeyEvent<'_>, options: &'
     })
 }
 
+/// 🖱️ The option a right-click in the viewport of a running tool takes: the one the tool binds to the right button,
+/// else the one that steps back (bound to Backspace). Without either a right-click ends the tool.
+pub fn engagement_context_option(options: &[WindowEngagementPossible]) -> Option<&WindowEngagementPossible> {
+    options.iter().find(|option| option.detail.as_deref().is_some_and(|detail| detail.eq_ignore_ascii_case("rightclick"))).or_else(|| options.iter().find(|option| option.shortcut.as_deref().is_some_and(|shortcut| shortcut.split(',').any(|chord| chord.trim().eq_ignore_ascii_case("backspace")))))
+}
+
 /// 🧭️ Typed text wins over keys: a digit, minus, point or comma starts a value, and while text exists
 /// Enter submits it, Backspace erases from it and Escape drops it. Otherwise a bound chord acts at once.
 /// Enter and Backspace are left to a focused control, and Tab is taken in the viewport only. Enter and

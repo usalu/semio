@@ -164,6 +164,21 @@ pub struct Block2dHandleTemplate {
 /// through the sibling editor module just to read this constant.
 pub const BLOCK2D_DIALECT: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.block.block2d", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
 
+/// 📥️ The stdio kinds this artifact reads, one leaf per format family.
+pub const BLOCK2D_IMPORT_STDIO_KINDS: [&str; 7] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.svg", "stdio.dxf", "stdio.dwg", "stdio.pdf"];
+/// 📤️ The stdio kinds this artifact writes.
+pub const BLOCK2D_EXPORT_STDIO_KINDS: [&str; 8] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.svg", "stdio.dxf", "stdio.dwg", "stdio.pdf", "stdio.png"];
+
+/// 📥️ The advertised import kinds.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    &BLOCK2D_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ The advertised export kinds.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    &BLOCK2D_EXPORT_STDIO_KINDS
+}
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — the canonical `2d.block` declaration, stitched into
 /// `crate::editor::block2d::create_block2d_app`.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -178,8 +193,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: BLOCK_2D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into(), "stdio.zip".into()],
+        export_stdio_kinds: export_stdio_kinds().iter().map(|kind| (*kind).to_string()).collect(),
+        import_stdio_kinds: import_stdio_kinds().iter().map(|kind| (*kind).to_string()).collect(),
     }
 }
 

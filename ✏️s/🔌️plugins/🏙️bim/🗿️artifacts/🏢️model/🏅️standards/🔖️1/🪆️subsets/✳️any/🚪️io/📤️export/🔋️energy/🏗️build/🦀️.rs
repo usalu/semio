@@ -7,13 +7,14 @@
 //! * wall, floor and ceiling become surfaces of the class and boundary their inferred boundary names; the layers of their type are the construction, listed outside first (the stack of a wall is the type's list read from the
 //!   interior face when the room lies on the left of the wall axis, else mirrored; a floor reads its slab from the top, a ceiling its slab or roof from the top). A partner of an `Adjacent` surface is an `Interzone` boundary, an
 //!   adiabatic one stays adiabatic; a surface without a partner is adiabatic;
-//! * windows and doors in an exterior surface are fenestrations (the SHGC of a window is its g-value times the glazed share, a door is opaque to the sun); one behind a partition is merged into the wall, because the engine
+//! * a space with an air change rate gets one scheduled infiltration at that rate (each space is its own zone); windows and doors in an exterior surface are fenestrations (the SHGC and the visible transmittance of a window are its g-value and visible transmittance times the glazed share, a door is opaque to the sun); one behind a partition is merged into the wall, because the engine
 //!   exposes every fenestration to the weather; a curtain wall is a host surface with a massless construction carrying one fenestration of its whole area (U, g-value and mullion share of its type), one behind a partition and surfaces without thermal data are not written;
 //! * the loads and set points of the conditions become people, lighting, equipment, a thermostat and an ideal loads system; a schedule name becomes a constant or a weekday window.
 
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::export::energy::library::{Library, Profile, ScheduleBook};
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::pairs::{Face, Part};
-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::target::{AdjacencyPair, EnergyModel, EquipmentGain, Fenestration, IdealLoadsSystem, LightingGain, OutsideBoundary, PeopleGain, Site, Space, Surface, SurfaceClass, ThermalEnclosure, Thermostat, Zone};
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::target::{AdjacencyPair, EnergyModel, EquipmentGain, Fenestration, IdealLoadsSystem, LightingGain, OutsideBoundary, PeopleGain, Site, Infiltration, InfiltrationMethod, Space, Surface, SurfaceClass, ThermalEnclosure, Thermostat, Zone};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::inferences::energy_envelope::thermal::FarSide;
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::energy_envelope::{neighbour_storey, Boundary, EnvelopeSpace, EnvelopeSurface, SurfaceKind};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::Vec3;
@@ -54,7 +55,7 @@ struct Placed {
 /// 🏗️ The state of an energy model being built: what the stages before have written and the ids they gave.
 #[derive(Default)]
 pub struct Build {
-    pub notes: Vec<String>,
+    pub notes: Vec<Note>,
     next: u32,
     model: Option<EnergyModel>,
     library: Library,
@@ -83,7 +84,7 @@ impl Build {
     }
 
     /// 🏁️ The model and the notes once every stage has run.
-    pub fn finish(&mut self) -> Result<(EnergyModel, Vec<String>), String> {
+    pub fn finish(&mut self) -> Result<(EnergyModel, Vec<Note>), String> {
         let model = self.model.take().ok_or_else(|| "the model was already taken".to_string())?;
         Ok((model, std::mem::take(&mut self.notes)))
     }
@@ -110,7 +111,7 @@ pub struct Selection {
     pub site: String,
     pub bearing: f64,
     pub spaces: Vec<String>,
-    pub notes: Vec<String>,
+    pub notes: Vec<Note>,
 }
 
 /// 🧭️ The spaces an export writes.
@@ -122,7 +123,7 @@ pub fn selection(snapshot: &ModelSnapshot, inferred: &ModelInference) -> Result<
     for envelope in &candidates {
         match bearing_of(snapshot, &envelope.storey) {
             Some((other, own)) if other == site && (own - bearing).abs() < 1e-9 => spaces.push(envelope.space.clone()),
-            _ => notes.push(format!("space {} stands in a building on another site or turned differently and is not written: the energy model has one site and one north", envelope.space)),
+            _ => notes.push(Note::new("energy-space-other-site").arg(envelope.space.as_str())),
         }
     }
     Ok(Selection { site, bearing, spaces, notes })
@@ -280,17 +281,17 @@ fn surfaces(build: &mut Build, snapshot: &ModelSnapshot, inferred: &ModelInferen
                 continue;
             }
             if surface.kind == SurfaceKind::CurtainWall && surface.boundary != Boundary::Exterior {
-                build.notes.push(format!("{}: a curtain wall behind a partition is not written: the engine exposes every fenestration to the weather", surface.id));
+                build.notes.push(Note::new("curtain-behind-partition").arg(surface.id.as_str()));
                 continue;
             }
             let Some(_u_value) = surface.u_value else {
-                build.notes.push(format!("{}: the {} {} has no thermal data and is not written", surface.id, surface.kind.name(), surface.element));
+                build.notes.push(Note::new("no-thermal-data").arg(surface.id.as_str()).arg(surface.kind.name()).arg(surface.element.as_str()));
                 continue;
             };
             let curtain = surface.kind == SurfaceKind::CurtainWall;
             let host = if curtain { Some(build.library.curtain_host(&mut build.next)) } else { construction_of(build, snapshot, surface) };
             let Some(construction_id) = host else {
-                build.notes.push(format!("{}: its holder {} has no layer stack in the model and it is not written", surface.id, surface.holder));
+                build.notes.push(Note::new("holder-no-layers").arg(surface.id.as_str()).arg(surface.holder.to_string()));
                 continue;
             };
             let id = build.id();
@@ -322,17 +323,18 @@ fn extent(polygon: &[Vec3]) -> (f64, f64) {
     polygon.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), vertex| (low.min(vertex.z), high.max(vertex.z)))
 }
 
-fn openings(build: &mut Build, _snapshot: &ModelSnapshot, inferred: &ModelInference) -> Result<(), String> {
+fn openings(build: &mut Build, snapshot: &ModelSnapshot, inferred: &ModelInference) -> Result<(), String> {
+    let mut assumed = false;
     for space in build.spaces.clone() {
         let Some(envelope) = inferred.energy_envelopes.get(&space) else { continue };
         for surface in envelope.surfaces.iter().filter(|surface| matches!(surface.kind, SurfaceKind::Window | SurfaceKind::Door | SurfaceKind::CurtainWall)) {
             let host = if surface.kind == SurfaceKind::CurtainWall { Some(surface) } else { envelope.surfaces.iter().find(|host| host.id == surface.parent) };
             let Some(host_id) = host.filter(|host| host.boundary == Boundary::Exterior).and_then(|host| build.surface_ids.get(&host.id).copied()) else {
-                build.notes.push(format!("{}: the {} {} is merged into its wall, because the engine exposes every fenestration to the weather and its wall is not a written exterior surface", surface.id, surface.kind.name(), surface.element));
+                build.notes.push(Note::new("fenestration-merged").arg(surface.id.as_str()).arg(surface.kind.name()).arg(surface.element.as_str()));
                 continue;
             };
             let Some(u_value) = surface.u_value else {
-                build.notes.push(format!("{}: the {} {} has no thermal data and is not written", surface.id, surface.kind.name(), surface.element));
+                build.notes.push(Note::new("no-thermal-data").arg(surface.id.as_str()).arg(surface.kind.name()).arg(surface.element.as_str()));
                 continue;
             };
             let door = surface.kind == SurfaceKind::Door;
@@ -341,12 +343,24 @@ fn openings(build: &mut Build, _snapshot: &ModelSnapshot, inferred: &ModelInfere
                 0.0
             } else {
                 if surface.g_value.is_none() {
-                    build.notes.push(format!("{}: the window {} has no g-value and lets no sun in", surface.id, surface.element));
+                    build.notes.push(Note::new("window-no-g-value").arg(surface.id.as_str()).arg(surface.element.as_str()));
                 }
                 (surface.g_value.unwrap_or(0.0) * (1.0 - surface.frame_fraction)).clamp(0.0, 1.0)
             };
             let (low, high) = extent(&surface.polygon);
             let host_low = host.map_or(low, |host| extent(&host.polygon).0);
+            let authored = match surface.kind {
+                SurfaceKind::Window => snapshot.window_types.get(&surface.construction).and_then(|kind| kind.visible_transmittance),
+                SurfaceKind::CurtainWall => snapshot.curtain_wall_types.get(&surface.construction).and_then(|kind| kind.visible_transmittance),
+                _ => None,
+            };
+            let vlt = match authored {
+                Some(value) => (value * (1.0 - surface.frame_fraction)).clamp(0.0, 1.0),
+                None => {
+                    assumed |= shgc > 0.0;
+                    shgc
+                }
+            };
             let id = build.id();
             let name = format!("{} {}", surface.kind.name(), surface.id);
             build.model()?.fenestrations.push(Fenestration {
@@ -355,7 +369,7 @@ fn openings(build: &mut Build, _snapshot: &ModelSnapshot, inferred: &ModelInfere
                 surface_id: host_id,
                 u_value_w_m2k: u_value,
                 shgc,
-                vlt: shgc,
+                vlt,
                 area_m2: surface.gross_area,
                 height_m: high - low,
                 sill_height_m: low - host_low,
@@ -369,6 +383,9 @@ fn openings(build: &mut Build, _snapshot: &ModelSnapshot, inferred: &ModelInfere
                 vertices_m: polygon(surface),
             });
         }
+    }
+    if assumed {
+        build.notes.push(Note::new("visible-transmittance"));
     }
     Ok(())
 }
@@ -400,7 +417,7 @@ fn partners(build: &mut Build, _snapshot: &ModelSnapshot, _inferred: &ModelInfer
         if build.placed[placed].boundary == Boundary::Adjacent {
             let index = build.placed[placed].index;
             let name = build.model()?.surfaces[index].name.clone();
-            build.notes.push(format!("{name}: no surface of its neighbour faces it, so it is written adiabatic and the heat through it is lost"));
+            build.notes.push(Note::new("no-neighbour-surface").arg(name.to_string()));
         }
     }
     Ok(())
@@ -412,13 +429,24 @@ fn loads(build: &mut Build, snapshot: &ModelSnapshot, inferred: &ModelInference)
     for space in build.spaces.clone() {
         let (Some(envelope), Some(row)) = (inferred.energy_envelopes.get(&space), snapshot.spaces.get(&space)) else { continue };
         let zone_id = *build.zone_ids.get(&space).ok_or_else(|| format!("space {space} has no zone"))?;
+        match snapshot.space_conditions.get(&space).and_then(|conditions| conditions.air_change_rate) {
+            Some(design_flow_ach) => {
+                let schedule_id = {
+                    let Build { next, book, .. } = &mut *build;
+                    book.constant(1.0, next)
+                };
+                let id = build.id();
+                build.model()?.infiltrations.push(Infiltration { id, zone_id, schedule_id, method: InfiltrationMethod::ScheduledAch, design_flow_ach, flow_per_exterior_area_m3_s_m2: 0.0, effective_leakage_area_m2: 0.0, discharge_coefficient: 0.0, stack_height_m: 0.0, constant_term_coefficient: 1.0, temperature_term_coefficient: 0.0, velocity_term_coefficient: 0.0, velocity_squared_term_coefficient: 0.0 });
+            }
+            None => build.notes.push(Note::new("energy-no-air-change").arg(space.to_string())),
+        }
         let Some(conditions) = snapshot.space_conditions.get(&space) else {
-            build.notes.push(format!("{space}: the space states no conditions and floats freely"));
+            build.notes.push(Note::new("space-floats").arg(space.to_string()));
             continue;
         };
         let (profile, understood) = Profile::of(conditions.schedule.as_deref());
         if !understood {
-            build.notes.push(format!("{space}: the schedule '{}' is not a window of hours (for example Office 08-18) and the loads run all year", conditions.schedule.clone().unwrap_or_default()));
+            build.notes.push(Note::new("schedule-not-hours").arg(space.to_string()).arg(conditions.schedule.clone().unwrap_or_default()));
         }
         let density = conditions.occupancy_density.or_else(|| row.zone.as_ref().and_then(|zone| snapshot.zones.get(zone)).map(|zone| zone.occupancy_density)).filter(|density| *density > 0.0);
         let (schedule, activity) = {
@@ -456,7 +484,7 @@ fn loads(build: &mut Build, snapshot: &ModelSnapshot, inferred: &ModelInference)
                 outdoor_air_per_area_m3_s_m2: conditions.ventilation_rate.unwrap_or(0.0).max(0.0) / 1000.0,
             });
         } else if conditions.ventilation_rate.is_some_and(|rate| rate > 0.0) {
-            build.notes.push(format!("{space}: the ventilation of a space that is neither heated nor cooled is not written"));
+            build.notes.push(Note::new("no-ventilation").arg(space.to_string()));
         }
     }
     Ok(())

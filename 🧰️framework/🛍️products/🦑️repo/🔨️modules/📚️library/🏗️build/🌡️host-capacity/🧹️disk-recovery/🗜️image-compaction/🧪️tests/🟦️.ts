@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import recoverySchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {realDiskWritersV1} from "../../🔌️real/🟦️.ts";
+import type {DiskWriterRowV1} from "../../🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {IMAGE_COMPACTION_POLICY_V1,IMAGE_COMPACTION_RULE_V1,compactSparseImagesV1,imageCompactionDueV1,imageCompactionPlanV1,type ImageCompactionPortsV1} from "../🟦️.ts";
@@ -31,7 +32,7 @@ print(json.dumps([due(c["allocatedBytes"],c["usedBytes"],c["hostFreeBytes"]) for
  fixture.due.forEach((row,index)=>{expect(imageCompactionDueV1(row.allocatedBytes,row.usedBytes,row.hostFreeBytes),row.name).toBe(row.due);expect(expected[index],row.name).toBe(row.due);});
 });
 
-test("the plan of every platform equals the fixture",()=>{for(const row of fixture.plans)expect(imageCompactionPlanV1(row.platform,row.image),row.image).toEqual({mechanism:row.mechanism,program:row.program,arguments:row.arguments});});
+test("the plan of every platform equals the fixture",()=>{for(const row of fixture.plans)expect(imageCompactionPlanV1(row.platform,row.image) as Record<string,unknown>,row.image).toEqual({mechanism:row.mechanism,program:row.program,arguments:row.arguments});});
 
 const ports=(rows:{image:string;allocatedBytes:number;usedBytes?:number}[],over:Partial<ImageCompactionPortsV1>,calls:string[]):ImageCompactionPortsV1=>({
  platform:"darwin",attached:async()=>[],holders:async()=>0,hostFreeBytes:()=>107374182400,volumeDevice:()=>7,allocatedBytes:()=>1048576,
@@ -87,7 +88,7 @@ test("a partition without an authored rule reclaims by the default rule",async()
 });
 
 test("the declared compaction writer binds to the real cancellable owner",async()=>{
- const declared=recoverySchema.definitions.Writers.const.find(row=>row.id==="image-compaction");
+ const declared=recoverySchema.definitions.Writers.const.find(row=>row.id==="image-compaction") as DiskWriterRowV1|undefined;
  expect(declared).toBeDefined();
  expect(new Ajv({strict:false}).validate(recoverySchema.definitions.Writer,declared)).toBe(true);
  const workspace=join(tmpdir(),"semio-compaction-"+randomUUID());
@@ -101,7 +102,7 @@ test("the declared compaction writer binds to the real cancellable owner",async(
 });
 
 test("the foreground writer forwards the measured pressure path",async()=>{
- const declared=recoverySchema.definitions.Writers.const.find(row=>row.id==="image-compaction")!,workspace=join(tmpdir(),"semio-pressure-"+randomUUID()),seen:unknown[]=[];
+ const declared=recoverySchema.definitions.Writers.const.find(row=>row.id==="image-compaction") as DiskWriterRowV1,workspace=join(tmpdir(),"semio-pressure-"+randomUUID()),seen:unknown[]=[];
  const run=spyOn(compaction,"compactSparseImagesV1").mockImplementation(async(_root,_ports,options)=>{seen.push(options.pressure);return [];});
- try{const [writer]=realDiskWritersV1({workspace,home:workspace,tmp:workspace,uid:0,environment:{},pressure:{path:"/pressured",requiredFreeBytes:100}},[declared]);await writer!.collect!({needBytes:1});expect(seen).toEqual([{path:"/pressured",requiredFreeBytes:100}]);}finally{run.mockRestore();}
+ try{const [writer]=realDiskWritersV1({workspace,home:workspace,tmp:workspace,uid:0,environment:{},pressure:{path:"/pressured",requiredFreeBytes:100}},[declared!]);await writer!.collect!({needBytes:1});expect(seen).toEqual([{path:"/pressured",requiredFreeBytes:100}]);}finally{run.mockRestore();}
 });

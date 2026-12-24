@@ -815,3 +815,54 @@ async fn an_idle_pointer_outlines_what_a_click_would_pick() {
         assert!(!rig.shows(Shape::Path), "a selected element is lit already");
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_click_on_a_slab_area_picks_the_slab_and_a_drag_from_there_boxes_without_moving_it() {
+    let mut snapshot = room();
+    let create = semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of("slab").and_then(|row| row.create).expect("a creatable kind");
+    let mutation = create(&snapshot, "slab-1", "st-ground", "Sample").expect("creates");
+    snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &mutation).expect("applies");
+    let boundary = &snapshot.slabs["slab-1"].boundary;
+    let (x, y) = boundary.iter().fold((0.0, 0.0), |(x, y), corner| (x + corner.x / boundary.len() as f64, y + corner.y / boundary.len() as f64));
+    let mut rig = Rig::plan("select", snapshot.clone());
+    rig.down(x, y);
+    assert_eq!(rig.up(x, y).pick, Some(Pick { targets: vec![target("slab", "slab-1")], merge: "replace" }));
+    rig.selected = vec!["slab-1".into()];
+    rig.down(x, y);
+    rig.mv(x + 1.0, y + 1.0);
+    let boxed = rig.up(x + 1.0, y + 1.0);
+    assert!(boxed.mutations.is_empty(), "a drag from an area is a box and moves nothing");
+    assert_eq!(rig.snapshot, snapshot);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_repeated_click_goes_down_the_stack_and_a_modified_one_stays_on_what_is_selected() {
+    let mut snapshot = room();
+    for id in ["slab-1", "slab-2"] {
+        let create = semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of("slab").and_then(|row| row.create).expect("a creatable kind");
+        let mutation = create(&snapshot, id, "st-ground", "Sample").expect("creates");
+        snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &mutation).expect("applies");
+    }
+    let boundary = &snapshot.slabs["slab-1"].boundary;
+    let (x, y) = boundary.iter().fold((0.0, 0.0), |(x, y), corner| (x + corner.x / boundary.len() as f64, y + corner.y / boundary.len() as f64));
+    let mut rig = Rig::plan("select", snapshot.clone());
+    let shift = Modifiers { shift: true, ctrl: false, alt: false, meta: false };
+    let ctrl = Modifiers { shift: false, ctrl: true, alt: false, meta: false };
+    for (selected, modifiers, picked) in [(None, Modifiers::default(), "slab-1"), (Some("slab-1"), Modifiers::default(), "slab-2"), (Some("slab-2"), Modifiers::default(), "slab-1"), (Some("slab-2"), shift, "slab-1"), (Some("slab-2"), ctrl, "slab-2")] {
+        rig.selected = selected.into_iter().map(str::to_string).collect();
+        rig.send(ToolEvent::Down(rig.pointer(x, y, modifiers)));
+        let step = rig.send(ToolEvent::Up(rig.pointer(x, y, modifiers)));
+        assert_eq!(step.pick.map(|pick| pick.targets), Some(vec![target("slab", picked)]), "{selected:?} {modifiers:?}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_line_typed_with_no_tool_active_is_refused_instead_of_being_ignored() {
+    let mut rig = Rig::plan("select", room());
+    for line in ["3, 4", "@4<0", "12", "wand"] {
+        let step = rig.typed(line);
+        assert_eq!(step.refused, Some(semio_s_artifact_bim_model_gestures::editor::bim::gestures::NONE_ACTIVE), "{line}");
+        assert!(step.mutations.is_empty() && step.pick.is_none(), "{line}: nothing is written or selected");
+    }
+    assert!(rig.typed("").refused.is_none(), "an empty line only finishes");
+}

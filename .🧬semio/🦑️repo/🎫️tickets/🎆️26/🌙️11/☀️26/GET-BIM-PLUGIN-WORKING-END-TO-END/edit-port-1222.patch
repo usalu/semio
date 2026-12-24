@@ -1,0 +1,341 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-22 15:35:30
+@@ -18,7 +18,7 @@
+ pub use semio_framework_replication_command_ingress::{COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
+ pub use semio_framework_replication_format::{COMMIT_FRAME_LEN, COMMIT_PAYLOAD_LEN, CommitPayload, FORMAT_VERSION_MAJOR, FORMAT_VERSION_MINOR, FrameCursor, HEADER_SIZE, Header, MAGIC, RecordFrame, RecordSlice, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions, build_header_bytes, extract_range, parse_commit_payload, parse_header_bytes, read_header, recover, verify_slice, write_commit_payload};
+ pub use semio_framework_replication_conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ProtocolConflictRetirement, ReplayReport};
+-pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+ #[cfg(feature = "deflate")]
+ pub use semio_framework_replication_codec::{DeflateCodec, DeflateRetainedCursor};
+ pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, next_hover, next_selection, validate_state};
+@@ -140,7 +140,7 @@
+             pub use semio_framework_replication_causal::binary::{
+                 atomic_group, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, VerifiedAtomicEdit,
+             };
+-            pub use semio_framework_replication_causal::binary::{atomic_hub, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++            pub use semio_framework_replication_causal::binary::{atomic_hub, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+         }
+ 
+         pub mod operation_bytes {
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🦀️.rs	2026-12-22 15:35:30
+@@ -20,7 +20,7 @@
+ pub enum RetainedCausalFieldDecoder { Text(semio_framework_replication_wire_core::RetainedWireFieldDecode), Bytes(semio_framework_replication_wire_core::RetainedWireBytesDecode) }
+ 
+ #[derive(Clone)]
+-pub struct RetainedCausalCursor { identity:OriginalWireSourceIdentity,position:usize,phase:u8,remaining:usize,entries:usize,dependencies:usize,targets:usize,payload:usize,flags:u64,complete:bool,cancelled:bool,pending:Option<(RetainedCausalField,(usize,usize))>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)> }
++pub struct RetainedCausalCursor { identity:OriginalWireSourceIdentity,position:usize,phase:u8,remaining:usize,entries:usize,dependencies:usize,targets:usize,payload:usize,diff:usize,flags:u64,complete:bool,cancelled:bool,pending:Option<(RetainedCausalField,(usize,usize))>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)> }
+ /// 🧹️ Retains the unique source-bound cursor until its paid inline close completes.
+ pub struct RetainedCausalCursorRetirement { original:Option<RetainedCausalCursor> }
+ impl semio_framework_value::retirement::RetireOwned for RetainedCausalCursor {
+@@ -51,7 +51,7 @@
+ semio_framework_value::artifact_retire_leaf!(RetainedCausalToken);
+ fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+ impl RetainedCausalCursor {
+-    pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{let identity=source.original_source_identity();if identity.extent>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES{return Err(invalid("causal batch exceeds byte limit"))}Ok(Self{identity,position:0,phase:0,remaining:0,entries:0,dependencies:0,targets:0,payload:0,flags:0,complete:false,cancelled:false,pending:None,receipt:None})}
++    pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{let identity=source.original_source_identity();if identity.extent>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES{return Err(invalid("causal batch exceeds byte limit"))}Ok(Self{identity,position:0,phase:0,remaining:0,entries:0,dependencies:0,targets:0,payload:0,diff:0,flags:0,complete:false,cancelled:false,pending:None,receipt:None})}
+     pub fn demands(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Self>(),depth:usize::from(!self.complete&&!self.cancelled),..Default::default()}}
+     pub fn is_complete(&self)->bool{self.complete&&self.receipt.is_none()}
+     pub fn take_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.receipt.take()}
+@@ -79,7 +79,7 @@
+             7=>{let v=self.field(source,F::Observed,ident)?;self.phase=8;Some(v)},
+             8=>{let n=self.varint(source)?;if n>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS as u64{return Err(invalid("too many target segments"))}self.targets=self.targets.checked_add(n as usize).ok_or_else(||invalid("target count overflow"))?;if self.targets>super::DocumentBackboneBatchLimitsV1::default().maximum_total_target_segments{return Err(invalid("too many total target segments"))}self.entries=n as usize;self.phase=if n==0{10}else{9};Some(T::Scalar(N::TargetCount,n))},
+             9=>{let v=self.field(source,F::Target,ident)?;self.entries-=1;if self.entries==0{self.phase=10}Some(v)},
+-            10..=13=>{let (kind,max)=match self.phase{10=>(F::DiffSchema,schema),11=>(F::DiffPayload,super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload)),12=>(F::InverseSchema,schema),_=>(F::InversePayload,super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload))};let v=self.field(source,kind,max)?;if let T::Field(F::DiffPayload|F::InversePayload,(start,end))=v{self.payload+=end-start}self.phase+=1;Some(v)},
++            10..=13=>{let (kind,max)=match self.phase{10=>(F::DiffSchema,schema),11=>(F::DiffPayload,super::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload))),12=>(F::InverseSchema,schema),_=>(F::InversePayload,(super::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES-self.diff).min(super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload)))};let v=self.field(source,kind,max)?;if let T::Field(field@(F::DiffPayload|F::InversePayload),(start,end))=v{self.payload+=end-start;if matches!(field,F::DiffPayload){self.diff=end-start}}self.phase+=1;Some(v)},
+             14..=16=>{let kind=match self.phase{14=>N::TimestampActor,15=>N::TimestampPhysical,_=>N::TimestampLogical};let n=self.varint(source)?;self.phase+=1;Some(T::Scalar(kind,n))},
+             17=>{let n=self.varint(source)?;if n>15{return Err(invalid("invalid causal flags"))}self.flags=n;self.phase=18;Some(T::Scalar(N::Flags,n))},
+             18=>if self.flags&1!=0{let v=self.field(source,F::TransactionId,ident)?;self.phase=19;Some(v)}else{self.phase=20;None},
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-22 15:35:30
+@@ -153,7 +153,9 @@
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS: usize = 8_192;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES: usize = 256;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES: usize = 256;
+-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
++pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES;
++/// 📏️ The most diff and inverse payload bytes one operation of a batch carries together.
++pub const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct DocumentBackboneBatchLimitsV1 {
+@@ -328,7 +330,7 @@
+             target.push(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?);
+         }
+         let diff_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
+-        let operation_limit = DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
++        let operation_limit = DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
+         let diff_payload = read_document_backbone_payload(bytes, &mut position, operation_limit)?;
+         total_payload_bytes += diff_payload.len();
+         let inverse_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-22 15:35:30
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-22 15:35:30
+@@ -15,9 +15,12 @@
+   maximumTotalTargetSegments: MUTATION_DAG_CAPACITY,
+   maximumIdentifierBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+   maximumSchemaBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+-  maximumPayloadBytes: 262_144,
++  maximumPayloadBytes: 1_048_576,
+ } as const;
+ 
++/** 📏️ The most diff and inverse payload bytes one operation of a batch carries together. */
++export const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = 262_144;
++
+ export type DocumentBackboneBatchLimits = Readonly<{
+   maximumBytes: number;
+   maximumEnvelopes: number;
+@@ -195,7 +198,7 @@
+     const target: string[] = [];
+     for (let segmentIndex = 0; segmentIndex < targetCount; segmentIndex++) target.push(readText(limits.maximumIdentifierBytes, "identifier-bytes"));
+     const diffSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
+-    const rowBytes = Math.min(DOCUMENT_BACKBONE_BATCH_LIMITS.maximumPayloadBytes, limits.maximumPayloadBytes - totalPayloadBytes);
++    const rowBytes = Math.min(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, limits.maximumPayloadBytes - totalPayloadBytes);
+     const diffPayload = readBytes(rowBytes, "payload-bytes");
+     totalPayloadBytes += diffPayload.length;
+     const inverseSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🔣️.json
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🔣️.json	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🔣️.json	2026-12-22 15:35:30
+@@ -0,0 +1,40 @@
++{
++  "cases": [
++    {
++      "name": "300 KiB edit",
++      "operations": 60,
++      "payloadBytes": 307200,
++      "accepted": true
++    },
++    {
++      "name": "largest edit the store admits",
++      "operations": 192,
++      "payloadBytes": 983040,
++      "accepted": true
++    },
++    {
++      "name": "900 KiB edit",
++      "operations": 180,
++      "payloadBytes": 921600,
++      "accepted": true
++    },
++    {
++      "name": "one operation at its limit",
++      "operations": 1,
++      "payloadBytes": 262144,
++      "accepted": true
++    },
++    {
++      "name": "one operation one byte over its limit",
++      "operations": 1,
++      "payloadBytes": 262145,
++      "accepted": false
++    },
++    {
++      "name": "an edit past one batch",
++      "operations": 256,
++      "payloadBytes": 1048576,
++      "accepted": false
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🟦️.test.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🟦️.test.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧪️tests/📏️edit-size/🟦️.test.ts	2026-12-22 15:35:44
+@@ -0,0 +1,15 @@
++/** 📏️ LAW: an edit the store admits decodes on the receiving port; only one operation and one batch are bounded. Corpus `🔣️.json`.
++ * @see ../../🟦️.ts */
++import { describe, expect, it } from "bun:test";
++import { decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact } from "../../🟦️.ts";
++import corpus from "./🔣️.json" with { type: "json" };
++
++describe("the size of one edit on the document backbone", () => {
++  for (const row of corpus.cases) {
++    it(row.name, () => {
++      const wire = encodeDocumentBackboneEnvelopeBatchExact(Array.from({ length: row.operations }, (_, index) => ({ mutation_id: `edit#${index}`, document_id: "document", actor: "actor", dependencies: [], observed: null, target: [], diff: { schema: "demo/v1", payload: new Uint8Array(Math.ceil(row.payloadBytes / row.operations / 2)) }, inverse: { schema: "demo/v1", payload: new Uint8Array(Math.floor(row.payloadBytes / row.operations / 2) + (index === 0 ? row.payloadBytes % row.operations : 0)) }, timestamp: { actor: 1n, physical_ms: 1n, logical: BigInt(index) }, transaction: { id: "edit", tool: "demo#edit" }, verb: null, line: null })));
++      if (row.accepted) expect(decodeDocumentBackboneEnvelopeBatchExact(wire).length).toBe(row.operations);
++      else expect(() => decodeDocumentBackboneEnvelopeBatchExact(wire)).toThrow();
++    });
++  }
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/🦀️.rs	2026-12-22 15:35:30
+@@ -1,6 +1,6 @@
+ //! 📜️ Original completed replay drafts author private canonical history envelopes before one atomic Store decision.
+ use super::*;
+-use semio_os_spr::{HistoryInputDrafts,MutationEnvelope,MutationId,CausalPayload,HistoryTransitionKind,DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
++use semio_os_spr::{HistoryInputDrafts,MutationEnvelope,MutationId,CausalPayload,HistoryTransitionKind,DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES};
+ use semio_os_store_operation_wire::{OriginalHistoryTransitionPayload,OriginalHistoryEnvelopeHeader};
+ use super::transition_ids::OriginalTransitionIds;
+ use super::commit_transition_ids::OriginalCommitMutationIds;
+@@ -16,7 +16,7 @@
+ /// 🎟️ The paid source frame retains every partial canonical output beside the original completed replay fence.
+ pub struct OriginalHistoryTransitionBatch{binding:Option<OriginalSourceBinding>,decoder:(semio_framework_value::retained_clone::NativeAllocationIdentity,u64),store:usize,generation:u64,revision:[u8;32],finalization:usize,finalization_kind:(u8,usize,usize),view_identity:Option<HistoryTransitionBorrowedIdentity>,scope:OriginalHistoryScope,branch_source:ManuallyDrop<Option<Box<OriginalHistoryBranchMetadata>>>,branch:ManuallyDrop<Option<OriginalHistoryBranchMetadataOutput>>,branch_phase:u8,event:u8,commit_ids:OriginalCommitMutationIds,parent_origin:OriginalTransitionOrigin,line_origin:OriginalTransitionOrigin,drafts:(usize,u64),target:Option<(usize,usize)>,envelopes:ManuallyDrop<Option<Vec<MutationEnvelope>>>,payload:OriginalHistoryTransitionPayload,header:OriginalHistoryEnvelopeHeader,bytes:ManuallyDrop<Option<(CausalPayload,MutationId)>>,dependencies:OriginalTransitionIds,dependency_values:ManuallyDrop<Option<Vec<MutationId>>>,observed:OriginalTransitionIds,foreign_key:Option<ArtifactHistoryKey>,foreign_offset:usize,foreign_matched:bool,clock:HybridLogicalTimestamp,retirement:RetainedCloneClose,phase:u8,closing:bool}
+ impl OriginalHistoryTransitionBatch{
+- fn empty(binding:OriginalSourceBinding,decoder:(semio_framework_value::retained_clone::NativeAllocationIdentity,u64),store:usize,generation:u64,revision:[u8;32],finalization:usize,finalization_kind:(u8,usize,usize),drafts:(usize,u64),clock:HybridLogicalTimestamp)->Result<Self,ValueError>{Ok(Self{binding:Some(binding),decoder,store,generation,revision,finalization,finalization_kind,view_identity:None,scope:Default::default(),branch_source:ManuallyDrop::new(None),branch:ManuallyDrop::new(None),branch_phase:0,event:2,commit_ids:Default::default(),parent_origin:Default::default(),line_origin:Default::default(),drafts,target:None,envelopes:ManuallyDrop::new(None),payload:OriginalHistoryTransitionPayload::new(DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?,header:Default::default(),bytes:ManuallyDrop::new(None),dependencies:Default::default(),dependency_values:ManuallyDrop::new(None),observed:Default::default(),foreign_key:None,foreign_offset:0,foreign_matched:false,clock,retirement:Default::default(),phase:0,closing:false})}
++ fn empty(binding:OriginalSourceBinding,decoder:(semio_framework_value::retained_clone::NativeAllocationIdentity,u64),store:usize,generation:u64,revision:[u8;32],finalization:usize,finalization_kind:(u8,usize,usize),drafts:(usize,u64),clock:HybridLogicalTimestamp)->Result<Self,ValueError>{Ok(Self{binding:Some(binding),decoder,store,generation,revision,finalization,finalization_kind,view_identity:None,scope:Default::default(),branch_source:ManuallyDrop::new(None),branch:ManuallyDrop::new(None),branch_phase:0,event:2,commit_ids:Default::default(),parent_origin:Default::default(),line_origin:Default::default(),drafts,target:None,envelopes:ManuallyDrop::new(None),payload:OriginalHistoryTransitionPayload::new(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?,header:Default::default(),bytes:ManuallyDrop::new(None),dependencies:Default::default(),dependency_values:ManuallyDrop::new(None),observed:Default::default(),foreign_key:None,foreign_offset:0,foreign_matched:false,clock,retirement:Default::default(),phase:0,closing:false})}
+  pub fn birth_demands()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<Self>()+size_of::<Box<Self>>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+  /// 🌱️ Missing native branch producers refuse before taking custody of any completed replay field.
+  pub fn admit<P,M>(store:&ArtifactStore<P,M>,finalization:&HistoryFinalization,drafts:&HistoryInputDrafts,cx:&mut StepContext<'_>,output:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
+@@ -47,7 +47,7 @@
+  }Ok(self.branch_phase==4)}
+  fn prepare_event<P,M>(&mut self,store:&ArtifactStore<P,M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{if self.event==0{let(change,checkpoint)=self.branch.as_ref().unwrap().facts.checkpoint.as_ref().unwrap();if !self.commit_ids.ready(){self.commit_ids.advance(store,&change.edit_ids,cx)?;return Ok(false)}if let Some(parent)=checkpoint.parent_id.as_deref(){if !self.parent_origin.ready(){self.parent_origin.advance(store,parent,OriginalTransitionOriginKind::Checkpoint,cx)?;return Ok(false)}}if let Some(line)=store.parts_ref().log.envelope.active_alternative_id.as_deref(){if !self.line_origin.ready(){self.line_origin.advance(store,line,OriginalTransitionOriginKind::Alternative,cx)?;return Ok(false)}}}else if self.event==1&&self.envelopes.as_ref().unwrap().is_empty()&&!self.parent_origin.ready(){self.parent_origin.advance(store,&self.branch.as_ref().unwrap().checkpoint_id,OriginalTransitionOriginKind::Checkpoint,cx)?;return Ok(false)}Ok(true)}
+  fn dependency_count(&self,drafts:&HistoryInputDrafts)->usize{match self.event{0=>self.commit_ids.values().len()+usize::from(self.parent_origin.found().is_some())+usize::from(self.line_origin.found().is_some()),1=>usize::from(!self.envelopes.as_ref().unwrap().is_empty()||self.parent_origin.found().is_some()),_=>drafts.len()}}
+- fn next_event(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let d=Self::reset_demands();action(cx,d,|_,_|{if !self.payload.terminal_is_empty()||!self.header.terminal_is_empty()||!self.dependencies.terminal_is_empty(){return Err(invalid("history event reset still retains an original codec owner"))}self.payload=OriginalHistoryTransitionPayload::new(DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?;self.header=Default::default();self.dependencies=Default::default();self.event+=1;self.clock=self.branch.as_ref().unwrap().clock;if self.event==2{self.clock.tick(semio_os_store_initialization_runtime::lifted_document_materialize::now_ms());}self.phase=2;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;Ok(())}
++ fn next_event(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let d=Self::reset_demands();action(cx,d,|_,_|{if !self.payload.terminal_is_empty()||!self.header.terminal_is_empty()||!self.dependencies.terminal_is_empty(){return Err(invalid("history event reset still retains an original codec owner"))}self.payload=OriginalHistoryTransitionPayload::new(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?;self.header=Default::default();self.dependencies=Default::default();self.event+=1;self.clock=self.branch.as_ref().unwrap().clock;if self.event==2{self.clock.tick(semio_os_store_initialization_runtime::lifted_document_materialize::now_ms());}self.phase=2;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;Ok(())}
+  fn valid<P,M>(&self,store:&ArtifactStore<P,M>,finalization:&HistoryFinalization,drafts:&HistoryInputDrafts,cx:&StepContext<'_>)->bool where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{self.finalization_kind==finalization_identity(finalization)&&self.binding.is_some_and(|binding|binding.matches(cx))&&cx.native_receiving_identity()==Some(self.decoder)&&self.store==store as*const _ as usize&&self.generation==store.generation()&&self.revision==store.content_revision()&&self.finalization==finalization as*const _ as usize&&self.drafts==(drafts as*const _ as usize,drafts.mutation_epoch())}
+  /// ✍️ Original payload measurement, dependency IDs and headers each make one independently funded bounded action.
+  pub fn advance<P,M>(&mut self,store:&ArtifactStore<P,M>,finalization:&HistoryFinalization,drafts:&HistoryInputDrafts,target:&mut Vec<String>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs	2026-12-22 15:35:30
+@@ -45,7 +45,7 @@
+         let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return Err(VcsError::InverseRefused(invalid())); };
+         let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0];
+         let mut len = body.byte_len();
+-        if len > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES { return Err(VcsError::InverseRefused(invalid())); }
++        if len > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(VcsError::InverseRefused(invalid())); }
+         let mut width = 6;
+         while len >= 128 {
+             prefix[width] = (len as u8 & 127) | 128;
+@@ -56,6 +56,7 @@
+         width += 1;
+         let extent = width + body.byte_len();
+         let refusal = VcsError::InverseRefused;
++        if extent > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(refusal(invalid())); }
+         if actor_wire.is_none() {
+             let demand = RetirementDemand { copy_bytes: width + size_of::<Option<Vec<u8>>>(), capacity_bytes: extent, depth: 1, ..Default::default() };
+             if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1).map_err(refusal)? {
+@@ -160,4 +161,34 @@
+     assert_eq!(envelopes.to_vec_owner(), bytes);
+     assert_eq!(body.retained_bytes().backing_ptr(0).unwrap(), pointer);
+     host.begin_retire().unwrap();
++}
++
++#[cfg(test)]
++#[test]
++fn an_ordinary_actor_wire_carries_an_edit_up_to_one_hot_message() {
++    use crate::{ActorBackboneChannelOwner, PortBackbone, test_effect};
++    let law: serde_json::Value = serde_json::from_str(include_str!("📤️original-outbox/edit-sizes.json")).unwrap();
++    for row in law["cases"].as_array().unwrap() {
++        let body = CausalPayload::try_from_slice(&vec![7u8; row["bytes"].as_u64().unwrap() as usize]).unwrap();
++        let uri = "actor://ordinary";
++        let (channel, host) = ActorBackboneChannelOwner::pair(uri);
++        let endpoint = Backbones::Port(PortBackbone { uri: uri.into(), channel: Some(channel) });
++        let grant = semio_framework_value::RetainedCloneGrant {
++            maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: body.byte_len() + 4096,
++            maximum_release_bytes: 0, maximum_depth: 1,
++        };
++        let mut delivery = AtomicBackboneDelivery::begin_actor_message([1; 32]);
++        let mut refused = false;
++        for _ in 0..body.byte_len() / 4096 + 8 {
++            if delivery.actor_message_sent() || refused { break; }
++            refused = test_effect::funded(grant, |effect| delivery.advance_ordinary_wire(&body, &endpoint, effect).is_err());
++        }
++        assert_eq!(!refused, row["accepted"].as_bool().unwrap(), "{}", row["name"]);
++        assert_eq!(host.take_outbound().unwrap().is_some(), !refused, "{}", row["name"]);
++        if refused {
++            let close = semio_framework_value::RetainedCloneGrant { maximum_release_bytes: delivery.close_demand().release_bytes, ..grant };
++            test_effect::funded(close, |effect| delivery.close(effect).unwrap());
++        }
++        host.begin_retire().unwrap();
++    }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json	2026-12-22 15:35:30
+@@ -0,0 +1,34 @@
++{
++  "cases": [
++    {
++      "name": "300 KiB edit",
++      "bytes": 307200,
++      "accepted": true
++    },
++    {
++      "name": "largest edit the store admits",
++      "bytes": 983040,
++      "accepted": true
++    },
++    {
++      "name": "store limit and one byte",
++      "bytes": 983041,
++      "accepted": true
++    },
++    {
++      "name": "the largest body one hot message carries",
++      "bytes": 1048567,
++      "accepted": true
++    },
++    {
++      "name": "one byte past it",
++      "bytes": 1048568,
++      "accepted": false
++    },
++    {
++      "name": "one byte past one hot message",
++      "bytes": 1048577,
++      "accepted": false
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs	2026-12-22 15:35:30
+@@ -33,7 +33,7 @@
+    0=>{let d=RetirementDemand{capacity_bytes:ArtifactGroupVisibilityOwner::allocation_bytes(),..fixed(size_of::<ArtifactGroupVisibilityOwner>()+size_of::<Arc<ArtifactGroupVisibility>>())};self.resident.action(cx,d,|_|{let owner=ArtifactGroupVisibilityOwner::new();*self.view=Some(owner.view());self.gate=Some(owner);self.phase=1;Ok(progress(d))})?;},
+    1=>{if output.applies_to_head{let result=result.as_deref_mut().ok_or_else(||invalid("head publication requires its actual original replay"))?;let factory=store.parts_ref().owners.owned_mutation_retirement_factory()?;let d=ArtifactReplayInverseSettlement::<M>::capture_demands();let reinstated=result.original_selection.filter(|selection|selection.restoring).map(|selection|selection.key);self.resident.action(cx,d,|grant|{let p=self.inverses.capture_selected(&store.parts_ref().log.envelope.vcs.edits,&mut result.rebased_inverse,factory,self.view.as_ref().unwrap(),reinstated,grant)?;if p.copied_items!=0{self.phase=2;}Ok(p)})?;}else{self.resident.action(cx,fixed(1),|_|{self.phase=3;Ok(progress(fixed(1)))})?;}},
+    2=>{if !self.inverses.prepared(){let parts=store.parts();let d=self.inverses.preparation_demands();self.resident.action(cx,d,|grant|self.inverses.prepare_next(&mut parts.log.envelope.vcs.edits,&parts.cursor.revision_accumulator,grant))?;}if self.inverses.prepared(){self.phase=3;}},
+-   3=>{let d=RetirementDemand{capacity_bytes:size_of::<OriginalHistoryBatchMessage>(),..fixed(2*size_of::<OriginalHistoryBatchMessage>())};self.resident.built(cx,&mut self.wire,construction(d),||Ok((Box::new(OriginalHistoryBatchMessage::new(semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES,16*1024*1024)?),progress(d))))?;if self.wire.is_some(){self.phase=4;}},
++   3=>{let d=RetirementDemand{capacity_bytes:size_of::<OriginalHistoryBatchMessage>(),..fixed(2*size_of::<OriginalHistoryBatchMessage>())};self.resident.built(cx,&mut self.wire,construction(d),||Ok((Box::new(OriginalHistoryBatchMessage::new(semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES,16*1024*1024)?),progress(d))))?;if self.wire.is_some(){self.phase=4;}},
+    4=>{let owner=self.wire.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("history publication wire owner is absent"))?;if owner.ready(){let d=OriginalHistoryBatchMessage::take_demands();self.resident.action(cx,d,|grant|{let Some((message,p))=owner.take(grant)?else{return Ok(Default::default())};*self.message=Some(message);self.phase=5;Ok(p)})?;}else{let d=owner.demands(cx.retained_grant().maximum_copy_bytes)?;effected(cx,|effect|owner.advance(&output.envelopes,generation,effect))?;}},
+    5=>{let owner=self.wire.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("history publication wire owner is absent"))?;if !owner.terminal_is_empty(){let d=owner.close_demands()?;close_original_effect_step(cx,d,|effect|{let result=owner.close_step(effect);settled(effect,result)})?;}else{let d=RetirementDemand{release_bytes:size_of::<OriginalHistoryBatchMessage>(),..fixed(size_of::<Option<Box<OriginalHistoryBatchMessage>>>())};retired(cx,d,|_|{self.wire=None;self.phase=6;Ok(RetainedCloneStep::Progress(progress(d)))})?;}},
+    6=>{let d=MutationDag::original_seed_birth_demands();self.resident.action(cx,d,|grant|{let Some((owner,p))=store.parts().log.dag.admit_original_seeds(grant)?else{return Ok(Default::default())};self.seeds=Some(owner);self.phase=7;Ok(p)})?;},
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs	2026-12-22 15:35:30
+@@ -1,6 +1,6 @@
+ //! 👁️ The causal encoder reads actual retained Edit fields and original encoded operation pages.
+ use super::*;
+-use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
++use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES};
+ 
+ /// 🪪️ The Store lends these unchanged original headers under its real publication fence.
+ #[derive(Clone,Copy)]
+@@ -31,7 +31,7 @@
+             F::DiffPayload=>{if row!=self.current{return Err(invalid())}self.forward.ok_or_else(invalid)?.payload_len()?},
+             F::InversePayload=>0,
+             F::Target(index)=>self.targets(row)?.ok_or_else(invalid)?.segment_len(index)?,_=>self.original_text(row,field)?.len(),
+-        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
++        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
+     }
+     fn read_bytes(&self,row:usize,field:CausalEnvelopeField,offset:usize,output:&mut[u8])->Result<usize,ValueError>{
+         use CausalEnvelopeField as F;match field{
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-22 15:35:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-22 15:35:30
+@@ -68,7 +68,7 @@
+ pub use protocol::{ProtocolError, RetainedWireByteSource};
+ pub use crate::wire::{ProtocolLimits, RecordHasher, SignatureVerifier, Signer};
+ 
+-pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_CUT_BYTES};
++pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_CUT_BYTES};
+ pub use crate::causal::{
+     frontier_delta as runtime_frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_ids_for_edit, mutation_id_for_edit_operation, CausalPayload, ArtifactDiff, FrontierComparison as RuntimeFrontierComparison, FrontierSummary as RuntimeFrontierSummary, InsertResult,
+     InverseMutation, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES,
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/recipient.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/recipient.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/recipient.rs	2026-12-22 15:39:29
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/recipient.rs	2026-12-22 15:39:29
+@@ -18,7 +18,7 @@
+  pub fn scalar(&mut self,kind:N,value:u64,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{self.last_work=0;if self.finished{return Err(invalid())}let slot=match kind{N::TimestampActor=>&mut self.timestamp_actor,N::TimestampPhysical=>&mut self.timestamp_physical,N::TimestampLogical=>&mut self.timestamp_logical,N::ObservedFlag=>{if value>1{return Err(invalid())}&mut self.observed_flag},N::Flags=>{if value>15{return Err(invalid())}&mut self.flags},N::DependencyCount|N::TargetCount=>{let v=usize::try_from(value).map_err(|_|invalid())?;let limit=if kind==N::DependencyCount{super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES}else{super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS};if v>limit{return Err(invalid())}let slot=if kind==N::DependencyCount{&mut self.dependency_count}else{&mut self.target_count};if slot.is_some(){return Err(invalid())}let d=RetirementDemand{copy_bytes:size_of::<Option<usize>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(grant,d){return Ok(None)}*slot=Some(v);self.last_work=1;return Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))},N::BatchCount=>return Err(invalid())};if slot.is_some(){return Err(invalid())}let d=RetirementDemand{copy_bytes:size_of::<Option<u64>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(grant,d){return Ok(None)}*slot=Some(value);self.last_work=1;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+  pub fn text_demands(&self,kind:F)->Result<RetirementDemand,ValueError>{if self.finished{return Err(invalid())}if kind==F::Actor{return Ok(ActorId::owned_text_demands())}let (len,cap,width,count)=match kind{F::Dependency=>(self.dependencies.len(),self.dependencies.capacity(),size_of::<MutationId>(),self.dependency_count),F::Target=>(self.target.len(),self.target.capacity(),size_of::<String>(),self.target_count),_=>(0,1,0,None)};if width!=0{let count=count.ok_or_else(invalid)?;if len>=count{return Err(invalid())}if len==cap{return Ok(RetirementDemand{copy_bytes:len*width+size_of::<Vec<String>>(),capacity_bytes:(len+1)*width,release_bytes:cap*width,depth:1})}}Ok(RetirementDemand{copy_bytes:size_of::<Option<String>>()+size_of::<String>(),depth:1,..Default::default()})}
+  pub fn text(&mut self,kind:F,input:&mut Option<String>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{self.last_work=0;let Some(value)=input.as_ref()else{return Err(invalid())};let limit=if matches!(kind,F::DiffSchema|F::InverseSchema){super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES}else if kind==F::References{semio_framework_replication_mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES}else{super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if value.len()>limit{return Err(invalid())}let d=self.text_demands(kind)?;if !retained_clone_grant_admits(grant,d){return Ok(None)}if kind==F::Actor{if self.actor.is_some(){return Err(invalid())}let turn=ActorId::admit_owned_text(input,grant);self.last_work=u64::try_from(turn.work).map_err(|_|invalid())?;return turn.result.map(|value|value.map(|(actor,p)|{self.actor=Some(actor);p}))}if kind==F::Dependency&&self.dependencies.len()==self.dependencies.capacity(){let before=self.dependencies.capacity();self.last_work=1;self.dependencies.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"dependency reservation failed"))?;let p=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:self.dependencies.capacity()*size_of::<MutationId>(),released_bytes:before*size_of::<MutationId>()};if !p.fits(grant){return Err(invalid().with_retained_progress(p))}return Ok(Some(p))}if kind==F::Target&&self.target.len()==self.target.capacity(){let before=self.target.capacity();self.last_work=1;self.target.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"target reservation failed"))?;let p=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:self.target.capacity()*size_of::<String>(),released_bytes:before*size_of::<String>()};if !p.fits(grant){return Err(invalid().with_retained_progress(p))}return Ok(Some(p))}let value=input.take().unwrap();self.last_work=1;match kind{F::Mutation if self.mutation.is_none()=>self.mutation=Some(MutationId(value)),F::Document if self.document.is_none()=>self.document=Some(ArtifactId(value)),F::Dependency=>self.dependencies.push(MutationId(value)),F::Observed if self.observed.is_none()=>self.observed=Some(MutationId(value)),F::Target=>self.target.push(value),F::DiffSchema if self.diff_schema.is_none()=>self.diff_schema=Some(SchemaId(value)),F::InverseSchema if self.inverse_schema.is_none()=>self.inverse_schema=Some(SchemaId(value)),F::TransactionId if self.transaction_id.is_none()=>self.transaction_id=Some(value),F::TransactionTool if self.transaction_tool.is_none()=>self.transaction_tool=Some(value),F::Verb if self.verb.is_none()=>self.verb=Some(value),F::Line if self.line.is_none()=>self.line=Some(value),F::References if self.references.is_none()=>self.references=Some(value),_=>{*input=Some(value);return Err(invalid())}}Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+- pub fn payload(&mut self,kind:F,input:&mut Option<crate::CausalPayload>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{self.last_work=0;if self.finished||input.is_none(){return Err(invalid())}let total=input.as_ref().unwrap().len().checked_add(self.diff_payload.as_ref().map_or(0,|p|p.len())).and_then(|n|n.checked_add(self.inverse_payload.as_ref().map_or(0,|p|p.len()))).ok_or_else(invalid)?;if total>super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES{return Err(invalid())}let slot=match kind{F::DiffPayload=>&mut self.diff_payload,F::InversePayload=>&mut self.inverse_payload,_=>return Err(invalid())};if slot.is_some(){return Err(invalid())}let d=RetirementDemand{copy_bytes:size_of::<Option<crate::CausalPayload>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(grant,d){return Ok(None)}*slot=input.take();self.last_work=1;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
++ pub fn payload(&mut self,kind:F,input:&mut Option<crate::CausalPayload>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{self.last_work=0;if self.finished||input.is_none(){return Err(invalid())}let total=input.as_ref().unwrap().len().checked_add(self.diff_payload.as_ref().map_or(0,|p|p.len())).and_then(|n|n.checked_add(self.inverse_payload.as_ref().map_or(0,|p|p.len()))).ok_or_else(invalid)?;if total>super::super::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES{return Err(invalid())}let slot=match kind{F::DiffPayload=>&mut self.diff_payload,F::InversePayload=>&mut self.inverse_payload,_=>return Err(invalid())};if slot.is_some(){return Err(invalid())}let d=RetirementDemand{copy_bytes:size_of::<Option<crate::CausalPayload>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(grant,d){return Ok(None)}*slot=input.take();self.last_work=1;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+  pub fn complete(&self)->bool{let Some(flags)=self.flags else{return false};self.mutation.is_some()&&self.document.is_some()&&self.actor.is_some()&&self.dependency_count==Some(self.dependencies.len())&&self.target_count==Some(self.target.len())&&self.observed_flag.is_some_and(|flag|(flag==1)==self.observed.is_some())&&self.diff_schema.is_some()&&self.diff_payload.is_some()&&self.inverse_schema.is_some()&&self.inverse_payload.is_some()&&self.timestamp_actor.is_some()&&self.timestamp_physical.is_some()&&self.timestamp_logical.is_some()&&(if flags&1!=0{self.transaction_id.is_some()&&self.transaction_tool.is_some()}else{self.transaction_id.is_none()&&self.transaction_tool.is_none()})&&((flags&2!=0)==self.verb.is_some())&&((flags&4!=0)==self.line.is_some())&&((flags&8!=0)==self.references.is_some())}
+  pub fn take(&mut self,output:&mut Option<crate::MutationEnvelope>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{self.last_work=0;if self.finished||output.is_some()||!self.complete(){return Err(invalid())}let d=Self::take_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}let transaction=if self.flags.unwrap()&1!=0{Some(semio_framework_replication_edit::TransactionRef{id:self.transaction_id.take().unwrap(),tool:self.transaction_tool.take().unwrap()})}else{None};*output=Some(crate::MutationEnvelope{mutation_id:self.mutation.take().unwrap(),document_id:self.document.take().unwrap(),actor:self.actor.take().unwrap(),dependencies:std::mem::take(&mut self.dependencies),observed:self.observed.take(),target:std::mem::take(&mut self.target),diff:crate::ArtifactDiff{schema:self.diff_schema.take().unwrap(),payload:self.diff_payload.take().unwrap()},inverse:crate::InverseMutation{schema:self.inverse_schema.take().unwrap(),payload:self.inverse_payload.take().unwrap()},timestamp:HybridLogicalTimestamp{actor:self.timestamp_actor.take().unwrap(),physical_ms:self.timestamp_physical.take().unwrap(),logical:self.timestamp_logical.take().unwrap()},transaction,verb:self.verb.take(),line:self.line.take(),references:self.references.take()});self.finished=true;self.last_work=1;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+ }

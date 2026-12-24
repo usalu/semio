@@ -1123,6 +1123,7 @@
       },
       {
         "name": "drawing",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1774,12 +1775,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Pad: drag the size and click, or type width and breadth · q square or rectangle",
-                "de": "Einzelfundament: Größe aufziehen und klicken oder Breite und Länge eingeben · q quadratisch oder rechteckig"
+                "en": "Pad: click or drag the size, or type width and breadth",
+                "de": "Einzelfundament: Größe klicken oder ziehen, oder Breite und Tiefe eingeben"
               },
               "reuse": {
-                "en": "Pad: drag the size and click, or type width and breadth · q square or rectangle",
-                "de": "Einzelfundament: Größe aufziehen und klicken oder Breite und Länge eingeben · q quadratisch oder rechteckig"
+                "en": "Pad: click or drag the size, or type width and breadth",
+                "de": "Einzelfundament: Größe klicken oder ziehen, oder Breite und Tiefe eingeben"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1791,12 +1792,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Strip: click along the wall lines · f finishes · u removes a point",
-                "de": "Streifenfundament: entlang der Wandachsen klicken · f beendet · u entfernt einen Punkt"
+                "en": "Strip: click or drag along the wall lines",
+                "de": "Streifenfundament: entlang der Wandlinien klicken oder ziehen"
               },
               "reuse": {
-                "en": "Strip: click along the wall lines · f finishes · u removes a point",
-                "de": "Streifenfundament: entlang der Wandachsen klicken · f beendet · u entfernt einen Punkt"
+                "en": "Strip: click or drag along the wall lines",
+                "de": "Streifenfundament: entlang der Wandlinien klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1808,12 +1809,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Raft: click the opposite building corner; the slab projects beyond the outline",
-                "de": "Plattenfundament: gegenüberliegende Gebäudeecke anklicken; die Platte steht über den Umriss vor"
+                "en": "Raft: click or drag to the opposite building corner",
+                "de": "Bodenplatte: zur gegenüberliegenden Gebäudeecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Raft: click the opposite building corner; the slab projects beyond the outline",
-                "de": "Plattenfundament: gegenüberliegende Gebäudeecke anklicken; die Platte steht über den Umriss vor"
+                "en": "Raft: click or drag to the opposite building corner",
+                "de": "Bodenplatte: zur gegenüberliegenden Gebäudeecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1825,12 +1826,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Strip: click the start of the first wall line · m raft",
-                "de": "Streifenfundament: Beginn der ersten Wandachse anklicken · m Platte"
+                "en": "Strip: click the start of the first wall line",
+                "de": "Streifenfundament: Anfang der ersten Wandlinie anklicken"
               },
               "reuse": {
-                "en": "Strip: click the start of the first wall line · m raft",
-                "de": "Streifenfundament: Beginn der ersten Wandachse anklicken · m Platte"
+                "en": "Strip: click the start of the first wall line",
+                "de": "Streifenfundament: Anfang der ersten Wandlinie anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1841,8 +1842,14 @@
             "id": "hint-raft",
             "role": "prompt",
             "text": {
-              "native": {"en": "Raft: click the first building corner · m pad", "de": "Plattenfundament: erste Gebäudeecke anklicken · m Einzelfundament"},
-              "reuse": {"en": "Raft: click the first building corner · m pad", "de": "Plattenfundament: erste Gebäudeecke anklicken · m Einzelfundament"}
+              "native": {
+                "en": "Raft: click the first building corner",
+                "de": "Bodenplatte: erste Gebäudeecke anklicken"
+              },
+              "reuse": {
+                "en": "Raft: click the first building corner",
+                "de": "Bodenplatte: erste Gebäudeecke anklicken"
+              }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
             "when": "isRaftForm"
@@ -1853,12 +1860,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Pad: click the centre · m strip · q square or rectangle",
-                "de": "Einzelfundament: Mitte anklicken · m Streifen · q quadratisch oder rechteckig"
+                "en": "Pad: click the centre",
+                "de": "Einzelfundament: Mittelpunkt anklicken"
               },
               "reuse": {
-                "en": "Pad: click the centre · m strip · q square or rectangle",
-                "de": "Einzelfundament: Mitte anklicken · m Streifen · q quadratisch oder rechteckig"
+                "en": "Pad: click the centre",
+                "de": "Einzelfundament: Mittelpunkt anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

@@ -5,6 +5,10 @@
   "settleMs": 5000,
   "pipeline": { "zoom": 4, "y": 3, "count": 15, "concurrency": 12, "completed": [1, 2] },
   "deadline": { "stages": ["headers", "body"], "timeoutMs": 12000, "retryDelayMs": 250 },
+  "pans": [
+    { "name": "visible", "visible": ["first", "latest"], "ring": [] },
+    { "name": "in the prefetch ring", "visible": ["latest"], "ring": ["first"] }
+  ],
   "cases": [
     { "name": "network failure", "mode": "image", "statuses": [null, 200], "upload": true },
     { "name": "unavailable service", "mode": "vector", "statuses": [503, 200], "upload": true },

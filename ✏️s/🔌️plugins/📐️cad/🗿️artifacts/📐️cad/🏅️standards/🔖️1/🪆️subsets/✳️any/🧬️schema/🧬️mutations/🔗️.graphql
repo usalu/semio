@@ -1,8 +1,8 @@
 # 🧬️ Canonical Cad direct-event union over explicit owned children.
 # import ArtifactRef from "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️.graphql"
-# import CadNode,CadReference from "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
+# import CadAnnotation,CadConstructionPlane,CadLayer,CadNode,CadReference from "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
 scalar UInt32
-union CadMutation = CreateShapeModel | DeleteShapeModel | CreateBuildingModel | DeleteBuildingModel | CreateEnergyModel | DeleteEnergyModel | CreateStructureClassicModel | DeleteStructureClassicModel | CreateDrawing | DeleteDrawing | CreateNode | DeleteNode | RenameNode | ChangeReferenceHidden | ChangeReferenceLocked | ChangeReferenceWidth | MoveReference | ReplaceReferenceMedia | ReplaceReferences | CreateBrep | DeleteBrep
+union CadMutation = CreateShapeModel | DeleteShapeModel | CreateBuildingModel | DeleteBuildingModel | CreateEnergyModel | DeleteEnergyModel | CreateStructureClassicModel | DeleteStructureClassicModel | CreateDrawing | DeleteDrawing | CreateNode | DeleteNode | RenameNode | ChangeReferenceHidden | ChangeReferenceLocked | ChangeReferenceWidth | MoveReference | ReplaceReferenceMedia | ReplaceReferences | CreateBrep | DeleteBrep | CreateAnnotation | ReplaceAnnotation | DeleteAnnotation | CreateConstructionPlane | DeleteConstructionPlane | CreateLayer | DeleteLayer | RenameLayer | ReorderLayer | ChangeLayerHidden | ChangeLayerLocked | ChangeLayerColor | ChangeLayerMaterial
 type CreateShapeModel { mutation: String! childId: String! target: ArtifactRef! }
 type DeleteShapeModel { mutation: String!  }
 type CreateBuildingModel { mutation: String! childId: String! target: ArtifactRef! }
@@ -24,3 +24,16 @@ type ReplaceReferenceMedia { mutation: String! modelDefinitionId: String! refere
 type ReplaceReferences { mutation: String! modelDefinitionId: String! references: [CadReference!]! }
 type CreateBrep { mutation: String! childId: String! target: ArtifactRef! index: UInt32! }
 type DeleteBrep { mutation: String! childId: String! }
+type CreateAnnotation { mutation: String! annotation: CadAnnotation! index: UInt32 }
+type ReplaceAnnotation { mutation: String! annotation: CadAnnotation! }
+type DeleteAnnotation { mutation: String! annotationId: String! }
+type CreateConstructionPlane { mutation: String! plane: CadConstructionPlane! index: UInt32 }
+type DeleteConstructionPlane { mutation: String! planeId: String! }
+type CreateLayer { mutation: String! layer: CadLayer! index: UInt32 }
+type DeleteLayer { mutation: String! layerId: String! }
+type RenameLayer { mutation: String! layerId: String! newName: String! }
+type ReorderLayer { mutation: String! layerId: String! newIndex: UInt32! }
+type ChangeLayerHidden { mutation: String! layerId: String! newHidden: Boolean! }
+type ChangeLayerLocked { mutation: String! layerId: String! newLocked: Boolean! }
+type ChangeLayerColor { mutation: String! layerId: String! newColor: String }
+type ChangeLayerMaterial { mutation: String! layerId: String! newMaterial: String }

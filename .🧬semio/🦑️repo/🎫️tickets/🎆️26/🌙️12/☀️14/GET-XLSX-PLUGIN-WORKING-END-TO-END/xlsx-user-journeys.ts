@@ -707,6 +707,8 @@ const journeys: Record<string, Run> = {
         await j.page.keyboard.type(typed.wrong);
         await j.page.keyboard.press("Enter");
       });
+      let asked = "";
+      j.page.once("dialog", dialog => { asked = dialog.message(); void dialog.accept(); });
       await j.save("rules.xlsx", {
         sheetNames: [sheet],
         conditional: { [sheet]: [{ range: `A2:A${numbers.length + 1}`, type: "cellIs", operator: "greaterThan", formula: [String(threshold)] }] },
@@ -714,6 +716,7 @@ const journeys: Record<string, Run> = {
         cells: { [`${sheet}!B2`]: typed.choices[1]! },
         empty: [`${sheet}!B3`],
       });
+      assert(asked.includes("B3"), `saving with a refused entry asks about its cell, got ${JSON.stringify(asked)}`);
     });
   }),
 

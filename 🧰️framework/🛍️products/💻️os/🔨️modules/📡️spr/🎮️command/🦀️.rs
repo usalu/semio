@@ -183,6 +183,7 @@ pub const APPROVED_VERBS: &[(&str, &str)] = &[
     ("scale", "Scaled"),
     ("seal", "Sealed"),
     ("set", "Set"),
+    ("splice", "Spliced"),
     ("split", "Split"),
     ("stage", "Staged"),
     ("start", "Started"),

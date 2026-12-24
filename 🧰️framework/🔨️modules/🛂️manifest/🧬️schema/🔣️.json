@@ -142,6 +142,9 @@
         "group": {
           "type": "string"
         },
+        "groupLabel": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json#/$defs/LocalizedLabel"
+        },
         "keys": {
           "type": "string",
           "minLength": 1

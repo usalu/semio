@@ -164,11 +164,88 @@ def measures(case, fixture):
     return all((got[name] is None) == (value is None) and (value is None or (got[name] == value if name == "kind" else all(abs(a - b) <= fixture["tolerance"] for a, b in zip(*([got[name], value] if name == "normal" else [[got[name]], [value]]))))) for name, value in case["expect"].items())
 
 
-RUNNERS = {"💬️prompts-and-revision": behaviour, "📐️mitred-parts": mitred, "📏️selection-measures": measures, "🧮️expression-operators": operator_case, "🧩️expression-functions": expression, "🖼️display-items": display, "🧲️scene-effects": scene, "🧱️commits": commit, "🏷️named-definitions": definitions, "🪜️second-vocabulary": second}
+def blends(case, fixture):
+    session = sim.Session({"machine": {"initial": "s"}}, fixture["scenes"][case["scene"]], {})
+    const = lambda value: {"kind": "const", "value": value}
+    picks = const([sim.picked_record(session.scene, pick) for pick in case["picks"]])
+    session.effect({"mutation": "scene.edgeBlend", "selection": picks, "shape": case["shape"], "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "result"}]}}, None, [])
+    got, expect = session.context["result"], case["expect"]
+    shown = sim.display_item({"kind": "blend-outline", "id": "outline", "selection": picks, "shape": case["shape"], "size": const(case["size"])}, {}, None, session.scene)
+    if expect is None or "refused" in expect:
+        return shown is None and (got is None if expect is None else got["refused"] == expect["refused"])
+    segments = lambda rows: sorted(sorted([round(x, 6) + 0.0 for x in point] for point in row) for row in rows)
+    record = {name: got.get(name) for name in expect if name != "lines"}
+    return close({name: value for name, value in expect.items() if name != "lines"}, record) and close(segments(expect["lines"]), segments([] if shown is None else shown["lines"]))
+
+
+def drags(fixture):
+    """🤏️ The three groups of the press, drag and release fixture, as the Rust test judges them."""
+    root = ROOT / "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards"
+    specs = {spec["id"]: spec for spec in (json.loads(p.read_text(encoding="utf8")) for p in root.rglob("🕹️interactions/*.json"))}
+    pointer = lambda row, key: sim.pointer_payload(None if row.get(key) is None else {**row, "point": row[key]})
+
+    def begun(row, scene={}):
+        session = sim.Session(specs[row["interaction"]], scene, {})
+        for event in ["start", *row.get("prelude", [])]:
+            assert session.apply(event), (row["name"], event)
+        return session
+
+    def dragged_like_clicked(row):
+        start, end = pointer(row, "from"), pointer(row, "to")
+        dragged, clicked = begun(row), begun(row)
+        reports = dragged.takes_release()
+        dragged.press(start)
+        dragged.apply("pointer.move", end)
+        acted = dragged.release(end)
+        for point in (start, end):
+            clicked.press(point)
+            clicked.release(point)
+            clicked.apply("pointer.move", end)
+        dragged.apply("pointer.move", end)
+        return reports and acted and dragged.state == row["state"] and (dragged.state, dragged.context) == (clicked.state, clicked.context)
+
+    def short_way(row):
+        session = begun(row)
+        if row.get("from") is not None:
+            session.press(pointer(row, "from"))
+        session.release(pointer(row, "to"))
+        return session.state == row["state"]
+
+    def snapped(row):
+        wire = {"id": "w", "typology": "curve.line", "points": fixture["snaps"]["wire"]}
+        session = begun({**row, "interaction": "curve.line"}, {"objects": [wire]})
+        session.apply("pointer.move", pointer(row, "point"))
+        return close(row["expect"], session.context["snap"], subset=True)
+
+    for group, rows, runner in (("drags", fixture["drags"], dragged_like_clicked), ("clicks", fixture["clicks"], short_way), ("snaps", fixture["snaps"]["rows"], snapped)):
+        yield group, len(rows), [row["name"] for row in rows if not runner(row)]
+
+
+def results(case, fixture):
+    """🔮️ The shape of a result row: the exact parameters of its action over objects of the scene, then a refusal code alone or measures with the part count. There is no kernel here to recompute them."""
+    action, params, expect = case["action"], case["params"], case["expect"]
+    if set(case) != {"name", "action", "params", "expect"} or action not in sim.COMMIT_PARAMETERS or set(params) != set(sim.COMMIT_PARAMETERS[action]):
+        return False
+    size = [name for name in params if name in ("radius", "distance")]
+    named = [value["object"] if isinstance(value, dict) else value for name, values in params.items() if name not in size for value in values]
+    if not named or any(name not in fixture["scene"] for name in named) or any(not sim.num(params[name]) > 0 for name in size):
+        return False
+    if "refused" in expect:
+        return set(expect) == {"refused"} and isinstance(expect["refused"], str)
+    measures = set(expect) - {"parts", "bounds"}
+    bounds = expect.get("bounds")
+    boxed = bounds is None or (len(bounds) == 2 and all(sim.vec(corner) is not None for corner in bounds) and all(low <= high for low, high in zip(*bounds)))
+    return bool(measures) and measures <= set(sim.RESULT_MEMBERS) - {"status", "progress", "refused", "reason", "parts"} and all(sim.num(expect[name]) is not None for name in measures) and sim.num(expect.get("parts")) is not None and expect["parts"] >= 1 and boxed
+
+
+RUNNERS = {"🎨️edge-blends": blends, "💬️prompts-and-revision": behaviour, "📐️mitred-parts": mitred, "📏️selection-measures": measures, "🧮️expression-operators": operator_case, "🧩️expression-functions": expression, "🖼️display-items": display, "🧲️scene-effects": scene, "🧱️commits": commit, "🏷️named-definitions": definitions, "🪜️second-vocabulary": second, "🔮️results": results}
 failed = 0
 for folder, runner in RUNNERS.items():
     fixture = json.loads((FIXTURES / folder / "🔣️.json").read_text(encoding="utf8"))
     bad = [c["name"] for c in fixture["cases"] if not runner(c, fixture)]
     failed += len(bad)
     print(f"{folder}: {len(fixture['cases']) - len(bad)}/{len(fixture['cases'])} agree" + "".join(f"\n  {n}" for n in bad))
+for group, count, bad in drags(json.loads((FIXTURES / "🤏️drags" / "🔣️.json").read_text(encoding="utf8"))):
+    failed += len(bad)
+    print(f"🤏️drags {group}: {count - len(bad)}/{count} agree" + "".join(f"\n  {n}" for n in bad))
 sys.exit(1 if failed else 0)

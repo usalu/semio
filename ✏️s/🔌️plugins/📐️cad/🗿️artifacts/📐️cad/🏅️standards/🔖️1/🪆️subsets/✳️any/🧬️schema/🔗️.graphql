@@ -11,8 +11,15 @@ type CadArtifact {
   breps: [ArtifactChild!]! @state(class: ARTIFACT)
   referencesByModelDefinitionId: [CadReferenceListEntry!]! @state(class: ARTIFACT)
   nodes: [CadNode!]! @state(class: ARTIFACT)
+  annotations: [CadAnnotation!] @state(class: ARTIFACT)
+  constructionPlanes: [CadConstructionPlane!] @state(class: ARTIFACT)
+  layers: [CadLayer!] @state(class: ARTIFACT)
 }
 type CadNode { id: String! label: String! kind: String! }
+type CadLayer { id: String! name: String! color: String material: String hidden: Boolean! locked: Boolean! }
+type CadAnnotationAnchor { objectId: String! fraction: [Float!]! point: [Float!]! }
+type CadAnnotation { id: String! modelDefinitionId: String! kind: String! anchors: [CadAnnotationAnchor!]! offset: [Float!]! axis: [Float!]! text: String! layer: String }
+type CadConstructionPlane { id: String! label: String! origin: [Float!]! xAxis: [Float!]! yAxis: [Float!]! layer: String }
 type CadReference {
   id: String!
   sourceUrl: String!

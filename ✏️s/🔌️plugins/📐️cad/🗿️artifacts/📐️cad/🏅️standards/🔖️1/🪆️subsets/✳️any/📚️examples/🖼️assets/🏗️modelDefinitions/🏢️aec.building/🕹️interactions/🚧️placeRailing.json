@@ -1633,6 +1633,7 @@
       },
       {
         "name": "path",
+        "release": "click",
         "on": [
           {
             "event": "set.length",
@@ -2130,8 +2131,8 @@
             "role": "prompt",
             "when": "isClosable",
             "text": {
-              "native": {"en": "Railing: next point, F finishes, C closes", "de": "Geländer: nächster Punkt, F beendet, C schließt"},
-              "reuse": {"en": "Railing: next point, F finishes, C closes", "de": "Geländer: nächster Punkt, F beendet, C schließt"}
+              "native": {"en": "Railing: click the next point, or press Enter to finish", "de": "Geländer: nächsten Punkt anklicken oder mit Enter beenden"},
+              "reuse": {"en": "Railing: click the next point, or press Enter to finish", "de": "Geländer: nächsten Punkt anklicken oder mit Enter beenden"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2141,8 +2142,8 @@
             "role": "prompt",
             "when": "isFinishable",
             "text": {
-              "native": {"en": "Railing: next point, F finishes", "de": "Geländer: nächster Punkt, F beendet"},
-              "reuse": {"en": "Railing: next point, F finishes", "de": "Geländer: nächster Punkt, F beendet"}
+              "native": {"en": "Railing: click the next point, or press Enter to finish", "de": "Geländer: nächsten Punkt anklicken oder mit Enter beenden"},
+              "reuse": {"en": "Railing: click the next point, or press Enter to finish", "de": "Geländer: nächsten Punkt anklicken oder mit Enter beenden"}
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2152,8 +2153,14 @@
             "role": "prompt",
             "when": "isStarted",
             "text": {
-              "native": {"en": "Railing: next point, or type a length", "de": "Geländer: nächster Punkt oder Länge eingeben"},
-              "reuse": {"en": "Railing: next point, or type a length", "de": "Geländer: nächster Punkt oder Länge eingeben"}
+              "native": {
+                "en": "Railing: click the next point or type a length",
+                "de": "Geländer: nächsten Punkt anklicken oder Länge eingeben"
+              },
+              "reuse": {
+                "en": "Railing: click the next point or type a length",
+                "de": "Geländer: nächsten Punkt anklicken oder Länge eingeben"
+              }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -2162,8 +2169,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Railing: click the first post", "de": "Geländer: ersten Pfosten anklicken"},
-              "reuse": {"en": "Railing: click the first post", "de": "Geländer: ersten Pfosten anklicken"}
+              "native": {
+                "en": "Railing: click or drag from the first post. Alt: no snap",
+                "de": "Geländer: ersten Pfosten anklicken oder von dort ziehen. Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Railing: click or drag from the first post. Alt: no snap",
+                "de": "Geländer: ersten Pfosten anklicken oder von dort ziehen. Alt: ohne Fang"
+              }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },

@@ -31,6 +31,7 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
+                    pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod binary {
                         #[path = "../../../🚪️io/💾️binary/📸️snapshot/🦀️.rs"]
@@ -44,30 +45,11 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
-                                #[path = "."]
-                                pub mod txt {
-                                    #[path = "."]
-                                    pub mod v_utf_8 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod json {
-                                    #[path = "."]
-                                    pub mod v_rfc8259 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::dwg;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::dxf;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::png;
                                 #[path = "."]
                                 pub mod stl {
                                     #[path = "."]

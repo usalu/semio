@@ -1,17 +1,21 @@
 //! 🌍️ Shared CAD mesh and instance lanes for read-only and editing views.
 
 use semio_framework_value::DslValue;
-use semio_s_artifact_cad_cad_inferences::{object_mesh_data, object_scale_json, resolve_object_mesh_url};
-use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject};
+use semio_s_artifact_cad_cad_inferences::{object_mesh_data_with, object_scale_json, resolve_object_mesh_url};
+use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadHostImport, CadObject};
 use semio_s_artifact_cad_cad_model::snapshot::{CadPaneId, CadSnapshot};
 use semio_plugin::{mesh_from_kind, world3d_mesh_id_from_url};
+use semio_plugin::{World3dAnnotation, World3dMarker, World3dMarkerShape, World3dText, World3dTone};
 
 fn array(values: &[f64]) -> DslValue {
     DslValue::Array(values.iter().map(|value| DslValue::float(*value)).collect())
 }
 
+/// 🌫️ The opacity of an object the running tool is about to replace.
+const FADED_OPACITY: f64 = 0.35;
+
 /// 🧱️ The shared world instance representation, parameterized by view-specific labels and interaction state.
-pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
+pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, faded: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
     let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, DslValue::object([
         ("id".into(), DslValue::String(object.id.clone())),
         ("meshId".into(), DslValue::String(resolve_object_mesh_url(object).map_or_else(|| object.id.clone(), |url| world3d_mesh_id_from_url(&url)))),
@@ -23,7 +27,7 @@ pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: i
         ("selected".into(), DslValue::Bool(selected(object))),
         ("hovered".into(), DslValue::Bool(hovered(object))),
         ("disabled".into(), DslValue::Bool(object.locked)),
-        ("opacity".into(), DslValue::float(if object.locked { locked_opacity } else { 1.0 })),
+        ("opacity".into(), DslValue::float(if object.locked { locked_opacity } else if faded(object) { FADED_OPACITY } else { 1.0 })),
         ("pickKind".into(), DslValue::String(pick_kind(object).into())),
     ]))).collect();
     semio_framework_pack_json::to_json_string(&rows)
@@ -64,27 +68,44 @@ fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row
 
 /// 🥽️ The shared mesh roster, with URL assets deduplicated and solid geometry tessellated by object.
 pub fn meshes(objects: &[CadObject], geometry: Option<&CadGeometry>, fallback: &str) -> String {
-    let mut meshes = Vec::new();
-    let mut url_ids = Vec::new();
+    let mut host = CadHostImport::default();
+    mesh_roster(objects, fallback, |object| mesh_row(object, geometry, &mut host))
+}
+
+/// 🧱️ The roster entry of one object that renders its own geometry; `host` imports the raw geometry once for all entries.
+pub fn mesh_row(object: &CadObject, geometry: Option<&CadGeometry>, host: &mut CadHostImport) -> String {
+    let data = object_mesh_data_with(object, geometry, host);
+    semio_framework_pack_json::to_json_string(&DslValue::object([("id".into(), DslValue::String(object.id.clone())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))]))
+}
+
+/// 🗂️ The roster over `objects`: one entry per distinct URL asset and `row` for every other visible object, or the
+/// `fallback` mesh when nothing is visible.
+pub fn mesh_roster<R: AsRef<str>>(objects: &[CadObject], fallback: &str, mut row: impl FnMut(&CadObject) -> R) -> String {
+    let mut roster = String::from("[");
+    let mut url_ids = std::collections::HashSet::new();
+    fn push(roster: &mut String, entry: &str) {
+        if roster.len() > 1 {
+            roster.push(',');
+        }
+        roster.push_str(entry);
+    }
     for object in objects.iter().filter(|object| object.visible) {
         match resolve_object_mesh_url(object) {
             Some(url) => {
                 let id = world3d_mesh_id_from_url(&url);
-                if url_ids.contains(&id) { continue; }
-                meshes.push(DslValue::object([("id".into(), DslValue::String(id.clone())), ("url".into(), DslValue::String(url))]));
-                url_ids.push(id);
+                if url_ids.insert(id.clone()) {
+                    push(&mut roster, &semio_framework_pack_json::to_json_string(&DslValue::object([("id".into(), DslValue::String(id)), ("url".into(), DslValue::String(url))])));
+                }
             }
-            None => {
-                let data = object_mesh_data(object, geometry);
-                meshes.push(DslValue::object([("id".into(), DslValue::String(object.id.clone())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))]));
-            }
+            None => push(&mut roster, row(object).as_ref()),
         }
     }
-    if meshes.is_empty() {
+    if roster.len() == 1 {
         let data = mesh_from_kind(fallback);
-        meshes.push(DslValue::object([("id".into(), DslValue::String(fallback.into())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))]));
+        push(&mut roster, &semio_framework_pack_json::to_json_string(&DslValue::object([("id".into(), DslValue::String(fallback.into())), ("data".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data)))])));
     }
-    semio_framework_pack_json::to_json_string(&meshes)
+    roster.push(']');
+    roster
 }
 
 /// 🖼️ Visible reference planes for a single CAD pane.
@@ -101,4 +122,40 @@ pub fn references(document: &CadSnapshot, pane: CadPaneId) -> Option<String> {
         ("opacity".into(), DslValue::float(reference.opacity.unwrap_or(1.0))),
     ])).collect();
     Some(semio_framework_pack_json::to_json_string(&rows))
+}
+
+/// 👥️ What another person working on the document shows here: who they are, what they selected and what they point at.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CadPeer {
+    pub name: String,
+    pub selected: Vec<String>,
+    pub hovered: Vec<String>,
+}
+
+/// 👥️ The peers of the interaction `domain` as the framework's presence reports them, in actor order.
+pub fn peers(interaction: &semio_plugin::app::InteractionView<'_>, domain: &str) -> Vec<CadPeer> {
+    interaction
+        .peers
+        .iter()
+        .filter_map(|(actor, presence)| {
+            let held = presence.interaction.as_ref()?.domains.iter().find(|held| held.domain == domain)?;
+            Some(CadPeer { name: presence.label.clone().unwrap_or_else(|| actor.to_string()), selected: held.selected.clone(), hovered: held.hovered.clone() })
+        })
+        .collect()
+}
+
+/// 👥️ A named ring on every object a peer selected and a named cross on the one they point at.
+pub fn peer_annotations(objects: &[CadObject], peers: &[CadPeer]) -> Vec<World3dAnnotation> {
+    let mark = |key: String, object: &CadObject, shape: World3dMarkerShape, name: &str| World3dAnnotation::Marker(World3dMarker { id: key, position: object.origin, shape, axis: None, text: World3dText::new(name.to_string(), name.to_string()), tone: World3dTone::Neutral, color: None });
+    let mut marks = Vec::new();
+    for (index, peer) in peers.iter().enumerate() {
+        for object in objects.iter().filter(|object| object.visible) {
+            if peer.selected.contains(&object.id) {
+                marks.push(mark(format!("cad-peer-{index}-selected-{}", object.id), object, World3dMarkerShape::Ring, &peer.name));
+            } else if peer.hovered.contains(&object.id) {
+                marks.push(mark(format!("cad-peer-{index}-hovered-{}", object.id), object, World3dMarkerShape::Cross, &peer.name));
+            }
+        }
+    }
+    marks
 }

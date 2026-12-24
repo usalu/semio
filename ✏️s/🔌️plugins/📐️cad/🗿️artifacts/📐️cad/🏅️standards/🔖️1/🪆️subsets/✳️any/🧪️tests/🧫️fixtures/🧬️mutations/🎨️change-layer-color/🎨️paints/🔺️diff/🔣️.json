@@ -1,0 +1,31 @@
+{
+  "schema": null,
+  "id": null,
+  "shapeModel": null,
+  "buildingModel": null,
+  "energyModel": null,
+  "structureClassicModel": null,
+  "drawings": null,
+  "breps": null,
+  "referencesByModelDefinitionId": null,
+  "nodes": null,
+  "layers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "layer-1",
+        "patch": {
+          "name": null,
+          "color": {
+            "value": "#aa0000"
+          },
+          "material": null,
+          "hidden": null,
+          "locked": null
+        }
+      }
+    ]
+  }
+}

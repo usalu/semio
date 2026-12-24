@@ -47,6 +47,9 @@ pub(super) const REMODELING_RETAINED_TOOL_IDS: &[&str] = &[
     "setActiveExample",
     "importAbort",
     "playFrames",
+    "importModel",
+    "importModelFile",
+    "exportModel",
 ];
 
 const REMODELING_RETAINED_PAYLOAD_SCHEMA: &str = "remodeling.scene.tool-command.v1";
@@ -62,7 +65,7 @@ pub(super) const REMODELING_RETAINED_WORK_ITEMS: usize = 4_096;
 /// `Emit::mutations(..)`/`Emit { artifact_mutations, .. }` over `RemodelingMutation`
 /// (`Artifact`); the four streamed-import verbs (`importFramePayload`, `importVideoFramePayload`, `importVideoDone`,
 /// `importAbort`) also write the importing window's tool state (`WindowTransient`); the four view verbs publish to their
-/// exact concrete `WindowConfig` owner; the three shell verbs build `Emit::effect(..)` only — `RequestFileOpen`,
+/// exact concrete `WindowConfig` owner; the shell verbs build `Emit::effect(..)` only — `RequestFileOpen`,
 /// `RequestMediaFrames`, `DownloadMediaExport` — and never touch a store (`HostOnly`). No remodeling
 /// handler emits a draft, a presence or an app transient mutation.
 const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
@@ -103,6 +106,9 @@ const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     host_route("exportQcReport"),
     artifact_route("setActiveExample"),
     import_route("importAbort"),
+    host_route("importModel"),
+    artifact_route("importModelFile"),
+    host_route("exportModel"),
 ];
 
 /// 📥️ One import-lane publication row: the streamed document edit plus the importing window's tool state.
@@ -192,8 +198,11 @@ pub(super) fn remodeling_dispatch(
     cfg: &ConfigView<'_, NoConfig>,
     view: Option<&semio_plugin::ViewModel>,
 ) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
-    if !matches!(command, RemodelingCommand::ExportQcReport(_)) {
-        return command.dispatch(doc, cfg);
+    match command {
+        RemodelingCommand::ImportModelFile(payload) => return import_model_file::handle_viewed(payload, doc, view),
+        RemodelingCommand::ExportModel(payload) => return export_model::handle_viewed(payload, doc, view),
+        RemodelingCommand::ExportQcReport(_) => {}
+        _ => return command.dispatch(doc, cfg),
     }
     let mut emit = command.dispatch(doc, cfg).map_err(|fault| export_qc_report::localized_fault(fault, view))?;
     emit.effects.extend(export_qc_report::notice(doc, view));

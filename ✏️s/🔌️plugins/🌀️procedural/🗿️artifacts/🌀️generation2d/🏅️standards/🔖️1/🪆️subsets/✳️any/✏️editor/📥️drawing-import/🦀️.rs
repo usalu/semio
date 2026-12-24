@@ -1,11 +1,12 @@
-//! 📥️ The retained `importDrawing` route: one file is read in steps with progress, cancellation between steps, and lands as one
-//! source of the graph in one undoable edit.
+//! 📥️ The retained `importDrawing` route: one file is read in steps with progress and cancellation between steps. A drawing
+//! lands as one source of the graph in one undoable edit; a `.json` or `.txt` document replaces the whole generator.
 //!
 //! @see ../../🚪️io/📥️import/🖊️drawing/🦀️.rs
 
 use super::*;
 use semio_framework_diagnostic::notice::{notice_line, ItemNotice};
-use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport};
+use semio_s_artifact_procedural_2d_io::import::deserializers::artifacts::{json::v_rfc8259::any as json_in, txt::v_utf_8::any as txt_in};
+use semio_s_artifact_procedural_2d_io::import::drawing::{bytes_of, drawing_source_leaves, DrawingImport};
 
 //#region 📥️DrawingImportRoute
 pub(super) const GENERATION2D_DRAWING_IMPORT_TOOL_IDS: &[&str] = &["importDrawing"];
@@ -28,6 +29,15 @@ const PROGRESS: [&str; 5] = [
     r#"{"en":"Importing the drawing: half done","de":"Zeichnung wird importiert: zur Hälfte fertig"}"#,
     r#"{"en":"Importing the drawing: almost done","de":"Zeichnung wird importiert: fast fertig"}"#,
 ];
+
+/// 📄️ The reader of a whole document, where the file name states one.
+fn document_reader(name: &str) -> Option<fn(&[u8]) -> Result<Generation2dSnapshot, semio_framework_diagnostic::TextError>> {
+    match name.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+        "json" => Some(json_in::deserialize_bytes),
+        "txt" => Some(txt_in::deserialize_bytes),
+        _ => None,
+    }
+}
 
 pub(super) struct Generation2dDrawingImportWork {
     instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
@@ -68,6 +78,17 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dDrawing
             };
             if cx.is_cancelled() || cx.should_yield() {
                 return Ok(ArtifactCommandWorkStep::Pending { stage: "drawingImport", preview: b"" });
+            }
+            if let Some(read) = document_reader(&payload.name) {
+                let refused = |message: String| Fault::new(FaultOrigin::App, FaultCode::new("generation2d.import.unreadable"), message);
+                let bytes = bytes_of(&payload.payload).map_err(|refusal| refused(refusal.to_string()))?;
+                let document = read(&bytes).map_err(|error| refused(format!("the document cannot be read: {error} | das Dokument kann nicht gelesen werden: {error}")))?;
+                self.consumed = true;
+                let effect = semio_s_artifact_procedural_2d_editor_commands::set_active_example::reset_generation2d_document_effect(&document);
+                let selected = document.generation.selected_generation_id.clone();
+                document.retire_cold();
+                let config_mutations = if input.config.selected_generation_id == selected { Vec::new() } else { vec![Generation2dConfigMutation::SetSelectedGeneration(semio_s_artifact_procedural_2d_editor_config::SetSelectedGenerationSetting { selected_generation_id: selected })] };
+                return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], config_mutations, ..Default::default() }));
             }
             let import = self.import.get_or_insert_with(|| DrawingImport::new(&payload.name, &payload.payload));
             let step = import.step().map_err(|refusal| Fault::new(FaultOrigin::App, FaultCode::new(refusal.code()), refusal.to_string()))?;
@@ -133,7 +154,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dDrawingImportJobF
     type Owner = EditorApp<Generation2dPlayApp>;
     const TOOL_IDS: &'static [&'static str] = GENERATION2D_DRAWING_IMPORT_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = GENERATION_2D_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importDrawing", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importDrawing", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] }];
 }
 
 pub(super) struct Generation2dDrawingImportJobFactoryProofs;

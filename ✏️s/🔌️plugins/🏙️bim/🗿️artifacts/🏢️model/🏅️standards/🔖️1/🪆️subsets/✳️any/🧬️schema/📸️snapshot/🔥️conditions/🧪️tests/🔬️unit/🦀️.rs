@@ -6,7 +6,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::conditions::{conditions_problem, window_thermal_problem, door_thermal_problem};
 
 fn window() -> WindowType {
-    WindowType { name: "Triple".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 3, material: "m-wood".into(), u_value: Some(0.9), g_value: Some(0.5), frame_fraction: Some(0.25) }
+    WindowType { name: "Triple".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 3, material: "m-wood".into(), u_value: Some(0.9), g_value: Some(0.5), visible_transmittance: None, frame_fraction: Some(0.25) }
 }
 
 fn door() -> DoorType {
@@ -43,6 +43,7 @@ fn flows_and_densities_are_finite_and_not_negative() {
         ("ventilation_rate", SpaceConditions { ventilation_rate: Some(f64::INFINITY), ..base.clone() }),
         ("lighting_power_density", SpaceConditions { lighting_power_density: Some(-1.0), ..base.clone() }),
         ("equipment_power_density", SpaceConditions { equipment_power_density: Some(f64::NAN), ..base.clone() }),
+        ("air_change_rate", SpaceConditions { air_change_rate: Some(-0.1), ..base.clone() }),
         ("occupancy", SpaceConditions { occupancy: Some("  ".into()), ..base.clone() }),
         ("schedule", SpaceConditions { schedule: Some(String::new()), ..base.clone() }),
     ] {
@@ -54,10 +55,12 @@ fn flows_and_densities_are_finite_and_not_negative() {
 #[test]
 fn window_thermal_data_is_in_range() {
     assert_eq!(window_thermal_problem(&window()), None);
-    assert_eq!(window_thermal_problem(&WindowType { u_value: None, g_value: None, frame_fraction: None, ..window() }), None);
+    assert_eq!(window_thermal_problem(&WindowType { u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None, ..window() }), None);
     assert_eq!(window_thermal_problem(&WindowType { u_value: Some(0.0), ..window() }).map(|problem| problem.0), Some("u_value"));
     assert_eq!(window_thermal_problem(&WindowType { u_value: Some(10.5), ..window() }).map(|problem| problem.0), Some("u_value"));
     assert_eq!(window_thermal_problem(&WindowType { g_value: Some(1.2), ..window() }).map(|problem| problem.0), Some("g_value"));
+    assert_eq!(window_thermal_problem(&WindowType { visible_transmittance: Some(1.2), ..window() }).map(|problem| problem.0), Some("visible_transmittance"));
+    assert_eq!(window_thermal_problem(&WindowType { visible_transmittance: Some(f64::NAN), ..window() }).map(|problem| problem.0), Some("visible_transmittance"));
     assert_eq!(window_thermal_problem(&WindowType { frame_fraction: Some(1.0), ..window() }).map(|problem| problem.0), Some("frame_fraction"));
     assert_eq!(window_thermal_problem(&WindowType { frame_fraction: Some(0.0), ..window() }), None);
 }

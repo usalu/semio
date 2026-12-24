@@ -1,0 +1,12 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
+@@ -112,7 +112,7 @@
+     let (x, y) = (*edit.at.first()?, *edit.at.get(1)?);
+     let entry = |key: &str, value: DslValue| (key.to_string(), value);
+     let field = DslValue::object([entry("x", DslValue::float(x)), entry("y", DslValue::float(if mirrored { -y } else { y })), entry("text", DslValue::String(edit.text.clone())), entry("multiline", DslValue::Bool(edit.multiline)), entry("name", DslValue::String(edit.name.clone()))]);
+-    Some(DslValue::object([entry("id", DslValue::String("meta:text-edit".to_string())), entry("role", DslValue::String("meta".to_string())), entry("textEdit", field)]))
++    Some(DslValue::object([entry("id", DslValue::String("meta:text-edit".to_string())), entry("role", DslValue::String("meta".to_string())), entry("textEntry", field)]))
+ }
+ 
+ /// 📄️ The overlay of a sheet window: the scale handles of the selected viewports while the select utility is armed, then the preview of the gesture in progress. Marks arrive in paper millimetres, y downward, which is the canvas of the sheet.

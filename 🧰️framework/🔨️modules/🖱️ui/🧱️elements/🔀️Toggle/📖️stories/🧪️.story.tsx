@@ -11,6 +11,12 @@
 import { Toggle } from "@semio-tech/ui-react";
 import { createIconComponent } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "toggle-default": "Visibility", "toggle-action": "Action", "toggle-dropdown": "Shape", "toggle-cell": "Cell" } },
+  de: { translation: { "toggle-default": "Sichtbarkeit", "toggle-action": "Aktion", "toggle-dropdown": "Form", "toggle-cell": "Zelle" } },
+});
 
 // 🔷️#region 🗡️Toggle
 const Box = createIconComponent("box");

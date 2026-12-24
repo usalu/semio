@@ -53,6 +53,18 @@ path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖
 [workspace.dependencies.semio-s-artifact-stdio-tsv]
 path = "../../../🗄️stdio/🗿️artifacts/📑️tsv/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-semio-base]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-graph-snapshot]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-table-model]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-value-model]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-zip]
 path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
 

@@ -14,11 +14,14 @@
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value};
 use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::ScheduleTable;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{revisions_of, viewports_of, ModelSnapshot};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
 use semio_framework_value::DslValue;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "📋️tables/🦀️.rs"]
+pub mod tables;
 #[path = "🧾️title-block/🦀️.rs"]
 pub mod title_block;
 #[path = "🖼️windows/🦀️.rs"]
@@ -80,12 +83,22 @@ pub struct PlacedViewport {
     pub viewport: String,
     pub view: String,
     pub label: String,
-    pub kind: ViewKind,
+    /// 🖼️ The kind of the view; none for a placed schedule.
+    pub kind: Option<ViewKind>,
     pub scale: u32,
     pub window: PaperRect,
     pub map: ViewMap,
     pub empty: bool,
     pub cropped: bool,
+    /// 📋️ The rows of a placed schedule; none for the drawing of a view.
+    pub table: Option<tables::PlacedTable>,
+}
+
+impl PlacedViewport {
+    /// 🖼️ The id of the view the viewport draws; none for a placed schedule, whose `view` names the schedule.
+    pub fn drawn_view(&self) -> Option<&str> {
+        self.table.is_none().then_some(self.view.as_str())
+    }
 }
 
 /// 🏷️ What a cell of the title block holds.
@@ -160,6 +173,7 @@ pub enum SheetIssue {
     ViewportsOverlap,
     ViewportOverTitleBlock,
     ViewportEmpty,
+    TableCutOff,
 }
 
 impl SheetIssue {
@@ -170,6 +184,7 @@ impl SheetIssue {
             Self::ViewportsOverlap => "viewports-overlap",
             Self::ViewportOverTitleBlock => "viewport-over-title-block",
             Self::ViewportEmpty => "viewport-empty",
+            Self::TableCutOff => "table-cut-off",
         }
     }
 
@@ -185,6 +200,8 @@ impl SheetIssue {
             (Self::ViewportOverTitleBlock, "de") => format!("Ansichtsfenster {first} verdeckt den Schriftkopf oder die Änderungstabelle."),
             (Self::ViewportEmpty, "en") => format!("Viewport {first} shows a view that draws nothing."),
             (Self::ViewportEmpty, "de") => format!("Ansichtsfenster {first} zeigt eine Ansicht ohne Zeichnung."),
+            (Self::TableCutOff, "en") => format!("The schedule in viewport {first} has more rows than fit; continue it on another sheet or add a column block."),
+            (Self::TableCutOff, "de") => format!("Die Liste im Ansichtsfenster {first} hat mehr Zeilen, als hineinpassen; auf einem weiteren Blatt fortsetzen oder einen Spaltenblock hinzufügen."),
             _ => return None,
         })
     }
@@ -235,6 +252,9 @@ fn findings_of(frame: &PaperRect, viewports: &[PlacedViewport], title: &PaperRec
         if placed.empty {
             found.push(one(SheetIssue::ViewportEmpty));
         }
+        if placed.table.as_ref().is_some_and(|table| table.cut) {
+            found.push(one(SheetIssue::TableCutOff));
+        }
     }
     for (index, first) in viewports.iter().enumerate() {
         for second in &viewports[index + 1..] {
@@ -246,17 +266,20 @@ fn findings_of(frame: &PaperRect, viewports: &[PlacedViewport], title: &PaperRec
     found
 }
 
-/// 📄️ The layout of the sheet `id` from the drawings of its views (by view id) its parents inferred. A viewport whose view is missing is not placed; a sheet that is not there has an empty layout.
-pub fn layout_of(snapshot: &ModelSnapshot, id: &str, drawings: &BTreeMap<&str, &ViewLinework>) -> SheetLayout {
+/// 📄️ The layout of the sheet `id` from the drawings of its views and the tables of its schedules (both by id) its parents inferred. A viewport whose view or schedule is missing is not placed; a sheet that is not there has an empty layout.
+pub fn layout_of(snapshot: &ModelSnapshot, id: &str, drawings: &BTreeMap<&str, &ViewLinework>, schedules: &BTreeMap<&str, &ScheduleTable>) -> SheetLayout {
     let Some(sheet) = snapshot.sheets.get(id) else { return SheetLayout::default() };
     let (width, height) = sheet.size();
     let frame = windows::frame_of(width, height);
     let viewports: Vec<PlacedViewport> = viewports_of(snapshot, id)
         .into_iter()
-        .filter_map(|(viewport_id, viewport)| snapshot.views.get(&viewport.view).map(|view| windows::place(viewport_id, viewport, view, drawings.get(viewport.view.as_str()).copied())))
+        .filter_map(|(viewport_id, viewport)| match &viewport.table {
+            Some(frame) => windows::place_table(snapshot, viewport_id, viewport, frame, schedules),
+            None => snapshot.views.get(&viewport.view).map(|view| windows::place(viewport_id, viewport, view, drawings.get(viewport.view.as_str()).copied())),
+        })
         .collect();
     let rows = revisions_of(snapshot, id);
-    let scales: Vec<u32> = viewports.iter().map(|placed| placed.scale).collect();
+    let scales: Vec<u32> = viewports.iter().filter(|placed| placed.table.is_none()).map(|placed| placed.scale).collect();
     let title = title_block::title_block(&frame, sheet, &scales, rows.last().map(|(_, row)| row.number.as_str()));
     let revisions = title_block::revision_table(&title.rect, &rows);
     let findings = findings_of(&frame, &viewports, &title.rect, &revisions.rect);
@@ -270,8 +293,11 @@ pub fn layout_of(snapshot: &ModelSnapshot, id: &str, drawings: &BTreeMap<&str, &
 pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
     let Some(sheet) = snapshot.sheets.get(id) else { return DslValue::Null };
     let viewports = viewports_of(snapshot, id);
-    let views: BTreeSet<&String> = viewports.iter().map(|(_, viewport)| &viewport.view).collect();
+    let views: BTreeSet<&String> = viewports.iter().filter(|(_, viewport)| viewport.table.is_none()).map(|(_, viewport)| &viewport.view).collect();
+    let schedules: BTreeSet<&String> = viewports.iter().filter(|(_, viewport)| viewport.table.is_some()).map(|(_, viewport)| &viewport.view).collect();
     dep_object([
+        ("schedules", DslValue::object(schedules.iter().map(|schedule| ((*schedule).clone(), snapshot.schedules.get(*schedule).map_or(DslValue::Null, dep_value))))),
+        ("flows", DslValue::object(snapshot.viewports.iter().filter(|(_, viewport)| viewport.table.is_some() && schedules.contains(&viewport.view)).map(|(viewport_id, viewport)| (viewport_id.clone(), dep_value(viewport))))),
         ("sheet", dep_value(sheet)),
         ("viewports", DslValue::object(viewports.iter().map(|(viewport_id, viewport)| ((*viewport_id).clone(), dep_value(*viewport))))),
         ("revisions", DslValue::object(revisions_of(snapshot, id).into_iter().map(|(row_id, row)| (row_id.clone(), dep_value(row))))),
@@ -283,7 +309,7 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
 }
 
 /// 📖️ The snapshot collections the layout of a sheet reads.
-pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "views"];
+pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "views", "schedules"];
 //#endregion 🔖️Dependency
 
 //#region 🔖️Metrics

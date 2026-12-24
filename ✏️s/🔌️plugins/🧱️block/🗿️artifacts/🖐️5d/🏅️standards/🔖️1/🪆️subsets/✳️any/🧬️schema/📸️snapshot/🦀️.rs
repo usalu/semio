@@ -212,6 +212,21 @@ pub struct Block5dGripTemplate {
     pub radius_3d: f64,
 }
 
+/// 📥️ The stdio kinds this artifact reads, one leaf per format family.
+pub const BLOCK5D_IMPORT_STDIO_KINDS: [&str; 4] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf"];
+/// 📤️ The stdio kinds this artifact writes.
+pub const BLOCK5D_EXPORT_STDIO_KINDS: [&str; 8] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply", "stdio.png"];
+
+/// 📥️ The advertised import kinds.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    &BLOCK5D_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ The advertised export kinds.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    &BLOCK5D_EXPORT_STDIO_KINDS
+}
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — the canonical `5d.block` declaration, stitched into
 /// `crate::editor::block5d::create_block5d_app`.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -226,8 +241,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: BLOCK_5D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into(), "stdio.zip".into()],
+        export_stdio_kinds: export_stdio_kinds().iter().map(|kind| (*kind).to_string()).collect(),
+        import_stdio_kinds: import_stdio_kinds().iter().map(|kind| (*kind).to_string()).collect(),
     }
 }
 

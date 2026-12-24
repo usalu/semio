@@ -28,7 +28,6 @@ use semio_renderer_wgpu_shell_prefs::{ActiveSession, PrefsState, ReplayRefusalRe
 use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, declare_boot_subphase, download_media_export, panel_state_from_view, program_space_index, resident_census, staged_arg_row, staged_number};
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_shell_surfaces::{ShellSettleWatch, DeferredDocumentLoad, DeferredHostEffects, PickedImport, SettleState, ShellRenderedRefresh, SurfaceState, TutorialCameraConverge, TutorialMode, TutorialPendingDocOp, TutorialRuntime, TutorialState, World3dComputeStatus, orbit_to_tutorial_camera, tutorial_apply_camera_pose, tutorial_capture_camera_pose};
-#[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
 use semio_renderer_wgpu_shell_sync::{ShellHubDocumentSeed, ShellSyncOwner, SyncState};
 use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WindowState, panel_ui_scroll_records, window_host_event_action};
@@ -60,6 +59,8 @@ use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Theme;
 use semio_ui_declaration::ui::{UiButtonNode, UiFieldNode, UiNode, UiNumberStepperNode, UiPresence, UiRingNode, UiSelectItem, UiSelectNode, UiSliderNode, UiStackNode, UiTextNode, UiToggleNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
 
+#[path = "../../../../../🔌️plugin/🗿️artifact-access/🦀️.rs"]
+mod artifact_access;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚓️dock-model-and-measures/🦀️.rs"]
 mod staged_window_actions__dock_model_and_measures;
 pub use staged_window_actions__dock_model_and_measures::*;

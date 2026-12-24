@@ -20,6 +20,6 @@ pub fn definition() -> ModeDefinition {
 pub fn layout() -> WindowLayout {
     let window = |id: &str| WindowLayoutNode::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None };
     let stack = |size: f64, children: Vec<WindowLayoutNode>| WindowLayoutNode::Stack { size: Some(size), active_window_id: None, children };
-    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![stack(75.0, DisplayMode::ALL.iter().map(|mode| window(mode.window_kind_id())).collect()), stack(25.0, vec![window(objects::WINDOW_KIND_ID)])] } }
+    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![stack(0.75, DisplayMode::ALL.iter().map(|mode| window(mode.window_kind_id())).collect()), stack(0.25, vec![window(objects::WINDOW_KIND_ID)])] } }
 }
 //#endregion 🔖️Definition

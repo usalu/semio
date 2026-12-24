@@ -93,6 +93,7 @@ pub(super) struct RetainedComposite {
     pub priority:Option<[f64;4]>,
     base:Option<Base>,
     changed:Option<(usize,[u32;4])>,
+    changed_since_job:bool,
     canvas:Vec<u8>,
     masks:Vec<(RasterSourceLease,MaskLease)>,
     shown:usize,
@@ -112,7 +113,10 @@ impl RetainedComposite {
     }
     /// 🎯️ Says that `image` differs from the one it replaces only inside `rect` `[x0,y0,x1,y1]` of its pixels, so that
     /// the next composite compares just that rectangle.
-    pub fn changed_within(&mut self,image:&Arc<PixelImage>,rect:[u32;4]){self.changed=Some((Arc::as_ptr(image) as usize,rect));}
+    pub fn changed_within(&mut self,image:&Arc<PixelImage>,rect:[u32;4]){
+        let rect=self.changed.map_or(rect,|(_,old)|[old[0].min(rect[0]),old[1].min(rect[1]),old[2].max(rect[2]),old[3].max(rect[3])]);
+        self.changed=Some((Arc::as_ptr(image) as usize,rect));self.changed_since_job=true;
+    }
     /// ♻️ Drops the job in flight and keeps what the next one can reuse; published tiles stay.
     fn abandon(&mut self){
         let Some(mut job)=self.job.take() else{return};
@@ -159,7 +163,7 @@ impl RetainedComposite {
                 match &mut layer.content{
                     RasterStackContent::Pixel {image_key,..}=>{
                         if image_key.is_none(){let key=RasterHost::layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
-                        if let Some(key)=image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>*image_key=None}}
+                        if let Some(key)=image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>if !images.contains_key(key){*image_key=None}}}
                     }
                     RasterStackContent::Group(children)=>collect(children,buffers,images),
                     RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
@@ -178,6 +182,7 @@ impl RetainedComposite {
                 let mut job=RasterStackJob::new(self.input(layers,buffers)?);
                 self.masks.retain(|(image,_)|matches!(image,RasterSourceLease::Contiguous(RasterLease(image)) if buffers.values().any(|current|Arc::ptr_eq(current,image))));
                 job.seed_masks(self.masks.clone());
+                self.changed_since_job=false;
                 job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas),changed:self.changed});
                 self.job=Some(job);self.shown=0;self.adopted=false;
             }
@@ -196,6 +201,7 @@ impl RetainedComposite {
                 self.masks=job.masks().to_vec();
                 self.canvas=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(TURN_WORK)).map_err(|e|e.to_string())?.image.pixels;
                 self.built=self.target.take();self.pending=false;
+                if !self.changed_since_job{self.changed=None;}
             }
             self.progress=Some(progress);Ok(progress)
         })();

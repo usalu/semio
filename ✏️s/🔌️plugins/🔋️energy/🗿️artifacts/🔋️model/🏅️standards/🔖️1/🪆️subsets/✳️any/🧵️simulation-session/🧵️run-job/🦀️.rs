@@ -13,9 +13,14 @@ use std::sync::Arc;
 use std::mem::{size_of,MaybeUninit};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use crate::sim_wire;
-use super::{EnergyTickPublication, CaptureCensus, ENERGY_SURFACE_PAYLOAD_TICK_INTERVAL, EnergySimulationRunCounter, EnergySimulationRunReason, EnergySimulationRunStage, ModelCapture, encode_surface_energy_payload};
+use crate::results::ledger::{end_use_kwh, EndUse, LEDGER_TOTAL_BYTES};
+use super::{EnergyTickPublication, CaptureCensus, ResultSources, ENERGY_PAYLOAD_TICK_INTERVAL, EnergySimulationRunCounter, EnergySimulationRunReason, EnergySimulationRunStage, ModelCapture};
 
 //#region 🧵️RunJob
+fn weather_fault(code: &'static str, message: &'static str) -> semio_framework::Fault {
+    semio_framework::Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new(code), message)
+}
+
 type SnapshotClose=ControlledRetirement<semio_framework_value::retirement::arc_custody::ArcLease<EnergyModelSnapshot>>;
 fn construction_demand(copy_bytes:usize)->semio_framework_job::OriginalConstructionDemand{semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes,capacity_bytes:0,release_bytes:0,depth:1}}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -155,12 +160,12 @@ impl EnergyRunCursor {
 /// settled outcome (`Complete` with the numerical commit candidate, `Fault`, `Cancelled`) follows on the next call.
 pub struct EnergySimulationRunJob {
     identity: ToolRunIdentity,
+    weather_source: Option<super::EnergyWeatherSource>,
+    record_due: bool,
     linked_weather: Option<super::weather::LinkedWeather>,
     writer: Option<ToolRunTickWriter>,
     writer_close:Option<ControlledRetirement<ToolRunTickWriter>>,
     tick_pending:bool,
-    meter_cursor:usize,
-    meter_energy_j:[f64;2],
     surface_requested:bool,
     pending_state:ToolRunState,
     pub(super) snapshot: Option<Arc<EnergyModelSnapshot>>,
@@ -179,8 +184,8 @@ pub struct EnergySimulationRunJob {
     admission_stage:u8,
     checkpoint: Option<sim_wire::EnergyWireLease>,
     cursor: EnergyRunCursor,
-    /// 🧱️ Computed timesteps since the per-surface map was last published into a tick.
-    ticks_since_surface_payload: u64,
+    /// 🧱️ The run timesteps the last published result payload covered.
+    payload_published_at: u64,
     pub(super) settled: Option<EnergyRunSettled>,
     publication: Option<Box<EnergyTickPublication>>,
     markers: EnergyRunMarkers,
@@ -192,12 +197,12 @@ impl EnergySimulationRunJob {
         let phase=if snapshot.weather_link.is_some(){EnergyRunPhase::Weather}else{EnergyRunPhase::Census};
         Self {
             identity,
+            weather_source:None,
+            record_due:false,
             linked_weather:None,
             writer: Some(ToolRunTickWriter::new(identity)),
             writer_close:None,
             tick_pending:false,
-            meter_cursor:0,
-            meter_energy_j:[0.0;2],
             surface_requested:false,
             pending_state:ToolRunState::Running,
             snapshot: Some(snapshot),
@@ -216,11 +221,44 @@ impl EnergySimulationRunJob {
             admission_stage:0,
             checkpoint: None,
             cursor: EnergyRunCursor::new(),
-            ticks_since_surface_payload: 0,
+            payload_published_at: 0,
             settled: None,
             publication: None,
             markers: EnergyRunMarkers::new(),
             closing: false,
+        }
+    }
+
+    /// 🚪️ The one way a document starts a run: its weather link names the source, a document without one is refused, and a linked
+    /// artifact is read through `resolve`. No path reaches the synthetic climate unless the document selects it.
+    pub fn for_document(identity: ToolRunIdentity, snapshot: Arc<EnergyModelSnapshot>, mut template: SimulationConfig, port: semio_plugin_decl_views::tool_run_contract::ToolRunJobPort, resolve: impl FnOnce(&store::ArtifactLink, std::task::Waker) -> Result<semio_plugin_actor_host::requests::SharedRequestReceiver, semio_framework::Fault>) -> Result<Self, semio_framework::Fault> {
+        let Some(link) = snapshot.weather_link.get().clone() else {
+            return Err(weather_fault("energy.weather.required", "Choose a weather source before running the simulation. / Vor der Simulation eine Wetterquelle wählen."));
+        };
+        if link.target.dialect.artifact_kind != "s.stdio.epw" || link.target.dialect.standard != "energyplus" || link.target.dialect.subset != "*" {
+            return Err(weather_fault("energy.weather.dialect", "The weather link must address a Stdio EPW EnergyPlus artifact. / Die Wetterverknüpfung muss auf ein Stdio-EPW-EnergyPlus-Artefakt verweisen."));
+        }
+        let source = super::EnergyWeatherSource::of(&link);
+        template.environment = source.environment();
+        template.weather = None;
+        let mut job = Self::new(identity, snapshot, template);
+        job.weather_source = Some(source);
+        match source {
+            super::EnergyWeatherSource::Linked => {
+                let receiver = resolve(&link, port.request_waker())?;
+                Ok(job.with_linked_weather(receiver, port))
+            }
+            super::EnergyWeatherSource::DenverTmy3 => {
+                let pack = super::weather_sources::denver_pack().map_err(|_| weather_fault("energy.weather.built-in", "The built-in Denver weather file could not be read. / Die mitgelieferte Denver-Wetterdatei konnte nicht gelesen werden."))?;
+                job.linked_weather = Some(super::weather::LinkedWeather::captured(pack, port));
+                job.phase = EnergyRunPhase::Weather;
+                Ok(job)
+            }
+            _ => {
+                job.phase = EnergyRunPhase::Census;
+                job.record_due = true;
+                Ok(job)
+            }
         }
     }
 
@@ -238,6 +276,13 @@ impl EnergySimulationRunJob {
         } else {
             EnergySimulationRunStage::Capture
         }
+    }
+
+    fn write_record(&mut self) {
+        let (Some(source), Some(template), Some(writer)) = (self.weather_source, self.template.as_ref(), self.writer.as_mut()) else { return };
+        let settings = super::EnergyRunSettings { zone_timestep_minutes: template.zone_timestep_minutes, system_timestep_minutes: template.system_timestep_minutes, warmup_days: template.warmup_days };
+        super::write_run_record(writer, EnergySimulationRunStage::Prepare.index(), source, template.weather.as_ref(), settings);
+        self.record_due = false;
     }
 
     fn refuse(&mut self, reason: EnergySimulationRunReason, args: &[ToolRunStepArg]) -> EnergyRunGrant {
@@ -317,7 +362,17 @@ impl EnergySimulationRunJob {
                     Some(EnergyRunSettled::Complete)
                 }
                 EnergyChildSeen::Fault => {
-                    let _ = writer.step(ToolRunStepKind::Danger, EnergySimulationRunStage::of(cursor.stage).index(), EnergySimulationRunReason::SimulationFaulted.code(), None, &[ToolRunStepArg::Unsigned(cursor.completed())]);
+                    let reason = match job.weather_fault {
+                        Some(crate::sim::WeatherFault::ChronologyRejected) => EnergySimulationRunReason::WeatherChronology,
+                        Some(crate::sim::WeatherFault::RunHourMissing) => EnergySimulationRunReason::WeatherRunHourMissing,
+                        Some(crate::sim::WeatherFault::SlotRejected) | None => EnergySimulationRunReason::SimulationFaulted,
+                    };
+                    let (reason, args) = match job.refusal() {
+                        Some(refusal) => (EnergySimulationRunReason::ModelRefused(refusal.rule), vec![ToolRunStepArg::Unsigned(u64::from(refusal.entity))]),
+                        None if reason == EnergySimulationRunReason::SimulationFaulted => (reason, vec![ToolRunStepArg::Unsigned(cursor.completed())]),
+                        None => (reason, Vec::new()),
+                    };
+                    let _ = writer.step(ToolRunStepKind::Danger, EnergySimulationRunStage::of(cursor.stage).index(), reason.code(), None, &args);
                     Some(EnergyRunSettled::Fault)
                 }
                 EnergyChildSeen::Cancelled => Some(EnergyRunSettled::Cancelled),
@@ -358,13 +413,21 @@ impl EnergySimulationRunJob {
                 break None;
             }
             let before = (cx.fuel_remaining(), cx.retained_progress());
+            if self.record_due && self.phase != EnergyRunPhase::Weather { self.write_record(); }
             let grant = match self.phase {
                 EnergyRunPhase::Weather => {
                     let source=self.linked_weather.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"a bound weather artifact requires its actual host resolver"))?;
                     let before=source.units/1024;
-                    let complete=source.step(cx,&mut self.template.as_mut().expect("captured simulation template").weather)?;
-                    (self.cursor.weather_source_bytes,self.cursor.weather_records)=source.progress();
-                    if complete { self.phase=EnergyRunPhase::Census; EnergyRunGrant::Activity } else if source.units/1024>before { EnergyRunGrant::Activity } else { EnergyRunGrant::Continue }
+                    match source.step(cx,&mut self.template.as_mut().expect("captured simulation template").weather) {
+                        Ok(complete) => {
+                            (self.cursor.weather_source_bytes,self.cursor.weather_records)=source.progress();
+                            if complete { self.phase=EnergyRunPhase::Census; self.record_due=self.weather_source.is_some(); EnergyRunGrant::Activity } else if source.units/1024>before { EnergyRunGrant::Activity } else { EnergyRunGrant::Continue }
+                        }
+                        Err(failure) => match source.diagnosis() {
+                            Some(reason) => self.refuse(reason, &[]),
+                            None => return Err(failure),
+                        },
+                    }
                 },
                 EnergyRunPhase::Census => self.census_one(cx)?,
                 EnergyRunPhase::Capture => self.capture_one(cx)?,
@@ -386,41 +449,35 @@ impl EnergySimulationRunJob {
         }
         let state = if settled == Some(EnergyRunSettled::Complete) { ToolRunState::Complete } else { ToolRunState::Running };
         let complete = settled == Some(EnergyRunSettled::Complete);
-        self.ticks_since_surface_payload = self.ticks_since_surface_payload.saturating_add(u64::from(computed));
-        let interval_due = self.ticks_since_surface_payload >= ENERGY_SURFACE_PAYLOAD_TICK_INTERVAL;
+        let interval_due = self.cursor.run_timesteps >= self.payload_published_at + ENERGY_PAYLOAD_TICK_INTERVAL.max(self.payload_published_at / 2);
         self.surface_requested=std::mem::take(&mut self.cursor.surface_payload_due)||interval_due||complete;
         self.pending_state=state;
         self.settled=settled;
-        self.meter_cursor=0;
-        self.meter_energy_j=[0.0;2];
         self.tick_pending=true;
         Ok(EnergyRunAction::Yield)
     }
 
-    /// 🧮️ Aggregates one actual meter per funded turn while the numerical source stays paused for publication.
+    /// 🧮️ Reads the heating and cooling totals from the ledger in one funded turn while the numerical source
+    /// stays paused for publication.
     fn read_meter_totals(&mut self,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        let Some(job)=self.numerical.as_ref()else{return Ok(true)};
-        let Some(meter)=job.live_meters().meters.get_index(self.meter_cursor)else{
-            self.cursor.heating_wh=(self.meter_energy_j[0]/3600.0).round().max(0.0)as u64;
-            self.cursor.cooling_wh=(self.meter_energy_j[1]/3600.0).round().max(0.0)as u64;
-            return Ok(true);
-        };
-        let bytes=size_of::<f64>()+size_of::<semio_s_plugin_energy_engine_meters::EndUse>()+size_of::<usize>();
+        let Some(image)=self.numerical.as_ref().and_then(|job|job.ledger_bytes())else{return Ok(true)};
+        let bytes=2*LEDGER_TOTAL_BYTES;
         let grant=cx.retained_grant();
         if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false);}
-        match meter.end_use{semio_s_plugin_energy_engine_meters::EndUse::Heating=>self.meter_energy_j[0]+=meter.energy_j,semio_s_plugin_energy_engine_meters::EndUse::Cooling=>self.meter_energy_j[1]+=meter.energy_j,_=>{}}
-        self.meter_cursor+=1;
+        let watt_hours=|end_use|(end_use_kwh(image,end_use)*1_000.0).round().max(0.0)as u64;
+        self.cursor.heating_wh=watt_hours(EndUse::Heating);
+        self.cursor.cooling_wh=watt_hours(EndUse::Cooling);
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;
         cx.consume_fuel(1);
-        Ok(false)
+        Ok(true)
     }
 
     /// 🤝️ Pays back the delivered tick turn by turn from the next call's own wallet before the run resumes.
     fn retire_delivered<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         let publication = self.publication.as_mut().expect("a delivered tick publication is staged");
-        if !cx.is_cancelled()&&publication.published_surface()&&self.ticks_since_surface_payload!=0{let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};let grant=cx.retained_grant();if grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_depth>=demand.depth{self.ticks_since_surface_payload=0;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;}return Ok(None);}
+        if !cx.is_cancelled()&&publication.published_surface()&&self.payload_published_at!=self.cursor.run_timesteps{let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};let grant=cx.retained_grant();if grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_depth>=demand.depth{self.payload_published_at=self.cursor.run_timesteps;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;}return Ok(None);}
         if self.writer.is_none()&&!self.closing&&!cx.is_cancelled(){if let Some(writer)=publication.admit_successor(cx)?{self.writer=Some(writer);}return Ok(None);}
-        if !self.closing&&!cx.is_cancelled()&&publication.has_more_ranges(self.numerical.as_ref().and_then(|job|job.per_surface_energy()))?{publication.advance_range(&mut self.writer,cx)?;return Ok(None);}
+        if !self.closing&&!cx.is_cancelled()&&publication.has_more_ranges(result_sources(self.numerical.as_ref()))?{publication.advance_range(&mut self.writer,cx)?;return Ok(None);}
         let demand=publication.retirement_demands()?;
         crate::sim_retirement::energy_effect_step(cx,demand,|effect|{
             let progress=self.publication.as_mut().expect("original delivered Energy tick remains retained").close_step(effect)?;
@@ -462,6 +519,11 @@ impl EnergySimulationRunJob {
         if self.template.is_some(){return Ok(RetirementDemand{copy_bytes:2*size_of::<ControlledRetirement<SimulationConfig>>()+size_of::<Option<SimulationConfig>>(),depth:1,..Default::default()})}
         Ok(RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
     }
+}
+
+/// 🧺️ The paused numerical owner's publishable results.
+fn result_sources(job: Option<&EnergyJob>) -> ResultSources<'_> {
+    ResultSources { table: job.and_then(|job| job.per_surface_energy()), ledger: job.and_then(|job| job.ledger_bytes()) }
 }
 
 /// 🧭️ How one numerical step ended, decided before the lent outcome borrow is released.
@@ -510,7 +572,7 @@ impl EnergySimulationRunJob {
         match self.next_action(cx, claim)? {
             EnergyRunAction::Yield => Ok(None),
             EnergyRunAction::Cancelled => JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into),
-            EnergyRunAction::Publish => {let table=self.numerical.as_ref().and_then(|job|job.per_surface_energy());self.publication.as_mut().expect("a staged tick publication").poll(cx,table).map_err(Into::into)},
+            EnergyRunAction::Publish => {let sources=result_sources(self.numerical.as_ref());self.publication.as_mut().expect("a staged tick publication").poll(cx,sources).map_err(Into::into)},
             EnergyRunAction::Settled(EnergyRunSettled::Complete) => {
                 let admitted = JobOutcomeBorrow::admit_complete(cx, Some(&self.markers.state), Some(&self.markers.output))?;
                 if admitted.is_some() {

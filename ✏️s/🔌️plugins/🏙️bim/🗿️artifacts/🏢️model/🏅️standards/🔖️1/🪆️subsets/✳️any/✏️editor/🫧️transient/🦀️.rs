@@ -1,7 +1,8 @@
 //! 🫧️ Ephemeral local interaction state of one exact BIM window: the line an author is typing into its entry field (`engagement_input`), how many pointer gestures the window has seen, how far the gesture of the armed tool has come (`gesture`, changed by presses, releases, keys and typed lines, never by a move) the group the author is editing inside (`entered_group`, empty outside every group) and the marks of the gesture in progress (`preview`, the typed marks of a tool `Preview`, none when no gesture shows anything, compared and read structurally and never encoded per move). One record serves the plan, world and
 //! section windows; each window instance holds its own copy, and nothing of it is shared or persisted.
+//!
+//! 🔀️ Operations publish in any order, so the record is three parts that merge, each ordered by the execution that wrote it: the gesture's steps (`gesture`, `entered_group`, the edited text; `step_generation`), the entry line (`engagement_input`; `entry_generation`) and the pointer preview (marks and whether a gesture runs; `pointer_generation`). A publication replaces only the parts that are not older than the window's.
 
-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview;
 
 /// 🪜️ The step the gesture of one tool has reached: 0 nothing placed, 1 the first point placed, 2 the next. It counts only for the tool it names, so a stale step of a tool put down says nothing.
@@ -27,9 +28,57 @@ pub struct BimWindowTransient {
     pub preview: Preview,
     pub gesture: GestureStage,
     pub entered_group: String,
+    pub step_generation: u64,
+    pub entry_generation: u64,
 }
 
-semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture, entered_group });
+impl BimWindowTransient {
+    /// 🔢️ The newest execution any part of this root was written by.
+    pub fn generation(&self) -> u64 {
+        self.pointer_generation.max(self.step_generation).max(self.entry_generation)
+    }
+
+    /// 🏷️ Marks the parts one execution wrote with its `tick`: a part it only carried over from `before` keeps the order it had there. `stepped` says the execution was a press, release, key or typed line of the gesture, which owns the step and the preview even when both look unchanged; `ended` that it closed the entry line, which it then owns too.
+    pub fn stamped(mut self, before: &Self, stepped: bool, ended: bool, tick: u64) -> Self {
+        let step = stepped || self.gesture != before.gesture || self.entered_group != before.entered_group || self.preview.edit != before.preview.edit;
+        let preview = stepped || self.preview.marks != before.preview.marks || self.preview.running != before.preview.running;
+        self.step_generation = if step { tick } else { before.step_generation };
+        self.entry_generation = if ended || self.engagement_input != before.engagement_input { tick } else { before.entry_generation };
+        self.pointer_generation = if preview { tick } else { before.pointer_generation };
+        self
+    }
+
+    /// 👻️ The preview this window shows: no marks where they were published before the last tool change, in whichever window that was.
+    pub fn shown(mut self, ghosts_before: u64) -> Preview {
+        if self.pointer_generation < ghosts_before {
+            self.preview.marks.clear();
+            self.preview.running = false;
+        }
+        self.preview
+    }
+
+    /// 🔀️ The root `base` becomes when this publication lands on it: every part `base` holds from a later execution stays.
+    pub fn over(mut self, base: &Self) -> Self {
+        if base.step_generation > self.step_generation {
+            self.step_generation = base.step_generation;
+            self.gesture.clone_from(&base.gesture);
+            self.entered_group.clone_from(&base.entered_group);
+            self.preview.edit.clone_from(&base.preview.edit);
+        }
+        if base.entry_generation > self.entry_generation {
+            self.entry_generation = base.entry_generation;
+            self.engagement_input.clone_from(&base.engagement_input);
+        }
+        if base.pointer_generation > self.pointer_generation {
+            self.pointer_generation = base.pointer_generation;
+            self.preview.marks.clone_from(&base.preview.marks);
+            self.preview.running = base.preview.running;
+        }
+        self
+    }
+}
+
+semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture, entered_group, step_generation, entry_generation });
 
 semio_plugin::transient_root! {
     state: BimWindowTransient,
@@ -41,19 +90,12 @@ semio_plugin::transient_root! {
     payload_schema: "bim.window.transient",
     envelope: "s.bim.model.window.transient",
     extension: "bimwindowtransient",
-    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage, entered_group: String },
+    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage, entered_group: String, step_generation: u64, entry_generation: u64 },
 }
 
-semio_plugin::window_transient_owners! {
-    state: BimWindowTransient,
-    mutation: BimWindowTransientMutation,
-    windows: {
-        BimPlanTransientOwner => plan::WINDOW_KIND_ID,
-        BimWorldTransientOwner => world::WINDOW_KIND_ID,
-        BimSectionTransientOwner => section::WINDOW_KIND_ID,
-        BimSheetTransientOwner => sheet::WINDOW_KIND_ID,
-    },
-}
+#[path = "📢️publication/🦀️.rs"]
+mod publication;
+pub use publication::*;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

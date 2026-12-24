@@ -303,6 +303,20 @@ pub const MINDMAP_BOARD_SCHEMA: &str = "board.normal.undirected.v1";
 pub const WIRES_CONTENT_SLOT: &str = "content";
 /// 🔗️ The edge property carrying the wires relationship an edge expresses: its `kind` and the identities of its endpoints.
 pub const WIRES_RELATIONSHIP_PROPERTY: &str = "relationship";
+/// 📥️ The stdio kinds a wires document is read from.
+pub const WIRES_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml"];
+/// 📤️ The stdio kinds a wires document is written to.
+pub const WIRES_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml", "stdio.csv", "stdio.xlsx", "stdio.svg", "stdio.pdf", "stdio.png"];
+
+/// 📥️ [`WIRES_IMPORT_STDIO_KINDS`] as owned kind ids.
+pub fn import_stdio_kinds() -> Vec<String> {
+    WIRES_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
+
+/// 📤️ [`WIRES_EXPORT_STDIO_KINDS`] as owned kind ids.
+pub fn export_stdio_kinds() -> Vec<String> {
+    WIRES_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
 //#endregion 🔖️Constants
 }
 //#endregion 🧩️ArtifactItems

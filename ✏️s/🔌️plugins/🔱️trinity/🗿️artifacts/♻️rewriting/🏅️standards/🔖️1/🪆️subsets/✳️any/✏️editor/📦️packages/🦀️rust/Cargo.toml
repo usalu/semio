@@ -17,6 +17,8 @@ path = "🦀️.rs"
 
 [dependencies]
 pack = { workspace = true }
+base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
+semio-s-artifact-stdio-exchange-graph = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
 semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
@@ -69,6 +71,7 @@ semio-framework-tool-run = { path = "../../../../../../../../../../../../🧰️
 semio-ui-scene = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust" }
 
 semio-s-artifact-stdio-semio-value-model = { path = "../../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust" }
+semio-s-trinity-rewriting-expression = { path = "../../../../../../../🔨️modules/🔤️expression-language/📦️packages/🦀️rust" }
 semio-s-trinity-port-graph-rewriting = { path = "../../../../../../../🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust" }
 
 [features]

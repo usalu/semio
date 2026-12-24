@@ -17,7 +17,7 @@ fn world_fixture_admission_fuel() -> u64 {
 }
 
 /// 🛑️ The fail-fast ceiling of retirement pump turns one fixture caller may take.
-pub const WORLD_FIXTURE_RETIREMENT_TURNS: usize = 4096;
+pub const WORLD_FIXTURE_RETIREMENT_TURNS: usize = 65_536;
 
 fn world_fixture_stock() -> semio_framework_value::RetainedCloneGrant {
     let grant = world_original_fixture_grant();

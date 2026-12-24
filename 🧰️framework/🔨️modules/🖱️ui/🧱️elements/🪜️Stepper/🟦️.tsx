@@ -10,7 +10,6 @@ import * as React from "react";
 import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
-import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 import { formatNumber } from "../✏️Input/🟦️.tsx";
 import { roundUiNumber } from "@semio-tech/ui-contract/presentation/number-format";
 import { uiNumberCrossedBound, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
@@ -21,6 +20,7 @@ import { type ElementProps } from "../../🔨️modules/🆔️element-identity/
 import { useLabel, Label } from "../🏷️Label/🟦️.tsx";
 import { RemoveIcon, AddIcon } from "../🔣️Icons/🟦️.tsx";
 import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
+import { controlFieldValidation } from "../📝️Field/🔗️association/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 🏬️Stepper
@@ -66,14 +66,18 @@ interface StepperProps extends ElementProps {
   limits?: UiNumberLimits | null;
   /** 🗣️ The spoken value (`aria-valuetext`) — the display text with its unit. */
   "aria-valuetext"?: string;
+  /** 🧷️ The surrounding field's description, required and validity state ({@link ControlFieldState}). */
+  "aria-describedby"?: string;
+  "aria-required"?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-errormessage"?: string;
 }
 
 /**
  * 🎛️ Numeric stepper with increment, decrement, and drag-to-adjust.
  **/
-export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
+export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, "aria-describedby": describedBy, "aria-required": ariaRequired, "aria-invalid": ariaInvalid, "aria-errormessage": errorMessage, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
   const borderRef = useSharedBorderFrameRef<HTMLDivElement>();
-  const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
   const mixedLabel = useLabel("ui.common.mixedValues");
   const decrementLabel = useLabel("ui.tableStepper.decrement");
   const incrementLabel = useLabel("ui.tableStepper.increment");
@@ -251,8 +255,8 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
   const refusalId = id ? `${id.split(".").join("-")}-refusal` : undefined;
 
   const labelElementId = id ? `${id.split(".").join("-")}-label` : undefined;
+  const { announce, ...validationAria } = controlFieldValidation({ "aria-describedby": describedBy, "aria-required": ariaRequired, "aria-invalid": ariaInvalid, "aria-errormessage": errorMessage }, !!refusal, refusalId, refusal?.message, errorMessage ? globalThis.document?.getElementById(errorMessage)?.textContent : undefined);
 
-  const stepperEmptyOpacity = isInPropertyValueColumn && value === undefined && !hasBeenEdited ? 0.6 : 1;
 
   const stepperGroup = (
     <div
@@ -262,8 +266,7 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
       data-shared-border-edges="top right bottom left"
       aria-disabled={disabled || undefined}
       data-detail-panel-control="fill"
-      className={cn("relative flex h-medium w-full min-w-0 items-stretch border", borderClass)}
-      style={{ opacity: stepperEmptyOpacity, transition: "opacity 150ms" }}
+      className={cn("relative flex min-h-medium w-full min-w-0 items-stretch border", borderClass)}
     >
       <button
         data-slot="stepper-minus"
@@ -327,15 +330,14 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
             }
           }
         }}
-        className="file:text-element placeholder:text-muted-foreground text-element flex h-medium min-w-0 flex-1 border-0 bg-transparent px-double text-center text-base transition-[color,border-color] outline-none file:inline-flex file:h-medium file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-0 md:text-sm [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
+        className="file:text-element placeholder:text-muted-foreground text-element flex min-h-medium min-w-0 flex-1 border-0 bg-transparent px-double text-center text-base transition-[color,border-color] outline-none file:inline-flex file:h-medium file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-0 md:text-sm [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
         step={displayFactor == null ? step : step * displayFactor}
         min={min === undefined ? undefined : displayFactor == null ? min : min * displayFactor}
         max={max === undefined ? undefined : displayFactor == null ? max : max * displayFactor}
         disabled={disabled}
         aria-label={ariaLabel}
         aria-valuetext={ariaValueText}
-        aria-invalid={refusal ? true : undefined}
-        aria-describedby={refusal?.message ? refusalId : undefined}
+        {...validationAria}
         aria-labelledby={labelledBy ?? (showLabel && ariaLabel === undefined ? labelElementId : undefined)}
         id={id}
         inputMode="decimal"
@@ -368,7 +370,7 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
     <>
       {stepperGroup}
       {refusal?.message ? (
-        <span id={refusalId} role="alert" data-slot="stepper-refusal" className="text-destructive-foreground block w-full text-xs leading-tight">
+        <span id={refusalId} role={announce ? "alert" : undefined} data-slot="stepper-refusal" className="text-destructive-foreground block w-full text-xs leading-tight">
           {refusal.message}
         </span>
       ) : null}

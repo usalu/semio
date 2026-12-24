@@ -1,4 +1,4 @@
-//! 💰 full thirty-table Rewriting owner assembly.
+//! 💰 full eighteen-table Rewriting owner assembly.
 #[path="📤️projection/🦀️.rs"]
 mod projection;
 #[path="🗂️indexes/🦀️.rs"]

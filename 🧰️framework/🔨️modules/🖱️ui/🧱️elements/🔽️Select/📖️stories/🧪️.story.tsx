@@ -11,6 +11,12 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@semio-tech/ui-react";
 import { createIconComponent } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "select-default": "Selection" } },
+  de: { translation: { "select-default": "Auswahl" } },
+});
 
 // 🔷️#region 🔎️Select
 const Box = createIconComponent("box");

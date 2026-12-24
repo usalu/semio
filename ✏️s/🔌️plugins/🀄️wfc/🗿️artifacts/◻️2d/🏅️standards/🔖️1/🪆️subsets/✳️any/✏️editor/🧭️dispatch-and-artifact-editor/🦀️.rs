@@ -86,6 +86,9 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
             let content = crate::schema::mutations::replace_content::Wfc2dContent::of(&next);
             return Ok(if content.is_held_by(document) { Emit::default() } else { Emit::mutations(vec![crate::mutations::replace_content(content)]) });
         }
+        Wfc2dEditorCommand::ExportMedia { format } => return media::export(document, shown, format),
+        Wfc2dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
+        Wfc2dEditorCommand::ImportMediaFile { name, payload } => return media::import(document, name, payload),
         Wfc2dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
         Wfc2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => {
             let solver = crate::schema::snapshot::Wfc2dSolver::from_parts(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts).map_err(|reason| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solver.invalid"), reason))?;
@@ -602,6 +605,9 @@ impl ArtifactEditor for Wfc2dEditor {
             },
             WFC_2D_NODE_GRAPH_EDIT => Wfc2dEditorCommand::NodeGraphEdit { operations_json: arg_string(args, "operations") },
             WFC_2D_SET_ACTIVE_EXAMPLE => Wfc2dEditorCommand::SetActiveExample { example_id: arg_string(args, "exampleId") },
+            "exportMedia" => Wfc2dEditorCommand::ExportMedia { format: arg_string(args, "format") },
+            "loadMediaRequest" => Wfc2dEditorCommand::LoadMediaRequest {},
+            "importMediaFile" => Wfc2dEditorCommand::ImportMediaFile { name: arg_string(args, "name"), payload: arg_string(args, "payload") },
             other => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.action.unknown"), format!("the wfc2d editor has no action {other}"))),
         })
     }
@@ -638,7 +644,8 @@ impl ArtifactEditor for Wfc2dEditor {
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
             "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "select-neighbours", "select-connected",
             "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
-            "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit"
+            "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit",
+            "exportMedia", "loadMediaRequest", "importMediaFile"
         ]
     }
 

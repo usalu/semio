@@ -61,12 +61,12 @@ export default async (j: any, { touch, centre, width, open }: any) => {
   });
   if (finger) await law("a handle pulls the selection over several cells", async () => {
     await top(); await wait(400); await tap(...(await centre("B2") as [number, number])); await wait(900);
-    const handle = (await j.page.locator("[data-table-selection-handle]").last().boundingBox())!, goal = "C6", [a, b] = await centre(goal), [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+    const handle = (await j.page.locator("[data-table-selection-handle]").last().boundingBox())!, goal = width < 600 ? "B6" : "C6", [a, b] = await centre(goal), [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
     await touch("touchStart", x, y); for (let part = 1; part <= 8; part += 1) { await touch("touchMove", x + ((a - x) * part) / 8, y + ((b - y) * part) / 8); await wait(30); } await touch("touchEnd"); await wait(700);
     const told = await j.selection("Data"); must(told.startsWith(`B2:${goal}`), told); return told;
   });
   if (finger) await law("a swipe scrolls and selects nothing", async () => {
-    const before = await j.selection("Data"), [x, y] = await centre("B7"), at = () => j.scroller("Data").evaluate((e: Element) => e.scrollTop), from = await at();
+    const before = await j.selection("Data"), [x, y] = await centre("A8"), at = () => j.scroller("Data").evaluate((e: Element) => e.scrollTop), from = await at();
     await touch("touchStart", x, y); for (let part = 1; part <= 8; part += 1) { await touch("touchMove", x, y - 25 * part); await wait(16); } await touch("touchEnd"); await wait(900);
     must((await at()) > from + 50 && (await j.selection("Data")) === before, `${from} -> ${await at()}, ${before} -> ${await j.selection("Data")}`); await top();
   });

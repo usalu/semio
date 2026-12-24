@@ -257,6 +257,7 @@ pub fn run_derive_from_geometry(kernel: &mut Brep, source_objects: &[CadObject],
             extent: None,
             solid_handle: Some(hull.0.clone()),
             primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: hull.0.clone(), kind: "solid".into() }],
+            styling: Default::default(),
         }];
     }
     let z_min = face_meta.iter().map(|face| face.centroid[2]).fold(f64::INFINITY, f64::min);
@@ -278,6 +279,7 @@ pub fn run_derive_from_geometry(kernel: &mut Brep, source_objects: &[CadObject],
         extent: None,
         solid_handle: Some(hull.0.clone()),
         primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: hull.0.clone(), kind: "solid".into() }],
+        styling: Default::default(),
     });
     let mut grouped: HashMap<String, Vec<&FaceMeta>> = HashMap::new();
     for face in &face_meta {
@@ -305,6 +307,7 @@ pub fn run_derive_from_geometry(kernel: &mut Brep, source_objects: &[CadObject],
             extent: None,
             solid_handle: Some(face.handle.0.clone()),
             primitives: vec![CadPrimitiveSlot { slot: "surface".into(), primitive_id: face.handle.0.clone(), kind: "surface".into() }],
+            styling: Default::default(),
         });
         index += 1;
     }
@@ -322,6 +325,7 @@ pub fn run_derive_from_geometry(kernel: &mut Brep, source_objects: &[CadObject],
             extent: None,
             solid_handle: None,
             primitives: Vec::new(),
+            styling: Default::default(),
         });
     }
     objects

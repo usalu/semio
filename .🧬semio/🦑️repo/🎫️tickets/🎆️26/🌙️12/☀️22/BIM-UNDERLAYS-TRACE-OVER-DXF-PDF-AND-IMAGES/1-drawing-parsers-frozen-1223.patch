@@ -1,0 +1,3586 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs
+new file mode 100644
+index 0000000..ffad97e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🌊️stream/🦀️.rs
+@@ -0,0 +1,554 @@
++//! 🌊️ [`pdf_drawing`](super::pdf_drawing) of one page without lifting the document: only the page and the forms it names are resolved, its content is inflated piece by piece
++//! and tokenized as it goes, and every painted path is handed out at once.
++//!
++//! A content stream that is neither plain nor Flate without predictor is decoded whole. Paths are held until they are painted.
++
++use super::{concat, Pending, PdfPath, FORM_DEPTH};
++use crate::standards::v1_7::subsets::base::modules::encryption::open_standard_security;
++use crate::standards::v1_7::subsets::base::modules::lexer::{dict_get, frame_indirect_with_length, ContentToken, ContentTokenCursor};
++use crate::standards::v1_7::subsets::base::modules::xref::{read_file_xref, Resolver, XrefEntry};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfMatrix, PdfObject};
++use semio_framework_deflate::{InflateOutcome, Inflater};
++use semio_framework_value::ByteReadSource;
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::decode_stream;
++use std::collections::HashMap;
++use std::ops::Range;
++use std::sync::Arc;
++
++const LOOKAHEAD: usize = 64 * 1024;
++const OPERANDS: usize = 64;
++const TREE_DEPTH: usize = 64;
++
++/// 🚧️ Why a page has no drawing.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PdfPageRefusal {
++    Unreadable,
++    NoPage,
++    Scanned,
++    Empty,
++}
++
++enum Raw {
++    Span(Range<usize>),
++    Owned(Vec<u8>),
++}
++
++struct Part {
++    raw: Raw,
++    flate: bool,
++}
++
++#[derive(Default)]
++struct Scope {
++    xobjects: HashMap<String, Option<usize>>,
++    layers: HashMap<String, String>,
++}
++
++struct Form {
++    matrix: PdfMatrix,
++    layer: Option<String>,
++    parts: Arc<Vec<Part>>,
++    scope: usize,
++}
++
++/// 🚰️ The decoded bytes of one program that are still needed, addressed by their position in the whole program.
++#[derive(Default)]
++struct Window {
++    base: usize,
++    bytes: Vec<u8>,
++}
++
++impl ByteReadSource for Window {
++    fn byte_len(&self) -> usize {
++        self.base + self.bytes.len()
++    }
++
++    fn byte_at(&self, index: usize) -> Option<u8> {
++        self.bytes.get(index.checked_sub(self.base)?).copied()
++    }
++}
++
++struct Feed {
++    parts: Arc<Vec<Part>>,
++    part: usize,
++    offset: usize,
++    inflater: Option<Box<Inflater>>,
++    pending: Option<u8>,
++}
++
++impl Feed {
++    fn new(parts: Arc<Vec<Part>>) -> Self {
++        Self { parts, part: 0, offset: 0, inflater: None, pending: None }
++    }
++
++    fn done(&self) -> bool {
++        self.part == self.parts.len()
++    }
++
++    fn next_part(&mut self, window: &mut Window) {
++        self.part += 1;
++        self.offset = 0;
++        self.inflater = None;
++        self.pending = None;
++        window.bytes.push(b'\n');
++    }
++
++    fn fill(&mut self, file: &[u8], window: &mut Window, end: usize) -> Result<(), PdfPageRefusal> {
++        while window.byte_len() < end && !self.done() {
++            let parts = self.parts.clone();
++            let part = &parts[self.part];
++            let raw = match &part.raw {
++                Raw::Span(span) => &file[span.clone()],
++                Raw::Owned(bytes) => bytes,
++            };
++            if !part.flate {
++                let take = (end - window.byte_len()).min(raw.len() - self.offset);
++                window.bytes.extend_from_slice(&raw[self.offset..self.offset + take]);
++                self.offset += take;
++                if self.offset == raw.len() {
++                    self.next_part(window);
++                }
++                continue;
++            }
++            if self.inflater.is_none() {
++                self.offset = 2.min(raw.len());
++                self.inflater = Some(Box::new(Inflater::new()));
++            }
++            if self.pending.is_none() && self.offset < raw.len() {
++                self.pending = Some(raw[self.offset]);
++                self.offset += 1;
++            }
++            let complete = self.pending.is_none();
++            match self.inflater.as_mut().expect("armed above").advance(&mut self.pending, complete) {
++                Ok(InflateOutcome::Wrote(byte)) => window.bytes.push(byte),
++                Ok(InflateOutcome::NeedInput) if !complete => {}
++                Ok(InflateOutcome::Done | InflateOutcome::NeedInput) | Err(_) => self.next_part(window),
++            }
++        }
++        Ok(())
++    }
++}
++
++struct Frame {
++    feed: Feed,
++    window: Window,
++    token: ContentTokenCursor,
++    operands: Vec<PdfObject>,
++    ctm: PdfMatrix,
++    saved: Vec<PdfMatrix>,
++    marked: Vec<Option<String>>,
++    pending: Pending,
++    layer: String,
++    scope: usize,
++    image: Option<usize>,
++}
++
++impl Frame {
++    fn new(parts: Arc<Vec<Part>>, ctm: PdfMatrix, layer: String, scope: usize) -> Self {
++        Self { feed: Feed::new(parts), window: Window::default(), token: ContentTokenCursor::new(0), operands: Vec::new(), ctm, saved: Vec::new(), marked: Vec::new(), pending: Pending::default(), layer, scope, image: None }
++    }
++
++    fn numbers<const N: usize>(&self) -> Option<[f64; N]> {
++        let start = self.operands.len().checked_sub(N)?;
++        let mut numbers = [0.0; N];
++        for (slot, operand) in numbers.iter_mut().zip(&self.operands[start..]) {
++            *slot = operand.as_f64()?;
++        }
++        Some(numbers)
++    }
++
++    fn on(&self) -> &str {
++        self.marked.iter().rev().find_map(|entry| entry.as_deref()).unwrap_or(&self.layer)
++    }
++}
++
++/// 📖️ Resolves the objects of one file.
++struct Objects<'a> {
++    file: &'a [u8],
++    origin: usize,
++    encrypted: bool,
++    resolver: Resolver<'a>,
++    forms: Vec<Form>,
++    scopes: Vec<Scope>,
++    known: HashMap<ObjRef, usize>,
++}
++
++fn text(bytes: &[u8]) -> String {
++    match bytes.strip_prefix(&[0xfe, 0xff]) {
++        Some(rest) => String::from_utf16_lossy(&rest.chunks_exact(2).map(|pair| u16::from_be_bytes([pair[0], pair[1]])).collect::<Vec<_>>()),
++        None => bytes.iter().map(|byte| char::from(*byte)).collect(),
++    }
++}
++
++impl Objects<'_> {
++    fn get(&mut self, value: &PdfObject) -> PdfObject {
++        match value {
++            PdfObject::Ref(reference) => self.resolver.resolve_reference(*reference).unwrap_or(PdfObject::Null),
++            other => other.clone(),
++        }
++    }
++
++    fn entry(&mut self, dict: &[PdfDictEntry], key: &str) -> Option<PdfObject> {
++        let value = dict_get(dict, key)?.clone();
++        Some(self.get(&value))
++    }
++
++    fn part(&mut self, value: &PdfObject) -> Option<(Vec<PdfDictEntry>, Part)> {
++        let reference = value.as_ref()?;
++        let framed = match self.resolver.xref.get(&reference.num).copied() {
++            Some(XrefEntry::Normal { offset, .. }) if !self.encrypted => {
++                let resolver = &mut self.resolver;
++                frame_indirect_with_length(&self.file[self.origin..], offset, &mut |length| resolver.resolve_reference(length)?.as_i64().and_then(|length| usize::try_from(length).ok())).ok()
++            }
++            _ => None,
++        };
++        let (dict, raw) = match framed.and_then(|object| Some((object.value, object.stream?))) {
++            Some((PdfObject::Dict(dict), span)) => (dict, Raw::Span(self.origin + span.start..self.origin + span.end)),
++            _ => match self.resolver.resolve_reference(reference)? {
++                PdfObject::Stream { dict, data, .. } => (dict, Raw::Owned(data.to_vec_owner())),
++                _ => return None,
++            },
++        };
++        let filters: Vec<String> = match self.entry(&dict, "Filter") {
++            Some(PdfObject::Name(name)) => vec![name],
++            Some(PdfObject::Array(names)) => names.iter().filter_map(|name| name.as_name().map(str::to_string)).collect(),
++            _ => Vec::new(),
++        };
++        let plain = dict_get(&dict, "DecodeParms").is_none();
++        let part = match filters.as_slice() {
++            [] => Part { raw, flate: false },
++            [only] if plain && matches!(only.as_str(), "FlateDecode" | "Fl") => Part { raw, flate: true },
++            _ => {
++                let bytes = match &raw {
++                    Raw::Span(span) => &self.file[span.clone()],
++                    Raw::Owned(bytes) => bytes,
++                };
++                let (decoded, rest) = decode_stream(&dict, bytes).ok()?;
++                if !rest.is_empty() {
++                    return None;
++                }
++                Part { raw: Raw::Owned(decoded), flate: false }
++            }
++        };
++        Some((dict, part))
++    }
++
++    fn layer_name(&mut self, value: &PdfObject) -> Option<String> {
++        let dict = self.get(value);
++        let dict = dict.as_dict()?;
++        match self.entry(dict, "Name") {
++            Some(PdfObject::Str(bytes)) => Some(text(&bytes)),
++            Some(PdfObject::Text(name)) => Some(name),
++            _ => match self.entry(dict, "OCGs")? {
++                PdfObject::Array(groups) => self.layer_name(groups.first()?),
++                _ => {
++                    let group = dict_get(dict, "OCGs")?.clone();
++                    self.layer_name(&group)
++                }
++            },
++        }
++    }
++
++    fn scope(&mut self, resources: Option<PdfObject>, depth: usize) -> usize {
++        let at = self.scopes.len();
++        self.scopes.push(Scope::default());
++        let Some(resources) = resources.map(|value| self.get(&value)) else { return at };
++        let Some(resources) = resources.as_dict() else { return at };
++        if let Some(PdfObject::Dict(properties)) = self.entry(resources, "Properties") {
++            for property in properties {
++                if let Some(name) = self.layer_name(&property.value) {
++                    self.scopes[at].layers.insert(property.key, name);
++                }
++            }
++        }
++        if let Some(PdfObject::Dict(xobjects)) = self.entry(resources, "XObject") {
++            for xobject in xobjects {
++                let form = self.form(&xobject.value, depth);
++                self.scopes[at].xobjects.insert(xobject.key, form);
++            }
++        }
++        at
++    }
++
++    fn form(&mut self, value: &PdfObject, depth: usize) -> Option<usize> {
++        let reference = value.as_ref()?;
++        if let Some(known) = self.known.get(&reference) {
++            return Some(*known);
++        }
++        if depth >= FORM_DEPTH {
++            return None;
++        }
++        let (dict, part) = self.part(value)?;
++        if dict_get(&dict, "Subtype").and_then(PdfObject::as_name) != Some("Form") {
++            return None;
++        }
++        let at = self.forms.len();
++        self.known.insert(reference, at);
++        let matrix = self.entry(&dict, "Matrix").and_then(|value| numbers(&value)).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
++        let layer = dict_get(&dict, "OC").cloned().and_then(|value| self.layer_name(&value));
++        self.forms.push(Form { matrix, layer, parts: Arc::new(vec![part]), scope: 0 });
++        let resources = dict_get(&dict, "Resources").cloned();
++        let scope = self.scope(resources, depth + 1);
++        self.forms[at].scope = scope;
++        Some(at)
++    }
++}
++
++fn numbers<const N: usize>(value: &PdfObject) -> Option<[f64; N]> {
++    let items = value.as_array().filter(|items| items.len() == N)?;
++    let mut numbers = [0.0; N];
++    for (slot, item) in numbers.iter_mut().zip(items) {
++        *slot = item.as_f64()?;
++    }
++    Some(numbers)
++}
++
++#[derive(Clone, Default)]
++struct Inherited {
++    resources: Option<PdfObject>,
++    media: Option<PdfObject>,
++    crop: Option<PdfObject>,
++    rotate: Option<PdfObject>,
++}
++
++struct Opened {
++    forms: Vec<Form>,
++    scopes: Vec<Scope>,
++    frame: Frame,
++    pages: usize,
++}
++
++fn opened(file: &[u8], index: usize) -> Result<Opened, PdfPageRefusal> {
++    use PdfPageRefusal::{NoPage, Unreadable};
++    let (_, origin, xref) = read_file_xref(file).map_err(|_| Unreadable)?;
++    let trailer = xref.trailer;
++    let mut objects = Objects { file, origin, encrypted: false, resolver: Resolver::new(&file[origin..], xref.entries), forms: Vec::new(), scopes: Vec::new(), known: HashMap::new() };
++    if let Some(encrypt) = dict_get(&trailer, "Encrypt") {
++        let dictionary = objects.get(encrypt);
++        let id = dict_get(&trailer, "ID").and_then(PdfObject::as_array).and_then(|items| items.first()).and_then(PdfObject::as_str_bytes).unwrap_or(&[]);
++        let (decryptor, _) = open_standard_security(dictionary.as_dict().ok_or(Unreadable)?, id, "").map_err(|_| Unreadable)?;
++        objects.resolver.set_decryptor(Some(decryptor));
++        objects.encrypted = true;
++    }
++    let catalog = objects.entry(&trailer, "Root").ok_or(Unreadable)?;
++    let mut node = objects.entry(catalog.as_dict().ok_or(Unreadable)?, "Pages").ok_or(Unreadable)?;
++    let pages = node.dict_get("Count").and_then(PdfObject::as_i64).and_then(|count| usize::try_from(count).ok()).ok_or(Unreadable)?;
++    if index >= pages {
++        return Err(NoPage);
++    }
++    let mut inherited = Inherited::default();
++    let mut rest = index;
++    for _ in 0..TREE_DEPTH {
++        for (slot, key) in [(&mut inherited.resources, "Resources"), (&mut inherited.media, "MediaBox"), (&mut inherited.crop, "CropBox"), (&mut inherited.rotate, "Rotate")] {
++            if let Some(value) = node.dict_get(key) {
++                *slot = Some(value.clone());
++            }
++        }
++        let Some(kids) = node.dict_get("Kids").cloned() else { break };
++        let kids = objects.get(&kids);
++        let mut chosen = None;
++        for kid in kids.as_array().ok_or(Unreadable)? {
++            let child = objects.get(kid);
++            let count = if child.dict_get("Kids").is_some() { child.dict_get("Count").and_then(PdfObject::as_i64).unwrap_or(0).max(0) as usize } else { 1 };
++            if rest < count {
++                chosen = Some(child);
++                break;
++            }
++            rest -= count;
++        }
++        node = chosen.ok_or(NoPage)?;
++    }
++    let dict = node.as_dict().filter(|_| node.dict_get("Kids").is_none()).ok_or(Unreadable)?;
++    let media = inherited.media.map(|value| objects.get(&value)).and_then(|value| numbers::<4>(&value)).ok_or(Unreadable)?;
++    let crop = inherited.crop.map(|value| objects.get(&value)).and_then(|value| numbers::<4>(&value));
++    let rotate = inherited.rotate.map(|value| objects.get(&value)).and_then(|value| value.as_i64()).unwrap_or(0) as i32;
++    let unit = objects.entry(dict, "UserUnit").and_then(|value| value.as_f64());
++    let contents = dict_get(dict, "Contents").cloned();
++    let listed = match &contents {
++        Some(value @ PdfObject::Ref(_)) => match objects.get(value) {
++            PdfObject::Array(items) => items,
++            _ => vec![value.clone()],
++        },
++        Some(PdfObject::Array(items)) => items.clone(),
++        _ => Vec::new(),
++    };
++    let mut parts = Vec::new();
++    for item in &listed {
++        parts.push(objects.part(item).ok_or(Unreadable)?.1);
++    }
++    let scope = objects.scope(inherited.resources, 0);
++    let frame = Frame::new(Arc::new(parts), super::placed(media, crop, rotate, unit), "0".to_string(), scope);
++    Ok(Opened { forms: objects.forms, scopes: objects.scopes, frame, pages })
++}
++
++/// 🎞️ The reading of one page, a bounded number of tokens per step.
++pub struct PdfPageCursor {
++    file: Vec<u8>,
++    forms: Vec<Form>,
++    scopes: Vec<Scope>,
++    frames: Vec<Frame>,
++    pages: usize,
++    segments: usize,
++    images: usize,
++}
++
++impl PdfPageCursor {
++    /// 🚪️ Reads the cross-reference table, the way to page `index` (from 0) and the resources it names.
++    pub fn open(file: Vec<u8>, index: usize) -> Result<Self, PdfPageRefusal> {
++        let Opened { forms, scopes, frame, pages } = opened(&file, index)?;
++        Ok(Self { file, forms, scopes, frames: vec![frame], pages, segments: 0, images: 0 })
++    }
++
++    /// 📄️ The pages of the file.
++    pub fn pages(&self) -> usize {
++        self.pages
++    }
++
++    /// 📊️ The segments handed out so far.
++    pub fn segments(&self) -> usize {
++        self.segments
++    }
++
++    /// ⏱️ Reads at most `budget` tokens and hands every path painted by them to `sink` with its layer; `true` when the page is read.
++    pub fn step(&mut self, budget: usize, sink: &mut dyn FnMut(&str, PdfPath)) -> Result<bool, PdfPageRefusal> {
++        for _ in 0..budget {
++            let Some(frame) = self.frames.last_mut() else { break };
++            if let Some(scan) = frame.image {
++                self.skip_image(scan)?;
++                continue;
++            }
++            let position = frame.token.position();
++            if frame.window.byte_len() < position + LOOKAHEAD && !frame.feed.done() {
++                frame.feed.fill(&self.file, &mut frame.window, position + 2 * LOOKAHEAD)?;
++            }
++            if position - frame.window.base > LOOKAHEAD {
++                frame.window.bytes.drain(..position - frame.window.base);
++                frame.window.base = position;
++            }
++            match frame.token.next_token(&frame.window) {
++                Ok(ContentToken::Value(value)) => {
++                    if frame.operands.len() == OPERANDS {
++                        frame.operands.remove(0);
++                    }
++                    frame.operands.push(value);
++                }
++                Ok(ContentToken::Operator { start, end }) => {
++                    let mut word = [0; 3];
++                    let length = if end - start <= word.len() { frame.window.read_bytes(start, &mut word[..end - start]) } else { 0 };
++                    self.operate(&word[..length], sink);
++                }
++                Ok(ContentToken::End) => {
++                    self.frames.pop();
++                }
++                Err(_) => {
++                    if !frame.token.recover() {
++                        return Err(PdfPageRefusal::Unreadable);
++                    }
++                }
++            }
++        }
++        if !self.frames.is_empty() {
++            return Ok(false);
++        }
++        match (self.segments, self.images) {
++            (0, 0) => Err(PdfPageRefusal::Empty),
++            (0, _) => Err(PdfPageRefusal::Scanned),
++            _ => Ok(true),
++        }
++    }
++
++    /// 🖼️ Searches one window for the `EI` that ends an inline image.
++    fn skip_image(&mut self, mut at: usize) -> Result<(), PdfPageRefusal> {
++        let Some(frame) = self.frames.last_mut() else { return Ok(()) };
++        frame.feed.fill(&self.file, &mut frame.window, at + 2 * LOOKAHEAD)?;
++        let space = |byte: Option<u8>| byte.map_or(true, |byte| byte.is_ascii_whitespace() || byte == 0);
++        let limit = frame.window.byte_len();
++        while at + 2 < limit || at < limit && frame.feed.done() {
++            if frame.window.byte_at(at) == Some(b'E') && frame.window.byte_at(at + 1) == Some(b'I') && space(frame.window.byte_at(at.wrapping_sub(1))) && space(frame.window.byte_at(at + 2)) {
++                frame.image = None;
++                frame.token.resume_after_image(at + 2);
++                return Ok(());
++            }
++            at += 1;
++        }
++        if frame.feed.done() && at >= limit {
++            frame.image = None;
++            frame.token.resume_after_image(limit);
++            return Ok(());
++        }
++        let keep = at.saturating_sub(1).saturating_sub(frame.window.base);
++        frame.window.bytes.drain(..keep);
++        frame.window.base += keep;
++        frame.image = Some(at);
++        Ok(())
++    }
++
++    fn operate(&mut self, word: &[u8], sink: &mut dyn FnMut(&str, PdfPath)) {
++        let depth = self.frames.len() - 1;
++        let Some(frame) = self.frames.last_mut() else { return };
++        let ctm = frame.ctm;
++        let mut paint = false;
++        let mut form = None;
++        match word {
++            b"q" => frame.saved.push(ctm),
++            b"Q" => frame.ctm = frame.saved.pop().unwrap_or(ctm),
++            b"cm" => frame.ctm = frame.numbers::<6>().map_or(ctm, |matrix| concat(ctm, matrix)),
++            b"m" => frame.numbers::<2>().into_iter().for_each(|to| frame.pending.move_to(ctm, to)),
++            b"l" => frame.numbers::<2>().into_iter().for_each(|to| frame.pending.line_to(ctm, to)),
++            b"c" => frame.numbers::<6>().into_iter().for_each(|[a, b, c, d, e, f]| frame.pending.curve(ctm, [a, b], [c, d], [e, f])),
++            b"v" => frame.numbers::<4>().into_iter().for_each(|[c, d, e, f]| frame.pending.curve(ctm, frame.pending.current, [c, d], [e, f])),
++            b"y" => frame.numbers::<4>().into_iter().for_each(|[a, b, e, f]| frame.pending.curve(ctm, [a, b], [e, f], [e, f])),
++            b"h" => frame.pending.close(),
++            b"re" => {
++                if let Some([x, y, width, height]) = frame.numbers::<4>() {
++                    frame.pending.move_to(ctm, [x, y]);
++                    frame.pending.line_to(ctm, [x + width, y]);
++                    frame.pending.line_to(ctm, [x + width, y + height]);
++                    frame.pending.line_to(ctm, [x, y + height]);
++                    frame.pending.close();
++                }
++            }
++            b"s" | b"b" | b"b*" => {
++                frame.pending.close();
++                paint = true;
++            }
++            b"S" | b"f" | b"F" | b"f*" | b"B" | b"B*" => paint = true,
++            b"n" => frame.pending = Pending::default(),
++            b"BMC" => frame.marked.push(None),
++            b"BDC" => {
++                let layer = match frame.operands.as_slice() {
++                    [.., PdfObject::Name(tag), PdfObject::Name(properties)] if tag == "OC" => Some(self.scopes[frame.scope].layers.get(properties).unwrap_or(properties).clone()),
++                    _ => None,
++                };
++                frame.marked.push(layer);
++            }
++            b"EMC" => {
++                frame.marked.pop();
++            }
++            b"ID" => frame.image = Some({
++                self.images += 1;
++                frame.token.position() + 1
++            }),
++            b"Do" => match frame.operands.last().and_then(PdfObject::as_name).and_then(|name| self.scopes[frame.scope].xobjects.get(name)) {
++                Some(Some(at)) => form = Some(*at),
++                _ => self.images += 1,
++            },
++            _ => {}
++        }
++        if paint {
++            frame.pending.end(false);
++            let layer = frame.on().to_string();
++            for path in frame.pending.paths.drain(..) {
++                self.segments += path.points.len() - 1 + usize::from(path.closed);
++                sink(&layer, path);
++            }
++        }
++        frame.operands.clear();
++        if let Some(form) = form.filter(|_| depth < FORM_DEPTH).map(|at| &self.forms[at]) {
++            let layer = form.layer.clone().unwrap_or_else(|| frame.on().to_string());
++            let ctm = concat(ctm, form.matrix);
++            let child = Frame::new(form.parts.clone(), ctm, layer, form.scope);
++            self.frames.push(child);
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs
+index d329945..d964743 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🦀️.rs
+@@ -9,6 +9,10 @@
+ use crate::standards::v1_7::subsets::base::schema::snapshot::*;
+ use std::collections::BTreeMap;
+ 
++#[path = "🌊️stream/🦀️.rs"]
++mod stream;
++pub use stream::{PdfPageCursor, PdfPageRefusal};
++
+ /// 📏️ The most straight segments a drawing keeps; what follows is dropped and reported by [`PdfDrawing::truncated`].
+ pub const MAX_SEGMENTS: usize = 500_000;
+ /// 📏️ The straight segments one Bézier curve is split into.
+@@ -48,11 +52,11 @@ fn apply([a, b, c, d, e, f]: PdfMatrix, [x, y]: [f64; 2]) -> [f64; 2] {
+ }
+ 
+ /// 🧭️ The placement of user space onto the page as it is shown.
+-fn shown(page: &PdfPage) -> PdfMatrix {
+-    let [x0, y0, x1, y1] = page.crop_box.unwrap_or(page.media_box);
++fn placed(media: [f64; 4], crop: Option<[f64; 4]>, rotate: i32, user_unit: Option<f64>) -> PdfMatrix {
++    let [x0, y0, x1, y1] = crop.unwrap_or(media);
+     let (left, bottom, right, top) = (x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1));
+-    let unit = page.user_unit.filter(|unit| *unit > 0.0).unwrap_or(1.0);
+-    let turned = match page.rotate.rem_euclid(360) {
++    let unit = user_unit.filter(|unit| *unit > 0.0).unwrap_or(1.0);
++    let turned = match rotate.rem_euclid(360) {
+         90 => [0.0, -1.0, 1.0, 0.0, -bottom, right],
+         180 => [-1.0, 0.0, 0.0, -1.0, right, top],
+         270 => [0.0, 1.0, -1.0, 0.0, top, -left],
+@@ -200,7 +204,7 @@ impl Walk<'_> {
+ pub fn pdf_drawing(snapshot: &PdfSnapshot, index: usize) -> Result<PdfDrawing, String> {
+     let page = snapshot.pages.iter().nth(index).ok_or_else(|| format!("pdf: there is no page {}; the file has {}", index + 1, snapshot.pages.len()))?;
+     let mut walk = Walk { snapshot, drawing: PdfDrawing { unit_metres: UNIT_METRES, ..PdfDrawing::default() } };
+-    walk.run(page.content.iter(), shown(page), "0", 0);
++    walk.run(page.content.iter(), placed(page.media_box, page.crop_box, page.rotate, page.user_unit), "0", 0);
+     match (walk.drawing.segments, walk.drawing.images) {
+         (0, 0) => Err("this page has no vector lines".to_string()),
+         (0, _) => Err("this page is a scanned picture without vector lines: import it as an image instead".to_string()),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
+index 8d932e9..6e54e7d 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
+@@ -38,3 +38,30 @@ fn a_scanned_page_and_a_missing_page_are_refused() {
+     assert!(pdf_drawing(&snapshot, 0).expect_err("no lines").contains("scanned"));
+     assert!(pdf_drawing(&snapshot, 1).is_err());
+ }
++
++#[test]
++fn the_streamed_page_draws_what_the_lifted_page_draws() {
++    for case in fixture()["cases"].as_array().expect("cases") {
++        let bytes = case["pdf"].as_str().expect("pdf").as_bytes();
++        let lifted = pdf_drawing(&decode_pdf(bytes).expect("reads"), 0).expect("has lines");
++        let mut cursor = PdfPageCursor::open(bytes.to_vec(), 0).expect("opens");
++        let mut layers: BTreeMap<String, Vec<PdfPath>> = BTreeMap::new();
++        while !cursor.step(1, &mut |layer, path| layers.entry(layer.to_string()).or_default().push(path)).expect("reads") {}
++        assert_eq!(layers, lifted.layers, "rotate {}", case["rotate"]);
++        assert_eq!(cursor.segments(), lifted.segments);
++    }
++}
++
++#[test]
++fn the_streamed_page_refuses_like_the_lifted_one() {
++    let bytes = fixture()["scanned"].as_str().expect("pdf").as_bytes().to_vec();
++    let mut cursor = PdfPageCursor::open(bytes.clone(), 0).expect("opens");
++    let refused = loop {
++        match cursor.step(64, &mut |_, _| {}) {
++            Ok(false) => {}
++            other => break other,
++        }
++    };
++    assert_eq!(refused, Err(PdfPageRefusal::Scanned));
++    assert_eq!(PdfPageCursor::open(bytes, 1).err(), Some(PdfPageRefusal::NoPage));
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+index d2c3953..0401952 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+@@ -69,6 +69,7 @@ semio-framework-schema-registry = { path = "../../../../../../../../../../../../
+ semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+ semio-ui-contract = { workspace = true }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { workspace = true }
+ semio-s-artifact-stdio-binary = { workspace = true }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs
+new file mode 100644
+index 0000000..927947e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/✍️text/🦀️.rs
+@@ -0,0 +1,263 @@
++//! ✍️ The strings of `TEXT`, `ATTRIB` and `MTEXT` with their control codes resolved and their placement as a matrix from text space (capital height 1, baseline on
++//! `y = 0`).
++//!
++//! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-7D8BB40F-5C4E-4AE5-BD75-9ED7112E5967 — MTEXT format codes.
++
++use super::codepages::Encoding;
++use super::entities::{mirrored, number, raw};
++use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use std::iter::Peekable;
++use std::str::Chars;
++
++/// 📏️ The width of an average character of the stroke font of underlays in capital heights, used to wrap and to align text without its font.
++pub const GLYPH_ADVANCE: f64 = 0.93;
++const TEXT_CHARACTERS: usize = 16 * 1024;
++
++/// 🔤️ One placed string; `\n` separates lines, 5/3 capital heights apart.
++#[derive(Clone, Debug, PartialEq)]
++pub struct DxfText {
++    /// 🧭️ From text space to file or block coordinates.
++    pub matrix: [f64; 6],
++    /// ⚓️ Horizontal (0 left, 1 centre, 2 right) plus 4 times vertical (0 baseline of the first line, 1 bottom, 2 middle, 3 top).
++    pub anchor: u8,
++    /// 🧿️ When positive, the length in text space the line is stretched to.
++    pub fit: f64,
++    pub text: String,
++}
++
++/// 🔢️ The next `count` characters as a hexadecimal number.
++fn hexadecimal(rest: &mut Peekable<Chars<'_>>, count: usize) -> Option<u32> {
++    let digits: String = (0..count).map_while(|_| rest.next_if(char::is_ascii_hexdigit)).collect();
++    (digits.len() == count).then(|| u32::from_str_radix(&digits, 16).ok()).flatten()
++}
++
++/// 🌐️ The character of `\U+XXXX` or `\M+nXXXX`, the backslash and letter taken.
++fn escaped(letter: char, rest: &mut Peekable<Chars<'_>>) -> Option<char> {
++    rest.next_if_eq(&'+')?;
++    if letter == 'U' {
++        return Some(hexadecimal(rest, 4).and_then(char::from_u32).unwrap_or(char::REPLACEMENT_CHARACTER));
++    }
++    rest.next_if(char::is_ascii_digit)?;
++    Some(hexadecimal(rest, 4).and_then(|code| char::from_u32(0xF0000 + code)).unwrap_or(char::REPLACEMENT_CHARACTER))
++}
++
++/// 🪤️ Appends the character of an escape, or the backslash and letter when they start none, as in a file path.
++fn escape(letter: char, rest: &mut Peekable<Chars<'_>>, out: &mut String) {
++    match escaped(letter, rest) {
++        Some(character) => out.push(character),
++        None => out.extend(['\\', letter]),
++    }
++}
++
++/// 🏷️ A name with its `\U+XXXX` and `\M+` escapes resolved.
++pub(super) fn named(value: &str) -> String {
++    if !value.contains('\\') {
++        return value.to_string();
++    }
++    let mut out = String::new();
++    let mut rest = value.chars().peekable();
++    while let Some(character) = rest.next() {
++        let letter = (character == '\\').then(|| rest.next_if(|letter| matches!(letter, 'U' | 'M'))).flatten();
++        match letter {
++            Some(letter) => escape(letter, &mut rest, &mut out),
++            None => out.push(character),
++        }
++    }
++    out
++}
++
++/// 💯️ The character a `%%` code stands for, both percent signs taken; nothing for the underline, overline and strike toggles.
++fn percent(rest: &mut Peekable<Chars<'_>>, encoding: Encoding) -> Option<char> {
++    let code = rest.next()?;
++    match code.to_ascii_lowercase() {
++        'd' => Some('°'),
++        'p' => Some('±'),
++        'c' => Some('⌀'),
++        'u' | 'o' | 'k' => None,
++        '0'..='9' => {
++            let mut value = code.to_digit(10)?;
++            for _ in 0..2 {
++                let Some(digit) = rest.next_if(char::is_ascii_digit) else { break };
++                value = value * 10 + digit.to_digit(10)?;
++            }
++            u8::try_from(value).ok().filter(|byte| *byte >= 32).map(|byte| encoding.byte(byte))
++        }
++        _ => Some(code),
++    }
++}
++
++/// 🧻️ The argument of an inline format code up to its `;`.
++fn argument(rest: &mut Peekable<Chars<'_>>) -> String {
++    let mut out = String::new();
++    while let Some(character) = rest.next() {
++        match character {
++            ';' => break,
++            '\\' => out.extend(rest.next()),
++            other => out.push(other),
++        }
++    }
++    out
++}
++
++/// ➗️ A stacked fraction or tolerance on one line.
++fn stacked(value: &str, out: &mut String) {
++    let (upper, lower) = value.split_once(['^', '/', '#']).unwrap_or((value, ""));
++    let (upper, lower) = (upper.trim(), lower.trim());
++    if out.ends_with(|last: char| last.is_ascii_digit()) && upper.starts_with(|first: char| first.is_ascii_digit()) {
++        out.push(' ');
++    }
++    out.push_str(upper);
++    if !upper.is_empty() && !lower.is_empty() {
++        out.push('/');
++    }
++    out.push_str(lower);
++}
++
++/// 🧼️ The plain text of a string; `formatted` for the inline codes of `MTEXT`. A non-breaking space stays one.
++pub(super) fn plain(value: &str, formatted: bool, encoding: Encoding) -> String {
++    let mut out = String::new();
++    let mut rest = value.chars().peekable();
++    while let Some(character) = rest.next() {
++        match character {
++            '%' if rest.peek() == Some(&'%') => {
++                rest.next();
++                out.extend(percent(&mut rest, encoding));
++            }
++            '^' if formatted => match rest.next() {
++                Some('I') => out.push(' '),
++                Some('J') => out.push('\n'),
++                Some('M') | None => {}
++                Some(' ') => out.push('^'),
++                Some(other) => out.extend(['^', other]),
++            },
++            '{' | '}' if formatted => {}
++            '\\' => match rest.next() {
++                Some(letter @ ('U' | 'M')) => escape(letter, &mut rest, &mut out),
++                Some(letter) if !formatted => out.extend(['\\', letter]),
++                Some('P' | 'N' | 'X') => out.push('\n'),
++                Some('~') => out.push('\u{a0}'),
++                Some('S') => stacked(&argument(&mut rest), &mut out),
++                Some('A' | 'C' | 'c' | 'f' | 'F' | 'H' | 'Q' | 'T' | 'W' | 'p') => drop(argument(&mut rest)),
++                Some('L' | 'l' | 'O' | 'o' | 'K' | 'k') => {}
++                Some(other) => out.push(other),
++                None => out.push('\\'),
++            },
++            other => out.push(other),
++        }
++    }
++    if out.chars().count() > TEXT_CHARACTERS {
++        out = out.chars().take(TEXT_CHARACTERS).collect();
++    }
++    out
++}
++
++/// 📰️ The text with no line longer than `columns` where a space allows a break.
++fn wrapped(text: &str, columns: usize) -> String {
++    let mut out = String::new();
++    for (at, line) in text.split('\n').enumerate() {
++        if at > 0 {
++            out.push('\n');
++        }
++        let mut length = 0;
++        for (index, word) in line.split(' ').enumerate() {
++            let size = word.chars().count();
++            if index > 0 && length > 0 && length + 1 + size > columns {
++                out.push('\n');
++                length = 0;
++            } else if index > 0 {
++                out.push(' ');
++                length += 1;
++            }
++            out.push_str(word);
++            length += size;
++        }
++    }
++    out
++}
++
++/// 🅰️ The single line of a `TEXT` or `ATTRIB` record.
++pub(super) fn line(tags: &[DxfTag], attribute: bool, encoding: Encoding) -> Option<DxfText> {
++    let text = plain(raw(tags, 1), false, encoding).replace(['\n', '\u{a0}'], " ");
++    let mut height = number(tags, 40).filter(|height| *height > 0.0)?;
++    if text.trim().is_empty() {
++        return None;
++    }
++    let position = [number(tags, 10).unwrap_or(0.0), number(tags, 20).unwrap_or(0.0)];
++    let aligned = number(tags, 11).map(|x| [x, number(tags, 21).unwrap_or(0.0)]);
++    let width = number(tags, 41).filter(|width| *width > 0.0).unwrap_or(1.0);
++    let oblique = number(tags, 51).unwrap_or(0.0).clamp(-85.0, 85.0).to_radians().tan();
++    let flags = number(tags, 71).unwrap_or(0.0) as i64;
++    let horizontal = number(tags, 72).unwrap_or(0.0) as i64;
++    let vertical = number(tags, if attribute { 74 } else { 73 }).unwrap_or(0.0).clamp(0.0, 3.0) as u8;
++    let mut rotation = number(tags, 50).unwrap_or(0.0).to_radians();
++    let mut origin = position;
++    let mut anchor = 4 * vertical;
++    let mut fit = 0.0;
++    match (horizontal, aligned) {
++        (3 | 5, Some(to)) => {
++            let along = [to[0] - position[0], to[1] - position[1]];
++            let length = along[0].hypot(along[1]);
++            if length > 0.0 {
++                rotation = along[1].atan2(along[0]);
++                if horizontal == 3 {
++                    height = length / (text.chars().count() as f64 * GLYPH_ADVANCE * width);
++                }
++                fit = length / (height * width);
++                anchor = 0;
++            }
++        }
++        (0, _) if vertical == 0 => {}
++        (_, Some(to)) => {
++            origin = to;
++            anchor += match horizontal {
++                1 | 4 => 1,
++                2 => 2,
++                _ => 0,
++            };
++            if horizontal == 4 && vertical == 0 {
++                anchor += 8;
++            }
++        }
++        _ => {}
++    }
++    let (sine, cosine) = rotation.sin_cos();
++    let across = if flags & 2 != 0 { -1.0 } else { 1.0 };
++    let up = if flags & 4 != 0 { -1.0 } else { 1.0 };
++    let [a, c, d] = [across * height * width, across * height * oblique, up * height];
++    let flip = if mirrored(tags) { -1.0 } else { 1.0 };
++    let matrix = [flip * cosine * a, sine * a, flip * (cosine * c - sine * d), sine * c + cosine * d, flip * origin[0], origin[1]];
++    Some(DxfText { matrix, anchor, fit, text })
++}
++
++/// 📜️ The paragraphs of an `MTEXT` record.
++pub(super) fn paragraphs(tags: &[DxfTag], encoding: Encoding) -> Option<DxfText> {
++    let height = number(tags, 40).filter(|height| *height > 0.0)?;
++    let mut value = String::new();
++    for tag in tags.iter().filter(|tag| tag.code == 3).chain(tags.iter().find(|tag| tag.code == 1)) {
++        value.push_str(&tag.value);
++    }
++    let mut text = plain(&value, true, encoding);
++    if let Some(columns) = number(tags, 41).map(|width| width / height / GLYPH_ADVANCE).filter(|columns| *columns > 0.0) {
++        text = wrapped(&text, columns.floor().max(1.0) as usize);
++    }
++    let text = text.replace('\u{a0}', " ").trim_end().to_string();
++    if text.is_empty() {
++        return None;
++    }
++    let mut along = [1.0, 0.0];
++    let mut pointed = 1.0;
++    for tag in tags {
++        let Some(value) = tag.value.parse::<f64>().ok().filter(|value| value.is_finite()) else { continue };
++        match tag.code {
++            50 => along = [value.to_radians().cos(), value.to_radians().sin()],
++            11 => pointed = value,
++            21 if pointed.hypot(value) > 0.0 => along = [pointed / pointed.hypot(value), value / pointed.hypot(value)],
++            _ => {}
++        }
++    }
++    let flip = if mirrored(tags) { -1.0 } else { 1.0 };
++    let attachment = number(tags, 71).map_or(1, |value| (value as i64).clamp(1, 9)) as u8 - 1;
++    let anchor = attachment % 3 + 4 * (3 - attachment / 3);
++    let matrix = [height * along[0], height * along[1], -height * flip * along[1], height * flip * along[0], number(tags, 10).unwrap_or(0.0), number(tags, 20).unwrap_or(0.0)];
++    Some(DxfText { matrix, anchor, fit: 0.0, text })
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🌀️curves/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🌀️curves/🦀️.rs
+new file mode 100644
+index 0000000..ecbb8b6
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🌀️curves/🦀️.rs
+@@ -0,0 +1,127 @@
++//! 🌀️ Curves as chains of straight segments: arcs, polyline bulges, ellipses and NURBS.
++//!
++//! @see https://pages.mtu.edu/~shene/COURSES/cs3621/NOTES/spline/B-spline/de-Boor.html — de Boor's algorithm.
++
++use super::ARC_STEP_DEGREES;
++use std::f64::consts::TAU;
++
++const SPLINE_DEGREE: usize = 25;
++const SPLINE_POINTS: usize = 4096;
++const SPLINE_DEPTH: u32 = 10;
++
++/// 🌈️ The points of an arc from `start` over `sweep` degrees, both ends included.
++pub(super) fn arc(center: [f64; 2], radius: f64, start: f64, sweep: f64) -> Vec<[f64; 2]> {
++    let steps = ((sweep.abs() / ARC_STEP_DEGREES).ceil() as usize).clamp(1, 360);
++    (0..=steps).map(|step| (start + sweep * step as f64 / steps as f64).to_radians()).map(|angle| [center[0] + radius * angle.cos(), center[1] + radius * angle.sin()]).collect()
++}
++
++/// 🌜️ The points after `from` up to and including `to` of a polyline segment with `bulge`, the tangent of a quarter of its sweep.
++pub(super) fn bulged(from: [f64; 2], to: [f64; 2], bulge: f64) -> Vec<[f64; 2]> {
++    let chord = [to[0] - from[0], to[1] - from[1]];
++    if bulge == 0.0 || !bulge.is_finite() || chord == [0.0, 0.0] {
++        return vec![to];
++    }
++    let offset = (1.0 / bulge - bulge) / 4.0;
++    let center = [(from[0] + to[0]) / 2.0 - offset * chord[1], (from[1] + to[1]) / 2.0 + offset * chord[0]];
++    let radius = (from[0] - center[0]).hypot(from[1] - center[1]);
++    let start = (from[1] - center[1]).atan2(from[0] - center[0]).to_degrees();
++    let mut points = arc(center, radius, start, 4.0 * bulge.atan().to_degrees());
++    points.remove(0);
++    if let Some(last) = points.last_mut() {
++        *last = to;
++    }
++    points
++}
++
++/// 🥚️ The points of an ellipse with the `major` half axis between two parameters (radians), and whether it is whole. A negative `side` turns the minor axis
++/// over, as a downward extrusion does.
++pub(super) fn ellipse(center: [f64; 2], major: [f64; 2], ratio: f64, side: f64, start: f64, end: f64) -> (Vec<[f64; 2]>, bool) {
++    let turned = (end - start).rem_euclid(TAU);
++    let sweep = if turned < 1e-9 { TAU } else { turned };
++    let whole = sweep > TAU - 1e-6;
++    let minor = [-major[1] * ratio * side, major[0] * ratio * side];
++    let steps = ((sweep.to_degrees() / ARC_STEP_DEGREES - 1e-9).ceil() as usize).clamp(1, 360);
++    let mut points: Vec<[f64; 2]> = (0..=steps).map(|step| (start + sweep * step as f64 / steps as f64).sin_cos()).map(|(sine, cosine)| [center[0] + major[0] * cosine + minor[0] * sine, center[1] + major[1] * cosine + minor[1] * sine]).collect();
++    if whole {
++        points.pop();
++    }
++    (points, whole)
++}
++
++/// 📐️ The ellipse parameter of the direction `degrees` from the major axis.
++pub(super) fn parameter(degrees: f64, ratio: f64) -> f64 {
++    let (sine, cosine) = degrees.to_radians().sin_cos();
++    (sine / ratio).atan2(cosine)
++}
++
++/// 🧮️ The point of a NURBS at `t` within the knot span `span`; controls are `[x, y, weight]`.
++fn de_boor(degree: usize, knots: &[f64], controls: &[[f64; 3]], span: usize, t: f64) -> [f64; 2] {
++    let mut row = [[0.0; 3]; SPLINE_DEGREE + 1];
++    for (at, point) in row.iter_mut().enumerate().take(degree + 1) {
++        let [x, y, weight] = controls[span - degree + at];
++        *point = [x * weight, y * weight, weight];
++    }
++    for level in 1..=degree {
++        for at in (level..=degree).rev() {
++            let low = knots[span - degree + at];
++            let width = knots[span + at + 1 - level] - low;
++            let part = if width > 0.0 { (t - low) / width } else { 0.0 };
++            for axis in 0..3 {
++                row[at][axis] = (1.0 - part) * row[at - 1][axis] + part * row[at][axis];
++            }
++        }
++    }
++    let [x, y, weight] = row[degree];
++    [x / weight, y / weight]
++}
++
++/// 🪢️ Whether the chain `from`, `middle`, `to` is straight enough: it turns at most one arc step and leaves its chord at most by `tolerance`.
++fn flat(from: [f64; 2], middle: [f64; 2], to: [f64; 2], tolerance: f64) -> bool {
++    let first = [middle[0] - from[0], middle[1] - from[1]];
++    let second = [to[0] - middle[0], to[1] - middle[1]];
++    let chord = [to[0] - from[0], to[1] - from[1]];
++    let length = chord[0].hypot(chord[1]);
++    let away = if length > 0.0 { (chord[0] * first[1] - chord[1] * first[0]).abs() / length } else { first[0].hypot(first[1]) };
++    let turn = (first[0] * second[1] - first[1] * second[0]).atan2(first[0] * second[0] + first[1] * second[1]).abs();
++    away <= tolerance && (turn <= ARC_STEP_DEGREES.to_radians() || length <= tolerance / 10.0)
++}
++
++/// 🐍️ The points of a NURBS, or nothing when degree, knots and controls do not fit together.
++pub(super) fn nurbs(degree: usize, knots: &[f64], controls: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
++    let count = controls.len();
++    let fits = (1..=SPLINE_DEGREE).contains(&degree) && count > degree && knots.len() == count + degree + 1;
++    if !fits || knots.windows(2).any(|pair| !(pair[0] <= pair[1])) || controls.iter().any(|control| !(control[2] > 0.0)) {
++        return None;
++    }
++    let bound = |axis: usize, pick: fn(f64, f64) -> f64| controls.iter().map(|control| control[axis]).fold(controls[0][axis], pick);
++    let tolerance = (bound(0, f64::max) - bound(0, f64::min)).hypot(bound(1, f64::max) - bound(1, f64::min)) / 500.0;
++    let mut points: Vec<[f64; 2]> = Vec::new();
++    for span in degree..count {
++        let (low, high) = (knots[span], knots[span + 1]);
++        if !(high > low) {
++            continue;
++        }
++        let pieces = if points.len() < SPLINE_POINTS { degree * 2 } else { 1 };
++        let at = |t: f64| de_boor(degree, knots, controls, span, t);
++        if points.is_empty() {
++            points.push(at(low));
++        }
++        for piece in 0..pieces {
++            let ends = [piece, piece + 1].map(|end| low + (high - low) * end as f64 / pieces as f64);
++            let mut open = vec![(ends[0], at(ends[0]), ends[1], at(ends[1]), 0)];
++            while let Some((from, start, to, end, depth)) = open.pop() {
++                let half = (from + to) / 2.0;
++                let middle = at(half);
++                if depth >= SPLINE_DEPTH || points.len() >= SPLINE_POINTS {
++                    points.push(end);
++                } else if flat(start, middle, end, tolerance) {
++                    points.extend([middle, end]);
++                } else {
++                    open.push((half, middle, to, end, depth + 1));
++                    open.push((from, start, half, middle, depth + 1));
++                }
++            }
++        }
++    }
++    (points.len() > 1).then_some(points)
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs
+new file mode 100644
+index 0000000..964f213
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🎨️styles/🦀️.rs
+@@ -0,0 +1,254 @@
++//! 🎨️ Colours and line types: the AutoCAD colour index, the `LAYER` and `LTYPE` tables and how an object's two halves of a style become a [`DxfStyling`].
++//!
++//! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-D94802B0-8BE8-4AC9-8054-17197688AFDB — the `LAYER` table.
++
++use super::entities::{number, text};
++use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use std::collections::BTreeMap;
++
++const PATTERN_NUMBERS: usize = 16;
++
++/// 🖌️ A colour and a dash pattern in file units (positive a dash, negative a gap, zero a dot; empty is continuous). No colour is the ink of the drawing.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct DxfStyle {
++    pub colour: Option<[u8; 3]>,
++    pub pattern: Vec<f64>,
++}
++
++/// 🧵️ Where the style of something drawn comes from.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub enum DxfStyling {
++    #[default]
++    Layer,
++    Insert,
++    Own(DxfStyle),
++}
++
++/// 🪄️ The colour half of the style an object states.
++#[derive(Clone, Debug, PartialEq)]
++pub(super) enum Colour {
++    Layer,
++    Block,
++    Own(Option<[u8; 3]>),
++}
++
++/// ➖️ The line type half of the style an object states; `Layer` carries the object's line type scale.
++#[derive(Clone, Debug, PartialEq)]
++pub(super) enum Line {
++    Layer(f64),
++    Block,
++    Own(Vec<f64>),
++}
++
++/// 👗️ Both halves of the style an object states.
++#[derive(Clone, Debug, PartialEq)]
++pub(super) struct Look {
++    pub colour: Colour,
++    pub line: Line,
++}
++
++impl Look {
++    /// 🪨️ Whether both halves are those of the layer.
++    pub(super) fn plain(&self) -> bool {
++        self.colour == Colour::Layer && self.line == Line::Layer(1.0)
++    }
++
++    /// 🧷️ Whether only one half is that of the insert.
++    pub(super) fn half_block(&self) -> bool {
++        (self.colour == Colour::Block) != (self.line == Line::Block)
++    }
++
++    /// 🫧️ Whether each half is that of the insert or of the layer, so that inside a plain insert the look on layer `0` is plain too.
++    pub(super) fn floats(&self) -> bool {
++        matches!(self.colour, Colour::Layer | Colour::Block) && matches!(self.line, Line::Block | Line::Layer(1.0))
++    }
++
++    /// 🧬️ Whether the resolved style differs between layers without being the layer's own.
++    pub(super) fn depends_on_layer(&self) -> bool {
++        !self.plain() && !self.half_block() && (matches!(self.colour, Colour::Layer) || matches!(self.line, Line::Layer(_)))
++    }
++}
++
++/// 📚️ One layer of the drawing under its first spelling.
++#[derive(Clone, Debug, Default)]
++pub(super) struct Layer {
++    pub name: String,
++    colour: Option<[u8; 3]>,
++    line_type: String,
++    off: bool,
++    frozen: bool,
++}
++
++/// 🗃️ The tables of a drawing as far as they are read.
++pub(super) struct Tables {
++    layers: BTreeMap<String, Layer>,
++    line_types: BTreeMap<String, Vec<f64>>,
++    pub line_type_scale: f64,
++    pub any_off: bool,
++}
++
++impl Default for Tables {
++    fn default() -> Self {
++        Self { layers: BTreeMap::new(), line_types: BTreeMap::new(), line_type_scale: 1.0, any_off: false }
++    }
++}
++
++/// 🎡️ The colour of an index `1..=255` of the AutoCAD palette: ten fixed colours, 24 hues 15 degrees apart in five brightnesses, each pure and pale, and six greys.
++pub fn aci_colour(index: u8) -> [u8; 3] {
++    const FIRST: [[u8; 3]; 10] = [[0, 0, 0], [255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255], [255, 255, 255], [128, 128, 128], [192, 192, 192]];
++    const GREYS: [u8; 6] = [51, 80, 105, 130, 190, 255];
++    match index {
++        0..=9 => FIRST[usize::from(index)],
++        250..=255 => [GREYS[usize::from(index - 250)]; 3],
++        _ => {
++            let value = [255u32, 165, 127, 76, 38][usize::from(index % 10 / 2)];
++            let hue = u32::from(index / 10 - 1);
++            [0, 8, 16].map(|turn| {
++                let at = (hue + 24 - turn) % 24;
++                let quarters = match at {
++                    0..=4 | 20..=23 => 4,
++                    5..=7 => 8 - at,
++                    8..=16 => 0,
++                    _ => at - 16,
++                };
++                let channel = if index % 2 == 0 { value * quarters / 4 } else { value * (4 + quarters) / 8 };
++                channel as u8
++            })
++        }
++    }
++}
++
++/// 🖋️ A colour as it is drawn: pure black and white are the ink.
++fn inked(colour: [u8; 3]) -> Option<[u8; 3]> {
++    (colour != [0, 0, 0] && colour != [255, 255, 255]).then_some(colour)
++}
++
++/// 🎯️ The colour that `420`, else `62`, states.
++fn colour(tags: &[DxfTag]) -> Colour {
++    if let Some(value) = number(tags, 420) {
++        let [_, red, green, blue] = (value as i64 as u32).to_be_bytes();
++        return Colour::Own(inked([red, green, blue]));
++    }
++    match number(tags, 62).map(|value| (value as i64).unsigned_abs()) {
++        Some(0) => Colour::Block,
++        Some(7) => Colour::Own(None),
++        Some(index @ 1..=255) => Colour::Own(inked(aci_colour(index as u8))),
++        _ => Colour::Layer,
++    }
++}
++
++impl Tables {
++    /// 📥️ Takes a `LTYPE` or `LAYER` record.
++    pub(super) fn record(&mut self, kind: &str, tags: &[DxfTag], decoded: impl Fn(&str) -> String) {
++        let name = decoded(text(tags, 2));
++        let key = name.to_lowercase();
++        match kind {
++            "LTYPE" => {
++                let pattern = tags.iter().filter(|tag| tag.code == 49).filter_map(|tag| tag.value.parse().ok()).filter(|value: &f64| value.is_finite()).take(PATTERN_NUMBERS).collect();
++                self.line_types.insert(key, pattern);
++            }
++            "LAYER" => {
++                let colour = match colour(tags) {
++                    Colour::Own(colour) => colour,
++                    _ => None,
++                };
++                let off = number(tags, 62).is_some_and(|value| value < 0.0);
++                let frozen = number(tags, 70).is_some_and(|flags| flags as i64 & 1 == 1);
++                self.any_off |= off;
++                let spelled = self.layers.get(&key).map_or(name, |layer| layer.name.clone());
++                self.layers.insert(key, Layer { name: spelled, colour, line_type: decoded(text(tags, 6)).to_lowercase(), off, frozen });
++            }
++            _ => {}
++        }
++    }
++
++    /// 🔠️ The first spelling of a layer name, which this one becomes when the layer is new.
++    pub(super) fn spelled(&mut self, name: &str) -> String {
++        let name = if name.is_empty() { "0" } else { name };
++        self.layers.entry(name.to_lowercase()).or_insert_with(|| Layer { name: name.to_string(), ..Layer::default() }).name.clone()
++    }
++
++    fn layer(&self, name: &str) -> Option<&Layer> {
++        self.layers.get(&name.to_lowercase())
++    }
++
++    /// 🧊️ Whether the layer is frozen.
++    pub(super) fn frozen(&self, name: &str) -> bool {
++        self.layer(name).is_some_and(|layer| layer.frozen)
++    }
++
++    /// 🙈️ Whether the layer is off.
++    pub(super) fn off(&self, name: &str) -> bool {
++        self.layer(name).is_some_and(|layer| layer.off)
++    }
++
++    /// 🕶️ Whether what lies on the layer is not drawn.
++    pub(super) fn hidden(&self, name: &str) -> bool {
++        self.off(name) || self.frozen(name)
++    }
++
++    fn pattern(&self, line_type: &str, scale: f64) -> Vec<f64> {
++        let pattern = self.line_types.get(&line_type.to_lowercase());
++        pattern.map_or_else(Vec::new, |pattern| pattern.iter().map(|length| length * self.line_type_scale * scale).filter(|length| length.is_finite()).collect())
++    }
++
++    /// 👔️ The style of a layer; the default when the table does not name it.
++    pub(super) fn style(&self, name: &str) -> DxfStyle {
++        self.layer(name).map_or_else(DxfStyle::default, |layer| DxfStyle { colour: layer.colour, pattern: self.pattern(&layer.line_type, 1.0) })
++    }
++
++    /// 👀️ The two halves of the style the tags of an object state.
++    pub(super) fn look(&self, tags: &[DxfTag], decoded: impl Fn(&str) -> String) -> Look {
++        let scale = number(tags, 48).filter(|scale| *scale > 0.0).unwrap_or(1.0);
++        let name = decoded(text(tags, 6));
++        let line = match name.to_ascii_uppercase().as_str() {
++            "" | "BYLAYER" => Line::Layer(scale),
++            "BYBLOCK" => Line::Block,
++            "CONTINUOUS" => Line::Own(Vec::new()),
++            _ => Line::Own(self.pattern(&name, scale)),
++        };
++        Look { colour: colour(tags), line }
++    }
++
++    /// 🧶️ The styling of an object with `look` on `layer`; `top` when no insert holds it.
++    pub(super) fn styling(&self, look: &Look, layer: &str, top: bool) -> DxfStyling {
++        match (&look.colour, &look.line) {
++            _ if look.plain() => DxfStyling::Layer,
++            (Colour::Block, Line::Block) if !top => DxfStyling::Insert,
++            (colour, line) => {
++                let colour = match colour {
++                    Colour::Layer => self.layer(layer).and_then(|layer| layer.colour),
++                    Colour::Block => None,
++                    Colour::Own(colour) => *colour,
++                };
++                let pattern = match line {
++                    Line::Layer(scale) => self.layer(layer).map_or_else(Vec::new, |layer| self.pattern(&layer.line_type, *scale)),
++                    Line::Block => Vec::new(),
++                    Line::Own(pattern) => pattern.clone(),
++                };
++                DxfStyling::Own(DxfStyle { colour, pattern })
++            }
++        }
++    }
++
++    /// 🪡️ The look of something with `look` on layer `own` once an insert with `outer` on layer `layer` holds it: by-block halves become the insert's.
++    pub(super) fn held(&self, look: &Look, own: &str, outer: &Look, layer: &str, top: bool) -> Look {
++        let follows = own == "0";
++        let named = top || layer != "0";
++        let colour = match (&look.colour, &outer.colour) {
++            (Colour::Block, Colour::Layer) if follows => Colour::Layer,
++            (Colour::Block, Colour::Layer) if named => Colour::Own(self.layer(layer).and_then(|layer| layer.colour)),
++            (Colour::Block, Colour::Layer) => Colour::Block,
++            (Colour::Block, other) => other.clone(),
++            (other, _) => other.clone(),
++        };
++        let line = match (&look.line, &outer.line) {
++            (Line::Block, Line::Layer(scale)) if follows => Line::Layer(*scale),
++            (Line::Block, Line::Layer(scale)) if named => Line::Own(self.layer(layer).map_or_else(Vec::new, |layer| self.pattern(&layer.line_type, *scale))),
++            (Line::Block, Line::Layer(_)) => Line::Block,
++            (Line::Block, other) => other.clone(),
++            (other, _) => other.clone(),
++        };
++        Look { colour, line }
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🔤️code-pages/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🔤️code-pages/🦀️.rs
+new file mode 100644
+index 0000000..a52691a
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🔤️code-pages/🦀️.rs
+@@ -0,0 +1,92 @@
++//! 🪩️ The code pages a DXF file before release 2007 writes its strings in. A character that cannot be decoded becomes a private-use character made of its bytes: it is
++//! drawn as an empty box, and two different names stay different.
++//!
++//! @see https://encoding.spec.whatwg.org/#legacy-single-byte-encodings — the single byte pages.
++
++/// 🗺️ The characters of the bytes `0x80..=0xFF` of the single byte pages; `U+FFFD` where a page defines none.
++const SINGLE: [(u16, &str); 10] = [
++    (874, "€\u{fffd}\u{fffd}\u{fffd}\u{fffd}…\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}‘’“”•–—\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{a0}กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะ\u{e31}าำ\u{e34}\u{e35}\u{e36}\u{e37}\u{e38}\u{e39}\u{e3a}\u{fffd}\u{fffd}\u{fffd}\u{fffd}฿เแโใไๅๆ\u{e47}\u{e48}\u{e49}\u{e4a}\u{e4b}\u{e4c}\u{e4d}\u{e4e}๏๐๑๒๓๔๕๖๗๘๙๚๛\u{fffd}\u{fffd}\u{fffd}\u{fffd}"),
++    (1250, "€\u{fffd}‚\u{fffd}„…†‡\u{fffd}‰Š‹ŚŤŽŹ\u{fffd}‘’“”•–—\u{fffd}™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙"),
++    (1251, "ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”•–—\u{fffd}™љ›њќћџ\u{a0}ЎўЈ¤Ґ¦§Ё©Є«¬\u{ad}®Ї°±Ііґµ¶·ё№є»јЅѕїАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя"),
++    (1252, "€\u{fffd}‚ƒ„…†‡ˆ‰Š‹Œ\u{fffd}Ž\u{fffd}\u{fffd}‘’“”•–—˜™š›œ\u{fffd}žŸ\u{a0}¡¢£¤¥¦§¨©ª«¬\u{ad}®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"),
++    (1253, "€\u{fffd}‚ƒ„…†‡\u{fffd}‰\u{fffd}‹\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}‘’“”•–—\u{fffd}™\u{fffd}›\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{a0}΅Ά£¤¥¦§¨©\u{fffd}«¬\u{ad}®―°±²³΄µ¶·ΈΉΊ»Ό½ΎΏΐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ\u{fffd}ΣΤΥΦΧΨΩΪΫάέήίΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώ\u{fffd}"),
++    (1254, "€\u{fffd}‚ƒ„…†‡ˆ‰Š‹Œ\u{fffd}\u{fffd}\u{fffd}\u{fffd}‘’“”•–—˜™š›œ\u{fffd}\u{fffd}Ÿ\u{a0}¡¢£¤¥¦§¨©ª«¬\u{ad}®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏĞÑÒÓÔÕÖ×ØÙÚÛÜİŞßàáâãäåæçèéêëìíîïğñòóôõö÷øùúûüışÿ"),
++    (1255, "€\u{fffd}‚ƒ„…†‡ˆ‰\u{fffd}‹\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}‘’“”•–—˜™\u{fffd}›\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{a0}¡¢£₪¥¦§¨©×«¬\u{ad}®¯°±²³´µ¶·¸¹÷»¼½¾¿\u{5b0}\u{5b1}\u{5b2}\u{5b3}\u{5b4}\u{5b5}\u{5b6}\u{5b7}\u{5b8}\u{5b9}\u{5ba}\u{5bb}\u{5bc}\u{5bd}־\u{5bf}׀\u{5c1}\u{5c2}׃װױײ׳״\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}\u{fffd}אבגדהוזחטיךכלםמןנסעףפץצקרשת\u{fffd}\u{fffd}\u{200e}\u{200f}\u{fffd}"),
++    (1256, "€پ‚ƒ„…†‡ˆ‰ٹ‹Œچژڈگ‘’“”•–—ک™ڑ›œ\u{200c}\u{200d}ں\u{a0}،¢£¤¥¦§¨©ھ«¬\u{ad}®¯°±²³´µ¶·¸¹؛»¼½¾؟ہءآأؤإئابةتثجحخدذرزسشصض×طظعغـفقكàلâمنهوçèéêëىيîï\u{64b}\u{64c}\u{64d}\u{64e}ô\u{64f}\u{650}÷\u{651}ù\u{652}ûü\u{200e}\u{200f}ے"),
++    (1257, "€\u{fffd}‚\u{fffd}„…†‡\u{fffd}‰\u{fffd}‹\u{fffd}¨ˇ¸\u{fffd}‘’“”•–—\u{fffd}™\u{fffd}›\u{fffd}¯˛\u{fffd}\u{a0}\u{fffd}¢£¤\u{fffd}¦§Ø©Ŗ«¬\u{ad}®Æ°±²³´µ¶·ø¹ŗ»¼½¾æĄĮĀĆÄÅĘĒČÉŹĖĢĶĪĻŠŃŅÓŌÕÖ×ŲŁŚŪÜŻŽßąįāćäåęēčéźėģķīļšńņóōõö÷ųłśūüżž˙"),
++    (1258, "€\u{fffd}‚ƒ„…†‡ˆ‰\u{fffd}‹Œ\u{fffd}\u{fffd}\u{fffd}\u{fffd}‘’“”•–—˜™\u{fffd}›œ\u{fffd}\u{fffd}Ÿ\u{a0}¡¢£¤¥¦§¨©ª«¬\u{ad}®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂĂÄÅÆÇÈÉÊË\u{300}ÍÎÏĐÑ\u{309}ÓÔƠÖ×ØÙÚÛÜƯ\u{303}ßàáâăäåæçèéêë\u{301}íîïđñ\u{323}óôơö÷øùúûüư₫ÿ"),
++];
++
++/// 🧩️ How the bytes of a value line become text.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) enum Encoding {
++    Utf8,
++    Single(u16, &'static str),
++    Double(u16),
++    Unknown,
++}
++
++impl Default for Encoding {
++    fn default() -> Self {
++        Self::of("ANSI_1252")
++    }
++}
++
++/// 🔲️ The stand-in of bytes that are not decoded.
++fn boxed(code: u16) -> char {
++    char::from_u32(0xF0000 + u32::from(code)).unwrap_or(char::REPLACEMENT_CHARACTER)
++}
++
++/// 🕵️ Whether the text holds a character that was not decoded.
++pub(super) fn undecoded(text: &str) -> bool {
++    text.chars().any(|character| character == char::REPLACEMENT_CHARACTER || ('\u{F0000}'..='\u{FFFFF}').contains(&character))
++}
++
++impl Encoding {
++    /// 🧲️ The encoding a `$DWGCODEPAGE` value such as `ANSI_1252` names.
++    pub(super) fn of(name: &str) -> Self {
++        let name = name.trim().to_ascii_uppercase();
++        if name == "UTF-8" || name == "UTF8" {
++            return Self::Utf8;
++        }
++        let digits = name.trim_start_matches(|character: char| !character.is_ascii_digit());
++        let page: u16 = match digits.parse() {
++            Ok(page) => page,
++            Err(_) if name.is_empty() || name == "ASCII" => 1252,
++            Err(_) => return Self::Unknown,
++        };
++        match SINGLE.iter().find(|(single, _)| *single == page) {
++            Some((single, table)) if name.starts_with("ANSI") => Self::Single(*single, *table),
++            _ if matches!(page, 932 | 936 | 949 | 950) => Self::Double(page),
++            _ => Self::Unknown,
++        }
++    }
++
++    /// 🔡️ The character of one byte.
++    pub(super) fn byte(self, byte: u8) -> char {
++        match self {
++            _ if byte.is_ascii() => char::from(byte),
++            Self::Utf8 => char::from(byte),
++            Self::Single(_, table) => table.chars().nth(usize::from(byte - 0x80)).filter(|character| *character != char::REPLACEMENT_CHARACTER).unwrap_or_else(|| boxed(u16::from(byte))),
++            Self::Double(_) | Self::Unknown => boxed(u16::from(byte)),
++        }
++    }
++
++    /// 📖️ The text of the bytes of one line.
++    pub(super) fn decode(self, bytes: &[u8]) -> String {
++        if bytes.is_ascii() || self == Self::Utf8 {
++            return String::from_utf8_lossy(bytes).into_owned();
++        }
++        let Self::Double(page) = self else { return bytes.iter().map(|byte| self.byte(*byte)).collect() };
++        let mut text = String::with_capacity(bytes.len());
++        let mut rest = bytes.iter().copied();
++        while let Some(first) = rest.next() {
++            let leads = if page == 932 { matches!(first, 0x81..=0x9F | 0xE0..=0xFC) } else { matches!(first, 0x81..=0xFE) };
++            text.push(match leads.then(|| rest.next()).flatten() {
++                Some(second) => boxed(u16::from_be_bytes([first, second])),
++                None => self.byte(first),
++            });
++        }
++        text
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs
+index 15ae8ce..02394b5 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🦀️.rs
+@@ -1,20 +1,45 @@
+-//! 📐️ A DXF file as a flat line drawing to trace over: polylines per layer in drawing units, with the unit the file states. The file is read incrementally: a chunk may end
+-//! anywhere, records are turned into points as they arrive and only block definitions are kept as entities.
++//! 🪛️ A DXF file as a line drawing to trace over: polylines and texts per layer in drawing units, with their colours and dash patterns and the unit the file states.
++//! The file is read incrementally: a chunk may end anywhere, records are turned into points as they arrive and only block definitions are kept.
+ //!
+-//! Read: LINE, ARC, CIRCLE, POLYLINE, LWPOLYLINE (with bulges), SOLID, INSERT of blocks (nested; layer "0" takes the layer of the insert), mirrored extrusion
+-//! (230 = -1) and `$INSUNITS`. Every other entity is counted in [`DxfDrawing::skipped`].
++//! Read: LINE, ARC, CIRCLE, ELLIPSE, SPLINE, POLYLINE and LWPOLYLINE (with bulges), LEADER, SOLID, TRACE, 3DFACE, HATCH (boundaries), TEXT, ATTRIB, MTEXT, INSERT of
++//! blocks (nested, in rows and columns; layer "0" takes the layer of the insert), DIMENSION (its anonymous block), mirrored extrusion (230 = -1), the `LAYER` and `LTYPE` tables,
++//! `$INSUNITS`, `$LTSCALE`, `$DWGCODEPAGE` and `$ACADVER`. Every other entity is counted in [`DxfDrawing::skipped`], what is left out on purpose in [`DxfLeftOut`].
++//!
++//! A reader that must not hold the drawing takes [`DxfPiece`]s as they arrive: the paths of each block once per variant, its inserts with their matrix, and the other
++//! paths and texts.
+ //!
+ //! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-235B22E0-A567-4CF6-92D3-38A2306D73F3 — DXF reference.
+ 
+-use super::{build_entity, build_vertex};
+-use crate::standards::v_r12::subsets::any::schema::snapshot::{DxfEntity, DxfPolyline, DxfTag, DxfValue, DxfVertex};
++#[path = "🧱️blocks/🦀️.rs"]
++mod blocks;
++#[path = "🔤️code-pages/🦀️.rs"]
++mod codepages;
++#[path = "🌀️curves/🦀️.rs"]
++mod curves;
++#[path = "🧩️entities/🦀️.rs"]
++mod entities;
++#[path = "🎨️styles/🦀️.rs"]
++mod styles;
++#[path = "✍️text/🦀️.rs"]
++mod text;
++
++pub use blocks::DxfBlockPaths;
++pub use styles::{aci_colour, DxfStyle, DxfStyling};
++pub use text::{DxfText, GLYPH_ADVANCE};
++
++use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use blocks::{count, segments_of, Block, Blocks, Item, Placement, Use};
++use codepages::{undecoded, Encoding};
++use entities::{number, shapes, Outline, Shape};
+ use std::collections::BTreeMap;
++use styles::{Look, Tables};
++use text::named;
+ 
+-/// 📏️ The most straight segments a drawing keeps; what follows is dropped and reported by [`DxfDrawing::truncated`].
+-pub const MAX_SEGMENTS: usize = 500_000;
+-/// 📏️ The largest angle one straight segment of a flattened arc spans, in degrees.
++/// 🪝️ The most straight segments of one block or of a whole [`DxfDrawing`]; what follows is dropped and reported as truncated.
++pub const MAX_SEGMENTS: usize = 5_000_000;
++/// 🧯️ The largest angle one straight segment of a flattened curve spans, in degrees.
+ pub const ARC_STEP_DEGREES: f64 = 5.0;
+-/// 📏️ The deepest nesting of block inserts that is expanded.
++/// 🪜️ The deepest nesting of block inserts that is expanded.
+ pub const BLOCK_DEPTH: usize = 8;
+ const RECORD_TAGS: usize = 1_000_000;
+ const LINE_BYTES: usize = 64 * 1024;
+@@ -26,40 +51,53 @@ pub struct DxfPath {
+     pub points: Vec<[f64; 2]>,
+ }
+ 
+-/// 📐️ What a DXF file draws.
++/// 🫥️ The objects left out on purpose.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct DxfLeftOut {
++    /// 🪤️ On layers that are off or frozen, or invisible.
++    pub hidden: usize,
++    /// 📄️ In paper space.
++    pub layout: usize,
++    /// ❔️ Texts and names with a character of a code page that is not decoded.
++    pub undecoded: usize,
++}
++
++impl DxfLeftOut {
++    fn add(&mut self, other: &Self) {
++        self.hidden = self.hidden.saturating_add(other.hidden);
++        self.layout = self.layout.saturating_add(other.layout);
++        self.undecoded = self.undecoded.saturating_add(other.undecoded);
++    }
++}
++
++/// 🧰️ What a DXF file draws.
+ #[derive(Debug, Default, PartialEq)]
+ pub struct DxfDrawing {
+-    /// 📏️ The metres per drawing unit that `$INSUNITS` states, a proposal for the scale.
++    /// 🪫️ The metres per drawing unit that `$INSUNITS` states, a proposal for the scale.
+     pub unit_metres: Option<f64>,
+     pub layers: BTreeMap<String, Vec<DxfPath>>,
++    pub texts: BTreeMap<String, Vec<DxfText>>,
+     pub segments: usize,
+     pub skipped: BTreeMap<String, usize>,
++    pub left_out: DxfLeftOut,
+     pub truncated: bool,
+ }
+ 
+-/// 🧭️ An affine placement `[a c e; b d f]`.
+-#[derive(Clone, Copy)]
+-struct Placement([f64; 6]);
+-
+-impl Placement {
+-    const IDENTITY: Self = Self([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+-
+-    fn apply(&self, [x, y]: [f64; 2]) -> [f64; 2] {
+-        let [a, b, c, d, e, f] = self.0;
+-        [a * x + c * y + e, b * x + d * y + f]
+-    }
+-
+-    fn then(&self, inner: [f64; 6]) -> Self {
+-        let [a, b, c, d, e, f] = self.0;
+-        let [p, q, r, s, t, u] = inner;
+-        Self([a * p + c * q, b * p + d * q, a * r + c * s, b * r + d * s, a * t + c * u + e, b * t + d * u + f])
+-    }
++/// 🚚️ One finished part of a drawing. A block comes once, before its first insert.
++#[derive(Clone, Debug, PartialEq)]
++pub enum DxfPiece {
++    Paths { layer: String, style: DxfStyling, paths: Vec<DxfPath> },
++    Texts { layer: String, style: DxfStyling, texts: Vec<DxfText> },
++    Block(DxfBlockPaths),
++    Insert { block: String, layer: String, style: DxfStyling, matrix: [f64; 6] },
+ }
+ 
+-#[derive(Default)]
+-struct Block {
+-    base: [f64; 2],
+-    entities: Vec<DxfEntity>,
++/// 🪪️ The properties every entity states.
++struct Stamp {
++    layer: String,
++    look: Look,
++    paper: bool,
++    invisible: bool,
+ }
+ 
+ /// 🌊️ The state of one reading between two chunks.
+@@ -70,15 +108,27 @@ pub struct DxfDrawingCursor {
+     kind: String,
+     body: Vec<DxfTag>,
+     section: String,
+-    block: Option<(String, Block)>,
+-    blocks: BTreeMap<String, Block>,
+-    polyline: Option<DxfPolyline>,
+-    drawing: DxfDrawing,
++    variable: String,
++    unicode: bool,
++    code_page: Encoding,
++    tables: Tables,
++    block: Option<Block>,
++    paper_block: bool,
++    blocks: Blocks,
++    polyline: Option<(Stamp, Outline)>,
++    /// 📎️ The insert whose attributes follow; nothing inside when it is left out itself.
++    owner: Option<Option<Use>>,
++    unit_metres: Option<f64>,
++    pieces: Vec<DxfPiece>,
++    skipped: BTreeMap<String, usize>,
++    left: DxfLeftOut,
++    segments: usize,
++    truncated: bool,
+     started: bool,
+     done: bool,
+ }
+ 
+-/// 📏️ The metres per unit of an `$INSUNITS` value.
++/// ⚖️ The metres per unit of an `$INSUNITS` value.
+ fn unit_metres(code: i64) -> Option<f64> {
+     Some(match code {
+         1 => 0.0254,
+@@ -101,148 +151,80 @@ fn unit_metres(code: i64) -> Option<f64> {
+     })
+ }
+ 
+-fn number(tags: &[DxfTag], code: i32) -> Option<f64> {
+-    tags.iter().find(|tag| tag.code == code).and_then(|tag| tag.value.parse().ok()).filter(|value: &f64| value.is_finite())
+-}
+-
+-fn text(tags: &[DxfTag], code: i32) -> &str {
+-    tags.iter().find(|tag| tag.code == code).map_or("", |tag| tag.value.as_str())
+-}
+-
+-/// 🪞️ Whether the entity lies in a mirrored plane (extrusion direction straight down), which negates its x.
+-fn mirrored(codes: &[(i32, DxfValue)]) -> bool {
+-    codes.iter().any(|(code, value)| {
+-        *code == 230
+-            && match value {
+-                DxfValue::Double { value } => *value < 0.0,
+-                DxfValue::Int { value } => *value < 0,
+-                DxfValue::Str { value } => value.starts_with('-'),
+-                DxfValue::Point { .. } => false,
++impl DxfDrawing {
++    /// 🪙️ Adds a piece, expanding an insert with the blocks seen before it.
++    fn take(&mut self, piece: DxfPiece, blocks: &mut BTreeMap<String, DxfBlockPaths>) {
++        match piece {
++            DxfPiece::Block(block) => {
++                blocks.insert(block.name.clone(), block);
+             }
+-    })
+-}
++            DxfPiece::Paths { layer, paths, .. } => paths.into_iter().for_each(|path| self.add(&layer, path)),
++            DxfPiece::Texts { layer, texts, .. } => self.texts.entry(layer).or_default().extend(texts),
++            DxfPiece::Insert { block, layer, matrix, .. } => {
++                let Some(block) = blocks.get(&block) else { return };
++                let placed = Placement(matrix);
++                for (own, _, path) in &block.paths {
++                    self.add(if own == "0" { &layer } else { own }, placed.path(path));
++                }
++                for (own, _, text) in &block.texts {
++                    self.texts.entry(if own == "0" { layer.clone() } else { own.clone() }).or_default().push(placed.text(text));
++                }
++                for (kind, times) in &block.skipped {
++                    let known = self.skipped.entry(kind.clone()).or_default();
++                    *known = known.saturating_add(*times);
++                }
++            }
++        }
++    }
+ 
+-/// 🌀️ The points of an arc from `start` over `sweep` degrees, both ends included.
+-fn arc(center: [f64; 2], radius: f64, start: f64, sweep: f64) -> Vec<[f64; 2]> {
+-    let steps = ((sweep.abs() / ARC_STEP_DEGREES).ceil() as usize).clamp(1, 360);
+-    (0..=steps).map(|step| (start + sweep * step as f64 / steps as f64).to_radians()).map(|angle| [center[0] + radius * angle.cos(), center[1] + radius * angle.sin()]).collect()
++    fn add(&mut self, layer: &str, path: DxfPath) {
++        let segments = segments_of(&path);
++        if self.truncated || self.segments + segments > MAX_SEGMENTS {
++            self.truncated = true;
++            return;
++        }
++        self.segments += segments;
++        self.layers.entry(layer.to_string()).or_default().push(path);
++    }
+ }
+ 
+-/// 🌜️ The points after `from` up to and including `to` of a polyline segment with `bulge`, the tangent of a quarter of its sweep.
+-fn bulged(from: [f64; 2], to: [f64; 2], bulge: f64) -> Vec<[f64; 2]> {
+-    let chord = [to[0] - from[0], to[1] - from[1]];
+-    if bulge == 0.0 || !bulge.is_finite() || chord == [0.0, 0.0] {
+-        return vec![to];
++impl DxfDrawingCursor {
++    /// 📊️ The segments drawn so far, those of every insert counted.
++    pub fn segments(&self) -> usize {
++        self.segments
+     }
+-    let offset = (1.0 / bulge - bulge) / 4.0;
+-    let center = [(from[0] + to[0]) / 2.0 - offset * chord[1], (from[1] + to[1]) / 2.0 + offset * chord[0]];
+-    let radius = (from[0] - center[0]).hypot(from[1] - center[1]);
+-    let start = (from[1] - center[1]).atan2(from[0] - center[0]).to_degrees();
+-    let mut points = arc(center, radius, start, 4.0 * bulge.atan().to_degrees());
+-    points.remove(0);
+-    if let Some(last) = points.last_mut() {
+-        *last = to;
++
++    /// 🧫️ The metres per drawing unit that `$INSUNITS` states, known once the header is read.
++    pub fn unit_metres(&self) -> Option<f64> {
++        self.unit_metres
+     }
+-    points
+-}
+ 
+-/// 📈️ The light polyline of an `LWPOLYLINE` record as the polyline the entity walk reads.
+-fn light_polyline(tags: &[DxfTag]) -> DxfPolyline {
+-    let mut polyline = DxfPolyline { vertices: Vec::new(), closed: false, layer: text(tags, 8).to_string(), unknown_group_codes: Vec::new() };
+-    for tag in tags {
+-        let value: f64 = tag.value.parse().unwrap_or(0.0);
+-        match tag.code {
+-            10 => polyline.vertices.push(DxfVertex { x: value, ..DxfVertex::default() }),
+-            20 => polyline.vertices.last_mut().into_iter().for_each(|vertex| vertex.y = value),
+-            42 => polyline.vertices.last_mut().into_iter().for_each(|vertex| vertex.bulge = value),
+-            70 => polyline.closed = value as i64 & 1 == 1,
+-            230 => polyline.unknown_group_codes.push((230, DxfValue::Double { value })),
+-            _ => {}
+-        }
++    /// 🪬️ The entities not drawn so far, by kind.
++    pub fn skipped(&self) -> &BTreeMap<String, usize> {
++        &self.skipped
+     }
+-    polyline
+-}
+ 
+-impl DxfDrawing {
+-    fn add(&mut self, layer: &str, placement: Placement, mirror: bool, closed: bool, points: Vec<[f64; 2]>) {
+-        let segments = points.len().saturating_sub(1) + usize::from(closed);
+-        if segments == 0 {
+-            return;
+-        }
+-        if self.segments + segments > MAX_SEGMENTS {
+-            self.truncated = true;
+-            return;
+-        }
+-        self.segments += segments;
+-        let sign = if mirror { -1.0 } else { 1.0 };
+-        let points = points.into_iter().map(|[x, y]| placement.apply([sign * x, y])).collect();
+-        self.layers.entry(layer.to_string()).or_default().push(DxfPath { closed, points });
++    /// 🧸️ The objects left out on purpose so far, those of every insert counted.
++    pub fn left_out(&self) -> &DxfLeftOut {
++        &self.left
+     }
+ 
+-    fn skip(&mut self, kind: &str) {
+-        *self.skipped.entry(kind.to_string()).or_default() += 1;
++    /// 🪅️ The colour and pattern of a layer by the `LAYER` table; the default when it is not named there.
++    pub fn layer_style(&self, name: &str) -> DxfStyle {
++        self.tables.style(name)
+     }
+ 
+-    fn draw(&mut self, entity: &DxfEntity, blocks: &BTreeMap<String, Block>, placement: Placement, inherited: Option<&str>, depth: usize) {
+-        if self.truncated {
+-            return;
+-        }
+-        let on = |layer: &str| if layer == "0" { inherited.unwrap_or(layer).to_string() } else { layer.to_string() };
+-        match entity {
+-            DxfEntity::Line(line) => self.add(&on(&line.layer), placement, false, false, vec![[line.start[0], line.start[1]], [line.end[0], line.end[1]]]),
+-            DxfEntity::Circle(circle) => {
+-                let mut points = arc([circle.center[0], circle.center[1]], circle.radius.abs(), 0.0, 360.0);
+-                points.pop();
+-                self.add(&on(&circle.layer), placement, mirrored(&circle.unknown_group_codes), true, points);
+-            }
+-            DxfEntity::Arc(curve) => {
+-                let sweep = (curve.end_angle - curve.start_angle).rem_euclid(360.0);
+-                let points = arc([curve.center[0], curve.center[1]], curve.radius.abs(), curve.start_angle, if sweep == 0.0 { 360.0 } else { sweep });
+-                self.add(&on(&curve.layer), placement, mirrored(&curve.unknown_group_codes), false, points);
+-            }
+-            DxfEntity::Polyline(polyline) => {
+-                let Some(first) = polyline.vertices.first() else { return };
+-                let mut points = vec![[first.x, first.y]];
+-                for pair in polyline.vertices.windows(2) {
+-                    points.extend(bulged([pair[0].x, pair[0].y], [pair[1].x, pair[1].y], pair[0].bulge));
+-                }
+-                if let Some(last) = polyline.vertices.last().filter(|_| polyline.closed) {
+-                    points.extend(bulged([last.x, last.y], [first.x, first.y], last.bulge));
+-                    points.pop();
+-                }
+-                self.add(&on(&polyline.layer), placement, mirrored(&polyline.unknown_group_codes), polyline.closed, points);
+-            }
+-            DxfEntity::Solid(solid) => {
+-                let corners = [0, 1, 3, 2].map(|at| [solid.points[at][0], solid.points[at][1]]);
+-                self.add(&on(&solid.layer), placement, mirrored(&solid.unknown_group_codes), true, corners.to_vec());
+-            }
+-            DxfEntity::Insert(insert) => {
+-                let Some(block) = blocks.get(&insert.block_name).filter(|_| depth < BLOCK_DEPTH) else { return self.skip("INSERT") };
+-                let (sine, cosine) = insert.rotation.to_radians().sin_cos();
+-                let [sx, sy] = [insert.scale[0], insert.scale[1]];
+-                let [bx, by] = block.base;
+-                let linear = [cosine * sx, sine * sx, -sine * sy, cosine * sy];
+-                let sign = if mirrored(&insert.unknown_group_codes) { -1.0 } else { 1.0 };
+-                let shift = [insert.position[0] - linear[0] * bx - linear[2] * by, insert.position[1] - linear[1] * bx - linear[3] * by];
+-                let inner = placement.then([sign * linear[0], linear[1], sign * linear[2], linear[3], sign * shift[0], shift[1]]);
+-                let layer = on(&insert.layer);
+-                for child in &block.entities {
+-                    self.draw(child, blocks, inner, Some(&layer), depth + 1);
+-                }
+-            }
+-            DxfEntity::Text(_) => self.skip("TEXT"),
+-            DxfEntity::Other(other) => self.skip(&other.kind),
+-        }
++    /// ✂️ Whether a record or a block grew past its limit.
++    pub fn truncated(&self) -> bool {
++        self.truncated
+     }
+-}
+ 
+-impl DxfDrawingCursor {
+-    /// 📊️ The segments drawn so far.
+-    pub fn segments(&self) -> usize {
+-        self.drawing.segments
++    /// 📤️ Hands out the pieces finished since the last call.
++    pub fn take_pieces(&mut self) -> Vec<DxfPiece> {
++        std::mem::take(&mut self.pieces)
+     }
+ 
+-    /// 📥️ Takes the next chunk of the file.
++    /// 📨️ Takes the next chunk of the file.
+     pub fn push(&mut self, chunk: &[u8]) -> Result<(), String> {
+         for &byte in chunk {
+             if byte == b'\n' {
+@@ -256,85 +238,271 @@ impl DxfDrawingCursor {
+         Ok(())
+     }
+ 
++    fn encoding(&self) -> Encoding {
++        if self.unicode {
++            Encoding::Utf8
++        } else {
++            self.code_page
++        }
++    }
++
+     fn line_ends(&mut self) -> Result<(), String> {
+-        let bytes = std::mem::take(&mut self.line);
+-        let line = String::from_utf8_lossy(&bytes);
+-        let line = line.trim_start_matches('\u{feff}').trim();
++        let mut bytes = std::mem::take(&mut self.line);
++        let read = self.read_line(&bytes);
++        bytes.clear();
++        self.line = bytes;
++        read
++    }
++
++    fn read_line(&mut self, bytes: &[u8]) -> Result<(), String> {
++        let bytes = if self.started { bytes } else { bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes) };
++        let trimmed = bytes.trim_ascii();
+         if !self.started {
+-            if line.starts_with("AC10") {
++            if trimmed.starts_with(b"AC10") {
+                 return Err("DWG is a closed format and is not read: save the drawing as DXF".to_string());
+             }
+-            if line.starts_with("AutoCAD Binary DXF") {
++            if trimmed.starts_with(b"AutoCAD Binary DXF") {
+                 return Err("binary DXF is not read: save the drawing as ASCII DXF".to_string());
+             }
+-            self.started = !line.is_empty();
++            self.started = !trimmed.is_empty();
+         }
+         if self.done {
+             return Ok(());
+         }
+         let Some(code) = self.code.take() else {
+-            if !line.is_empty() {
+-                self.code = Some(line.parse().map_err(|_| format!("dxf: not a group code: {}", line.chars().take(40).collect::<String>()))?);
++            if !trimmed.is_empty() {
++                let code = std::str::from_utf8(trimmed).ok().and_then(|line| line.parse().ok());
++                self.code = Some(code.ok_or_else(|| format!("dxf: not a group code: {}", String::from_utf8_lossy(trimmed).chars().take(40).collect::<String>()))?);
+             }
+             return Ok(());
+         };
++        let value = if matches!(code, 1 | 3) { self.encoding().decode(bytes.strip_suffix(b"\r").unwrap_or(bytes)) } else { self.encoding().decode(trimmed) };
+         if code == 0 {
+             self.record_ends();
+-            self.kind = line.to_string();
++            self.kind = value;
++        } else if self.kind == "SECTION" {
++            self.header(code, value.trim());
+         } else if self.body.len() < RECORD_TAGS {
+-            self.body.push(DxfTag { code, value: line.to_string() });
++            self.body.push(DxfTag { code, value });
++        } else if self.section == "ENTITIES" || self.block.is_some() {
++            self.truncated = true;
+         }
+         Ok(())
+     }
+ 
++    /// 🎛️ Takes the name of a section and the variables of the header as they arrive.
++    fn header(&mut self, code: i32, value: &str) {
++        if code == 2 && self.section.is_empty() {
++            self.section = value.to_string();
++        } else if self.section != "HEADER" {
++        } else if code == 9 {
++            self.variable = value.to_string();
++        } else {
++            let number = value.parse::<f64>().ok().filter(|number| number.is_finite());
++            match (self.variable.as_str(), code) {
++                ("$INSUNITS", 70) => self.unit_metres = number.and_then(|number| unit_metres(number as i64)),
++                ("$LTSCALE", 40) => self.tables.line_type_scale = number.filter(|number| *number > 0.0).unwrap_or(1.0),
++                ("$DWGCODEPAGE", 3) => self.code_page = Encoding::of(value),
++                ("$ACADVER", 1) => self.unicode = value.starts_with("AC") && value >= "AC1021",
++                _ => {}
++            }
++        }
++    }
++
+     fn record_ends(&mut self) {
+         let kind = std::mem::take(&mut self.kind);
+         let body = std::mem::take(&mut self.body);
+         match kind.as_str() {
+-            "" => {}
+-            "SECTION" => {
+-                self.section = text(&body, 2).to_string();
+-                if let Some(at) = body.iter().position(|tag| tag.code == 9 && tag.value == "$INSUNITS") {
+-                    self.drawing.unit_metres = number(&body[at + 1..], 70).and_then(|value| unit_metres(value as i64));
++            "" | "SECTION" => {}
++            "ENDSEC" => {
++                if self.section == "BLOCKS" {
++                    for key in self.blocks.keys() {
++                        self.truncated |= !self.blocks.expand(&key, &self.tables);
++                    }
+                 }
++                self.section.clear();
++                self.variable.clear();
+             }
+-            "ENDSEC" => self.section.clear(),
+             "EOF" => self.done = true,
++            "LTYPE" | "LAYER" if self.section == "TABLES" => self.tables.record(&kind, &body, named),
+             "BLOCK" if self.section == "BLOCKS" => {
++                let name = named(entities::text(&body, 2));
++                self.paper_block = name.to_ascii_uppercase().starts_with("*PAPER_SPACE");
+                 let base = [number(&body, 10).unwrap_or(0.0), number(&body, 20).unwrap_or(0.0)];
+-                self.block = Some((text(&body, 2).to_string(), Block { base, entities: Vec::new() }));
++                self.block = (!self.paper_block).then(|| Block::new(name, base));
+             }
+-            "ENDBLK" => self.blocks.extend(self.block.take()),
+-            _ if self.section == "ENTITIES" || self.block.is_some() => match kind.as_str() {
+-                "POLYLINE" => {
+-                    let mut polyline = light_polyline(&[]);
+-                    polyline.layer = text(&body, 8).to_string();
+-                    polyline.closed = number(&body, 70).is_some_and(|flags| flags as i64 & 1 == 1);
+-                    polyline.unknown_group_codes = number(&body, 230).map(|value| (230, DxfValue::Double { value })).into_iter().collect();
+-                    self.polyline = Some(polyline);
++            "ENDBLK" => {
++                if let Some(block) = self.block.take() {
++                    self.blocks.define(block);
+                 }
+-                "VERTEX" => self.polyline.iter_mut().for_each(|polyline| polyline.vertices.push(build_vertex(&body))),
+-                "SEQEND" => {
+-                    if let Some(polyline) = self.polyline.take() {
+-                        self.entity(DxfEntity::Polyline(polyline));
++                self.paper_block = false;
++                self.polyline = None;
++                self.owner = None;
++            }
++            _ if self.section == "ENTITIES" || self.block.is_some() || self.paper_block => self.object(&kind, &body),
++            _ => {}
++        }
++    }
++
++    fn stamp(&mut self, tags: &[DxfTag]) -> Stamp {
++        let layer = self.tables.spelled(&named(entities::text(tags, 8)));
++        let look = self.tables.look(tags, named);
++        Stamp { layer, look, paper: number(tags, 67) == Some(1.0), invisible: number(tags, 60) == Some(1.0) }
++    }
++
++    fn object(&mut self, kind: &str, tags: &[DxfTag]) {
++        let tags = &tags[..tags.iter().position(|tag| tag.code == 101).unwrap_or(tags.len())];
++        match kind {
++            "VERTEX" => return self.polyline.iter_mut().for_each(|(_, outline)| outline.vertex(tags)),
++            "SEQEND" => {
++                self.owner = None;
++                if let Some((stamp, outline)) = self.polyline.take() {
++                    if self.admits(&stamp) {
++                        self.draw(&stamp, outline.finish());
+                     }
+                 }
+-                "LWPOLYLINE" => self.entity(DxfEntity::Polyline(light_polyline(&body))),
+-                _ => self.entity(build_entity(&kind, &body)),
+-            },
++                return;
++            }
++            "ATTDEF" | "VIEWPORT" => return,
+             _ => {}
+         }
++        if kind != "ATTRIB" {
++            self.owner = None;
++        }
++        let stamp = self.stamp(tags);
++        let mesh = kind == "POLYLINE" && number(tags, 70).is_some_and(|flags| flags as i64 & 80 != 0);
++        match kind {
++            "POINT" if stamp.layer.eq_ignore_ascii_case("DEFPOINTS") => {}
++            "POLYLINE" if !mesh => self.polyline = Some((stamp, Outline::header(tags))),
++            "INSERT" => self.insert(stamp, tags, false),
++            "DIMENSION" | "ARC_DIMENSION" | "LARGE_RADIAL_DIMENSION" => self.insert(stamp, tags, true),
++            "ATTRIB" => self.attribute(stamp, tags),
++            _ => {
++                if self.admits(&stamp) {
++                    match shapes(kind, tags, self.encoding()) {
++                        Some(shapes) => self.draw(&stamp, shapes),
++                        None => count(self.block.as_mut().map_or(&mut self.skipped, |block| &mut block.skipped), kind),
++                    }
++                }
++            }
++        }
++    }
++
++    /// 🧾️ Where the objects left out are counted: with the block being read, else with the drawing.
++    fn tally(&mut self) -> &mut DxfLeftOut {
++        self.block.as_mut().map_or(&mut self.left, |block| &mut block.left)
++    }
++
++    /// 🚦️ Whether an object is in model space and visible; else it is counted.
++    fn shown(&mut self, stamp: &Stamp) -> bool {
++        if self.paper_block || stamp.paper {
++            self.tally().layout += 1;
++            false
++        } else if stamp.invisible {
++            self.tally().hidden += 1;
++            false
++        } else {
++            true
++        }
++    }
++
++    /// 🛂️ [`Self::shown`] on a layer that is drawn; inside a block layer `0` is decided by the insert.
++    fn admits(&mut self, stamp: &Stamp) -> bool {
++        if !self.shown(stamp) {
++            return false;
++        }
++        let hidden = !(self.block.is_some() && stamp.layer == "0") && self.tables.hidden(&stamp.layer);
++        if hidden {
++            self.tally().hidden += 1;
++        }
++        !hidden
+     }
+ 
+-    fn entity(&mut self, entity: DxfEntity) {
++    fn insert(&mut self, stamp: Stamp, tags: &[DxfTag], dimension: bool) {
++        let attributed = !dimension && number(tags, 66) == Some(1.0);
++        if !self.shown(&stamp) {
++            self.owner = attributed.then_some(None);
++            return;
++        }
++        let name = named(entities::text(tags, 2));
++        if undecoded(&name) || undecoded(&stamp.layer) {
++            self.tally().undecoded += 1;
++        }
++        let insert = Use::new(tags, name, stamp.layer, stamp.look, dimension);
++        let frozen = self.tables.frozen(&insert.layer) && !(self.block.is_some() && insert.layer == "0");
++        self.owner = attributed.then(|| (!frozen).then(|| insert.clone()));
+         match &mut self.block {
+-            Some((_, block)) => block.entities.push(entity),
+-            None => self.drawing.draw(&entity, &self.blocks, Placement::IDENTITY, None, 0),
++            Some(block) => block.nested.push(insert),
++            None => self.place(&insert),
+         }
+     }
+ 
+-    /// 🏁️ The drawing of the whole file.
+-    pub fn finish(mut self) -> Result<DxfDrawing, String> {
++    /// 🧺️ An attribute of the insert before it, or a loose one.
++    fn attribute(&mut self, mut stamp: Stamp, tags: &[DxfTag]) {
++        stamp.invisible |= number(tags, 70).is_some_and(|flags| flags as i64 & 1 == 1);
++        match &self.owner {
++            Some(None) => stamp.invisible = true,
++            Some(Some(insert)) => {
++                stamp.look = self.tables.held(&stamp.look, &stamp.layer, &insert.look, &insert.layer, self.block.is_none());
++                if stamp.layer == "0" {
++                    stamp.layer.clone_from(&insert.layer);
++                }
++            }
++            None => {}
++        }
++        if self.admits(&stamp) {
++            let shapes = shapes("ATTRIB", tags, self.encoding()).unwrap_or_default();
++            self.draw(&stamp, shapes);
++        }
++    }
++
++    fn draw(&mut self, stamp: &Stamp, shapes: Vec<Shape>) {
++        if !shapes.is_empty() && (undecoded(&stamp.layer) || shapes.iter().any(|shape| matches!(shape, Shape::Text(text) if undecoded(&text.text)))) {
++            self.tally().undecoded += 1;
++        }
++        for shape in shapes {
++            if let Some(block) = &mut self.block {
++                self.truncated |= !block.add(Item { layer: stamp.layer.clone(), look: stamp.look.clone(), shape });
++                continue;
++            }
++            let style = self.tables.styling(&stamp.look, &stamp.layer, true);
++            match shape {
++                Shape::Path(path) => {
++                    self.segments += segments_of(&path);
++                    match self.pieces.last_mut() {
++                        Some(DxfPiece::Paths { layer, style: last, paths }) if *layer == stamp.layer && *last == style => paths.push(path),
++                        _ => self.pieces.push(DxfPiece::Paths { layer: stamp.layer.clone(), style, paths: vec![path] }),
++                    }
++                }
++                Shape::Text(text) => match self.pieces.last_mut() {
++                    Some(DxfPiece::Texts { layer, style: last, texts }) if *layer == stamp.layer && *last == style => texts.push(text),
++                    _ => self.pieces.push(DxfPiece::Texts { layer: stamp.layer.clone(), style, texts: vec![text] }),
++                },
++            }
++        }
++    }
++
++    fn place(&mut self, insert: &Use) {
++        if self.tables.frozen(&insert.layer) {
++            self.left.hidden += 1;
++            return;
++        }
++        if self.segments > MAX_SEGMENTS || !self.blocks.repeats(insert) {
++            self.truncated = true;
++            return;
++        }
++        self.truncated |= !self.blocks.expand(&insert.block.to_lowercase(), &self.tables);
++        let Some(placed) = self.blocks.place(insert, &self.tables, &mut self.left) else { return count(&mut self.skipped, insert.kind) };
++        self.pieces.extend(placed.first.map(DxfPiece::Block));
++        let style = self.tables.styling(&insert.look, &insert.layer, true);
++        for matrix in placed.matrices {
++            self.segments += placed.segments;
++            self.pieces.push(DxfPiece::Insert { block: placed.name.clone(), layer: insert.layer.clone(), style: style.clone(), matrix });
++        }
++    }
++
++    /// 🔚️ Reads what is left of the last chunk and checks that the file is whole.
++    pub fn close(&mut self) -> Result<(), String> {
+         if !self.line.is_empty() {
+             self.line_ends()?;
+         }
+@@ -342,11 +510,22 @@ impl DxfDrawingCursor {
+         if !self.done {
+             return Err("dxf: the file is cut off before EOF".to_string());
+         }
+-        Ok(self.drawing)
++        Ok(())
++    }
++
++    /// 🏁️ The drawing of the whole file from the pieces not taken before.
++    pub fn finish(mut self) -> Result<DxfDrawing, String> {
++        self.close()?;
++        let mut drawing = DxfDrawing { unit_metres: self.unit_metres, skipped: std::mem::take(&mut self.skipped), left_out: self.left, truncated: self.truncated, ..DxfDrawing::default() };
++        let mut blocks = BTreeMap::new();
++        for piece in self.pieces {
++            drawing.take(piece, &mut blocks);
++        }
++        Ok(drawing)
+     }
+ }
+ 
+-/// 📐️ The drawing of a whole file held in memory.
++/// 🧃️ The drawing of a whole file held in memory.
+ pub fn dxf_drawing(bytes: &[u8]) -> Result<DxfDrawing, String> {
+     let mut cursor = DxfDrawingCursor::default();
+     cursor.push(bytes)?;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs
+new file mode 100644
+index 0000000..8bd774e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧩️entities/🦀️.rs
+@@ -0,0 +1,320 @@
++//! 🪵️ What one record other than an insert draws, in the coordinates it is written in.
++//!
++//! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-7D07C886-FD1D-4A0C-A7AB-B4D21F18E484 — entity group codes.
++
++use super::codepages::Encoding;
++use super::curves::{arc, bulged, ellipse, nurbs, parameter};
++use super::text::{line, paragraphs, DxfText};
++use super::DxfPath;
++use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use std::f64::consts::TAU;
++
++/// 🔷️ One thing drawn.
++#[derive(Clone, Debug)]
++pub(super) enum Shape {
++    Path(DxfPath),
++    Text(DxfText),
++}
++
++/// 🦴️ A polyline between `POLYLINE` or `LWPOLYLINE` and its end.
++#[derive(Default)]
++pub(super) struct Outline {
++    pub vertices: Vec<([f64; 2], f64)>,
++    pub closed: bool,
++    pub mirrored: bool,
++}
++
++/// 🧳️ The first finite number of a code.
++pub(super) fn number(tags: &[DxfTag], code: i32) -> Option<f64> {
++    tags.iter().find(|tag| tag.code == code).and_then(|tag| tag.value.trim().parse().ok()).filter(|value: &f64| value.is_finite())
++}
++
++/// 🪶️ The first string of a code, its spaces kept.
++pub(super) fn raw(tags: &[DxfTag], code: i32) -> &str {
++    tags.iter().find(|tag| tag.code == code).map_or("", |tag| tag.value.as_str())
++}
++
++/// 🧢️ The first string of a code without the spaces around it.
++pub(super) fn text(tags: &[DxfTag], code: i32) -> &str {
++    raw(tags, code).trim()
++}
++
++/// 🪞️ Whether the entity lies in a mirrored plane (extrusion direction straight down), which negates its x.
++pub(super) fn mirrored(tags: &[DxfTag]) -> bool {
++    number(tags, 230).is_some_and(|z| z < 0.0)
++}
++
++/// 📍️ The point of the codes `10 + at` and `20 + at`.
++fn point(tags: &[DxfTag], at: i32) -> [f64; 2] {
++    [number(tags, 10 + at).unwrap_or(0.0), number(tags, 20 + at).unwrap_or(0.0)]
++}
++
++/// 🎋️ A path, unless it has too few points; `flip` negates x.
++fn path(closed: bool, mut points: Vec<[f64; 2]>, flip: bool) -> Vec<Shape> {
++    if points.len() + usize::from(closed) < 2 || points.iter().any(|point| !(point[0].is_finite() && point[1].is_finite())) {
++        return Vec::new();
++    }
++    if flip {
++        points.iter_mut().for_each(|point| point[0] = -point[0]);
++    }
++    vec![Shape::Path(DxfPath { closed, points })]
++}
++
++impl Outline {
++    /// 📈️ The outline of an `LWPOLYLINE` record.
++    pub(super) fn light(tags: &[DxfTag]) -> Self {
++        let mut outline = Self::header(tags);
++        for tag in tags {
++            let value = tag.value.parse().ok().filter(|value: &f64| value.is_finite()).unwrap_or(0.0);
++            match tag.code {
++                10 => outline.vertices.push(([value, 0.0], 0.0)),
++                20 => outline.vertices.last_mut().into_iter().for_each(|vertex| vertex.0[1] = value),
++                42 => outline.vertices.last_mut().into_iter().for_each(|vertex| vertex.1 = value),
++                _ => {}
++            }
++        }
++        outline
++    }
++
++    /// 🎩️ The outline a `POLYLINE` record opens.
++    pub(super) fn header(tags: &[DxfTag]) -> Self {
++        Self { vertices: Vec::new(), closed: number(tags, 70).is_some_and(|flags| flags as i64 & 1 == 1), mirrored: mirrored(tags) }
++    }
++
++    /// 📌️ Takes a `VERTEX` record; spline frame points and face records of a mesh are no vertices.
++    pub(super) fn vertex(&mut self, tags: &[DxfTag]) {
++        let flags = number(tags, 70).unwrap_or(0.0) as i64;
++        if flags & 16 == 0 && (flags & 128 == 0 || flags & 64 != 0) {
++            self.vertices.push((point(tags, 0), number(tags, 42).unwrap_or(0.0)));
++        }
++    }
++
++    /// 🪕️ The path of the outline.
++    pub(super) fn finish(self) -> Vec<Shape> {
++        let Some(&(first, _)) = self.vertices.first() else { return Vec::new() };
++        let mut points = vec![first];
++        for pair in self.vertices.windows(2) {
++            points.extend(bulged(pair[0].0, pair[1].0, pair[0].1));
++        }
++        if let Some(&(last, bulge)) = self.vertices.last().filter(|_| self.closed) {
++            points.extend(bulged(last, first, bulge));
++            points.pop();
++        }
++        path(self.closed, points, self.mirrored)
++    }
++}
++
++/// 🥨️ A `SPLINE`: the NURBS of its control points, else the chain of them, else the chain of its fit points.
++fn spline(tags: &[DxfTag]) -> Vec<Shape> {
++    let (mut knots, mut weights, mut controls, mut fits) = (Vec::new(), Vec::new(), Vec::<[f64; 3]>::new(), Vec::<[f64; 2]>::new());
++    for tag in tags {
++        let value = tag.value.parse().ok().filter(|value: &f64| value.is_finite()).unwrap_or(0.0);
++        match tag.code {
++            40 => knots.push(value),
++            41 => weights.push(value),
++            10 => controls.push([value, 0.0, 1.0]),
++            20 => controls.last_mut().into_iter().for_each(|control| control[1] = value),
++            11 => fits.push([value, 0.0]),
++            21 => fits.last_mut().into_iter().for_each(|fit| fit[1] = value),
++            _ => {}
++        }
++    }
++    if weights.len() == controls.len() {
++        controls.iter_mut().zip(weights).for_each(|(control, weight)| control[2] = weight);
++    }
++    let flags = number(tags, 70).unwrap_or(0.0) as i64;
++    let degree = number(tags, 71).unwrap_or(3.0) as usize;
++    let mut points = match nurbs(degree, &knots, &controls) {
++        Some(points) => points,
++        None if controls.is_empty() => fits,
++        None => controls.iter().map(|[x, y, _]| [*x, *y]).collect(),
++    };
++    let closed = flags & 1 != 0;
++    if closed && points.len() > 2 && points.first().zip(points.last()).is_some_and(|(a, b)| close(*a, *b)) {
++        points.pop();
++    }
++    path(closed, points, false)
++}
++
++/// 🤏️ Whether two points are the same but for rounding.
++fn close(a: [f64; 2], b: [f64; 2]) -> bool {
++    (a[0] - b[0]).hypot(a[1] - b[1]) <= 1e-6 + 1e-12 * (a[0].abs() + a[1].abs())
++}
++
++/// 🚶️ The tags of a `HATCH` read in their order.
++struct Walk<'a> {
++    tags: &'a [DxfTag],
++    at: usize,
++}
++
++impl Walk<'_> {
++    fn next_is(&self, code: i32) -> bool {
++        self.tags.get(self.at).is_some_and(|tag| tag.code == code)
++    }
++
++    /// 👣️ The number of the next tag if it has `code`.
++    fn take(&mut self, code: i32) -> Option<f64> {
++        let tag = self.tags.get(self.at).filter(|tag| tag.code == code)?;
++        self.at += 1;
++        Some(tag.value.parse().ok().filter(|value: &f64| value.is_finite()).unwrap_or(0.0))
++    }
++
++    /// 🔭️ The number of the next tag with `code`, whatever lies before it.
++    fn seek(&mut self, code: i32) -> Option<f64> {
++        self.at += self.tags.get(self.at..)?.iter().position(|tag| tag.code == code)?;
++        self.take(code)
++    }
++
++    fn pair(&mut self, x: i32, y: i32) -> Option<[f64; 2]> {
++        Some([self.take(x)?, self.take(y)?])
++    }
++
++    /// 🧷️ One edge of a boundary as its points.
++    fn edge(&mut self) -> Option<Vec<[f64; 2]>> {
++        match self.take(72)? as i64 {
++            1 => Some(vec![self.pair(10, 20)?, self.pair(11, 21)?]),
++            2 => {
++                let (center, radius) = (self.pair(10, 20)?, self.take(40)?.abs());
++                let (start, end) = (self.take(50)?, self.take(51)?);
++                let counter = self.take(73).unwrap_or(1.0) != 0.0;
++                let turned = (end - start).rem_euclid(360.0);
++                let sweep = if turned == 0.0 { 360.0 } else { turned };
++                let mut points = arc(center, radius, if counter { start } else { -end }, sweep);
++                if !counter {
++                    points.reverse();
++                }
++                Some(points)
++            }
++            3 => {
++                let (center, major, ratio) = (self.pair(10, 20)?, self.pair(11, 21)?, self.take(40)?.abs().max(1e-9));
++                let (start, end) = (self.take(50)?, self.take(51)?);
++                let counter = self.take(73).unwrap_or(1.0) != 0.0;
++                let [from, to] = if counter { [start, end] } else { [-end, -start] };
++                let whole = (end - start).abs() >= 360.0 - 1e-9;
++                let [from, to] = if whole { [0.0, TAU] } else { [parameter(from, ratio), parameter(to, ratio)] };
++                let (mut points, closed) = ellipse(center, major, ratio, 1.0, from, to);
++                if closed {
++                    points.extend(points.first().copied());
++                }
++                if !counter {
++                    points.reverse();
++                }
++                Some(points)
++            }
++            4 => self.spline(),
++            _ => None,
++        }
++    }
++
++    fn spline(&mut self) -> Option<Vec<[f64; 2]>> {
++        let degree = self.take(94)? as usize;
++        self.take(73);
++        self.take(74);
++        self.take(95);
++        self.take(96);
++        let (mut knots, mut controls, mut fits) = (Vec::new(), Vec::new(), Vec::new());
++        while let Some(knot) = self.take(40) {
++            knots.push(knot);
++        }
++        while let Some([x, y]) = self.pair(10, 20) {
++            controls.push([x, y, self.take(42).unwrap_or(1.0)]);
++        }
++        let counts_fits = self.next_is(97) && self.tags.get(self.at + 1).is_some_and(|tag| matches!(tag.code, 11 | 12 | 72 | 97));
++        if counts_fits {
++            self.at += 1;
++            while let Some(fit) = self.pair(11, 21) {
++                fits.push(fit);
++            }
++            self.pair(12, 22);
++            self.pair(13, 23);
++        }
++        Some(nurbs(degree, &knots, &controls).unwrap_or_else(|| if controls.is_empty() { fits } else { controls.iter().map(|[x, y, _]| [*x, *y]).collect() }))
++    }
++}
++
++/// 🪟️ The boundaries of a `HATCH`; its pattern and seed points are not read.
++fn hatch(tags: &[DxfTag]) -> Vec<Shape> {
++    let flip = mirrored(tags);
++    let mut walk = Walk { tags, at: 0 };
++    let mut shapes = Vec::new();
++    let paths = walk.seek(91).unwrap_or(0.0) as usize;
++    for _ in 0..paths.min(tags.len()) {
++        let Some(flags) = walk.seek(92) else { break };
++        if flags as i64 & 2 != 0 {
++            let has_bulge = walk.take(72);
++            let mut outline = Outline { vertices: Vec::new(), closed: walk.take(73).is_some_and(|closed| closed != 0.0), mirrored: flip };
++            walk.take(93);
++            while let Some(at) = walk.pair(10, 20) {
++                let bulge = has_bulge.and_then(|_| walk.take(42)).unwrap_or(0.0);
++                outline.vertices.push((at, bulge));
++            }
++            shapes.extend(outline.finish());
++        } else {
++            let edges = walk.take(93).unwrap_or(0.0) as usize;
++            let mut chains: Vec<Vec<[f64; 2]>> = Vec::new();
++            for _ in 0..edges.min(tags.len()) {
++                let Some(points) = walk.edge() else { break };
++                match (chains.last_mut(), points.first()) {
++                    (Some(chain), Some(first)) if chain.last().is_some_and(|last| close(*last, *first)) => chain.extend_from_slice(&points[1..]),
++                    _ => chains.push(points),
++                }
++            }
++            for mut chain in chains {
++                let closed = chain.len() > 2 && chain.first().zip(chain.last()).is_some_and(|(a, b)| close(*a, *b));
++                if closed {
++                    chain.pop();
++                }
++                shapes.extend(path(closed, chain, flip));
++            }
++        }
++    }
++    shapes
++}
++
++/// 🧦️ The visible edges of a `3DFACE`.
++fn face(tags: &[DxfTag]) -> Vec<Shape> {
++    let corners: [[f64; 2]; 4] = [0, 1, 2, 3].map(|at| point(tags, at));
++    let hidden = number(tags, 70).unwrap_or(0.0) as i64 & 15;
++    if hidden == 0 {
++        let mut points = corners.to_vec();
++        points.dedup();
++        return path(true, points, false);
++    }
++    (0..4usize).filter(|&edge| hidden & (1i64 << edge) == 0 && corners[edge] != corners[(edge + 1) % 4]).flat_map(|edge| path(false, vec![corners[edge], corners[(edge + 1) % 4]], false)).collect()
++}
++
++/// ✏️ What a record of `kind` draws, or `None` for a kind that is not drawn.
++pub(super) fn shapes(kind: &str, tags: &[DxfTag], encoding: Encoding) -> Option<Vec<Shape>> {
++    let flip = mirrored(tags);
++    Some(match kind {
++        "LINE" => path(false, vec![point(tags, 0), point(tags, 1)], false),
++        "CIRCLE" => {
++            let mut points = arc(point(tags, 0), number(tags, 40).unwrap_or(0.0).abs(), 0.0, 360.0);
++            points.pop();
++            path(true, points, flip)
++        }
++        "ARC" => {
++            let start = number(tags, 50).unwrap_or(0.0);
++            let sweep = (number(tags, 51).unwrap_or(0.0) - start).rem_euclid(360.0);
++            path(false, arc(point(tags, 0), number(tags, 40).unwrap_or(0.0).abs(), start, if sweep == 0.0 { 360.0 } else { sweep }), flip)
++        }
++        "ELLIPSE" => {
++            let ratio = number(tags, 40).unwrap_or(1.0);
++            let side = if flip { -1.0 } else { 1.0 };
++            let (points, closed) = ellipse(point(tags, 0), point(tags, 1), ratio, side, number(tags, 41).unwrap_or(0.0), number(tags, 42).unwrap_or(TAU));
++            path(closed, points, false)
++        }
++        "LWPOLYLINE" => Outline::light(tags).finish(),
++        "SOLID" | "TRACE" => path(true, [0, 1, 3, 2].map(|at| point(tags, at)).to_vec(), flip),
++        "3DFACE" => face(tags),
++        "LEADER" => {
++            let points = tags.iter().filter(|tag| tag.code == 10).zip(tags.iter().filter(|tag| tag.code == 20)).filter_map(|(x, y)| Some([x.value.parse().ok()?, y.value.parse().ok()?])).collect();
++            path(false, points, false)
++        }
++        "SPLINE" => spline(tags),
++        "HATCH" => hatch(tags),
++        "TEXT" | "ATTRIB" => line(tags, kind == "ATTRIB", encoding).map(Shape::Text).into_iter().collect(),
++        "MTEXT" => paragraphs(tags, encoding).map(Shape::Text).into_iter().collect(),
++        _ => return None,
++    })
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
+index 1292bec..6e652d5 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,48 +1,162 @@
+-//! 🔬️ The drawing of the fixture file, wherever its chunks are cut.
++//! 🔬️ Every case of the fixture file, wherever its chunks are cut.
+ 
+ use super::*;
++use serde_json::{json, Value};
+ 
+-fn fixture() -> serde_json::Value {
+-    serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON")
++fn cases() -> Vec<Value> {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON");
++    fixture["cases"].as_array().expect("cases").clone()
+ }
+ 
+-fn near(point: [f64; 2], expected: &serde_json::Value) -> bool {
+-    (point[0] - expected[0].as_f64().expect("x")).abs() < 1e-9 && (point[1] - expected[1].as_f64().expect("y")).abs() < 1e-9
++/// 🧾️ The file of a case; with `latin1` every character is one byte.
++fn file(case: &Value) -> Vec<u8> {
++    let text: String = case["tags"].as_array().expect("tags").iter().map(|tag| format!("{}\n{}\n", tag[0], tag[1].as_str().expect("value"))).collect();
++    if case["latin1"] == true {
++        text.chars().map(|character| u8::try_from(character).expect("one byte")).collect()
++    } else {
++        text.into_bytes()
++    }
+ }
+ 
+-#[test]
+-fn the_fixture_file_gives_the_expected_layers() {
+-    let fixture = fixture();
+-    let drawing = dxf_drawing(fixture["text"].as_str().expect("text").as_bytes()).expect("reads");
+-    assert_eq!(drawing.unit_metres, fixture["unitMetres"].as_f64());
+-    assert_eq!(drawing.segments as u64, fixture["segments"].as_u64().expect("segments"));
+-    assert_eq!(drawing.skipped.iter().map(|(kind, count)| (kind.clone(), *count as u64)).collect::<Vec<_>>(), fixture["skipped"].as_object().expect("skipped").iter().map(|(kind, count)| (kind.clone(), count.as_u64().expect("count"))).collect::<Vec<_>>());
+-    let layers = fixture["layers"].as_object().expect("layers");
+-    assert_eq!(drawing.layers.len(), layers.len());
+-    for (name, paths) in layers {
+-        let found = &drawing.layers[name];
+-        assert_eq!(found.len(), paths.as_array().expect("paths").len(), "{name}");
++fn read(case: &Value) -> DxfDrawingCursor {
++    let mut cursor = DxfDrawingCursor::default();
++    cursor.push(&file(case)).expect("push");
++    cursor.close().expect("whole");
++    cursor
++}
++
++fn close_to(found: f64, expected: &Value) -> bool {
++    (found - expected.as_f64().expect("number")).abs() < 1e-9
++}
++
++fn near(point: [f64; 2], expected: &Value) -> bool {
++    close_to(point[0], &expected[0]) && close_to(point[1], &expected[1])
++}
++
++fn style(style: &DxfStyle) -> Value {
++    json!({ "colour": style.colour.map(|[red, green, blue]| format!("#{red:02x}{green:02x}{blue:02x}")), "pattern": style.pattern })
++}
++
++fn styling(styling: &DxfStyling) -> Value {
++    match styling {
++        DxfStyling::Layer => json!("layer"),
++        DxfStyling::Insert => json!("insert"),
++        DxfStyling::Own(own) => style(own),
++    }
++}
++
++fn summary(piece: &DxfPiece) -> Value {
++    match piece {
++        DxfPiece::Paths { layer, style, paths } => json!({ "piece": "paths", "layer": layer, "style": styling(style), "count": paths.len() }),
++        DxfPiece::Texts { layer, style, texts } => json!({ "piece": "texts", "layer": layer, "style": styling(style), "count": texts.len() }),
++        DxfPiece::Block(block) => json!({ "piece": "block", "name": block.name, "paths": block.paths.iter().map(|(layer, style, _)| json!({ "layer": layer, "style": styling(style) })).collect::<Vec<_>>(), "texts": block.texts.len() }),
++        DxfPiece::Insert { block, layer, style, .. } => json!({ "piece": "insert", "block": block, "layer": layer, "style": styling(style) }),
++    }
++}
++
++/// 📏️ The distance of a point from a chain.
++fn away(path: &DxfPath, [x, y]: [f64; 2]) -> f64 {
++    path.points
++        .windows(2)
++        .map(|pair| {
++            let [a, b] = [pair[0], pair[1]];
++            let along = [b[0] - a[0], b[1] - a[1]];
++            let length = along[0] * along[0] + along[1] * along[1];
++            let part = if length > 0.0 { (((x - a[0]) * along[0] + (y - a[1]) * along[1]) / length).clamp(0.0, 1.0) } else { 0.0 };
++            (x - a[0] - part * along[0]).hypot(y - a[1] - part * along[1])
++        })
++        .fold(f64::INFINITY, f64::min)
++}
++
++fn assert_paths(drawing: &DxfDrawing, expected: &Value, name: &str) {
++    let layers = expected.as_object().expect("layers");
++    assert_eq!(drawing.layers.keys().collect::<Vec<_>>().len(), layers.len(), "{name}: {:?}", drawing.layers.keys());
++    for (layer, paths) in layers {
++        let found = &drawing.layers[layer];
++        assert_eq!(found.len(), paths.as_array().expect("paths").len(), "{name} {layer}");
+         for (path, expected) in found.iter().zip(paths.as_array().expect("paths")) {
+-            assert_eq!(path.closed, expected["closed"] == true, "{name}");
+-            assert_eq!(path.points.len() as u64, expected["count"].as_u64().expect("count"), "{name}");
+-            assert!(near(path.points[0], &expected["first"]), "{name} {:?}", path.points[0]);
+-            assert!(near(*path.points.last().expect("last"), &expected["last"]), "{name}");
++            assert_eq!(path.closed, expected["closed"] == true, "{name} {layer}");
++            if let Some(count) = expected["count"].as_u64() {
++                assert_eq!(path.points.len() as u64, count, "{name} {layer}");
++            }
++            assert!(near(path.points[0], &expected["first"]), "{name} {layer} {:?}", path.points[0]);
++            assert!(near(*path.points.last().expect("last"), &expected["last"]), "{name} {layer} {:?}", path.points.last());
+             if let Some(through) = expected.get("through") {
+-                assert!(path.points.iter().any(|point| near(*point, through)), "{name}");
++                assert!(path.points.iter().any(|point| near(*point, through)), "{name} {layer}");
++            }
++        }
++    }
++}
++
++fn assert_texts(drawing: &DxfDrawing, expected: &Value, name: &str) {
++    let layers = expected.as_object().expect("texts");
++    assert_eq!(drawing.texts.len(), layers.len(), "{name}: {:?}", drawing.texts);
++    for (layer, texts) in layers {
++        let found = &drawing.texts[layer];
++        assert_eq!(found.len(), texts.as_array().expect("texts").len(), "{name} {layer}");
++        for (text, expected) in found.iter().zip(texts.as_array().expect("texts")) {
++            assert_eq!(text.text, expected["text"].as_str().expect("text"), "{name}");
++            assert_eq!(u64::from(text.anchor), expected["anchor"].as_u64().expect("anchor"), "{name} {}", text.text);
++            assert!(close_to(text.fit, &expected["fit"]), "{name} {} {}", text.text, text.fit);
++            if let Some(matrix) = expected.get("matrix") {
++                assert!(text.matrix.iter().enumerate().all(|(at, value)| close_to(*value, &matrix[at])), "{name} {} {:?}", text.text, text.matrix);
+             }
+         }
+     }
+ }
+ 
++#[test]
++fn every_case_of_the_fixture_gives_what_it_expects() {
++    for case in cases() {
++        let name = case["name"].as_str().expect("name");
++        let drawing = dxf_drawing(&file(&case)).expect(name);
++        assert!(!drawing.truncated, "{name}");
++        if let Some(unit) = case.get("unitMetres") {
++            assert_eq!(drawing.unit_metres, unit.as_f64(), "{name}");
++        }
++        if let Some(segments) = case["segments"].as_u64() {
++            assert_eq!(drawing.segments as u64, segments, "{name}");
++        }
++        let skipped: Value = drawing.skipped.iter().map(|(kind, count)| (kind.clone(), json!(count))).collect::<serde_json::Map<_, _>>().into();
++        assert_eq!(&skipped, case.get("skipped").unwrap_or(&json!({})), "{name}");
++        let left = json!({ "hidden": drawing.left_out.hidden, "layout": drawing.left_out.layout, "undecoded": drawing.left_out.undecoded });
++        assert_eq!(&left, case.get("leftOut").unwrap_or(&json!({ "hidden": 0, "layout": 0, "undecoded": 0 })), "{name}");
++        if let Some(layers) = case.get("layers") {
++            assert_paths(&drawing, layers, name);
++        }
++        assert_texts(&drawing, case.get("texts").unwrap_or(&json!({})), name);
++        for (layer, circle) in case["circles"].as_object().into_iter().flatten() {
++            let center = [circle[0].as_f64().expect("x"), circle[1].as_f64().expect("y")];
++            assert!(drawing.layers[layer][0].points.iter().all(|point| close_to((point[0] - center[0]).hypot(point[1] - center[1]), &circle[2])), "{name} {layer}");
++        }
++        for (layer, curve) in case["near"].as_object().into_iter().flatten() {
++            let within = curve["within"].as_f64().expect("within");
++            for point in curve["points"].as_array().expect("points") {
++                let point = [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")];
++                assert!(away(&drawing.layers[layer][0], point) <= within, "{name} {layer} {point:?}");
++            }
++        }
++        let mut cursor = read(&case);
++        for (layer, expected) in case["layerStyles"].as_object().into_iter().flatten() {
++            assert_eq!(&style(&cursor.layer_style(layer)), expected, "{name} {layer}");
++        }
++        if let Some(pieces) = case.get("pieces") {
++            assert_eq!(&Value::from(cursor.take_pieces().iter().map(summary).collect::<Vec<_>>()), pieces, "{name}");
++        }
++    }
++}
++
+ #[test]
+ fn every_chunk_boundary_gives_the_same_drawing() {
+-    let text = fixture()["text"].as_str().expect("text").as_bytes().to_vec();
+-    let whole = dxf_drawing(&text).expect("reads");
+-    for cut in 0..=text.len() {
+-        let mut cursor = DxfDrawingCursor::default();
+-        cursor.push(&text[..cut]).expect("head");
+-        cursor.push(&text[cut..]).expect("tail");
+-        assert_eq!(cursor.finish().expect("reads"), whole, "cut at {cut}");
++    for case in cases() {
++        let text = file(&case);
++        let whole = dxf_drawing(&text).expect("reads");
++        for cut in 0..=text.len() {
++            let mut cursor = DxfDrawingCursor::default();
++            cursor.push(&text[..cut]).expect("head");
++            cursor.push(&text[cut..]).expect("tail");
++            assert_eq!(cursor.finish().expect("reads"), whole, "{} cut at {cut}", case["name"]);
++        }
+     }
+ }
+ 
+@@ -51,3 +165,37 @@ fn closed_and_binary_formats_are_refused() {
+     assert!(dxf_drawing(b"AC1032\0\0\0\n").expect_err("dwg").contains("DWG"));
+     assert!(dxf_drawing(b"AutoCAD Binary DXF\r\n").expect_err("binary").contains("ASCII"));
+ }
++
++#[test]
++fn a_block_is_handed_out_once_before_its_inserts() {
++    let pairs = |values: &[(i32, &str)]| values.iter().map(|(code, value)| format!("{code}\n{value}\n")).collect::<String>();
++    let insert = [(0, "INSERT"), (8, "B"), (2, "D"), (10, "5"), (20, "0")];
++    let text = pairs(&[(0, "SECTION"), (2, "BLOCKS"), (0, "BLOCK"), (2, "D"), (10, "0"), (20, "0"), (0, "LINE"), (8, "0"), (10, "0"), (20, "0"), (11, "1"), (21, "0"), (0, "ENDBLK"), (0, "ENDSEC"), (0, "SECTION"), (2, "ENTITIES")])
++        + &pairs(&insert)
++        + &pairs(&insert)
++        + &pairs(&[(0, "ENDSEC"), (0, "EOF")]);
++    let mut cursor = DxfDrawingCursor::default();
++    cursor.push(text.as_bytes()).expect("push");
++    cursor.close().expect("whole");
++    let pieces = cursor.take_pieces();
++    assert!(matches!(pieces.as_slice(), [DxfPiece::Block(block), DxfPiece::Insert { .. }, DxfPiece::Insert { .. }] if block.segments == 1 && block.paths[0].0 == "0"));
++    assert_eq!(cursor.segments(), 2);
++}
++
++#[test]
++fn the_colour_index_holds_its_wheel_and_greys() {
++    let known = [(1, [255, 0, 0]), (8, [128, 128, 128]), (10, [255, 0, 0]), (11, [255, 127, 127]), (21, [255, 159, 127]), (30, [255, 127, 0]), (90, [0, 255, 0]), (170, [0, 0, 255]), (249, [38, 19, 23]), (250, [51, 51, 51]), (255, [255, 255, 255])];
++    for (index, colour) in known {
++        assert_eq!(aci_colour(index), colour, "{index}");
++    }
++}
++
++#[test]
++fn huge_arrays_stop_at_the_limit() {
++    let pairs = |values: &[(i32, &str)]| values.iter().map(|(code, value)| format!("{code}\n{value}\n")).collect::<String>();
++    let head = pairs(&[(0, "SECTION"), (2, "BLOCKS"), (0, "BLOCK"), (2, "D"), (0, "LINE"), (8, "0"), (62, "3"), (11, "1"), (0, "ENDBLK"), (0, "BLOCK"), (2, "E"), (0, "INSERT"), (2, "D"), (70, "32767"), (71, "32767"), (0, "ENDBLK"), (0, "ENDSEC"), (0, "SECTION"), (2, "ENTITIES")]);
++    for insert in [vec![(0, "INSERT"), (2, "D"), (70, "32767"), (71, "32767")], vec![(0, "INSERT"), (2, "E")]] {
++        let drawing = dxf_drawing((head.clone() + &pairs(&insert) + &pairs(&[(0, "ENDSEC"), (0, "EOF")])).as_bytes()).expect("reads");
++        assert!(drawing.truncated && drawing.segments == 0);
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🐍️.py b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🐍️.py
+new file mode 100644
+index 0000000..03d33c7
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🐍️.py
+@@ -0,0 +1,93 @@
++"""🔮️ Checks the curve expectations of the drawing fixture against SciPy, matplotlib and NumPy, and the colour index formula against an HSV wheel built with colorsys."""
++
++import colorsys
++import json
++import math
++from pathlib import Path
++
++import numpy as np
++from matplotlib.path import Path as Curve
++from matplotlib.transforms import Affine2D
++from scipy.interpolate import BSpline
++
++FIXTURE = json.loads((Path(__file__).parents[2] / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
++
++
++def case(start):
++    return next(one for one in FIXTURE["cases"] if one["name"].startswith(start))
++
++
++def close(found, expected, within=1e-9):
++    assert np.allclose(found, expected, atol=within), (found, expected)
++
++
++def check_splines():
++    spline = case("SPLINE")
++    data = spline["spline"]
++    curve = BSpline(np.array(data["knots"], float), np.array(data["controls"], float), data["degree"])
++    parameters = [0.25, 0.5, 1.0, 1.5, 2.2, 2.75]
++    close(curve(parameters), spline["near"]["C"]["points"])
++    weights = np.array([1.0, math.sqrt(0.5), 1.0])
++    homogeneous = np.column_stack([np.array([[1, 0], [1, 1], [0, 1]]) * weights[:, None], weights])
++    points = BSpline([0, 0, 0, 1, 1, 1], homogeneous, 2)(np.linspace(0, 1, 101))
++    close(np.hypot(*(points[:, :2] / points[:, 2:]).T), 1.0)
++    return 2
++
++
++def ellipse(center, major, ratio, start, end):
++    """🥚️ The end points of an elliptic arc as matplotlib builds it from a unit circle."""
++    turn = math.atan2(major[1], major[0])
++    length = math.hypot(*major)
++    arc = Curve.arc(math.degrees(start), math.degrees(end))
++    placed = Affine2D().scale(length, length * ratio).rotate(turn).translate(*center).transform_path(arc)
++    return placed.vertices[0], placed.vertices[-1]
++
++
++def check_ellipses():
++    layers = case("ELLIPSE")["layers"]
++    first, last = ellipse((0, 0), (2, 0), 0.5, 0, math.pi / 2)
++    close(first, layers["A"][0]["first"])
++    close(last, layers["A"][0]["last"])
++    major = np.array([2.0, 0.0, 0.0])
++    for name, normal in (("A", [0, 0, 1]), ("B", [0, 0, -1])):
++        minor = np.cross(normal, major) * 0.5
++        close(minor[:2], layers[name][0]["last"])
++    close(major[:2] * math.cos(math.radians(355)) + np.array([0, 1.0]) * math.sin(math.radians(355)), layers["C"][0]["last"])
++    return 3
++
++
++def check_hatch():
++    paths = case("HATCH")["layers"]["H"]
++    bulge = Curve.arc(-90, 90)
++    half = Affine2D().translate(2, 1).transform_path(bulge)
++    assert np.min(np.hypot(*(half.vertices - paths[0]["through"]).T)) < 1e-9
++    close([1 + math.cos(math.radians(5)), 10 + math.sin(math.radians(5))], paths[1]["last"])
++    close(ellipse((10, 0), (2, 0), 0.5, 0, 2 * math.pi)[0], paths[2]["first"])
++    return 3
++
++
++def formula(index):
++    """🎡️ The palette as the Rust function computes it, in integers."""
++    value = [255, 165, 127, 76, 38][index % 10 // 2]
++    hue = index // 10 - 1
++    channels = []
++    for turn in (0, 8, 16):
++        at = (hue + 24 - turn) % 24
++        quarters = 4 if at <= 4 or at >= 20 else 8 - at if at <= 7 else 0 if at <= 16 else at - 16
++        channels.append(value * quarters // 4 if index % 2 == 0 else value * (4 + quarters) // 8)
++    return channels
++
++
++def check_palette():
++    for index in range(10, 250):
++        value = [255, 165, 127, 76, 38][index % 10 // 2]
++        hsv = colorsys.hsv_to_rgb((index // 10 - 1) / 24, 1.0 if index % 2 == 0 else 0.5, value)
++        assert formula(index) == [int(channel + 1e-6) for channel in hsv], (index, formula(index), hsv)
++    return 240
++
++
++if __name__ == "__main__":
++    print(f"splines: {check_splines()} curves agree with scipy.interpolate.BSpline")
++    print(f"ellipses: {check_ellipses()} agree with matplotlib and numpy.cross")
++    print(f"hatch: {check_hatch()} boundaries agree with matplotlib")
++    print(f"colour index: {check_palette()} chromatic entries agree with colorsys")
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🟦️.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🟦️.ts
+new file mode 100644
+index 0000000..e9010d7
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧪️tests/🔮️reference/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 🔮️ Checks every code page table of the drawing reader, and the code page cases of its fixture, against iconv-lite. */
++
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { createRequire } from "node:module";
++
++const iconv = createRequire(`${process.env.NODE_MODULES_ROOT ?? process.cwd()}/package.json`)("iconv-lite");
++const source = readFileSync(new URL("../../🔤️code-pages/🦀️.rs", import.meta.url), "utf8");
++const tables = [...source.matchAll(/\((\d+), "((?:[^"\\]|\\.)*)"\)/g)].map(([, page, literal]) => [page, literal.replace(/\\u\{([0-9a-f]+)\}/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))] as const);
++assert.equal(tables.length, 10);
++
++const high = Buffer.from(Array.from({ length: 128 }, (_, at) => 128 + at));
++let differences = 0;
++for (const [page, table] of tables) {
++  const reference = [...iconv.decode(high, `cp${page}`)];
++  const found = [...table];
++  assert.equal(found.length, 128, page);
++  found.forEach((character, at) => {
++    if (character === reference[at]) return;
++    differences += 1;
++    console.log(`cp${page} 0x${(128 + at).toString(16)}: table U+${character.codePointAt(0)!.toString(16)}, iconv-lite U+${reference[at].codePointAt(0)!.toString(16)}`);
++  });
++}
++console.log(`code pages: ${tables.length} tables, ${tables.length * 128} characters, ${differences} differences from iconv-lite`);
++
++const fixture = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
++const decoded = (value: string, page: string): string => iconv.decode(Buffer.from(value, "latin1"), page);
++const value = (start: string): string => fixture.cases.find((one: any) => one.name.startsWith(start)).tags.find((tag: [number, string]) => tag[0] === 1 && !tag[1].startsWith("A"))[1];
++assert.equal(decoded(value("code page 1251"), "cp1251"), "Пример");
++assert.equal(decoded(value("code page 1252"), "cp1252"), "Ä€");
++assert.equal(decoded(value("code page 874"), "cp874"), "ก");
++console.log("code page cases agree with iconv-lite");
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧫️fixtures/🔣️.json
+index 27900d4..9c07f4b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧫️fixtures/🔣️.json
+@@ -1,111 +1,321 @@
+ {
+-  "description": "A small DXF with every entity kind the drawing reads. Expected values are worked out by hand: an arc is split every 5 degrees; a bulge of 1 is a counter-clockwise half circle; the DOOR block line is scaled 2, turned 90 degrees and set at (10, 0); layer 0 inside a block takes the insert's layer.",
+-  "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nDOOR\n10\n0\n20\n0\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n1\n21\n0\n0\nENDBLK\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nA-WALL\n10\n0\n20\n0\n11\n4000\n21\n0\n0\nLWPOLYLINE\n8\nA-WALL\n90\n4\n70\n1\n10\n0\n20\n0\n10\n10\n20\n0\n10\n10\n20\n5\n10\n0\n20\n5\n0\nLWPOLYLINE\n8\nBULGE\n90\n2\n70\n0\n10\n0\n20\n0\n42\n1\n10\n2\n20\n0\n0\nARC\n8\nARC\n10\n0\n20\n0\n40\n1\n50\n0\n51\n90\n0\nARC\n8\nMIRROR\n10\n0\n20\n0\n40\n1\n50\n0\n51\n90\n230\n-1\n0\nPOLYLINE\n8\nOLD\n66\n1\n70\n0\n0\nVERTEX\n8\nOLD\n10\n1\n20\n1\n0\nVERTEX\n8\nOLD\n10\n2\n20\n3\n0\nSEQEND\n0\nINSERT\n8\nA-DOOR\n2\nDOOR\n10\n10\n20\n0\n41\n2\n42\n2\n50\n90\n0\nMTEXT\n8\nNOTES\n1\nhello\n0\nENDSEC\n0\nEOF\n",
+-  "unitMetres": 0.001,
+-  "segments": 79,
+-  "skipped": {
+-    "MTEXT": 1
+-  },
+-  "layers": {
+-    "A-DOOR": [
+-      {
+-        "closed": false,
+-        "count": 2,
+-        "first": [
+-          10,
+-          0
+-        ],
+-        "last": [
+-          10,
+-          2
+-        ]
+-      }
+-    ],
+-    "A-WALL": [
+-      {
+-        "closed": false,
+-        "count": 2,
+-        "first": [
+-          0,
+-          0
+-        ],
+-        "last": [
+-          4000,
+-          0
+-        ]
+-      },
+-      {
+-        "closed": true,
+-        "count": 4,
+-        "first": [
+-          0,
+-          0
+-        ],
+-        "last": [
+-          0,
+-          5
+-        ]
+-      }
+-    ],
+-    "ARC": [
+-      {
+-        "closed": false,
+-        "count": 19,
+-        "first": [
+-          1,
+-          0
+-        ],
+-        "last": [
+-          0,
+-          1
+-        ]
+-      }
+-    ],
+-    "BULGE": [
+-      {
+-        "closed": false,
+-        "count": 37,
+-        "first": [
+-          0,
+-          0
+-        ],
+-        "last": [
+-          2,
+-          0
+-        ],
+-        "through": [
+-          1,
+-          -1
+-        ]
+-      }
+-    ],
+-    "MIRROR": [
+-      {
+-        "closed": false,
+-        "count": 19,
+-        "first": [
+-          -1,
+-          0
+-        ],
+-        "last": [
+-          0,
+-          1
+-        ]
+-      }
+-    ],
+-    "OLD": [
+-      {
+-        "closed": false,
+-        "count": 2,
+-        "first": [
+-          1,
+-          1
+-        ],
+-        "last": [
+-          2,
+-          3
+-        ]
+-      }
++ "description": "Small DXF files, one per feature, as (group code, value) pairs; with latin1 every character of a value is one byte of the file. Expected values are worked out by hand; the reference script beside the tests checks the curves and code pages against third party libraries.",
++ "cases": [
++  {
++   "name": "every basic entity kind: an arc is split every 5 degrees, a bulge of 1 is a half circle, layer 0 in a block takes the layer of the insert",
++   "tags": [
++    [0,"SECTION"],[2,"HEADER"],[9,"$INSUNITS"],[70,"4"],[0,"ENDSEC"],[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"DOOR"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],
++    [2,"ENTITIES"],[0,"LINE"],[8,"A-WALL"],[10,"0"],[20,"0"],[11,"4000"],[21,"0"],[0,"LWPOLYLINE"],[8,"A-WALL"],[90,"4"],[70,"1"],[10,"0"],[20,"0"],[10,"10"],[20,"0"],[10,"10"],[20,"5"],[10,"0"],[20,"5"],[0,"LWPOLYLINE"],[8,"BULGE"],
++    [90,"2"],[70,"0"],[10,"0"],[20,"0"],[42,"1"],[10,"2"],[20,"0"],[0,"ARC"],[8,"ARC"],[10,"0"],[20,"0"],[40,"1"],[50,"0"],[51,"90"],[0,"ARC"],[8,"MIRROR"],[10,"0"],[20,"0"],[40,"1"],[50,"0"],[51,"90"],[230,"-1"],[0,"POLYLINE"],[8,"OLD"],
++    [66,"1"],[70,"0"],[0,"VERTEX"],[8,"OLD"],[10,"1"],[20,"1"],[0,"VERTEX"],[8,"OLD"],[10,"2"],[20,"3"],[0,"SEQEND"],[0,"INSERT"],[8,"A-DOOR"],[2,"DOOR"],[10,"10"],[20,"0"],[41,"2"],[42,"2"],[50,"90"],[0,"POINT"],[8,"NOTES"],[10,"0"],
++    [20,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "unitMetres": 0.001,
++   "segments": 79,
++   "skipped": {"POINT": 1},
++   "layers": {
++    "A-DOOR": [{"closed": false,"count": 2,"first": [10,0],"last": [10,2]}],
++    "A-WALL": [{"closed": false,"count": 2,"first": [0,0],"last": [4000,0]},{"closed": true,"count": 4,"first": [0,0],"last": [0,5]}],
++    "ARC": [{"closed": false,"count": 19,"first": [1,0],"last": [0,1]}],
++    "BULGE": [{"closed": false,"count": 37,"first": [0,0],"last": [2,0],"through": [1,-1]}],
++    "MIRROR": [{"closed": false,"count": 19,"first": [-1,0],"last": [0,1]}],
++    "OLD": [{"closed": false,"count": 2,"first": [1,1],"last": [2,3]}]
++   }
++  },
++  {
++   "name": "TEXT control codes",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"1"],[20,"2"],[40,"2.5"],[1,"A%%d %%p %%c 100%%% %%uU%%u %%065 "],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"T": [{"text": "A° ± ⌀ 100% U A ","anchor": 0,"fit": 0,"matrix": [2.5,0,0,2.5,1,2]}]}
++  },
++  {
++   "name": "TEXT justification anchors at the alignment point",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"2"],[1,"middle"],[41,"0.5"],[50,"90"],[72,"1"],[73,"2"],[11,"5"],[21,"5"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"centre"],[72,"4"],[11,"1"],[21,"1"],
++    [0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"top right"],[72,"2"],[73,"3"],[11,"2"],[21,"3"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "layers": {},
++   "texts": {"T": [{"text": "middle","anchor": 9,"fit": 0,"matrix": [0,1,-2,0,5,5]},{"text": "centre","anchor": 9,"fit": 0,"matrix": [1,0,0,1,1,1]},{"text": "top right","anchor": 14,"fit": 0,"matrix": [1,0,0,1,2,3]}]}
++  },
++  {
++   "name": "TEXT oblique, backward, upside down and a downward extrusion",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"slanted"],[51,"45"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"backward"],[71,"2"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"upside"],
++    [71,"4"],[0,"TEXT"],[8,"T"],[10,"3"],[20,"4"],[40,"1"],[1,"below"],[230,"-1"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "layers": {},
++   "texts": {
++    "T": [
++     {"text": "slanted","anchor": 0,"fit": 0,"matrix": [1,0,1,1,0,0]},
++     {"text": "backward","anchor": 0,"fit": 0,"matrix": [-1,0,0,1,0,0]},
++     {"text": "upside","anchor": 0,"fit": 0,"matrix": [1,0,0,-1,0,0]},
++     {"text": "below","anchor": 0,"fit": 0,"matrix": [-1,0,0,1,-3,4]}
++    ]
++   }
++  },
++  {
++   "name": "TEXT fit keeps the height, aligned scales it, both state the length",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"2"],[1,"fit"],[72,"5"],[11,"10"],[21,"0"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"2"],[1,"ABCD"],[72,"3"],[11,"0"],[21,"10"],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"T": [{"text": "fit","anchor": 0,"fit": 5,"matrix": [2,0,0,2,0,0]},{"text": "ABCD","anchor": 0,"fit": 3.72,"matrix": [0,2.688172043010753,-2.688172043010753,0,0,0]}]}
++  },
++  {
++   "name": "MTEXT inline formatting over two chunks",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"MTEXT"],[8,"T"],[10,"3"],[20,"4"],[40,"2"],[71,"5"],[50,"90"],[3,"{\\fArial|b1;Bold}\\P\\A1;x\\~y "],[1,"\\S1/2; \\U+00E9 \\\\ \\{z\\} \\L\\C1;u\\l 2\\S+0.1^-0.2;^Jend"],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"T": [{"text": "Bold\nx y 1/2 é \\ {z} u 2+0.1/-0.2\nend","anchor": 9,"fit": 0,"matrix": [0,2,-2,0,3,4]}]}
++  },
++  {
++   "name": "MTEXT wraps at its width and takes the direction of its x axis",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"MTEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[41,"9.4"],[71,"1"],[1,"alpha beta gamma"],[11,"0"],[21,"2"],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"T": [{"text": "alpha beta\ngamma","anchor": 12,"fit": 0,"matrix": [0,1,-1,0,0,0]}]}
++  },
++  {
++   "name": "ATTRIB follows its insert, invisible ones and those of a frozen insert are left out, ATTDEF is not drawn",
++   "tags": [
++    [0,"SECTION"],[2,"TABLES"],[0,"LAYER"],[2,"Walls"],[70,"0"],[62,"7"],[6,"CONTINUOUS"],[0,"LAYER"],[2,"Ice"],[70,"1"],[62,"7"],[6,"CONTINUOUS"],[0,"ENDSEC"],[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"B"],[10,"0"],[20,"0"],[0,"LINE"],
++    [8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"ATTDEF"],[8,"0"],[10,"0"],[20,"0"],[40,"1"],[1,"TAG"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"Walls"],[2,"B"],[10,"0"],[20,"0"],[66,"1"],[0,"ATTRIB"],
++    [8,"0"],[10,"10"],[20,"1"],[40,"1"],[1,"D-01"],[72,"1"],[74,"2"],[11,"11"],[21,"2"],[0,"ATTRIB"],[8,"Walls"],[10,"0"],[20,"0"],[40,"1"],[1,"secret"],[70,"1"],[0,"SEQEND"],[8,"Walls"],[0,"INSERT"],[8,"Ice"],[2,"B"],[10,"0"],[20,"0"],
++    [66,"1"],[0,"ATTRIB"],[8,"Walls"],[10,"0"],[20,"0"],[40,"1"],[1,"frozen"],[0,"SEQEND"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "layers": {"Walls": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2}]},
++   "texts": {"Walls": [{"text": "D-01","anchor": 9,"fit": 0,"matrix": [1,0,0,1,11,2]}]},
++   "leftOut": {"hidden": 3,"layout": 0,"undecoded": 0}
++  },
++  {
++   "name": "ELLIPSE by parameters, its minor axis turned over by a downward extrusion",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"ELLIPSE"],[8,"A"],[10,"0"],[20,"0"],[11,"2"],[21,"0"],[40,"0.5"],[41,"0"],[42,"1.5707963267948966"],[0,"ELLIPSE"],[8,"B"],[10,"0"],[20,"0"],[11,"2"],[21,"0"],[40,"0.5"],[41,"0"],
++    [42,"1.5707963267948966"],[210,"0"],[220,"0"],[230,"-1"],[0,"ELLIPSE"],[8,"C"],[10,"0"],[20,"0"],[11,"2"],[21,"0"],[40,"0.5"],[41,"0"],[42,"6.283185307179586"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 108,
++   "layers": {"A": [{"closed": false,"first": [2,0],"last": [0,1],"count": 19}],"B": [{"closed": false,"first": [2,0],"last": [0,-1],"count": 19}],"C": [{"closed": true,"first": [2,0],"last": [1.992389396183491,-0.08715574274765832],"count": 72}]}
++  },
++  {
++   "name": "SPLINE: a rational quarter circle, a cubic, fit points alone and a closed one",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"SPLINE"],[8,"Q"],[70,"12"],[71,"2"],[72,"6"],[73,"3"],[74,"0"],[40,"0"],[40,"0"],[40,"0"],[40,"1"],[40,"1"],[40,"1"],[41,"1"],[10,"1"],[20,"0"],[30,"0"],[41,"0.7071067811865476"],[10,"1"],[20,"1"],
++    [30,"0"],[41,"1"],[10,"0"],[20,"1"],[30,"0"],[0,"SPLINE"],[8,"C"],[70,"8"],[71,"3"],[72,"10"],[73,"6"],[74,"0"],[40,"0"],[40,"0"],[40,"0"],[40,"0"],[40,"1"],[40,"2"],[40,"3"],[40,"3"],[40,"3"],[40,"3"],[10,"0"],[20,"0"],[30,"0"],
++    [10,"1"],[20,"3"],[30,"0"],[10,"3"],[20,"3"],[30,"0"],[10,"4"],[20,"0"],[30,"0"],[10,"5"],[20,"-3"],[30,"0"],[10,"7"],[20,"0"],[30,"0"],[0,"SPLINE"],[8,"F"],[70,"8"],[71,"3"],[72,"0"],[73,"0"],[74,"3"],[11,"0"],[21,"0"],[31,"0"],
++    [11,"1"],[21,"2"],[31,"0"],[11,"3"],[21,"1"],[31,"0"],[0,"SPLINE"],[8,"K"],[70,"9"],[71,"1"],[72,"6"],[73,"4"],[74,"0"],[40,"0"],[40,"0"],[40,"1"],[40,"2"],[40,"3"],[40,"3"],[10,"0"],[20,"0"],[30,"0"],[10,"1"],[20,"0"],[30,"0"],
++    [10,"1"],[20,"1"],[30,"0"],[10,"0"],[20,"0"],[30,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "layers": {
++    "Q": [{"closed": false,"first": [1,0],"last": [0,1]}],
++    "C": [{"closed": false,"first": [0,0],"last": [7,0]}],
++    "F": [{"closed": false,"first": [0,0],"last": [3,1],"count": 3}],
++    "K": [{"closed": true,"first": [0,0],"last": [0.25,0.25],"count": 12}]
++   },
++   "circles": {"Q": [0,0,1]},
++   "near": {"C": {"within": 0.02,"points": [[0.7447916666666666,1.7265625],[1.4583333333333333,2.5625],[2.6666666666666665,2.5],[3.46875,1.40625],[4.354666666666668,-0.9920000000000007],[5.759114583333333,-1.48046875]]}},
++   "spline": {"degree": 3,"knots": [0,0,0,0,1,2,3,3,3,3],"controls": [[0,0],[1,3],[3,3],[4,0],[5,-3],[7,0]]}
++  },
++  {
++   "name": "HATCH boundaries only: a polyline with a bulge, a clockwise arc, an ellipse and a spline edge",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"HATCH"],[8,"H"],[10,"0"],[20,"0"],[30,"0"],[210,"0"],[220,"0"],[230,"1"],[2,"ANSI31"],[70,"0"],[71,"0"],[91,"4"],[92,"7"],[72,"1"],[73,"1"],[93,"4"],[10,"0"],[20,"0"],[42,"0"],[10,"2"],[20,"0"],[42,"1"],
++    [10,"2"],[20,"2"],[42,"0"],[10,"0"],[20,"2"],[42,"0"],[97,"0"],[92,"1"],[93,"2"],[72,"1"],[10,"2"],[20,"10"],[11,"0"],[21,"10"],[72,"2"],[10,"1"],[20,"10"],[40,"1"],[50,"180"],[51,"360"],[73,"0"],[97,"0"],[92,"1"],[93,"1"],[72,"3"],
++    [10,"10"],[20,"0"],[11,"2"],[21,"0"],[40,"0.5"],[50,"0"],[51,"360"],[73,"1"],[97,"0"],[92,"1"],[93,"3"],[72,"4"],[94,"2"],[73,"1"],[74,"0"],[95,"6"],[96,"3"],[40,"0"],[40,"0"],[40,"0"],[40,"1"],[40,"1"],[40,"1"],[10,"21"],[20,"0"],
++    [42,"1"],[10,"21"],[20,"1"],[42,"0.7071067811865476"],[10,"20"],[20,"1"],[42,"1"],[97,"0"],[72,"1"],[10,"20"],[20,"1"],[11,"20"],[21,"0"],[72,"1"],[10,"20"],[20,"0"],[11,"21"],[21,"0"],[97,"1"],[330,"AB"],[75,"1"],[76,"1"],[52,"0"],
++    [41,"1"],[77,"0"],[78,"1"],[53,"45"],[43,"0"],[44,"0"],[45,"-1"],[46,"1"],[79,"2"],[49,"0.5"],[49,"-0.5"],[47,"1"],[98,"1"],[10,"100"],[20,"100"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "layers": {
++    "H": [
++     {"closed": true,"first": [0,0],"last": [0,2],"count": 39,"through": [3,1]},
++     {"closed": true,"first": [2,10],"last": [1.9961946980917455,10.087155742747658],"count": 37,"through": [1,11]},
++     {"closed": true,"first": [12,0],"last": [11.99238939618349,-0.08715574274765832],"count": 72,"through": [10,1]},
++     {"closed": true,"first": [21,0],"last": [20,0],"through": [20,1]}
+     ]
++   }
++  },
++  {
++   "name": "DIMENSION is its anonymous block where it lies, without the block it is skipped",
++   "tags": [
++    [0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"*D1"],[10,"0"],[20,"0"],[0,"LINE"],[8,"DIMS"],[10,"0"],[20,"0"],[11,"5"],[21,"0"],[0,"MTEXT"],[8,"0"],[10,"2.5"],[20,"0.5"],[40,"0.25"],[71,"8"],[1,"\\A1;5.00"],[0,"ENDBLK"],[0,"ENDSEC"],
++    [0,"SECTION"],[2,"ENTITIES"],[0,"DIMENSION"],[8,"DIMS"],[2,"*D1"],[10,"99"],[20,"99"],[70,"32"],[0,"DIMENSION"],[8,"DIMS"],[2,"*D9"],[10,"1"],[20,"1"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 1,
++   "skipped": {"DIMENSION": 1},
++   "layers": {"DIMS": [{"closed": false,"first": [0,0],"last": [5,0],"count": 2}]},
++   "texts": {"DIMS": [{"text": "5.00","anchor": 5,"fit": 0,"matrix": [0.25,0,0,0.25,2.5,0.5]}]}
++  },
++  {
++   "name": "LEADER, TRACE and 3DFACE with a hidden edge",
++   "tags": [
++    [0,"SECTION"],[2,"ENTITIES"],[0,"LEADER"],[8,"L"],[76,"3"],[10,"0"],[20,"0"],[10,"1"],[20,"1"],[10,"3"],[20,"1"],[0,"TRACE"],[8,"R"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[12,"0"],[22,"1"],[13,"1"],[23,"1"],[0,"3DFACE"],[8,"F"],[10,"0"],
++    [20,"0"],[11,"2"],[21,"0"],[12,"2"],[22,"2"],[13,"0"],[23,"2"],[70,"1"],[0,"3DFACE"],[8,"F"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[12,"1"],[22,"1"],[13,"1"],[23,"1"],[70,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 12,
++   "layers": {
++    "L": [{"closed": false,"first": [0,0],"last": [3,1],"count": 3}],
++    "R": [{"closed": true,"first": [0,0],"last": [0,1],"count": 4}],
++    "F": [{"closed": false,"first": [2,0],"last": [2,2],"count": 2},{"closed": false,"first": [2,2],"last": [0,2],"count": 2},{"closed": false,"first": [0,2],"last": [0,0],"count": 2},{"closed": true,"first": [0,0],"last": [1,1],"count": 3}]
++   }
++  },
++  {
++   "name": "colours and line types become styles, a layer keeps its first spelling",
++   "tags": [
++    [0,"SECTION"],[2,"HEADER"],[9,"$LTSCALE"],[40,"2"],[0,"ENDSEC"],[0,"SECTION"],[2,"TABLES"],[0,"LTYPE"],[2,"DASHED"],[70,"0"],[73,"2"],[49,"0.5"],[49,"-0.25"],[0,"LAYER"],[2,"Walls"],[70,"0"],[62,"1"],[6,"Dashed"],[0,"LAYER"],[2,"Thin"],
++    [70,"0"],[62,"7"],[6,"CONTINUOUS"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"LINE"],[8,"WALLS"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"LINE"],[8,"walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"3"],[0,"LINE"],[8,"Walls"],[10,"0"],
++    [20,"0"],[11,"1"],[21,"0"],[6,"CONTINUOUS"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"0"],[6,"BYBLOCK"],[0,"LINE"],[8,"Thin"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[420,"1193046"],[0,"LINE"],[8,"Walls"],[10,"0"],
++    [20,"0"],[11,"1"],[21,"0"],[62,"255"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"5"],[6,"dashed"],[48,"3"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[6,"BYLAYER"],[48,"5"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 8,
++   "pieces": [
++    {"piece": "paths","layer": "Walls","style": "layer","count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": "#00ff00","pattern": [1.0,-0.5]},"count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": "#ff0000","pattern": []},"count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": null,"pattern": []},"count": 1},
++    {"piece": "paths","layer": "Thin","style": {"colour": "#123456","pattern": []},"count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": null,"pattern": [1.0,-0.5]},"count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": "#0000ff","pattern": [3.0,-1.5]},"count": 1},
++    {"piece": "paths","layer": "Walls","style": {"colour": "#ff0000","pattern": [5.0,-2.5]},"count": 1}
++   ],
++   "layerStyles": {"walls": {"colour": "#ff0000","pattern": [1.0,-0.5]},"Thin": {"colour": null,"pattern": []},"Nowhere": {"colour": null,"pattern": []}}
++  },
++  {
++   "name": "off, frozen, invisible and paper space objects are left out and counted",
++   "tags": [
++    [0,"SECTION"],[2,"TABLES"],[0,"LAYER"],[2,"Off"],[70,"0"],[62,"-3"],[6,"CONTINUOUS"],[0,"LAYER"],[2,"Ice"],[70,"1"],[62,"3"],[6,"CONTINUOUS"],[0,"LAYER"],[2,"Walls"],[70,"0"],[62,"7"],[6,"CONTINUOUS"],[0,"ENDSEC"],[0,"SECTION"],
++    [2,"BLOCKS"],[0,"BLOCK"],[2,"*Paper_Space0"],[10,"0"],[20,"0"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"LINE"],[8,"off"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],
++    [0,"LINE"],[8,"Ice"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[60,"1"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[67,"1"],[0,"LINE"],[8,"xref|unknown"],[10,"0"],
++    [20,"0"],[11,"1"],[21,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 1,
++   "layers": {"xref|unknown": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2}]},
++   "leftOut": {"hidden": 3,"layout": 2,"undecoded": 0}
++  },
++  {
++   "name": "an insert on an off layer draws what lies on other layers, on a frozen layer nothing",
++   "tags": [
++    [0,"SECTION"],[2,"TABLES"],[0,"LAYER"],[2,"Off"],[70,"0"],[62,"-7"],[6,"CONTINUOUS"],[0,"LAYER"],[2,"Ice"],[70,"1"],[62,"7"],[6,"CONTINUOUS"],[0,"LAYER"],[2,"Walls"],[70,"0"],[62,"7"],[6,"CONTINUOUS"],[0,"ENDSEC"],[0,"SECTION"],
++    [2,"BLOCKS"],[0,"BLOCK"],[2,"B"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"LINE"],[8,"Walls"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"LINE"],[8,"Off"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"ENDBLK"],
++    [0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"Off"],[2,"B"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Ice"],[2,"B"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Walls"],[2,"B"],[10,"0"],[20,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 3,
++   "layers": {"Walls": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [0,0],"last": [1,0],"count": 2}]},
++   "leftOut": {"hidden": 4,"layout": 0,"undecoded": 0},
++   "pieces": [
++    {"piece": "block","name": "B\u0001","paths": [{"layer": "Walls","style": "layer"}],"texts": 0},
++    {"piece": "insert","block": "B\u0001","layer": "Off","style": "layer"},
++    {"piece": "block","name": "B","paths": [{"layer": "0","style": "layer"},{"layer": "Walls","style": "layer"}],"texts": 0},
++    {"piece": "insert","block": "B","layer": "Walls","style": "layer"}
++   ]
++  },
++  {
++   "name": "by block content takes the style of the nested insert, mixed halves differ per insert layer",
++   "tags": [
++    [0,"SECTION"],[2,"TABLES"],[0,"LTYPE"],[2,"DASHED"],[70,"0"],[73,"2"],[49,"0.5"],[49,"-0.25"],[0,"LAYER"],[2,"Walls"],[70,"0"],[62,"1"],[6,"DASHED"],[0,"ENDSEC"],[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"INNER"],[10,"0"],[20,"0"],
++    [0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"0"],[6,"BYBLOCK"],[0,"ENDBLK"],[0,"BLOCK"],[2,"C"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"3"],[0,"ENDBLK"],[0,"BLOCK"],[2,"NEST"],
++    [10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"INNER"],[10,"0"],[20,"0"],[62,"0"],[6,"BYBLOCK"],[0,"ENDBLK"],[0,"BLOCK"],[2,"OUTER"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"inner"],[10,"0"],[20,"0"],[62,"3"],[0,"ENDBLK"],[0,"ENDSEC"],
++    [0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"Walls"],[2,"NEST"],[10,"0"],[20,"0"],[62,"1"],[0,"INSERT"],[8,"0"],[2,"OUTER"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Walls"],[2,"C"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"C"],[10,"0"],
++    [20,"0"],[0,"INSERT"],[8,"Walls"],[2,"C"],[10,"0"],[20,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 5,
++   "layers": {
++    "Walls": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [0,0],"last": [1,0],"count": 2}],
++    "0": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [0,0],"last": [1,0],"count": 2}]
++   },
++   "pieces": [
++    {"piece": "block","name": "NEST","paths": [{"layer": "0","style": "insert"}],"texts": 0},
++    {"piece": "insert","block": "NEST","layer": "Walls","style": {"colour": "#ff0000","pattern": [0.5,-0.25]}},
++    {"piece": "block","name": "OUTER\u00010","paths": [{"layer": "0","style": {"colour": "#00ff00","pattern": []}}],"texts": 0},
++    {"piece": "insert","block": "OUTER\u00010","layer": "0","style": "layer"},
++    {"piece": "block","name": "C\u0001Walls","paths": [{"layer": "0","style": {"colour": "#00ff00","pattern": [0.5,-0.25]}}],"texts": 0},
++    {"piece": "insert","block": "C\u0001Walls","layer": "Walls","style": "layer"},
++    {"piece": "block","name": "C\u00010","paths": [{"layer": "0","style": {"colour": "#00ff00","pattern": []}}],"texts": 0},
++    {"piece": "insert","block": "C\u00010","layer": "0","style": "layer"},
++    {"piece": "insert","block": "C\u0001Walls","layer": "Walls","style": "layer"}
++   ]
++  },
++  {
++   "name": "blocks nest eight deep whatever their order, deeper inserts and cycles are counted",
++   "tags": [
++    [0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"a0"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a1"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a1"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a2"],[10,"0"],[20,"0"],[0,"ENDBLK"],
++    [0,"BLOCK"],[2,"a2"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a3"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a3"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a4"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a4"],[10,"0"],
++    [20,"0"],[0,"INSERT"],[8,"0"],[2,"a5"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a5"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a6"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a6"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],
++    [2,"a7"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a7"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"a8"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"a8"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],
++    [0,"ENDBLK"],[0,"BLOCK"],[2,"loop"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"INSERT"],[8,"0"],[2,"pool"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"pool"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],
++    [2,"loop"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"X"],[2,"a1"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"X"],[2,"a0"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Y"],[2,"loop"],[10,"0"],[20,"0"],
++    [0,"INSERT"],[8,"Y"],[2,"none"],[10,"0"],[20,"0"],[0,"ENDSEC"],[0,"EOF"]
++   ],
++   "segments": 2,
++   "skipped": {"INSERT": 3},
++   "layers": {"X": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2}],"Y": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2}]}
++  },
++  {
++   "name": "code page 1251 before release 2007",
++   "tags": [[0,"SECTION"],[2,"HEADER"],[9,"$ACADVER"],[1,"AC1015"],[9,"$DWGCODEPAGE"],[3,"ANSI_1251"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"Ñò"],[10,"0"],[20,"0"],[40,"1"],[1,"Ïðèìåð"],[0,"ENDSEC"],[0,"EOF"]],
++   "latin1": true,
++   "layers": {},
++   "texts": {"Ст": [{"text": "Пример","anchor": 0,"fit": 0}]}
++  },
++  {
++   "name": "code page 1252 without a header",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"Ä"],[0,"ENDSEC"],[0,"EOF"]],
++   "latin1": true,
++   "layers": {},
++   "texts": {"T": [{"text": "Ä€","anchor": 0,"fit": 0}]}
++  },
++  {
++   "name": "code page 874",
++   "tags": [[0,"SECTION"],[2,"HEADER"],[9,"$DWGCODEPAGE"],[3,"ANSI_874"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"¡"],[0,"ENDSEC"],[0,"EOF"]],
++   "latin1": true,
++   "layers": {},
++   "texts": {"T": [{"text": "ก","anchor": 0,"fit": 0}]}
++  },
++  {
++   "name": "UTF-8 from release 2007, whatever the code page says",
++   "tags": [[0,"SECTION"],[2,"HEADER"],[9,"$ACADVER"],[1,"AC1027"],[9,"$DWGCODEPAGE"],[3,"ANSI_1252"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"Wände"],[10,"0"],[20,"0"],[40,"1"],[1,"Żółć"],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"Wände": [{"text": "Żółć","anchor": 0,"fit": 0}]}
++  },
++  {
++   "name": "double byte pages are not decoded, ASCII stays right, the escapes are read",
++   "tags": [
++    [0,"SECTION"],[2,"HEADER"],[9,"$DWGCODEPAGE"],[3,"ANSI_932"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8," "],[10,"0"],[20,"0"],[40,"1"],[1,"A B"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"\\U+00C4 \\M+182A0"],
++    [0,"ENDSEC"],[0,"EOF"]
++   ],
++   "latin1": true,
++   "layers": {},
++   "texts": {"󸊠": [{"text": "A󸊠B","anchor": 0,"fit": 0}],"T": [{"text": "Ä 󸊠","anchor": 0,"fit": 0}]},
++   "leftOut": {"hidden": 0,"layout": 0,"undecoded": 2}
++  },
++  {
++   "name": "an insert in columns and rows, alone turned and inside a block, its distances not scaled",
++   "tags": [[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"B"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"ENDBLK"],[0,"BLOCK"],[2,"O"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"0"],[2,"B"],[10,"0"],[20,"0"],[70,"2"],[44,"5"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"R"],[2,"B"],[10,"10"],[20,"0"],[41,"2"],[42,"2"],[50,"90"],[70,"2"],[71,"2"],[44,"3"],[45,"4"],[0,"INSERT"],[8,"N"],[2,"O"],[10,"0"],[20,"0"],[0,"ENDSEC"],[0,"EOF"]],
++   "segments": 6,
++   "layers": {
++    "R": [{"closed": false,"first": [10,0],"last": [10,2],"count": 2},{"closed": false,"first": [10,3],"last": [10,5],"count": 2},{"closed": false,"first": [6,0],"last": [6,2],"count": 2},{"closed": false,"first": [6,3],"last": [6,5],"count": 2}],
++    "N": [{"closed": false,"first": [0,0],"last": [1,0],"count": 2},{"closed": false,"first": [5,0],"last": [6,0],"count": 2}]
++   }
++  },
++  {
++   "name": "a colour by block with a line type by layer takes the colour of each insert",
++   "tags": [[0,"SECTION"],[2,"TABLES"],[0,"LAYER"],[8,"0"],[2,"Walls"],[70,"0"],[62,"1"],[0,"ENDSEC"],[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"B"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[62,"0"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"INSERT"],[8,"Walls"],[2,"B"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Doors"],[2,"B"],[10,"0"],[20,"0"],[0,"INSERT"],[8,"Walls"],[2,"B"],[10,"0"],[20,"0"],[62,"3"],[0,"INSERT"],[8,"Walls"],[2,"B"],[10,"0"],[20,"0"],[62,"3"],[0,"ENDSEC"],[0,"EOF"]],
++   "segments": 4,
++   "pieces": [
++    {"piece": "block","name": "B","paths": [{"layer": "0","style": "layer"}],"texts": 0},
++    {"piece": "insert","block": "B","layer": "Walls","style": "layer"},
++    {"piece": "insert","block": "B","layer": "Doors","style": "layer"},
++    {"piece": "block","name": "B\u0001Walls\u0001Look { colour: Own(Some([0, 255, 0])), line: Layer(1.0) }","paths": [{"layer": "0","style": {"colour": "#00ff00","pattern": []}}],"texts": 0},
++    {"piece": "insert","block": "B\u0001Walls\u0001Look { colour: Own(Some([0, 255, 0])), line: Layer(1.0) }","layer": "Walls","style": {"colour": "#00ff00","pattern": []}},
++    {"piece": "insert","block": "B\u0001Walls\u0001Look { colour: Own(Some([0, 255, 0])), line: Layer(1.0) }","layer": "Walls","style": {"colour": "#00ff00","pattern": []}}
++   ]
++  },
++  {
++   "name": "viewports, attribute definitions and dimension points are no content, a mesh is skipped, a copied dimension is shifted",
++   "tags": [[0,"SECTION"],[2,"BLOCKS"],[0,"BLOCK"],[2,"*D1"],[10,"0"],[20,"0"],[0,"LINE"],[8,"0"],[10,"0"],[20,"0"],[11,"1"],[21,"0"],[0,"POINT"],[8,"Defpoints"],[10,"0"],[20,"0"],[0,"ENDBLK"],[0,"ENDSEC"],[0,"SECTION"],[2,"ENTITIES"],[0,"VIEWPORT"],[8,"0"],[67,"1"],[10,"0"],[20,"0"],[0,"DIMENSION"],[8,"DIMS"],[2,"*D1"],[10,"9"],[20,"9"],[12,"3"],[22,"4"],[70,"32"],[0,"POLYLINE"],[8,"M"],[66,"1"],[70,"64"],[0,"VERTEX"],[8,"M"],[10,"0"],[20,"0"],[70,"192"],[0,"VERTEX"],[8,"M"],[10,"1"],[20,"0"],[70,"192"],[0,"SEQEND"],[0,"ENDSEC"],[0,"EOF"]],
++   "segments": 1,
++   "skipped": {"POLYLINE": 1},
++   "layers": {"DIMS": [{"closed": false,"first": [3,4],"last": [4,4],"count": 2}]}
++  },
++  {
++   "name": "a file path in a text is no escape",
++   "tags": [[0,"SECTION"],[2,"ENTITIES"],[0,"TEXT"],[8,"T"],[10,"0"],[20,"0"],[40,"1"],[1,"P:\\Muster\\Umbau \\U+00E9"],[0,"ENDSEC"],[0,"EOF"]],
++   "layers": {},
++   "texts": {"T": [{"text": "P:\\Muster\\Umbau é","anchor": 0,"fit": 0}]}
+   }
++ ]
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs
+new file mode 100644
+index 0000000..c312778
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/📐️drawing/🧱️blocks/🦀️.rs
+@@ -0,0 +1,333 @@
++//! 🧱️ Block definitions and what places them: nested inserts are expanded into their block once, without recursion, and a block is handed out in as many variants as
++//! the layers, colours and line types of its inserts make differ.
++
++use super::entities::{mirrored, number, Shape};
++use super::styles::{Look, Tables};
++use super::{DxfLeftOut, DxfPath, DxfStyling, DxfText, BLOCK_DEPTH, MAX_SEGMENTS};
++use crate::standards::v_r12::subsets::any::schema::snapshot::DxfTag;
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🧺️ What one more cell of an insert in rows and columns counts, in points.
++const CELL_POINTS: usize = 100;
++
++/// 🪭️ An affine placement `[a c e; b d f]`.
++#[derive(Clone, Copy)]
++pub(super) struct Placement(pub [f64; 6]);
++
++impl Placement {
++    pub(super) fn apply(&self, [x, y]: [f64; 2]) -> [f64; 2] {
++        let [a, b, c, d, e, f] = self.0;
++        [a * x + c * y + e, b * x + d * y + f]
++    }
++
++    pub(super) fn then(&self, inner: [f64; 6]) -> Self {
++        let [a, b, c, d, e, f] = self.0;
++        let [p, q, r, s, t, u] = inner;
++        Self([a * p + c * q, b * p + d * q, a * r + c * s, b * r + d * s, a * t + c * u + e, b * t + d * u + f])
++    }
++
++    pub(super) fn path(&self, path: &DxfPath) -> DxfPath {
++        DxfPath { closed: path.closed, points: path.points.iter().map(|point| self.apply(*point)).collect() }
++    }
++
++    pub(super) fn text(&self, text: &DxfText) -> DxfText {
++        DxfText { matrix: self.then(text.matrix).0, ..text.clone() }
++    }
++}
++
++/// 🧤️ An `INSERT`, or a `DIMENSION` which places its block as it is.
++#[derive(Clone)]
++pub(super) struct Use {
++    pub kind: &'static str,
++    pub block: String,
++    pub layer: String,
++    pub look: Look,
++    position: [f64; 2],
++    scale: [f64; 2],
++    rotation: f64,
++    mirrored: bool,
++    /// 🍫️ The columns and rows of the array, and the distances between them.
++    array: [usize; 2],
++    spacing: [f64; 2],
++}
++
++impl Use {
++    pub(super) fn new(tags: &[DxfTag], block: String, layer: String, look: Look, dimension: bool) -> Self {
++        let at = |code, absent| number(tags, code).unwrap_or(absent);
++        let mirrored = mirrored(tags);
++        if dimension {
++            return Self { kind: "DIMENSION", block, layer, look, position: [at(12, 0.0), at(22, 0.0)], scale: [1.0; 2], rotation: 0.0, mirrored, array: [1; 2], spacing: [0.0; 2] };
++        }
++        let array = [70, 71].map(|code| at(code, 1.0).clamp(1.0, 32_767.0) as usize);
++        Self { kind: "INSERT", block, layer, look, position: [at(10, 0.0), at(20, 0.0)], scale: [at(41, 1.0), at(42, 1.0)], rotation: at(50, 0.0), mirrored, array, spacing: [at(44, 0.0), at(45, 0.0)] }
++    }
++
++    /// 🔲️ The number of times the block is placed.
++    fn cells(&self) -> usize {
++        self.array[0] * self.array[1]
++    }
++
++    /// 🧮️ The placements of a block with `base`, row by row; the distances turn with the insert but are not scaled.
++    fn placements(&self, base: [f64; 2]) -> impl Iterator<Item = Placement> + '_ {
++        let Placement([a, b, c, d, e, f]) = self.placement(base);
++        let (sine, cosine) = self.rotation.to_radians().sin_cos();
++        let sign = if self.mirrored { -1.0 } else { 1.0 };
++        (0..self.cells()).map(move |cell| {
++            let [x, y] = [self.spacing[0] * (cell % self.array[0]) as f64, self.spacing[1] * (cell / self.array[0]) as f64];
++            Placement([a, b, c, d, e + sign * (cosine * x - sine * y), f + sine * x + cosine * y])
++        })
++    }
++
++    /// 🪮️ The placement of a block with `base`; that of a dimension is only shifted, when it was copied.
++    fn placement(&self, base: [f64; 2]) -> Placement {
++        let sign = if self.mirrored { -1.0 } else { 1.0 };
++        if self.kind == "DIMENSION" {
++            return Placement([1.0, 0.0, 0.0, 1.0, sign * self.position[0], self.position[1]]);
++        }
++        let (sine, cosine) = self.rotation.to_radians().sin_cos();
++        let [sx, sy] = self.scale;
++        let [bx, by] = base;
++        let linear = [cosine * sx, sine * sx, -sine * sy, cosine * sy];
++        let shift = [self.position[0] - linear[0] * bx - linear[2] * by, self.position[1] - linear[1] * bx - linear[3] * by];
++        Placement([sign * linear[0], linear[1], sign * linear[2], linear[3], sign * shift[0], shift[1]])
++    }
++}
++
++/// 🔶️ One thing a block draws.
++#[derive(Clone)]
++pub(super) struct Item {
++    pub layer: String,
++    pub look: Look,
++    pub shape: Shape,
++}
++
++/// 🧣️ What one block draws in its own coordinates; what lies on layer `0` takes the layer of the insert.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct DxfBlockPaths {
++    pub name: String,
++    pub paths: Vec<(String, DxfStyling, DxfPath)>,
++    pub texts: Vec<(String, DxfStyling, DxfText)>,
++    pub segments: usize,
++    pub skipped: BTreeMap<String, usize>,
++}
++
++/// 🏗️ A block while it is read and placed.
++#[derive(Default)]
++pub(super) struct Block {
++    pub name: String,
++    pub base: [f64; 2],
++    pub items: Vec<Item>,
++    pub nested: Vec<Use>,
++    pub skipped: BTreeMap<String, usize>,
++    pub left: DxfLeftOut,
++    segments: usize,
++    texts: usize,
++    height: usize,
++    expanded: bool,
++    follows: bool,
++    depends: bool,
++    floats: bool,
++    mixed: bool,
++    /// 🪁️ The variants handed out: their segments and the objects their insert layer hides.
++    emitted: BTreeMap<String, (usize, usize)>,
++}
++
++/// 🛰️ The segments of a path.
++pub(super) fn segments_of(path: &DxfPath) -> usize {
++    path.points.len() - 1 + usize::from(path.closed)
++}
++
++/// 🛎️ Counts one more object of `kind`.
++pub(super) fn count(skipped: &mut BTreeMap<String, usize>, kind: &str) {
++    *skipped.entry(kind.to_string()).or_default() += 1;
++}
++
++impl Block {
++    /// 🐣️ An empty block with its name and base point.
++    pub(super) fn new(name: String, base: [f64; 2]) -> Self {
++        Self { name, base, ..Self::default() }
++    }
++
++    /// ➕️ Takes an item unless the block is full; `false` when it is.
++    pub(super) fn add(&mut self, item: Item) -> bool {
++        match &item.shape {
++            Shape::Path(path) => {
++                let segments = segments_of(path);
++                if self.segments + segments > MAX_SEGMENTS {
++                    return false;
++                }
++                self.segments += segments;
++            }
++            Shape::Text(_) if self.texts >= MAX_SEGMENTS / 10 => return false,
++            Shape::Text(_) => self.texts += 1,
++        }
++        if item.look.half_block() {
++            let floats = item.layer == "0" && item.look.floats();
++            self.floats |= floats;
++            self.mixed |= !floats;
++        }
++        if item.layer == "0" {
++            self.follows = true;
++            self.depends |= item.look.depends_on_layer();
++        }
++        self.items.push(item);
++        true
++    }
++}
++
++/// 🛠️ The blocks of a drawing by their name in lower case.
++#[derive(Default)]
++pub(super) struct Blocks {
++    blocks: BTreeMap<String, Block>,
++    copied: usize,
++}
++
++/// 🛡️ An insert ready to hand out: the block once per variant, then its name and segments.
++pub(super) struct Placed {
++    pub first: Option<DxfBlockPaths>,
++    pub name: String,
++    pub segments: usize,
++    pub matrices: Vec<[f64; 6]>,
++}
++
++impl Blocks {
++    pub(super) fn define(&mut self, block: Block) {
++        self.blocks.insert(block.name.to_lowercase(), block);
++    }
++
++    /// 🧱️ Whether the copies made so far leave room for the cells of an insert.
++    pub(super) fn repeats(&mut self, insert: &Use) -> bool {
++        self.copied = self.copied.saturating_add((insert.cells() - 1).saturating_mul(CELL_POINTS));
++        self.copied <= 2 * MAX_SEGMENTS
++    }
++
++    /// 🗝️ The keys of all blocks.
++    pub(super) fn keys(&self) -> Vec<String> {
++        self.blocks.keys().cloned().collect()
++    }
++
++    /// 🪆️ Expands the inserts a block holds into its items, once, the innermost first. `false` when the copies grew past the limit.
++    pub(super) fn expand(&mut self, key: &str, tables: &Tables) -> bool {
++        let mut open = vec![key.to_string()];
++        let mut entered = BTreeSet::new();
++        let mut whole = true;
++        while let Some(key) = open.last().cloned() {
++            let Some(block) = self.blocks.get(&key).filter(|block| !block.expanded) else {
++                open.pop();
++                continue;
++            };
++            if entered.insert(key.clone()) {
++                let wanted: BTreeSet<String> = block.nested.iter().map(|inner| inner.block.to_lowercase()).filter(|child| !entered.contains(child) && self.blocks.get(child).is_some_and(|child| !child.expanded)).collect();
++                if !wanted.is_empty() {
++                    open.extend(wanted);
++                    continue;
++                }
++            }
++            open.pop();
++            let Some(mut block) = self.blocks.remove(&key) else { continue };
++            whole &= self.merge(&mut block, tables);
++            block.expanded = true;
++            self.blocks.insert(key, block);
++        }
++        whole
++    }
++
++    fn merge(&mut self, block: &mut Block, tables: &Tables) -> bool {
++        block.height = 1;
++        let mut whole = true;
++        for inner in std::mem::take(&mut block.nested) {
++            let frozen = inner.layer != "0" && tables.frozen(&inner.layer);
++            if frozen {
++                block.left.hidden += 1;
++                continue;
++            }
++            if !self.repeats(&inner) {
++                whole = false;
++                continue;
++            }
++            let Some(child) = self.blocks.get(&inner.block.to_lowercase()).filter(|child| child.expanded && child.height < BLOCK_DEPTH) else {
++                count(&mut block.skipped, inner.kind);
++                continue;
++            };
++            block.height = block.height.max(child.height + 1);
++            let off = inner.layer != "0" && tables.off(&inner.layer);
++            for (kind, times) in &child.skipped {
++                let known = block.skipped.entry(kind.clone()).or_default();
++                *known = known.saturating_add(times.saturating_mul(inner.cells()));
++            }
++            for placed in inner.placements(child.base) {
++                block.left.add(&child.left);
++                for item in &child.items {
++                    if off && item.layer == "0" {
++                        block.left.hidden = block.left.hidden.saturating_add(1);
++                        continue;
++                    }
++                    let shape = match &item.shape {
++                        Shape::Path(path) => Shape::Path(placed.path(path)),
++                        Shape::Text(text) => Shape::Text(placed.text(text)),
++                    };
++                    self.copied += match &shape {
++                        Shape::Path(path) => path.points.len(),
++                        Shape::Text(_) => 1,
++                    };
++                    let look = tables.held(&item.look, &item.layer, &inner.look, &inner.layer, false);
++                    let layer = if item.layer == "0" { inner.layer.clone() } else { item.layer.clone() };
++                    if self.copied > 2 * MAX_SEGMENTS || !block.add(Item { layer, look, shape }) {
++                        whole = false;
++                        break;
++                    }
++                }
++            }
++        }
++        whole
++    }
++
++    /// 🚏️ Places an expanded block by an insert whose layer is not frozen, adding to `left` what that hides; `None` for an unknown block.
++    pub(super) fn place(&mut self, insert: &Use, tables: &Tables, left: &mut DxfLeftOut) -> Option<Placed> {
++        let block = self.blocks.get_mut(&insert.block.to_lowercase())?;
++        let off = block.follows && tables.off(&insert.layer);
++        let looks = block.mixed || (block.floats && !insert.look.plain());
++        let mut variant = match (off, block.depends) {
++            (true, _) => format!("{}\u{1}", block.name),
++            (false, true) => format!("{}\u{1}{}", block.name, insert.layer),
++            (false, false) => block.name.clone(),
++        };
++        if looks {
++            variant.push_str(&format!("\u{1}{}\u{1}{:?}", insert.layer, insert.look));
++        }
++        let mut first = None;
++        if !block.emitted.contains_key(&variant) {
++            let keeps = block.mixed || block.floats || (block.follows && (block.depends || tables.any_off));
++            let items = if keeps { block.items.clone() } else { std::mem::take(&mut block.items) };
++            let mut drawn = DxfBlockPaths { name: variant.clone(), skipped: block.skipped.clone(), ..DxfBlockPaths::default() };
++            let mut hidden = 0;
++            for Item { layer, look, shape } in items {
++                if off && layer == "0" {
++                    hidden += 1;
++                    continue;
++                }
++                let look = if look.half_block() { tables.held(&look, &layer, &insert.look, &insert.layer, true) } else { look };
++                let styling = tables.styling(&look, if layer == "0" { &insert.layer } else { &layer }, false);
++                match shape {
++                    Shape::Path(path) => {
++                        drawn.segments += segments_of(&path);
++                        drawn.paths.push((layer, styling, path));
++                    }
++                    Shape::Text(text) => drawn.texts.push((layer, styling, text)),
++                }
++            }
++            if keeps {
++                self.copied += drawn.segments + drawn.texts.len();
++            }
++            block.emitted.insert(variant.clone(), (drawn.segments, hidden));
++            first = Some(drawn);
++        }
++        let (segments, hidden) = block.emitted[&variant];
++        let matrices: Vec<[f64; 6]> = insert.placements(block.base).map(|placed| placed.0).collect();
++        for _ in &matrices {
++            left.add(&block.left);
++            left.hidden = left.hidden.saturating_add(hidden);
++        }
++        Some(Placed { first, name: variant, segments, matrices })
++    }
++}

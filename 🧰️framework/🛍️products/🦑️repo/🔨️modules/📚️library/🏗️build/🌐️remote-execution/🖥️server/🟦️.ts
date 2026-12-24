@@ -99,7 +99,7 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
   },
   [`${CACHE}/GetActionResult`]:async(request:ProtobufMessageV1,call:{signal:AbortSignal})=>{
    checkFunction(request.digest_function);
-   const bytes=await content.readActionResult(instanceOf(request.instance_name),digestOf(request.action_digest).hash,call.signal).catch(mapStore);
+   const bytes=await scheduler.readActionResult(instanceOf(request.instance_name),digestOf(request.action_digest).hash,call.signal).catch(mapStore);
    if(!bytes)throw new GrpcErrorV1(GRPC_CODES_V1.NOT_FOUND,"Action result not found");
    return decodeProtobufV1(REAPI_V1.actionResult,bytes);
   },

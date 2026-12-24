@@ -298,12 +298,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select another solid to add it. Enter accepts the last one, u starts over",
-                "de": "Weiteren Körper auswählen, um ihn zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+                "en": "Select another solid, or press Enter to accept",
+                "de": "Weiteren Körper wählen oder mit Enter übernehmen"
               },
               "reuse": {
-                "en": "Select another solid to add it. Enter accepts the last one, u starts over",
-                "de": "Weiteren Körper auswählen, um ihn zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+                "en": "Select another solid, or press Enter to accept",
+                "de": "Weiteren Körper wählen oder mit Enter übernehmen"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

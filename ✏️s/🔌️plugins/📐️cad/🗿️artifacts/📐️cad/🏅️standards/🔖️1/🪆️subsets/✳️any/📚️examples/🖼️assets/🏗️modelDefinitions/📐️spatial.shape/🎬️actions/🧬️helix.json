@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "curve.helix",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Helix", "de": "Schraubenlinie" },
+    "reuse": { "en": "Helix", "de": "Schraubenlinie" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

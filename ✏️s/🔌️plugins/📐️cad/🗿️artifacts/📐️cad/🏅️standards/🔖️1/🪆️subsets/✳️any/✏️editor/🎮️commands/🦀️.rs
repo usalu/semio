@@ -3,14 +3,20 @@
 extern crate semio_os_kernel as protocol;
 
 //#region 🧩️Modules
+#[path = "🗒️annotation/🦀️.rs"]
+pub mod annotation;
 #[path = "🎥️camera/🦀️.rs"]
 pub mod camera;
 #[path = "🧩️contribution/🦀️.rs"]
 pub mod contribution;
+#[path = "🔮️preview-result/🦀️.rs"]
+pub mod preview_result;
 #[path = "🤝️engagement/🦀️.rs"]
 pub mod engagement;
 #[path = "📥️io/🦀️.rs"]
 pub mod io;
+#[path = "🗂️layer/🦀️.rs"]
+pub mod layer;
 #[path = "🗺️model-definition/🦀️.rs"]
 pub mod model_definition;
 #[path = "🕸️node/🦀️.rs"]
@@ -25,4 +31,8 @@ pub mod sun;
 pub mod transform;
 #[path = "🧰️utility/🦀️.rs"]
 pub mod utility;
+#[path = "🔭️view/🦀️.rs"]
+pub mod view;
+#[path = "👁️visibility/🦀️.rs"]
+pub mod visibility;
 //#endregion 🧩️Modules

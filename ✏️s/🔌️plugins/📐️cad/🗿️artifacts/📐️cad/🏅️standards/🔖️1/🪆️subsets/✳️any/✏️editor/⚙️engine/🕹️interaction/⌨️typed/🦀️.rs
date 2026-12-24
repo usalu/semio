@@ -17,7 +17,7 @@ pub(super) enum TypedEntry {
 
 /// 🚪️ Whether a row's `when` guard holds.
 fn offered(compiled: &Compiled<'_>, session: &CadEngagementScratch, when: Option<&str>) -> bool {
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: None, result: session.result.record() };
     when.is_none_or(|guard| compiled.guard(guard, &env))
 }
 
@@ -55,6 +55,11 @@ fn context_point(session: &CadEngagementScratch, path: &str) -> Option<[f64; 3]>
         };
     }
     parse_vec3(value)
+}
+
+/// 📍️ Where the segment the current state draws starts: the anchor of its first `lengthEntry` row that has one.
+pub(super) fn anchor_point(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<[f64; 3]> {
+    compiled.spec.interaction.length_entry.iter().filter(|row| row.state == session.state).find_map(|row| context_point(session, &row.anchor))
 }
 
 /// 📐️ The anchor of a row, the unit direction from it toward the row's field and the distance already spanned. A
@@ -141,6 +146,13 @@ const VALUE_NAMES: &[(&str, &str, &str)] = &[
     ("angle", "Angle", "Winkel"),
     ("breadth", "Breadth", "Raumtiefe"),
     ("capital", "Capital", "Kapitell"),
+    ("columns", "Columns", "Spalten"),
+    ("innerRadius", "Inner radius", "Innenradius"),
+    ("rows", "Rows", "Zeilen"),
+    ("sides", "Sides", "Seiten"),
+    ("topRadius", "Top radius", "Oberer Radius"),
+    ("tubeRadius", "Tube radius", "Rohrradius"),
+    ("turns", "Turns", "Windungen"),
     ("clear", "Clear height", "Lichte Höhe"),
     ("count", "Count", "Anzahl"),
     ("depth", "Depth", "Tiefe"),
@@ -299,7 +311,7 @@ fn held_value(compiled: &Compiled<'_>, session: &CadEngagementScratch, suffix: &
     let defined = |name: &str| {
         let index = u32::try_from(compiled.spec.definitions.iter().position(|definition| definition.name == name)?).ok()?;
         let pass = DefinitionPass::new(&compiled.spec.definitions);
-        let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+        let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass), result: session.result.record() };
         evaluate_expr(&Expr::Definition { name: name.to_string(), index }, &env, &HashMap::new()).as_f64()
     };
     written_field(handler)
@@ -317,7 +329,7 @@ fn unit_of(compiled: &Compiled<'_>, event: &str, authored: Option<&str>) -> Stri
         (Some("-"), _) => "",
         (Some(unit), _) => unit,
         (None, "set.angle" | "set.pitch") => "°",
-        (None, "set.count" | "set.steps" | "set.divisions" | "set.storeys" | "set.factor" | "set.ratio" | "set.gvalue") => "",
+        (None, "set.count" | "set.steps" | "set.divisions" | "set.storeys" | "set.factor" | "set.ratio" | "set.gvalue" | "set.sides" | "set.columns" | "set.rows" | "set.turns") => "",
         (None, "set.uvalue") => "W/(m²K)",
         (None, "set.pressure") => "kN/m²",
         (None, _) => "m",

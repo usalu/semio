@@ -16,7 +16,7 @@ SERVE_GIB="${SERVE_GIB:-28}"
 MEMORY_MB="${MEMORY_MB:-5400}"
 MANIFEST="🌎️hub/🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml"
 DRIVER="./🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts"
-export SEMIO_LANGUAGE="${SEMIO_LANGUAGE:-en}" SEMIO_REPO_SELF_REINSTALL=off SEMIO_OFFLOAD=never SEMIO_BUILD_MODE=prototype CARGO_BUILD_JOBS=1
+export SEMIO_LANGUAGE="${SEMIO_LANGUAGE:-en}" SEMIO_REPO_SELF_REINSTALL=off SEMIO_OFFLOAD=never SEMIO_BUILD_MODE=prototype CARGO_BUILD_JOBS="${JOBS:-1}"
 export SEMIO_MACHINE_STATE_DIRECTORY="$LIVE/.cache" S_OS_PORT="$PORT"
 RELEASE="./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📜️script.ts"
 DESCRIBE=(cad cad-extension-aec-building cad-extension-aec-building-energy cad-extension-aec-building-structure cad-extension-spatial-shape)

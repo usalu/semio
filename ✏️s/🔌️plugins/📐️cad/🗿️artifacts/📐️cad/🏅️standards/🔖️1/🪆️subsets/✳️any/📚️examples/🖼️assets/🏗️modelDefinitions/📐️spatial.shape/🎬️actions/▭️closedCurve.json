@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "curve.ring",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Closed Curve", "de": "Geschlossene Kurve" },
+    "reuse": { "en": "Closed Curve", "de": "Geschlossene Kurve" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

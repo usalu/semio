@@ -1,0 +1,75 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
+@@ -21,9 +21,10 @@
+   return askedAnew.delete(body);
+ }
+ 
+-/** 🪪️ The surface and reason of a render fault message `<instance>:<surface>: <fault>`. */
++/** 🪪️ The surface and reason of a render fault message `<instance>:<surface>: <fault>`, where the program may name the
++ * authority that read the fault between the two (`<instance>:<surface> [reconciler g36]: <fault>`, `[producer]`). */
+ export function renderFaultOfV1(message: string): { readonly surfaceId: string; readonly reason: string } | null {
+-  const match = /^(\d+:\S+): ([\s\S]+)$/.exec(message);
++  const match = /^(\d+:\S+?)(?: \[[^\]]*\])?: ([\s\S]+)$/.exec(message);
+   return match ? { surfaceId: match[1]!, reason: match[2]! } : null;
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
+@@ -6,10 +6,27 @@
+       "reason": "Credits { items: 4098 }"
+     },
+     {
++      "message": "1:bim-edit-world [reconciler g36]: Credits { usage: SurfaceReconcileUsage { nodes: 59, items: 4098, bytes: 7490191 }, limits: SurfaceReconcileLimits { max_nodes: 128, max_items: 4097, max_bytes: 8388608, max_identifier_bytes: 256 } }",
++      "surfaceId": "1:bim-edit-world",
++      "reason": "Credits { usage: SurfaceReconcileUsage { nodes: 59, items: 4098, bytes: 7490191 }, limits: SurfaceReconcileLimits { max_nodes: 128, max_items: 4097, max_bytes: 8388608, max_identifier_bytes: 256 } }"
++    },
++    {
++      "message": "2:bim-edit-plan [producer]: DuplicateSiblingKey parent=root key=a",
++      "surfaceId": "2:bim-edit-plan",
++      "reason": "DuplicateSiblingKey parent=root key=a"
++    },
++    {
+       "message": "no owner here",
+       "surfaceId": null
+     }
+   ],
++  "refresh": {
++    "instance": 1,
++    "body": "bim-edit-world",
++    "other": "bim-edit-plan",
++    "shown": "demo-house",
++    "locale": "en"
++  },
+   "notices": [
+     {
+       "locale": "en",
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-refresh.test.ts
+@@ -0,0 +1,27 @@
++import { expect, test } from "bun:test";
++import { encodeAppFrame } from "@semio-tech/framework-os";
++import { encodePackValue } from "../../../../../../../../🔨️modules/🎁️packs/🟦️.ts";
++import { createRetainedUiIntake } from "./🟦️.ts";
++import cases from "./render-fault-cases.json" with { type: "json" };
++
++const { instance, body, other, shown, locale } = cases.refresh;
++const fault = cases.messages[1]!;
++const faultEffect = { tag: "send-message", val: { target: { tag: "shell", val: instance }, payload: encodeAppFrame({ Error: { in_reply_to: null, fault: [...encodePackValue({ origin: "os", code: "ui.surface-render", message: fault.message, severity: "error" })], report: [] } }) } };
++
++test("a reconciler fault replaces the shown content of its window with the notice, and only that window", async () => {
++  const view = { hash: shown, revision: 1, root: 1 };
++  const surfaces = new Map([body, other].map((key) => [`${instance}:${key}`, { view }]));
++  const scope = { lifecycleByInstance: new Map([[instance, {}]]), uiOwnerByInstance: new Map([[instance, {}]]), uiSurfaceByInstance: new Map([[instance, surfaces]]), uiReadsByInstance: new Map(), turnOutcomes: { push: () => {} } };
++  const { ownedUiRefreshResponse } = createRetainedUiIntake(scope as never, {} as never);
++  const request = { windows: [body, other].map((key) => ({ key, hash: shown })), viewState: { locale } } as never;
++  const refresh = async (effects: readonly unknown[]) => (await ownedUiRefreshResponse(instance, "actor", request, effects as never)).windows!;
++
++  expect(await refresh([])).toEqual([{ key: body, hash: shown }, { key: other, hash: shown }]);
++  const [faulted, kept] = await refresh([faultEffect]);
++  expect(kept).toEqual({ key: other, hash: shown });
++  expect(faulted!.hash).toBe(`render-fault:${locale}:1:${fault.reason}`);
++  expect((faulted!.value as { children: { component: { value?: string } }[] }).children.slice(0, 2).map((child) => child.component.value)).toEqual([cases.notices[0]!.title, fault.reason]);
++  expect((await refresh([]))[0]!.hash).toBe(faulted!.hash);
++  surfaces.set(`${instance}:${body}`, { view: { ...view, revision: 2 } });
++  expect((await refresh([]))[0]).toEqual({ key: body, hash: shown });
++});

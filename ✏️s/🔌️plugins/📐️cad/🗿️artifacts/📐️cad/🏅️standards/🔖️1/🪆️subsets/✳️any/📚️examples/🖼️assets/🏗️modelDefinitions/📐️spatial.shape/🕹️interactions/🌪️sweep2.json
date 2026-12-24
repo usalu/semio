@@ -740,12 +740,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the cross-section curves, then press Enter. R swaps the rails",
-                "de": "Querschnittskurven wählen, dann Enter drücken. R tauscht die Schienen"
+                "en": "Select the cross-section curves, then press Enter",
+                "de": "Querschnittskurven wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the cross-section curves, then press Enter. R swaps the rails",
-                "de": "Querschnittskurven wählen, dann Enter drücken. R tauscht die Schienen"
+                "en": "Select the cross-section curves, then press Enter",
+                "de": "Querschnittskurven wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
@@ -862,8 +862,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"},
-              "reuse": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"}
+              "native": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"},
+              "reuse": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

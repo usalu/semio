@@ -124,6 +124,21 @@ fn shared_hatches_match() {
 }
 
 #[test]
+fn shared_pieces_match() {
+    for example in fixture()["pieces"].as_array().expect("pieces") {
+        let name = example["name"].as_str().expect("name");
+        let loops: Vec<Vec<Point2>> = example["loops"].as_array().expect("loops").iter().map(|ring| ring.as_array().expect("ring").iter().map(|p| [number(&p[0]), number(&p[1])]).collect()).collect();
+        let found = pieces(&loops);
+        let expected = example["pieces"].as_array().expect("expected");
+        assert_eq!(found.len(), expected.len(), "{name}");
+        for ((rings, width), piece) in found.into_iter().zip(expected) {
+            assert_eq!(rings, piece["loops"].as_array().expect("rings").iter().map(|ring| number(ring) as usize).collect::<Vec<_>>(), "{name}");
+            close(width, number(&piece["width"]), name);
+        }
+    }
+}
+
+#[test]
 fn segments_and_planes() {
     let frame = Frame::new(Plane { origin: [0.0; 3], normal: [0.0, 0.0, 2.0] }).expect("plane");
     assert_eq!(frame.clip_segment(1e-6, [0.0, 0.0, -1.0], [0.0, 0.0, 1.0]), Some([[0.0, 0.0, -1.0], [0.0, 0.0, 0.0]]));

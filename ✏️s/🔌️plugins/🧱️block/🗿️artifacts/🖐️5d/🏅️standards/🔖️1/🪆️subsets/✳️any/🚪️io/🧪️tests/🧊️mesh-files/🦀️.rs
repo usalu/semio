@@ -1,0 +1,89 @@
+//! 🧊️ The block's mesh files, read by independent decoders, and a glTF file back into one more representation.
+
+use semio_s_artifact_block_5d_io_read::deserializers::artifacts::{gltf::v2_0::any as read_gltf, json::v_rfc8259::any::from_json_text, zip::v2_0::any::from_zip_bytes};
+use semio_s_artifact_block_5d_io_write::serializers::artifacts::{gltf::v2_0::any as gltf_leaf, json::v_rfc8259::any::json_text, obj::v3_0::any as obj_leaf, ply::v1_0::any as ply_leaf, png::v1_2::any as png_leaf, stl::v_ascii::any as stl_leaf, zip::v2_0::any::archive_of};
+use semio_s_artifact_block_5d_model::Block5dSnapshot;
+use semio_s_plugin_block::BlockRepresentation;
+use std::io::Cursor;
+
+const CASE: &str = include_str!("../🧫️fixtures/🧊️mesh-files/🔣️.json");
+
+fn case() -> serde_json::Value {
+    serde_json::from_str(CASE).unwrap()
+}
+
+fn representation(key: &str) -> BlockRepresentation {
+    let row = &case()[key];
+    let text = |field: &str| row[field].as_str().unwrap().to_string();
+    BlockRepresentation { id: text("id"), name: text("name"), mesh_url: Some(text("meshUrl")), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }
+}
+
+fn block() -> Block5dSnapshot {
+    let mut snapshot = Block5dSnapshot::default();
+    snapshot.representations = vec![representation("representation"), representation("further")];
+    snapshot
+}
+
+fn assert_cloud(actual: &[[f64; 3]], frame: &str) {
+    for wanted in case()[frame].as_array().unwrap() {
+        let point: [f64; 3] = std::array::from_fn(|i| wanted[i].as_f64().unwrap());
+        assert!(actual.iter().any(|a| a.iter().zip(point).all(|(x, y)| (x - y).abs() < 1e-4)), "{point:?} missing from {actual:?}");
+    }
+}
+
+#[test]
+fn glb_and_gltf_hold_the_first_representation_for_an_independent_reader() {
+    for file in [gltf_leaf::serialize_bytes(&block()).unwrap(), gltf_leaf::serialize_document(&block()).unwrap()] {
+        let (document, buffers, _) = gltf::import_slice(&file.bytes).unwrap();
+        let nodes: Vec<_> = document.default_scene().unwrap().nodes().collect();
+        assert_eq!(nodes.len(), 1);
+        assert_eq!(nodes[0].name(), Some("triangle"));
+        let primitive = nodes[0].mesh().unwrap().primitives().next().unwrap();
+        let points: Vec<[f64; 3]> = primitive.reader(|b| Some(&buffers[b.index()])).read_positions().unwrap().map(|p| p.map(f64::from)).collect();
+        assert_cloud(&points, "yUp");
+    }
+}
+
+#[test]
+fn obj_stl_and_ply_hold_its_surfaces_for_independent_readers() {
+    let bytes = obj_leaf::serialize_bytes(&block()).unwrap().bytes;
+    let (models, _) = tobj::load_obj_buf(&mut Cursor::new(&bytes), &tobj::LoadOptions::default(), |_| Ok(Default::default())).unwrap();
+    assert_cloud(&models.iter().flat_map(|model| model.mesh.positions.chunks(3).map(|p| [p[0].into(), p[1].into(), p[2].into()])).collect::<Vec<_>>(), "yUp");
+    let mesh = stl_io::read_stl(&mut Cursor::new(stl_leaf::serialize_bytes(&block()).unwrap().bytes)).unwrap();
+    assert_eq!(mesh.faces.len() as u64, case()["triangles"].as_u64().unwrap());
+    assert_cloud(&mesh.vertices.iter().map(|v| [v[0].into(), v[1].into(), v[2].into()]).collect::<Vec<_>>(), "zUp");
+    let ply = ply_rs::parser::Parser::<ply_rs::ply::DefaultElement>::new().read_ply(&mut Cursor::new(ply_leaf::serialize_bytes(&block()).unwrap().bytes)).unwrap();
+    let number = |property: &ply_rs::ply::Property| match property {
+        ply_rs::ply::Property::Float(v) => f64::from(*v),
+        ply_rs::ply::Property::Double(v) => *v,
+        other => panic!("{other:?}"),
+    };
+    assert_cloud(&ply.payload["vertex"].iter().map(|v| [number(&v["x"]), number(&v["y"]), number(&v["z"])]).collect::<Vec<_>>(), "zUp");
+}
+
+#[test]
+fn png_is_an_image_an_independent_decoder_reads() {
+    let bytes = png_leaf::serialize_bytes(&block()).unwrap().bytes;
+    let reader = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
+    assert!(reader.info().width > 0 && reader.info().height > 0);
+}
+
+#[test]
+fn a_gltf_file_becomes_one_more_representation() {
+    let file = gltf_leaf::serialize_bytes(&block()).unwrap().bytes;
+    let added = read_gltf::deserialize_bytes("spare part.glb", &file, &["representation-1"]).unwrap();
+    assert_eq!((added.id.as_str(), added.name.as_str()), ("representation-2", "spare part"));
+    let mut snapshot = Block5dSnapshot::default();
+    snapshot.representations = vec![added];
+    let again = stl_leaf::serialize_bytes(&snapshot).unwrap();
+    assert!(again.losses.is_empty(), "{:?}", again.losses);
+    assert_eq!(stl_io::read_stl(&mut Cursor::new(again.bytes)).unwrap().faces.len(), 1);
+}
+
+#[test]
+fn json_and_zip_keep_the_whole_block() {
+    let snapshot = block();
+    assert_eq!(from_json_text(&json_text(&snapshot)).unwrap(), snapshot);
+    let bytes = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_zip(&archive_of(&snapshot)).unwrap();
+    assert_eq!(from_zip_bytes(&bytes).unwrap(), snapshot);
+}

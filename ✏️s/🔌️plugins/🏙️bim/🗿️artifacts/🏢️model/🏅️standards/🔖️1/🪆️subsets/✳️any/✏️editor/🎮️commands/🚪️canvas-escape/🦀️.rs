@@ -17,6 +17,11 @@ pub struct CanvasEscape {}
 pub fn handle(_payload: &CanvasEscape, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let emit = run_keyed(ctx, doc, ToolEvent::Escape)?;
     keep_entry(ctx, "");
+    ctx.end_entry();
+    if let Some(transient) = ctx.transient_out.as_mut().filter(|transient| transient.gesture.stage == 0) {
+        transient.preview = Default::default();
+        ctx.stepped = true;
+    }
     Ok(emit)
 }
 

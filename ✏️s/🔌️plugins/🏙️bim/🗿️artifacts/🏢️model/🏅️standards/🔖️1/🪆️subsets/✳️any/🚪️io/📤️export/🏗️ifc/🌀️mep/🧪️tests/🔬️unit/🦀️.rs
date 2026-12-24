@@ -58,7 +58,7 @@ fn a_run_without_length_is_noted_and_not_written() {
     let mut model = components();
     model.mep_elements.cold_insert("mep-point".into(), duct(vec![Point3 { x: 1.0, y: 1.0, z: 1.0 }, Point3 { x: 1.0, y: 1.0, z: 1.0 }]));
     let (document, notes) = model_to_part21(Schema::Ifc2x3, &model).expect("the export");
-    assert!(notes.iter().any(|note| note.contains("mep-point")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.subject == "mep-point" || note.args.iter().any(|arg| arg == "mep-point")), "{notes:?}");
     assert!(!tags(&document, "IFCFLOWSEGMENT").contains(&"mep-point".to_string()));
 }
 
@@ -69,7 +69,7 @@ fn a_run_on_a_missing_storey_is_noted_and_not_written() {
     ghost.storey = "st-ghost".into();
     model.mep_elements.cold_insert("mep-ghost".into(), ghost);
     let (document, notes) = model_to_part21(Schema::Ifc2x3, &model).expect("the export");
-    assert!(notes.iter().any(|note| note.contains("mep-ghost")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.subject == "mep-ghost" || note.args.iter().any(|arg| arg == "mep-ghost")), "{notes:?}");
     assert!(!tags(&document, "IFCFLOWSEGMENT").contains(&"mep-ghost".to_string()));
 }
 

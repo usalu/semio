@@ -77,7 +77,6 @@ semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
 semio-s-artifact-remodel-remodeling-panels = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
-semio-s-artifact-stdio-semio-mesh = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-test-original-snapshot-owners = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

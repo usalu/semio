@@ -20,6 +20,7 @@ semio-plugin = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-cad-cad-inferences = { workspace = true }
+semio-s-artifact-cad-cad-interaction = { workspace = true }
 semio-s-artifact-cad-cad-kit = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-modes = { workspace = true }

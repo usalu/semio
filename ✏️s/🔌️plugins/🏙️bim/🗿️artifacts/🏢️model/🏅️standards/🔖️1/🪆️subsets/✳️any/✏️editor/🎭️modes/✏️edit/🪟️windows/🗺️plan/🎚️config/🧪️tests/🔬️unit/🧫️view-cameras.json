@@ -1,0 +1,47 @@
+{
+  "start": {
+    "view": "v-a",
+    "framed": true,
+    "viewport": {
+      "x": 1,
+      "y": 2,
+      "zoom": 30
+    }
+  },
+  "steps": [
+    {
+      "show": "v-b",
+      "framed": true,
+      "viewport": {
+        "x": 1,
+        "y": 2,
+        "zoom": 30
+      }
+    },
+    {
+      "look": {
+        "x": 5,
+        "y": 6,
+        "zoom": 55
+      }
+    },
+    {
+      "show": "v-a",
+      "framed": true,
+      "viewport": {
+        "x": 1,
+        "y": 2,
+        "zoom": 30
+      }
+    },
+    {
+      "show": "v-b",
+      "framed": true,
+      "viewport": {
+        "x": 5,
+        "y": 6,
+        "zoom": 55
+      }
+    }
+  ]
+}

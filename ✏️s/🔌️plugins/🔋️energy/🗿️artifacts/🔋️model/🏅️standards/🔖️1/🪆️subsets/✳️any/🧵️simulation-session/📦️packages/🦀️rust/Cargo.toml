@@ -18,6 +18,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-value-persistent = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
 semio-framework = { path = "../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust" }
@@ -39,7 +40,6 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-plugin-energy-engine-kernel = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
-semio-s-plugin-energy-engine-meters = { workspace = true }
 semio-s-plugin-energy-engine-results = { workspace = true }
 semio-s-plugin-energy-engine-schedule = { workspace = true }
 semio-s-plugin-energy-engine-sim = { workspace = true }

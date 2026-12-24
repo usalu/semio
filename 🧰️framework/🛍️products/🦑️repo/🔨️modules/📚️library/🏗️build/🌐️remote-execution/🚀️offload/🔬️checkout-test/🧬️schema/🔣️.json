@@ -157,7 +157,8 @@
           }
         },
         "environment": {"type": "object", "additionalProperties": false, "properties": {"SEMIO_TEST_LEVEL": {"enum": ["fundamental", "quick", "long", "exhaustive"]}, "SEMIO_TEST_SERVICE_ORIGIN": {"$ref": "#/definitions/ServiceOrigin"}}},
-        "overlay": {"$ref": "#/definitions/Overlay"}
+        "overlay": {"$ref": "#/definitions/Overlay"},
+        "implementation": {"description": "EN: The digest of the sealed group the requester runs. A worker that cannot run its current implementation runs the job with this group when it holds it. DE: Der Digest der versiegelten Gruppe, mit der der Anforderer läuft. Ein Worker, der seine aktuelle Implementierung nicht ausführen kann, führt den Job mit dieser Gruppe aus, wenn er sie hält.", "type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },
     "Overlay": {

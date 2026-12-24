@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "draw packages 2026-12-23 04:03: a manifest names a path package that was not sent",
+      "files": {
+        "✏️s/draw/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\ndraw-core = { path = \"core\" }\n"
+      },
+      "changed": [
+        "✏️s/draw/Cargo.toml"
+      ],
+      "expected": [
+        {
+          "kind": "missing-file",
+          "path": "✏️s/draw/core/Cargo.toml",
+          "names": [],
+          "importer": "✏️s/draw/Cargo.toml"
+        }
+      ],
+      "candidates": [
+        {
+          "origin": "g1-m21",
+          "writtenMs": 1,
+          "text": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n"
+        }
+      ],
+      "holder": "g1-m21"
+    },
+    {
+      "name": "svg manifest 2026-12-23 07:42: a workspace member whose manifest was never published",
+      "files": {
+        "Cargo.toml": "[workspace]\nmembers = [\"✏️s/icon/📤️export/📐️svg/📦️packages/🦀️rust\"]\n"
+      },
+      "changed": [
+        "Cargo.toml"
+      ],
+      "expected": [
+        {
+          "kind": "missing-file",
+          "path": "✏️s/icon/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+          "names": [],
+          "importer": "Cargo.toml"
+        }
+      ],
+      "candidates": [
+        {
+          "origin": "g1-m07",
+          "writtenMs": 2,
+          "text": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n"
+        },
+        {
+          "origin": "g1-m21",
+          "writtenMs": 1,
+          "text": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n"
+        }
+      ],
+      "holder": "g1-m07"
+    },
+    {
+      "name": "replication 2026-12-23 15:16: an importer arrived without the exports of its sibling",
+      "files": {
+        "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts": "import { encodeSized, matchesEncoding, encode } from \"../../🟦️.ts\";\nexport const run = encodeSized;\n",
+        "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts": "export function encode(): void {}\n"
+      },
+      "changed": [
+        "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts"
+      ],
+      "expected": [
+        {
+          "kind": "missing-export",
+          "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts",
+          "names": [
+            "encodeSized",
+            "matchesEncoding"
+          ],
+          "importer": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts"
+        }
+      ],
+      "candidates": [
+        {
+          "origin": "g1-m21",
+          "writtenMs": 3,
+          "text": "export function encode(): void {}\n"
+        },
+        {
+          "origin": "g1-m01",
+          "writtenMs": 2,
+          "text": "export function encode(): void {}\nexport function encodeSized(): void {}\nexport function matchesEncoding(): boolean { return true; }\n"
+        },
+        {
+          "origin": "g1-m04",
+          "writtenMs": 4,
+          "text": "export function encodeSized(): void {}\nexport function matchesEncoding(): void {}\n"
+        }
+      ],
+      "holder": "g1-m01"
+    },
+    {
+      "name": "remodeling 2026-12-23: a feature is asked for that the crate does not declare, so its lock cannot be resolved",
+      "files": {
+        "w/Cargo.toml": "[workspace]\nmembers = [\"engine\", \"reconstruct\"]\n[workspace.dependencies.reconstruct]\npath = \"reconstruct\"\n",
+        "w/engine/Cargo.toml": "[package]\nname = \"engine\"\nworkspace = \"..\"\n[dependencies]\nreconstruct = { workspace = true }\n[dev-dependencies]\nreconstruct = { workspace = true, features = [\"testkit\"] }\n",
+        "w/reconstruct/Cargo.toml": "[package]\nname = \"reconstruct\"\n[features]\nlocal = []\n"
+      },
+      "changed": [
+        "w/engine/Cargo.toml"
+      ],
+      "expected": [
+        {
+          "kind": "missing-feature",
+          "path": "w/reconstruct/Cargo.toml",
+          "names": [
+            "testkit"
+          ],
+          "importer": "w/engine/Cargo.toml"
+        }
+      ],
+      "candidates": [
+        {
+          "origin": "g1-m02",
+          "writtenMs": 3,
+          "text": "[package]\nname = \"reconstruct\"\n[features]\nlocal = []\n"
+        },
+        {
+          "origin": "g1-m01",
+          "writtenMs": 1,
+          "text": "[package]\nname = \"reconstruct\"\n[features]\nlocal = []\ntestkit = []\n"
+        },
+        {
+          "origin": "g1-m04",
+          "writtenMs": 2,
+          "text": "[package]\nname = \"reconstruct\"\n[features]\ntestkit = []\n"
+        }
+      ],
+      "holder": "g1-m01"
+    },
+    {
+      "name": "a complete change reports nothing",
+      "files": {
+        "a/🟦️.ts": "import type { T } from \"./b.ts\";\nimport { f, type U } from \"./c\";\nconst { g } = await import(\"./c.ts\");\n",
+        "a/b.ts": "export type T = 1;\n",
+        "a/c.ts": "export * from \"./d.ts\";\nexport const f = 1;\nexport type U = 2;\n",
+        "a/d.ts": "export const g = 1;\n"
+      },
+      "changed": [
+        "a/🟦️.ts",
+        "a/c.ts"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    }
+  ]
+}

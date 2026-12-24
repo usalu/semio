@@ -1,0 +1,127 @@
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+index 846890f..8ec0da3 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+@@ -56,6 +56,13 @@ pub struct Output {
+     pub mime_type: &'static str,
+     pub data: String,
+     pub encoding: Option<&'static str>,
++    /// 🗒️ What the writer left out or assumed, one note per item.
++    pub notes: Vec<String>,
++}
++
++/// 📋️ The notice of a file with notes: its name, then one note per line, which the shell shows as a counted list.
++pub fn report(output: &Output) -> Option<String> {
++    (!output.notes.is_empty()).then(|| std::iter::once(output.filename.as_str()).chain(output.notes.iter().map(String::as_str)).collect::<Vec<_>>().join("\n"))
+ }
+ 
+ /// 🏷️ The stem of the file name: the project name with every run of characters other than letters and digits turned into one dash.
+@@ -94,29 +101,36 @@ fn issues_output(model: &ModelSnapshot) -> Result<Output, Fault> {
+         mime_type: "application/zip",
+         data: semio_framework_io_base64::base64_standard_encode(&bytes),
+         encoding: Some(MEDIA_EXPORT_BASE64_ENCODING),
++        notes: Vec::new(),
+     })
+ }
+ 
+ /// ✍️ The file of `format` for `model` from its inference.
+ pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Output, Fault> {
+     let stem = stem(&model.project.name);
++    let mut notes = Vec::new();
+     let (extension, mime_type, data, encoding) = match format {
+         "bcf" => return issues_output(model),
+         "ifc2x3" | "ifc4" => {
+-            let (document, _) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
+-            return document_output(format, &stem, document);
++            let (document, notes) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
++            return document_output(format, &stem, document, notes);
++        }
++        "gbxml" => {
++            let (text, written) = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?;
++            notes = written;
++            ("gbxml", "application/xml", text, None)
+         }
+-        "gbxml" => ("gbxml", "application/xml", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?.0, None),
+         "glb" => {
+-            let (scene, _) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
++            let (scene, written) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
+             let bytes = scene.to_glb().map_err(|error| failed(format, error))?;
++            notes = written;
+             ("glb", "model/gltf-binary", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
+         }
+         "svg" => ("svg", "image/svg+xml", semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::views_to_svg(model, &inferred.view_linework).map_err(|error| failed(format, error))?, None),
+         "csv" => ("csv", "text/csv", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv::report_csv(model, inferred), None),
+         other => return Err(refusal(other)),
+     };
+-    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding })
++    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding, notes })
+ }
+ 
+ /// 🔖️ The IFC schema a format writes, `None` for the other formats.
+@@ -128,14 +142,17 @@ pub fn schema_of(format: &str) -> Option<Schema> {
+     }
+ }
+ 
+-fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<Output, Fault> {
++fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_contract::part21::Part21Document, notes: Vec<String>) -> Result<Output, Fault> {
+     let bytes = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(schema_of(format).unwrap_or(Schema::Ifc2x3), document).map_err(|error| failed(format, error))?;
+     let (data, encoding) = binary(&bytes);
+-    Ok(Output { filename: format!("{stem}.ifc"), mime_type: "application/x-step", data, encoding })
++    Ok(Output { filename: format!("{stem}.ifc"), mime_type: "application/x-step", data, encoding, notes })
+ }
+ 
+ fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
+-    crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
++    let notice = report(&output);
++    let mut emit = crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) });
++    emit.effects.extend(notice.map(|message| Effect::Notify { message }));
++    emit
+ }
+ 
+ //#region 🔖️Job
+@@ -200,7 +217,7 @@ impl ExportJob {
+ 
+ fn advance_ifc(format: &str, snapshot: &ModelSnapshot, inferred: &ModelInference, writer: &mut StagedExport) -> Result<Advance, Fault> {
+     match writer.step(snapshot, inferred) {
+-        Some((document, _)) => document_output(format, &stem(&snapshot.project.name), document).map(Advance::Done),
++        Some((document, notes)) => document_output(format, &stem(&snapshot.project.name), document, notes).map(Advance::Done),
+         None => Ok(Advance::Progress("bim-export-encode")),
+     }
+ }
+@@ -296,9 +313,9 @@ impl ModelExportWork {
+         }
+         let writer = self.writer.get_or_insert_with(|| ControlledRetirement::retain(StagedExport::new(schema, snapshot)));
+         let writer = writer.original_mut().expect("active spatial IFC exporter retains its writer");
+-        if let Some((doc, _)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
++        if let Some((doc, notes)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(download(document_output(format, &stem(&snapshot.project.name), doc)?)));
++            return Ok(ArtifactCommandWorkStep::Complete(download(document_output(format, &stem(&snapshot.project.name), doc, notes)?)));
+         }
+         Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW })
+     }
+diff --git a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
+index f722de9..b44feb4 100644
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
+@@ -27,7 +27,7 @@ use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ #[allow(unused_imports)]
+ use value_derive::{FromValue, ToValue};
+-use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
++use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, Output, Advance, stem, encode, report, FORMATS, handle, ExportModel};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{ctx, demo, empty_instance, run};
+ use semio_framework::RetainedCloneGrant;
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+@@ -386,3 +386,11 @@ async fn the_command_downloads_the_file_of_the_one_shot_path() {
+     let refused = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "dwg".into(), pressed: None }, doc, cfg, &mut context));
+     assert_eq!(refused.err().map(|error| error.code.0.to_string()), Some("bim.export.format-unknown".to_string()));
+ }
++
++#[test]
++fn a_file_with_notes_is_reported_by_its_name_and_one_line_per_note() {
++    let mut output = Output { filename: "house.ifc".into(), mime_type: "application/x-step", data: String::new(), encoding: None, notes: Vec::new() };
++    assert_eq!(report(&output), None);
++    output.notes = vec!["wall w1: no layer".into(), "space r1: no storey".into()];
++    assert_eq!(report(&output).as_deref(), Some("house.ifc\nwall w1: no layer\nspace r1: no storey"));
++}

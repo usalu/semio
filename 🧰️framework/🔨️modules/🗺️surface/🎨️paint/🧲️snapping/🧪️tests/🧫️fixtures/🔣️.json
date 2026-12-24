@@ -1,0 +1,1365 @@
+{
+ "lines": [
+  {
+   "name": "a vertical guide catches x only",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    104,
+    50
+   ],
+   "expected": [
+    100,
+    50
+   ],
+   "caught": [
+    100,
+    null
+   ]
+  },
+  {
+   "name": "a horizontal guide catches y only",
+   "guides": [
+    {
+     "axis": "horizontal",
+     "position": 200
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    50,
+    194
+   ],
+   "expected": [
+    50,
+    200
+   ],
+   "caught": [
+    null,
+    200
+   ]
+  },
+  {
+   "name": "the canvas edges catch",
+   "canvas": {
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 480
+   },
+   "zoom": 1,
+   "point": [
+    -5,
+    483
+   ],
+   "expected": [
+    0,
+    480
+   ],
+   "caught": [
+    0,
+    480
+   ]
+  },
+  {
+   "name": "the canvas centre catches",
+   "canvas": {
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 480
+   },
+   "zoom": 1,
+   "point": [
+    317,
+    244
+   ],
+   "expected": [
+    320,
+    240
+   ],
+   "caught": [
+    320,
+    240
+   ]
+  },
+  {
+   "name": "the four edges of another layer catch",
+   "layers": [
+    {
+     "x": 10,
+     "y": 20,
+     "width": 100,
+     "height": 60
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    7,
+    88
+   ],
+   "expected": [
+    10,
+    80
+   ],
+   "caught": [
+    10,
+    80
+   ]
+  },
+  {
+   "name": "the far edges of another layer catch",
+   "layers": [
+    {
+     "x": 10,
+     "y": 20,
+     "width": 100,
+     "height": 60
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    113,
+    23
+   ],
+   "expected": [
+    110,
+    20
+   ],
+   "caught": [
+    110,
+    20
+   ]
+  },
+  {
+   "name": "a layer centre does not catch",
+   "layers": [
+    {
+     "x": 10,
+     "y": 20,
+     "width": 100,
+     "height": 60
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    60,
+    50
+   ],
+   "expected": [
+    60,
+    50
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  },
+  {
+   "name": "eight screen pixels away still catches",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    108,
+    0
+   ],
+   "expected": [
+    100,
+    0
+   ],
+   "caught": [
+    100,
+    null
+   ]
+  },
+  {
+   "name": "beyond eight screen pixels does not",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    108.5,
+    0
+   ],
+   "expected": [
+    108.5,
+    0
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  },
+  {
+   "name": "zoomed out the reach grows in document pixels",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 0.25,
+   "point": [
+    131,
+    0
+   ],
+   "expected": [
+    100,
+    0
+   ],
+   "caught": [
+    100,
+    null
+   ]
+  },
+  {
+   "name": "zoomed out past the reach",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 0.25,
+   "point": [
+    133,
+    0
+   ],
+   "expected": [
+    133,
+    0
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  },
+  {
+   "name": "zoomed in the reach shrinks",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 4,
+   "point": [
+    102,
+    0
+   ],
+   "expected": [
+    100,
+    0
+   ],
+   "caught": [
+    100,
+    null
+   ]
+  },
+  {
+   "name": "zoomed in past the reach",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 100
+    }
+   ],
+   "zoom": 4,
+   "point": [
+    102.5,
+    0
+   ],
+   "expected": [
+    102.5,
+    0
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  },
+  {
+   "name": "the nearer of two lines wins even when listed later",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 96
+    },
+    {
+     "axis": "vertical",
+     "position": 102
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    101,
+    0
+   ],
+   "expected": [
+    102,
+    0
+   ],
+   "caught": [
+    102,
+    null
+   ]
+  },
+  {
+   "name": "of two guides equally far the first listed wins",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 97
+    },
+    {
+     "axis": "vertical",
+     "position": 103
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    100,
+    0
+   ],
+   "expected": [
+    97,
+    0
+   ],
+   "caught": [
+    97,
+    null
+   ]
+  },
+  {
+   "name": "of two guides equally far the first listed wins in the other order",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 103
+    },
+    {
+     "axis": "vertical",
+     "position": 97
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    100,
+    0
+   ],
+   "expected": [
+    103,
+    0
+   ],
+   "caught": [
+    103,
+    null
+   ]
+  },
+  {
+   "name": "a guide wins over a canvas edge equally far",
+   "guides": [
+    {
+     "axis": "vertical",
+     "position": 8
+    }
+   ],
+   "canvas": {
+    "x": 0,
+    "y": -100,
+    "width": 500,
+    "height": 500
+   },
+   "zoom": 1,
+   "point": [
+    4,
+    0
+   ],
+   "expected": [
+    8,
+    0
+   ],
+   "caught": [
+    8,
+    null
+   ]
+  },
+  {
+   "name": "a canvas edge wins over a layer edge equally far",
+   "canvas": {
+    "x": 0,
+    "y": -500,
+    "width": 1000,
+    "height": 1000
+   },
+   "layers": [
+    {
+     "x": 8,
+     "y": 200,
+     "width": 100,
+     "height": 100
+    }
+   ],
+   "zoom": 1,
+   "point": [
+    4,
+    50
+   ],
+   "expected": [
+    0,
+    50
+   ],
+   "caught": [
+    0,
+    null
+   ]
+  },
+  {
+   "name": "a layer edge wins over the grid equally far",
+   "layers": [
+    {
+     "x": 72,
+     "y": 500,
+     "width": 10,
+     "height": 10
+    }
+   ],
+   "grid": 64,
+   "zoom": 1,
+   "point": [
+    68,
+    0
+   ],
+   "expected": [
+    72,
+    0
+   ],
+   "caught": [
+    72,
+    0
+   ]
+  },
+  {
+   "name": "the grid catches the nearest multiple",
+   "grid": 32,
+   "zoom": 1,
+   "point": [
+    69,
+    -30
+   ],
+   "expected": [
+    64,
+    -32
+   ],
+   "caught": [
+    64,
+    -32
+   ]
+  },
+  {
+   "name": "a grid spacing of zero is off",
+   "grid": 0,
+   "zoom": 1,
+   "point": [
+    1,
+    1
+   ],
+   "expected": [
+    1,
+    1
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an empty scene leaves the point",
+   "zoom": 1,
+   "point": [
+    12.5,
+    -7.25
+   ],
+   "expected": [
+    12.5,
+    -7.25
+   ],
+   "caught": [
+    null,
+    null
+   ]
+  }
+ ],
+ "views": [
+  {
+   "name": "a layer turned a quarter snaps by the box it covers",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "turned",
+      "name": "turned",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 0,
+       "b": 1,
+       "c": -1,
+       "d": 0
+      },
+      "width": 100,
+      "height": 40
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    483,
+    553
+   ],
+   "expected": [
+    480,
+    550
+   ]
+  },
+  {
+   "name": "a layer turned an eighth snaps by the box around its corners",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "tilted",
+      "name": "tilted",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 0.7071067811865476,
+       "b": 0.7071067811865476,
+       "c": -0.7071067811865476,
+       "d": 0.7071067811865476
+      },
+      "width": 100,
+      "height": 100
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    432.28932188134524,
+    568.7106781186548
+   ],
+   "expected": [
+    429.28932188134524,
+    570.7106781186548
+   ]
+  },
+  {
+   "name": "a scaled layer snaps by its scaled edges",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "scaled",
+      "name": "scaled",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 300,
+       "y": 100,
+       "a": 2,
+       "b": 0,
+       "c": 0,
+       "d": 0.5
+      },
+      "width": 100,
+      "height": 40
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    196,
+    113
+   ],
+   "expected": [
+    200,
+    110
+   ]
+  },
+  {
+   "name": "a layer in a transformed group snaps in document coordinates",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "group",
+      "id": "g",
+      "name": "g",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 1000,
+       "y": 0,
+       "a": 2,
+       "b": 0,
+       "c": 0,
+       "d": 2
+      },
+      "children": [
+       {
+        "kind": "pixel",
+        "id": "child",
+        "name": "child",
+        "visible": true,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 50,
+         "y": 50,
+         "a": 1,
+         "b": 0,
+         "c": 0,
+         "d": 1
+        },
+        "width": 10,
+        "height": 10
+       }
+      ]
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    1093,
+    107
+   ],
+   "expected": [
+    1090,
+    110
+   ]
+  },
+  {
+   "name": "a hidden layer does not catch",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    453,
+    453
+   ],
+   "expected": [
+    453,
+    453
+   ]
+  },
+  {
+   "name": "a layer in a hidden group does not catch",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "group",
+      "id": "g",
+      "name": "g",
+      "visible": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 0,
+       "y": 0,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "children": [
+       {
+        "kind": "pixel",
+        "id": "a",
+        "name": "a",
+        "visible": true,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 500,
+         "y": 500,
+         "a": 1,
+         "b": 0,
+         "c": 0,
+         "d": 1
+        },
+        "width": 100,
+        "height": 100
+       }
+      ]
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    453,
+    453
+   ],
+   "expected": [
+    453,
+    453
+   ]
+  },
+  {
+   "name": "the dragged layer does not catch itself",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [
+    "a"
+   ],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    453,
+    453
+   ],
+   "expected": [
+    453,
+    453
+   ]
+  },
+  {
+   "name": "another layer catches while one is dragged",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     },
+     {
+      "kind": "pixel",
+      "id": "b",
+      "name": "b",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 900,
+       "y": 900,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 10,
+      "height": 10
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [
+    "b"
+   ],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    453,
+    453
+   ],
+   "expected": [
+    450,
+    450
+   ]
+  },
+  {
+   "name": "a document guide catches",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    303,
+    700
+   ],
+   "expected": [
+    300,
+    700
+   ]
+  },
+  {
+   "name": "hidden guides do not catch",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": false,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    303,
+    700
+   ],
+   "expected": [
+    303,
+    700
+   ]
+  },
+  {
+   "name": "the grid catches when shown",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": true,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    125,
+    700
+   ],
+   "expected": [
+    128,
+    704
+   ]
+  },
+  {
+   "name": "snapping switched off leaves every point",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": false,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    303,
+    453
+   ],
+   "expected": [
+    303,
+    453
+   ]
+  },
+  {
+   "name": "holding Ctrl or Cmd leaves every point",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": true,
+   "point": [
+    303,
+    453
+   ],
+   "expected": [
+    303,
+    453
+   ]
+  },
+  {
+   "name": "the same point without the key snaps",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 1,
+   "held": false,
+   "point": [
+    303,
+    453
+   ],
+   "expected": [
+    300,
+    450
+   ]
+  },
+  {
+   "name": "the reach follows the zoom",
+   "document": {
+    "schema": "raster.document",
+    "id": "snap",
+    "canvas": {
+     "x": 0,
+     "y": 0,
+     "width": 2000,
+     "height": 2000
+    },
+    "layers": [
+     {
+      "kind": "pixel",
+      "id": "a",
+      "name": "a",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 500,
+       "y": 500,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      },
+      "width": 100,
+      "height": 100
+     }
+    ],
+    "guides": [
+     {
+      "axis": "vertical",
+      "position": 300
+     }
+    ]
+   },
+   "aids": {
+    "snapping": true,
+    "guides": true,
+    "grid": false,
+    "gridSpacing": 32
+   },
+   "selected": [],
+   "zoom": 4,
+   "held": false,
+   "point": [
+    303,
+    453
+   ],
+   "expected": [
+    303,
+    453
+   ]
+  }
+ ]
+}

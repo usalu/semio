@@ -1,0 +1,24 @@
+{
+  "entries": [
+    { "from": "s.remodel.remodeling@1/*", "into": "s.stdio.semio@v1/mesh", "fidelity": "Lossy", "sniffs": false },
+    { "from": "s.stdio.semio@v1/mesh", "into": "s.remodel.remodeling@1/*", "fidelity": "Lossy", "sniffs": true },
+    { "from": "s.remodel.remodeling@1/*", "into": "s.stdio.semio@v1/image", "fidelity": "Lossy", "sniffs": false },
+    { "from": "s.stdio.semio@v1/image", "into": "s.remodel.remodeling@1/*", "fidelity": "Lossy", "sniffs": true }
+  ],
+  "mesh": {
+    "positions": [0, 0, 0, 3, 0, 0, 0, 2, 1],
+    "uvs": [0, 0, 1, 0, 0, 0.75],
+    "indices": [0, 1, 2],
+    "texture": { "width": 2, "height": 2, "rgba8": [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255] },
+    "points": [5, 0, 0, 0, 7, 0.5],
+    "pointColors": [200, 10, 30, 1, 128, 254]
+  },
+  "image": {
+    "width": 3,
+    "height": 2,
+    "frames": [
+      { "delayMs": 40, "rgba8": [1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255, 13, 14, 15, 255, 16, 17, 18, 255] },
+      { "delayMs": 80, "rgba8": [101, 2, 3, 255, 4, 105, 6, 255, 7, 8, 109, 255, 10, 11, 12, 128, 113, 14, 15, 255, 16, 117, 18, 255] }
+    ]
+  }
+}

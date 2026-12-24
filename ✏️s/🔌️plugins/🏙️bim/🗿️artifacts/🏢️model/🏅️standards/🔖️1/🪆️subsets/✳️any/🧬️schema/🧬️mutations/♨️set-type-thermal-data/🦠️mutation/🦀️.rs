@@ -1,4 +1,4 @@
-//! ♨️ `set-type-thermal-data` payload. Sparsely sets the thermal data of a window type (U-value of the whole window, g-value of the glazing, frame fraction), of a curtain wall type (the same three for the whole facade) or of a door type (U-value); an assigned null clears a field. The envelope U-values and solar gains are inferred from them.
+//! ♨️ `set-type-thermal-data` payload. Sparsely sets the thermal data of a window type (U-value of the whole window, g-value and visible transmittance of the glazing, frame fraction), of a curtain wall type (the same four for the whole facade) or of a door type (U-value); an assigned null clears a field. The envelope U-values and solar gains are inferred from them.
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -16,18 +16,20 @@ pub struct SetTypeThermalData {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub g_value: Option<Assigned<Option<f64>>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub visible_transmittance: Option<Assigned<Option<f64>>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub frame_fraction: Option<Assigned<Option<f64>>>,
 }
 
 impl SetTypeThermalData {
     /// 🩹 The sparse window type patch this payload names: every provided field, restated values included.
     pub fn window_patch(&self) -> WindowTypePatch {
-        WindowTypePatch { u_value: self.u_value.clone(), g_value: self.g_value.clone(), frame_fraction: self.frame_fraction.clone(), ..Default::default() }
+        WindowTypePatch { u_value: self.u_value.clone(), g_value: self.g_value.clone(), visible_transmittance: self.visible_transmittance.clone(), frame_fraction: self.frame_fraction.clone(), ..Default::default() }
     }
 
     /// 🩹 The sparse curtain wall type patch this payload names: every provided field, restated values included.
     pub fn curtain_patch(&self) -> CurtainWallTypePatch {
-        CurtainWallTypePatch { u_value: self.u_value.clone(), g_value: self.g_value.clone(), frame_fraction: self.frame_fraction.clone(), ..Default::default() }
+        CurtainWallTypePatch { u_value: self.u_value.clone(), g_value: self.g_value.clone(), visible_transmittance: self.visible_transmittance.clone(), frame_fraction: self.frame_fraction.clone(), ..Default::default() }
     }
 
     /// 🩹 The sparse door type patch this payload names: the U-value, when provided.

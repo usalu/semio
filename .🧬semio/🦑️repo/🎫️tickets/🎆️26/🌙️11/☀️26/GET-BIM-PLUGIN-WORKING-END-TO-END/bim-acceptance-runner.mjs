@@ -158,6 +158,8 @@ export const scenariosV1 = [
   { name: "office", example: "office", file: "Office-Building.ifc", oracle: "office" },
   { name: "demo-edited", example: "demo", edit: true, file: "Demo-Audit-42.ifc", oracle: "demoEdited", memory: 2048 },
   { name: "model-from-scratch", example: "house", script: "bim-model-from-scratch.ts", file: "Model-From-Scratch.ifc", ifcOracle: "bim-model-from-scratch-ifc.py" },
+  { name: "small-house", example: "house", script: "bim-small-house.ts", file: "Small-House.ifc", ifcOracle: "bim-small-house-ifc.py" },
+  { name: "documents", example: "house", script: "bim-documents.ts" },
   ...["gaps-editing", "gaps-views", "gaps-groups", "gaps-annotations", "gaps-files", "gaps-large-ifc"].map(name => ({ name, group: name, example: "house", script: "bim-acceptance-gaps.ts", ...(name === "gaps-files" ? { file: "Groups-And-Notes.ifc", ifcOracle: "bim-gaps-ifc.py" } : {}) })),
 ];
 

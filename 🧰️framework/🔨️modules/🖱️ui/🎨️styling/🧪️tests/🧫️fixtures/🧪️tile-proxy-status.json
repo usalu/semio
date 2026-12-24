@@ -5,6 +5,7 @@
   "retryAfter": "60",
   "tileBody": "fixture tile bytes",
   "statuses": [404, 410, 408, 425, 429, 502, 503, 504, 200],
+  "advanceMs": 61000,
   "concurrent": {
     "chunks": ["first tile bytes", " and the remaining bytes"],
     "cases": [

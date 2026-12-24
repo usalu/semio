@@ -1,0 +1,21 @@
+/** 🗂️ Opens the plan's context menu, its Actions rail and the menu bar's Actions menu and keeps screenshots and row texts. Usage (repo root): `bun <this file> <origin> <out>` */
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { createDriver, launchEditorPage } from "../bim-editor-driver.ts";
+const [url, out] = process.argv.slice(2) as [string, string];
+await mkdir(out, { recursive: true });
+const { browser, page, errors } = await launchEditorPage();
+const driver = createDriver(page, url, out);
+await driver.boot();
+const rows = async () => (await page.getByRole("menuitem").allInnerTexts()).map((text) => text.replaceAll("\n", " ")).join(" | ");
+const shot = async (name: string) => { await page.waitForTimeout(800); await page.screenshot({ path: join(out, `${name}.png`) }); console.log(name, await rows()); };
+await page.mouse.click(200, 400, { button: "right" });
+await shot("context");
+await page.keyboard.press("Escape");
+await page.getByRole("menuitem", { name: "Actions", exact: true }).click();
+await shot("menubar");
+await page.keyboard.press("Escape");
+await page.getByText("Actions", { exact: true }).nth(1).click();
+await shot("rail");
+console.log("page errors", errors);
+await browser.close();

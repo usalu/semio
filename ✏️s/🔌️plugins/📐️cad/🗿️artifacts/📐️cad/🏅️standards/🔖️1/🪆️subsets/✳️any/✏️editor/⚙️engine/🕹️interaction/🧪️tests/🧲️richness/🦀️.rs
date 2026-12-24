@@ -49,7 +49,7 @@ fn synthetic(states: &str, display: &str, guards: &str, definitions: &str) -> In
 
 fn blank(state: &str, context: &DslValue) -> CadEngagementScratch {
     let context = context.as_object().unwrap_or_default().iter().cloned().collect();
-    CadEngagementScratch { interaction_id: "t".into(), state: state.into(), context: CadEngagementContext(context), pane: CadPaneId::Building, last_response: None, frames: Vec::new(), scene: AttachedScene::default() }
+    CadEngagementScratch { interaction_id: "t".into(), state: state.into(), context: CadEngagementContext(context), pane: CadPaneId::Building, last_response: None, frames: Vec::new(), confirmed_in: None, scene: AttachedScene::default(), result: Default::default() }
 }
 
 #[semio_framework_async_macros::async_test]

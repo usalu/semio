@@ -45,9 +45,15 @@ fn focus_feature_point_moves_camera_and_missing_id_returns_false() {
     host.sync_map_json(r#"{"overlays":{"pins":[{"id":"p1","coordinates":[[10.0,20.0]]}]}}"#).expect("sync");
     assert!(!host.focus_feature("pin", "missing"));
     assert!(host.focus_feature("pin", "p1"));
-    let expected = lonlat_to_world(10.0, 20.0);
-    assert!((host.camera.x - expected.x).abs() < 1e-9);
-    assert!((host.camera.y - expected.y).abs() < 1e-9);
+    assert_in_view_centre(&host, 10.0, 20.0);
+}
+
+/// 🎯️ Asserts that `lon`/`lat` is drawn in the middle of the viewport, so a mirrored latitude fails.
+fn assert_in_view_centre(host: &super::MapHost, lon: f64, lat: f64) {
+    let world = lonlat_to_world(lon, lat);
+    let (x, y) = host.world_to_screen_point(world.x, world.y);
+    let centre = (f64::from(host.viewport.width) * 0.5, f64::from(host.viewport.height) * 0.5);
+    assert!((x - centre.0).abs() < 1e-3 && (y - centre.1).abs() < 1e-3, "{lon}, {lat} is drawn at {x}, {y} instead of {centre:?}");
 }
 
 #[test]
@@ -56,6 +62,9 @@ fn focus_feature_line_requires_at_least_two_points_and_fits_bounds() {
     host.sync_map_json(r#"{"overlays":{"paths":[{"id":"short","coordinates":[[0.0,0.0]]},{"id":"r1","coordinates":[[0.0,0.0],[5.0,5.0]]}]}}"#).expect("sync");
     assert!(!host.focus_feature("path", "short"));
     assert!(host.focus_feature("path", "r1"));
+    let (start, end) = (lonlat_to_world(0.0, 0.0), lonlat_to_world(5.0, 5.0));
+    let (lon, lat) = world_to_lonlat((start.x + end.x) * 0.5, (start.y + end.y) * 0.5);
+    assert_in_view_centre(&host, lon, lat);
     assert!(!host.focus_feature("path", "missing"));
 }
 
@@ -73,4 +82,16 @@ fn has_tile_and_has_vector_tile_reflect_uploads() {
     assert!(host.has_tile("0/0/0"));
     assert!(!host.has_tile("1/0/0"));
     assert!(!host.has_vector_tile("0/0/0"));
+}
+
+/// 🌐️ The place reported under a feature's screen point is the feature's own place, and a point off the world names none.
+#[test]
+fn lon_lat_at_screen_inverts_the_feature_screen_placement() {
+    let mut host = overlay_host();
+    host.sync_map_json(r#"{"overlays":{"pins":[{"id":"p1","coordinates":[[8.54,47.37]]}]}}"#).expect("sync");
+    host.set_camera(0.0, 0.0, 2000.0);
+    let screen: serde_json::Value = serde_json::from_str(&host.feature_screen_json("pin", "p1")).expect("screen");
+    let place: [f64; 2] = serde_json::from_str(&host.lon_lat_at_screen_json(screen["x"].as_f64().expect("x"), screen["y"].as_f64().expect("y"))).expect("place");
+    assert!((place[0] - 8.54).abs() < 1e-6 && (place[1] - 47.37).abs() < 1e-6, "{place:?}");
+    assert_eq!(host.lon_lat_at_screen_json(1.0e9, 0.0), "null");
 }

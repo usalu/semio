@@ -273,7 +273,7 @@ pub fn closure(base: &ModelSnapshot, roots: &[String]) -> Result<Removal, Refusa
     let details: Vec<String> = base.views.iter().filter(|(_, row)| row.detail_of.as_ref().is_some_and(|parent| removal.views.contains(parent))).map(|(id, _)| id.clone()).collect();
     removal.views.extend(details);
     removal.schedules.extend(base.schedules.iter().filter(|(_, row)| row.storeys.iter().any(|storey| removal.storeys.contains(storey))).map(|(id, _)| id.clone()));
-    removal.viewports.extend(base.viewports.iter().filter(|(_, row)| removal.sheets.contains(&row.sheet) || removal.views.contains(&row.view)).map(|(id, _)| id.clone()));
+    removal.viewports.extend(base.viewports.iter().filter(|(_, row)| removal.sheets.contains(&row.sheet) || if row.table.is_some() { removal.schedules.contains(&row.view) } else { removal.views.contains(&row.view) }).map(|(id, _)| id.clone()));
     removal.sheet_revisions.extend(base.sheet_revisions.iter().filter(|(_, row)| removal.sheets.contains(&row.sheet)).map(|(id, _)| id.clone()));
     let scoped = |storeys: &[String]| storeys.iter().any(|storey| removal.storeys.contains(storey));
     removal.clash_sets.extend(base.clash_sets.iter().filter(|(_, row)| scoped(&row.a.storeys) || scoped(&row.b.storeys)).map(|(id, _)| id.clone()));

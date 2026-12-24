@@ -19,21 +19,21 @@ enum Node<'a> {
     Label(&'static str, &'a str), Joined(&'static str, &'a str, &'static str, &'a str),
     Number(&'static str, Option<&'static str>, f64), SpaceDescription(usize), ZoneName(usize), ZoneCad(usize),
     ConductanceName(&'a str, bool, f64), MaterialName(&'a str, f64), FrameDescription(bool, Option<f64>),
-    GlassCad(&'static str, &'a str), Solar(f64),
+    GlassCad(&'static str, &'a str), Solar(f64), VisibleTransmittance(f64),
 }
 
 const ABSENT: &str = "gbXML original document source disappeared";
 
 impl<'a> View<'a> {
-    fn window(&self, rank: usize) -> Option<(Id, usize, &'a str, Option<f64>, Option<f64>, Option<f64>)> {
+    fn window(&self, rank: usize) -> Option<(Id, usize, &'a str, Option<f64>, Option<f64>, Option<f64>, Option<f64>)> {
         let count = self.model.curtain_wall_types.len();
         if rank < count {
             let (_, row) = self.model.curtain_wall_types.get_index(rank)?;
-            Some((Id::Curtain, rank, &row.name, row.frame_fraction, row.u_value, row.g_value))
+            Some((Id::Curtain, rank, &row.name, row.frame_fraction, row.u_value, row.g_value, row.visible_transmittance))
         } else {
             let index = rank - count;
             let (_, row) = self.model.window_types.get_index(index)?;
-            Some((Id::OpeningType, self.plan.used.window(index)?, &row.name, row.frame_fraction, row.u_value, row.g_value))
+            Some((Id::OpeningType, self.plan.used.window(index)?, &row.name, row.frame_fraction, row.u_value, row.g_value, row.visible_transmittance))
         }
     }
 
@@ -128,19 +128,20 @@ impl<'a> View<'a> {
                         if !conditions.is_some_and(|row| row.occupancy.is_some() || row.schedule.is_some()) { return None; }
                         SpaceDescription(rank)
                     }
-                    2 => Number("Area", None, round9(env.floor_area)),
-                    3 => Number("Volume", None, round9(env.volume)),
-                    4 => {
+                    2 => Number("AirChangesPerHour", None, round9(conditions?.air_change_rate?)),
+                    3 => Number("Area", None, round9(env.floor_area)),
+                    4 => Number("Volume", None, round9(env.volume)),
+                    5 => {
                         let density = conditions.and_then(|row| row.occupancy_density).or_else(|| {
                             room.zone.as_ref().and_then(|zone| model.zones.get(zone)).map(|zone| zone.occupancy_density).filter(|density| *density > 0.0)
                         })?;
                         Number("PeopleNumber", Some("NumberOfPeople"), round9(density * env.floor_area))
                     }
-                    5 => Number("LightPowerPerArea", Some("WattPerSquareMeter"), conditions?.lighting_power_density?),
-                    6 => Number("EquipPowerPerArea", Some("WattPerSquareMeter"), conditions?.equipment_power_density?),
-                    7 => Label("CADObjectId", id),
+                    6 => Number("LightPowerPerArea", Some("WattPerSquareMeter"), conditions?.lighting_power_density?),
+                    7 => Number("EquipPowerPerArea", Some("WattPerSquareMeter"), conditions?.equipment_power_density?),
+                    8 => Label("CADObjectId", id),
                     slot => {
-                        let ordinal = slot - 8;
+                        let ordinal = slot - 9;
                         let row = plan.surfaces.get(ordinal)?;
                         let source = if row.surface.room == rank { row.surface }
                             else { row.other.filter(|other| other.room == rank)? };
@@ -191,14 +192,15 @@ impl<'a> View<'a> {
             Loop(polygon) => Point(turned(surface(model, self.inferred, polygon.source)?.polygon.get(slot)?, polygon.bearing), 3),
             Point(point, _) => Number("Coordinate", None, *point.get(slot)?),
             Window(rank) => {
-                let (kind, _, label, fraction, u, g) = self.window(rank)?;
+                let (kind, _, label, fraction, u, g, transmittance) = self.window(rank)?;
                 let curtain = matches!(kind, Id::Curtain);
                 match slot {
                     0 => Label("Name", label),
                     1 if curtain || fraction.is_some() => FrameDescription(curtain, fraction),
                     1 => return None,
                     2 => Number("U-value", Some("WPerSquareMeterK"), round9(u?)),
-                    _ => Solar(round9(g?)),
+                    3 => Solar(round9(g?)),
+                    _ => VisibleTransmittance(round9(transmittance?)),
                 }
             }
             Construction(index) => {
@@ -312,7 +314,7 @@ impl View<'_> {
                 self.with_id(Id::Space, rank, |id| self.with_id(Id::Storey, storey, |storey| {
                     let tail = reference("buildingStoreyIdRef", storey);
                     let id = reference("id", id);
-                    let count = 8 + plan.surfaces.extent();
+                    let count = 9 + plan.surfaces.extent();
                     if let Some(zone) = plan.zones.member(rank) {
                         self.with_id(Id::Zone, zone, |zone| read(branch("Space", &[id, reference("zoneIdRef", zone), condition, tail], count, true)))
                     } else {
@@ -362,7 +364,7 @@ impl View<'_> {
             }
             Window(rank) => {
                 let (kind, index, ..) = self.window(rank)?;
-                id_branch!(kind, index, "WindowType", 4, true);
+                id_branch!(kind, index, "WindowType", 5, true);
             }
             Construction(index) => id_branch!(Id::Opaque, index, "Construction", 2 + layers(model, self.inferred, &plan.constructions, index).len(), true),
             Door(index) => id_branch!(Id::OpeningType, plan.used.door(index)?, "Construction", 2, false),
@@ -429,6 +431,9 @@ impl View<'_> {
             GlassCad(name, id) => read(text(name, &[], GbxmlText::Parts(&[TextLabel(id), Text("/glass")]))),
             Solar(value) => with_number_text(value, |value| {
                 read(text("SolarHeatGainCoeff", &[attribute("unit", "Fraction"), attribute("solarIncidentAngle", "0")], GbxmlText::Text(value)));
+            }),
+            VisibleTransmittance(value) => with_number_text(value, |value| {
+                read(text("Transmittance", &[attribute("unit", "Fraction"), attribute("type", "Visible"), attribute("surfaceType", "Both")], GbxmlText::Text(value)));
             }),
         }
         Some(())

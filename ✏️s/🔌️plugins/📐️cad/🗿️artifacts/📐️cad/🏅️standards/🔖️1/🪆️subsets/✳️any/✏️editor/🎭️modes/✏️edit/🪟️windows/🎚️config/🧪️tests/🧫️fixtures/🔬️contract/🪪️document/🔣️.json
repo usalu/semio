@@ -9,8 +9,11 @@
       }
     },
     "sun": { "enabled": false, "azimuth": 45, "elevation": 35, "intensity": 0.85, "color": "#ffffff" },
-    "dislocateOptions": { "moveEnabled": true, "rotateEnabled": true }
-  }],
+    "dislocateOptions": { "moveEnabled": true, "rotateEnabled": true },
+    "view": { "displayMode": "shadedEdges", "pickFilter": "all", "sectionAxis": "off", "sectionOffset": 0, "sectionMinimum": -10, "sectionMaximum": 10, "sectionFlipped": false, "isolationHiddenIds": [], "snapsOff": [], "gridStep": 1, "frameCount": 0, "frameBasis": 0, "frameMinimum": [0, 0, 0], "frameMaximum": [0, 0, 0] }
+  },
+  {"camera": {"position": [12, -12, 8], "target": [0, 0, 0], "zoom": 1, "fov": 50, "projection": {"kind": "threePoint", "orthographicView": "top", "axonometricVariant": "isometric", "axonometricAngleA": 15, "axonometricAngleB": 12, "axonometricQuadrant": "ne", "obliqueVariant": "cavalier", "obliqueAngle": 45, "obliqueDepth": 1, "onePointAxis": "y", "fov": 50, "twoPointShift": 0, "curvilinearFov": 120, "curvilinearStrength": 1, "curvilinearMapping": "fisheye"}}, "sun": {"enabled": false, "azimuth": 45, "elevation": 35, "intensity": 0.85, "color": "#ffffff"}, "dislocateOptions": {"moveEnabled": true, "rotateEnabled": true}, "view": {"displayMode": "shadedEdges", "pickFilter": "all", "sectionAxis": "off", "sectionOffset": 0, "sectionMinimum": -10, "sectionMaximum": 10, "sectionFlipped": false, "isolationHiddenIds": [], "snapsOff": [], "gridStep": 1, "frameCount": 0, "frameBasis": 0, "frameMinimum": [0, 0, 0], "frameMaximum": [0, 0, 0]}, "activePlaneId": "world.xz"}
+  ],
   "invalid": [
     { "kind": "unknown", "path": "locale", "value": "de" },
     { "kind": "position", "value": [0, 1] },

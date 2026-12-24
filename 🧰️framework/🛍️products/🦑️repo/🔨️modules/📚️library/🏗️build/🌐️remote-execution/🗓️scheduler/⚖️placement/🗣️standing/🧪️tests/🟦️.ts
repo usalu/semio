@@ -28,7 +28,7 @@ function generated(seed:number):Case{
  const rand=random(seed),now=1_000_000,workers:PlacementWorkerV1[]=[],table:Record<string,RemoteExecutionLoadEntryV1>={},count=1+Math.floor(rand()*9);
  for(let index=0;index<count;index++){
   const origin=ORIGINS[index]!,toolchain=TOOLCHAINS[rand()<0.8?0:1]!,concurrency=1+Math.floor(rand()*3);
-  workers.push({id:`w${index}`,name:`host-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin},...["tools","doctor","test"].filter(()=>rand()<0.7).map(value=>({name:"semio-operation",value})),...rand()<0.25?[{name:"semio-serving",value:"recovery"}]:[]],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:true,draining:rand()<0.08,refusedUntilMs:rand()<0.1?now+7000:0,committedMegabytes:rand()<0.3?Math.floor(rand()*6000):0,...rand()<0.15?{cooldowns:[{untilMs:now+3000,peakMegabytes:Math.floor(rand()*8000)}]}:{}});
+  workers.push({id:`w${index}`,name:`host-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin},...["tools","doctor","test"].filter(()=>rand()<0.7).map(value=>({name:"semio-operation",value})),...rand()<0.25?[{name:"semio-serving",value:"recovery"},...rand()<0.5?[{name:"semio-implementation",value:"aa"}]:[]]:[]],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:true,draining:rand()<0.08,refusedUntilMs:rand()<0.1?now+7000:0,committedMegabytes:rand()<0.3?Math.floor(rand()*6000):0,...rand()<0.15?{cooldowns:[{untilMs:now+3000,peakMegabytes:Math.floor(rand()*8000)}]}:{}});
   if(rand()<0.85)table[origin]=entry(origin,rand,toolchain);
  }
  workers.forEach((worker,index)=>{workers[index]={...worker,properties:[...worker.properties,{name:"semio-offload-format",value:"argv-1"},{name:"semio-offload-format",value:"command-1"},{name:"semio-offload-format",value:"other"},{name:"semio-checkout-test",value:"1"},{name:"semio-retained-rust-worker",value:"1"}]};});
@@ -37,6 +37,7 @@ function generated(seed:number):Case{
  if(rand()<0.4)platform.push({name:"semio-offload",value:"if-idle"});
  if(rand()<0.4)platform.push({name:"semio-peak-mb",value:String(1024+Math.floor(rand()*8000))});
  if(rand()<0.6)platform.push({name:"semio-pin",value:ORIGINS[Math.floor(rand()*10)]!});
+ if(rand()<0.4)platform.push({name:"semio-implementation",value:["aa","bb"][Math.floor(rand()*2)]!});
  if(rand()<0.6)platform.push({name:"semio-operation",value:["tools","doctor","test"][Math.floor(rand()*3)]!});
  if(rand()<0.5)platform.push({name:"semio-offload-format",value:["argv-1","command-1","other"][Math.floor(rand()*3)]!});
  if(rand()<0.25)platform.push({name:["semio-checkout-test","semio-retained-rust-worker"][Math.floor(rand()*2)]!,value:"1"});
@@ -127,4 +128,14 @@ test("a worker that is being promoted takes declared compiler and command action
  expect([...REMOTE_OPERATION_POLICY_V1.recovery.plain.values]).toEqual([offloadSchema.policy.property.formatValue,COMMAND_POLICY_V1.property.formatValue]);
  expect(REMOTE_OPERATION_POLICY_V1.recovery.plain.property).toBe(offloadSchema.policy.property.format);
  expect([...REMOTE_OPERATION_POLICY_V1.recovery.plain.sealed].sort()).toEqual([CHECKOUT_TEST_POLICY_V1.property.format,REMOTE_OPERATION_PROPERTY_V1,retainedSchema.property].sort());
+});
+
+test("a recovering worker takes a job from a requester whose sealed implementation it holds, and no other",()=>{
+ const host=[{name:"Arch",value:"arm64"}],held="a".repeat(64),other="b".repeat(64),worker=[{name:"semio-serving",value:"recovery"},{name:"semio-implementation",value:held}];
+ const job=(digest?:string)=>[...checkoutTestPlatformV1(host,"g1-server",undefined,undefined,undefined,false,digest)];
+ expect(placementServesV1(job(held),worker)).toBe(true);
+ expect(placementServesV1(job(other),worker)).toBe(false);
+ expect(placementServesV1(job(),worker)).toBe(false);
+ expect(placementRequiredV1(job(held),undefined).map(row=>row.name)).not.toContain("semio-implementation");
+ expect(REMOTE_OPERATION_POLICY_V1.recovery.implementation).toBe("semio-implementation");
 });

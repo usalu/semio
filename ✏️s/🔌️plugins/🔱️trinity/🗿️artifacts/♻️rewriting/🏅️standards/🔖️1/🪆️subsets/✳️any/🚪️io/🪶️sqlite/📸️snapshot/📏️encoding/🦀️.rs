@@ -1,6 +1,6 @@
 //! 📏️ borrowed Rewriting bounds retain actual fields and pay only concrete traversal frontiers.
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
-use crate::standards::v1::subsets::any::schema::rule::{Pattern, Rhs};
+use crate::standards::v1::subsets::any::schema::rule::Rule;
 use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
 use semio_framework_value::ValueError;
@@ -8,7 +8,6 @@ use semio_os_kernel::sqlite_snapshot::{SqliteSnapshotControl,artifact::NativeEnc
 type Bound<'a,'p>=NativeEncodingBound<'a,'p>;
 pub fn text(value:&str,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{bound.add(128)?;bound.repeated(value.len(),6)}
 fn optional(value:&Option<String>,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{match value{Some(value)=>text(value,bound),None=>bound.add(128)}}
-pub fn pattern(value:&Pattern,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{bound.add(512)?;text(&value.left_var,bound)?;text(&value.left_kind,bound)?;for value in[&value.edge_var,&value.edge_kind,&value.right_var,&value.right_kind]{optional(value,bound)?;}Ok(())}
 pub fn property(value:&PropertyValue,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
  let mut pending=bound.allocate_frontier(1)?;bound.push_frontier(&mut pending,value)?;
  while let Some(value)=pending.pop(){bound.add(256)?;match value{
@@ -23,15 +22,16 @@ fn jack(value:&JackSnapshot,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
  text(&value.manifest_id,bound)?;optional(&value.root_node_id,bound)?;bound.repeated(3,1100)?;
  Ok(())
 }
-pub fn rhs(value:&Rhs,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
- bound.add(1024)?;for values in[&value.create,&value.merge]{for value in values{pattern(value,bound)?;}}
- for value in &value.delete{text(value,bound)?;}
- for value in &value.set{bound.add(512)?;text(&value.var,bound)?;text(&value.prop,bound)?;property(&value.value,bound)?;}
+pub fn rule(value:&Rule,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
+ bound.add(1024)?;optional(&value.condition,bound)?;
+ for node in &value.nodes{bound.add(512)?;text(&node.var,bound)?;optional(&node.kind,bound)?;optional(&node.group,bound)?;for port in &node.ports{bound.add(256)?;text(&port.id,bound)?;optional(&port.kind,bound)?;}}
+ for edge in &value.edges{bound.add(512)?;text(&edge.var,bound)?;optional(&edge.kind,bound)?;optional(&edge.group,bound)?;for end in[&edge.source,&edge.target]{text(&end.node,bound)?;optional(&end.port,bound)?;}}
+ for value in &value.assignments{bound.add(512)?;text(&value.var,bound)?;text(&value.property,bound)?;text(&value.expression,bound)?;}
  for value in &value.parameters{bound.add(512)?;text(&value.name,bound)?;property(&value.default,bound)?;}
  Ok(())
 }
 pub(super) fn preflight(value:&RewritingSnapshot,control:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{
- let mut bound=NativeEncodingBound::new(control)?;bound.add(2048)?;jack(&value.working_graph,&mut bound)?;pattern(&value.lhs.pattern,&mut bound)?;optional(&value.lhs.where_clause,&mut bound)?;rhs(&value.rhs,&mut bound)?;
+ let mut bound=NativeEncodingBound::new(control)?;bound.add(2048)?;jack(&value.working_graph,&mut bound)?;rule(&value.rule,&mut bound)?;
  for(key,value)in value.parameter_bindings.iter(){text(key,&mut bound)?;property(value,&mut bound)?;}
  for(key,_)in value.rule_layout.iter(){text(key,&mut bound)?;bound.repeated(2,1100)?;}
  bound.finish()

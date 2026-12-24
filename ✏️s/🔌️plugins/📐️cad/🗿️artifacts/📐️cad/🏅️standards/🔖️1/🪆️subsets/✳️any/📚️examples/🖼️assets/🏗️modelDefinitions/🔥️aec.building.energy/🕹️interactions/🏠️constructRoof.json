@@ -1956,12 +1956,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Roof: click a corner of the eave outline (p corners, w curve, a surface)",
-                "de": "Dach: Ecke des Traufumrisses anklicken (p Ecken, w Kurve, a Fläche)"
+                "en": "Roof: click a corner of the eave outline",
+                "de": "Dach: Ecke des Traufumrisses anklicken"
               },
               "reuse": {
-                "en": "Roof: click a corner of the eave outline (p corners, w curve, a surface)",
-                "de": "Dach: Ecke des Traufumrisses anklicken (p Ecken, w Kurve, a Fläche)"
+                "en": "Roof: click a corner of the eave outline",
+                "de": "Dach: Ecke des Traufumrisses anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -2109,8 +2109,8 @@
             "id": "prompt-flat",
             "role": "prompt",
             "text": {
-              "native": {"en": "Flat roof: Tab changes the form, f continues", "de": "Flachdach: Tab wechselt die Form, f weiter"},
-              "reuse": {"en": "Flat roof: Tab changes the form, f continues", "de": "Flachdach: Tab wechselt die Form, f weiter"}
+              "native": {"en": "Check the flat roof, then press Enter", "de": "Flachdach prüfen, dann Enter drücken"},
+              "reuse": {"en": "Check the flat roof, then press Enter", "de": "Flachdach prüfen, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "roofPromptAnchor"},
             "when": "isFlat"
@@ -2121,12 +2121,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Monopitch roof: d downhill side, r ridge; drag, type or p for the pitch; Tab form, f continues",
-                "de": "Pultdach: d Gefälleseite, r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+                "en": "Monopitch roof: drag or type the pitch",
+                "de": "Pultdach: Neigung ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Monopitch roof: d downhill side, r ridge; drag, type or p for the pitch; Tab form, f continues",
-                "de": "Pultdach: d Gefälleseite, r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+                "en": "Monopitch roof: drag or type the pitch",
+                "de": "Pultdach: Neigung ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "roofPromptAnchor"},
@@ -2138,12 +2138,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Gable roof: r ridge; drag, type or p for the pitch; Tab form, f continues",
-                "de": "Satteldach: r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+                "en": "Gable roof: drag or type the pitch",
+                "de": "Satteldach: Neigung ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Gable roof: r ridge; drag, type or p for the pitch; Tab form, f continues",
-                "de": "Satteldach: r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+                "en": "Gable roof: drag or type the pitch",
+                "de": "Satteldach: Neigung ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "roofPromptAnchor"}
@@ -2436,8 +2436,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Roof: i U-value preset or type it, f creates", "de": "Dach: i U-Wert wählen oder eingeben, f erstellt"},
-              "reuse": {"en": "Roof: i U-value preset or type it, f creates", "de": "Dach: i U-Wert wählen oder eingeben, f erstellt"}
+              "native": {"en": "Type the roof U-value, then press Enter", "de": "U-Wert des Dachs eingeben, dann Enter drücken"},
+              "reuse": {"en": "Type the roof U-value, then press Enter", "de": "U-Wert des Dachs eingeben, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "roofPromptAnchor"}
           },

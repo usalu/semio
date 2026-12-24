@@ -56,7 +56,11 @@ pub fn id_taken(snapshot: &ModelSnapshot, id: &str) -> bool {
 
 /// 🪜️ The storey an entity is drawn on: its own, or its host's for an opening. A view stands for the storey it cuts (none for a section or elevation), so does what is drawn on it.
 pub fn storey_of(snapshot: &ModelSnapshot, id: &str) -> Option<String> {
-    let row = kind_holding(snapshot, id)?;
+    storey_of_row(snapshot, kind_holding(snapshot, id)?, id)
+}
+
+/// 🪜️ [`storey_of`] for an id whose kind row is already known, without searching the table for it.
+pub fn storey_of_row(snapshot: &ModelSnapshot, row: &EntityKind, id: &str) -> Option<String> {
     match row.kind {
         "storey" => Some(id.to_string()),
         "opening" | "wall-sweep" | "component-override" => (row.parent)(snapshot, id).and_then(|host| storey_of(snapshot, &host)),

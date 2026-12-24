@@ -1,0 +1,118 @@
+{
+ "empty": {
+  "en": "The change holds no file.",
+  "de": "Die Änderung enthält keine Datei."
+ },
+ "tooMany": {
+  "en": "The change holds {count} files; one group takes at most {maximum}. Split it into groups that each work on their own.",
+  "de": "Die Änderung enthält {count} Dateien; eine Gruppe fasst höchstens {maximum}. Teile sie in Gruppen, die jede für sich funktionieren."
+ },
+ "tooLarge": {
+  "en": "The change holds {bytes} bytes; one group takes at most {maximum}.",
+  "de": "Die Änderung enthält {bytes} Bytes; eine Gruppe fasst höchstens {maximum}."
+ },
+ "twice": {
+  "en": "The change names a file twice.",
+  "de": "Die Änderung nennt eine Datei doppelt."
+ },
+ "notShared": {
+  "en": "Not a shared path: {path}.",
+  "de": "Kein geteilter Pfad: {path}."
+ },
+ "heldByGroup": {
+  "en": "{path} is held by the group {group}.",
+  "de": "{path} wird von der Gruppe {group} gehalten."
+ },
+ "inConflict": {
+  "en": "{path} has an open conflict; resolve it first.",
+  "de": "{path} hat einen offenen Konflikt; löse ihn zuerst."
+ },
+ "logUnwritable": {
+  "en": "The hold of {path} could not be recorded.",
+  "de": "Das Zurückhalten von {path} ließ sich nicht festhalten."
+ },
+ "guardHeld": {
+  "en": "{path} waits: missing {missing}. It and your further edits to it stay on this machine until that is there, at most {minutes} minutes.",
+  "de": "{path} wartet: Es fehlt {missing}. Die Datei und deine weiteren Änderungen an ihr bleiben auf dieser Maschine, bis das vorhanden ist, höchstens {minutes} Minuten."
+ },
+ "guardCompleted": {
+  "en": "{path} is complete and leaves now.",
+  "de": "{path} ist vollständig und geht jetzt hinaus."
+ },
+ "guardGaveUp": {
+  "en": "{path} leaves although {missing} is still missing.",
+  "de": "{path} geht hinaus, obwohl {missing} weiter fehlt."
+ },
+ "guardFailed": {
+  "en": "The guard could not run a turn: {reason}",
+  "de": "Der Wächter konnte einen Durchlauf nicht ausführen: {reason}"
+ },
+ "locked": {
+  "en": "Another change group is being opened (process {pid}).",
+  "de": "Eine andere Änderungsgruppe wird gerade geöffnet (Prozess {pid})."
+ },
+ "guardWouldHold": {
+  "en": "{path} would wait: missing {missing}.",
+  "de": "{path} würde warten: Es fehlt {missing}."
+ },
+ "guardWouldComplete": {
+  "en": "{path} would leave now, complete.",
+  "de": "{path} ginge jetzt vollständig hinaus."
+ },
+ "guardWouldGiveUp": {
+  "en": "{path} would leave although {missing} is still missing.",
+  "de": "{path} ginge hinaus, obwohl {missing} weiter fehlt."
+ },
+ "guardSwitched": {
+  "en": "{path} leaves: the guard only observes now.",
+  "de": "{path} geht hinaus: Der Wächter beobachtet jetzt nur noch."
+ },
+ "guardDisplaced": {
+  "en": "{path} is no longer held by the guard: another finding is open for it.",
+  "de": "{path} wird nicht mehr vom Wächter gehalten: Für die Datei ist ein anderer Befund offen."
+ },
+ "waiting": {
+  "en": "{count} file(s) wait on this machine, further edits to them stay here: {paths}.",
+  "de": "{count} Datei(en) warten auf dieser Maschine, weitere Änderungen an ihnen bleiben hier: {paths}."
+ },
+ "changeBegun": {
+  "en": "{count} file(s) are yours until `repo land change publish` (at most {minutes} minutes). Deletions are not held.",
+  "de": "{count} Datei(en) gehören dir bis `repo land change publish` (höchstens {minutes} Minuten). Löschungen werden nicht zurückgehalten."
+ },
+ "changeOpen": {
+  "en": "You already have the open change {group}; use `add`, `publish` or `revert`.",
+  "de": "Du hast schon die offene Änderung {group}; nutze `add`, `publish` oder `revert`."
+ },
+ "changeNone": {
+  "en": "You have no open change.",
+  "de": "Du hast keine offene Änderung."
+ },
+ "changeUsage": {
+  "en": "repo land change begin <file>... | add <file>... | publish [anyway] | status | revert",
+  "de": "repo land change begin <Datei>... | add <Datei>... | publish [anyway] | status | revert"
+ },
+ "changeMissing": {
+  "en": "{path}: missing {missing}.",
+  "de": "{path}: Es fehlt {missing}."
+ },
+ "changeStays": {
+  "en": "Nothing left this machine. Complete the change and publish again, or `publish anyway`.",
+  "de": "Nichts hat diese Maschine verlassen. Vervollständige die Änderung und veröffentliche erneut, oder `publish anyway`."
+ },
+ "changePublished": {
+  "en": "{count} file(s) leave together now.",
+  "de": "{count} Datei(en) gehen jetzt gemeinsam hinaus."
+ },
+ "changeReverted": {
+  "en": "{count} file(s) are as they were at begin; what you had is kept in {folder}.",
+  "de": "{count} Datei(en) sind wie beim Beginn; dein Stand liegt in {folder}."
+ },
+ "changeListed": {
+  "en": "{group} of {author}, {minutes} min left: {paths}",
+  "de": "{group} von {author}, noch {minutes} min: {paths}"
+ },
+ "changeEmpty": {
+  "en": "Nothing waits on this machine.",
+  "de": "Auf dieser Maschine wartet nichts."
+ }
+}

@@ -1,0 +1,2370 @@
+{
+ "scene": {
+  "objects": [
+   {
+    "id": "box-a",
+    "typology": "spatial.shape.primitive.box",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "extent": [
+     4,
+     3,
+     2
+    ]
+   },
+   {
+    "id": "plane-1",
+    "typology": "spatial.shape.surface.plane",
+    "origin": [
+     0,
+     0,
+     1
+    ],
+    "extent": [
+     4,
+     4,
+     0.02
+    ]
+   }
+  ],
+  "wires": [
+   {
+    "id": "square",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      4,
+      0
+     ],
+     [
+      0,
+      4,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "inner",
+    "points": [
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      3,
+      3,
+      0
+     ],
+     [
+      1,
+      3,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "profile",
+    "points": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "riser",
+    "points": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      2
+     ]
+    ]
+   },
+   {
+    "id": "slant",
+    "points": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "id": "rail",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      5
+     ]
+    ]
+   },
+   {
+    "id": "corner",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "cutline",
+    "points": [
+     [
+      2,
+      -1,
+      0
+     ],
+     [
+      2,
+      5,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "notched",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      6,
+      0,
+      0
+     ],
+     [
+      6,
+      4,
+      0
+     ],
+     [
+      3.5,
+      4,
+      0
+     ],
+     [
+      3.5,
+      1,
+      0
+     ],
+     [
+      2.5,
+      1,
+      0
+     ],
+     [
+      2.5,
+      4,
+      0
+     ],
+     [
+      0,
+      4,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ],
+  "splines": [
+   {
+    "id": "arch",
+    "degree": 3,
+    "knots": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1
+    ],
+    "controls": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "shell with the top open",
+   "interaction": "solid.shell",
+   "steps": [
+    {
+     "select": [
+      "box-a.face:+z"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.thickness",
+     "value": 0.2
+    }
+   ],
+   "expect": {
+    "volume": 7.152,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "closed shell",
+   "interaction": "solid.shell",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.thickness",
+     "value": 0.2
+    }
+   ],
+   "expect": {
+    "volume": 9.024,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "solid grown",
+   "interaction": "solid.offset",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 0.5
+    }
+   ],
+   "expect": {
+    "volume": 60,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "solid shrunk",
+   "interaction": "solid.offset",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": -0.5
+    }
+   ],
+   "expect": {
+    "volume": 6,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "solid consumed",
+   "interaction": "solid.offset",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": -2
+    }
+   ],
+   "expect": {
+    "outcome": "rejected"
+   }
+  },
+  {
+   "name": "draft of four sides",
+   "interaction": "solid.draft",
+   "steps": [
+    {
+     "select": [
+      "box-a.face:+x",
+      "box-a.face:-x",
+      "box-a.face:+y",
+      "box-a.face:-y"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.angle",
+     "value": 10
+    }
+   ],
+   "expect": {
+    "volume": 19.394484051,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "revolve a face",
+   "interaction": "solid.revolve",
+   "steps": [
+    {
+     "select": [
+      "profile"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "event": "set.angle",
+     "value": 360
+    }
+   ],
+   "expect": {
+    "volume": 9.424777961,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "revolve a face a quarter",
+   "interaction": "solid.revolve",
+   "steps": [
+    {
+     "select": [
+      "profile"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "event": "set.angle",
+     "value": 90
+    }
+   ],
+   "expect": {
+    "volume": 2.35619449,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "revolve a line into a cylinder",
+   "interaction": "solid.revolve",
+   "steps": [
+    {
+     "select": [
+      "riser"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "area": 12.566370614,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "revolve a slant into a cone",
+   "interaction": "solid.revolve",
+   "steps": [
+    {
+     "select": [
+      "slant"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "area": 13.328648814,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "pipe along a line",
+   "interaction": "solid.pipe",
+   "steps": [
+    {
+     "select": [
+      "rail"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.radius",
+     "value": 0.5
+    }
+   ],
+   "expect": {
+    "volume": 3.926990817,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "cone",
+   "interaction": "solid.cone",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 1
+    },
+    {
+     "event": "set.height",
+     "value": 3
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "volume": 3.141592654,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "truncated cone",
+   "interaction": "solid.cone",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 2
+    },
+    {
+     "event": "set.height",
+     "value": 3
+    },
+    {
+     "event": "set.topRadius",
+     "value": 1
+    }
+   ],
+   "expect": {
+    "volume": 21.991148575,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "torus",
+   "interaction": "solid.torus",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 3
+    },
+    {
+     "event": "set.tubeRadius",
+     "value": 1
+    }
+   ],
+   "expect": {
+    "volume": 59.217626407,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "square pyramid",
+   "interaction": "solid.pyramid",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      12,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 3
+    }
+   ],
+   "expect": {
+    "volume": 8,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "hexagonal prism",
+   "interaction": "solid.prism",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      11,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "volume": 5.196152423,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "tube",
+   "interaction": "solid.tube",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 2
+    },
+    {
+     "event": "set.inner",
+     "value": 1
+    },
+    {
+     "event": "set.height",
+     "value": 3
+    }
+   ],
+   "expect": {
+    "volume": 28.274333882,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "linear array",
+   "interaction": "transform.arrayLinear",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      25,
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "copy",
+    "count": 2
+   }
+  },
+  {
+   "name": "polar array",
+   "interaction": "transform.arrayPolar",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      -5,
+      -5,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "count": 3,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "grid array",
+   "interaction": "transform.arrayGrid",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      20,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      25,
+      24,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "count": 5,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "rectangle",
+   "interaction": "curve.rectangle",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      14,
+      13,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 14,
+    "count": 1
+   }
+  },
+  {
+   "name": "rectangle from its centre",
+   "interaction": "curve.rectangleCentre",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      12,
+      11,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 12,
+    "count": 1
+   }
+  },
+  {
+   "name": "rectangle by three points",
+   "interaction": "curve.rectangle3Points",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      13,
+      14,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      6,
+      13,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 20,
+    "count": 1
+   }
+  },
+  {
+   "name": "hexagon",
+   "interaction": "curve.polygon",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      12,
+      10,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 12,
+    "count": 1
+   }
+  },
+  {
+   "name": "ellipse",
+   "interaction": "curve.ellipse",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      13,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 1
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 13.364893221,
+    "count": 1
+   }
+  },
+  {
+   "name": "slot",
+   "interaction": "curve.slot",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      14,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 1
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 14.283185307,
+    "count": 1
+   }
+  },
+  {
+   "name": "helix",
+   "interaction": "curve.helix",
+   "steps": [
+    {
+     "event": "pointer.down",
+     "point": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "event": "set.radius",
+     "value": 1
+    },
+    {
+     "event": "set.rise",
+     "value": 2
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 19.781449857,
+    "count": 1,
+    "tolerance": 0.001
+   }
+  },
+  {
+   "name": "offset inward",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "square"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 12,
+    "count": 1
+   }
+  },
+  {
+   "name": "offset outward sharp",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "square"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": -0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 20,
+    "count": 1
+   }
+  },
+  {
+   "name": "offset outward round",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "square"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "corner.round"
+    },
+    {
+     "event": "set.distance",
+     "value": -0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 19.141592654,
+    "count": 1
+   }
+  },
+  {
+   "name": "offset outward chamfered",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "square"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "corner.chamfer"
+    },
+    {
+     "event": "set.distance",
+     "value": -0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 18.828427125,
+    "count": 1
+   }
+  },
+  {
+   "name": "offset to both sides",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "corner"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "toggle.bothSides"
+    },
+    {
+     "event": "set.distance",
+     "value": 0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 14,
+    "count": 2
+   }
+  },
+  {
+   "name": "offset falls apart into two",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "notched"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 0.75
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 14,
+    "count": 2
+   }
+  },
+  {
+   "name": "offset of a spline",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "arch"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 0.5
+    }
+   ],
+   "expect": {
+    "outcome": "objects",
+    "length": 6.375514261,
+    "count": 1,
+    "tolerance": 0.002
+   }
+  },
+  {
+   "name": "offset too far",
+   "interaction": "curve.offset",
+   "steps": [
+    {
+     "select": [
+      "square"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 2.5
+    }
+   ],
+   "expect": {
+    "outcome": "rejected"
+   }
+  },
+  {
+   "name": "surface with a hole",
+   "interaction": "surface.planar",
+   "steps": [
+    {
+     "select": [
+      "square",
+      "inner"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "area": 12,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "trim by a line",
+   "interaction": "surface.trim",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "cutline"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      1,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "area": 8,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "trim a hole out",
+   "interaction": "surface.trim",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "inner"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      0.5,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "area": 12,
+    "count": 1,
+    "outcome": "replace"
+   }
+  },
+  {
+   "name": "trim to the inside",
+   "interaction": "surface.trim",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "inner"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2,
+      2,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "area": 4,
+    "count": 1,
+    "outcome": "replace"
+   }
+  }
+ ],
+ "far": {
+  "scene": {
+   "objects": [
+    {
+     "id": "a",
+     "typology": "spatial.shape.primitive.box",
+     "origin": [
+      1000,
+      2000,
+      50
+     ],
+     "extent": [
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "id": "b",
+     "typology": "spatial.shape.primitive.box",
+     "origin": [
+      1001,
+      2001,
+      51
+     ],
+     "extent": [
+      2,
+      2,
+      2
+     ]
+    }
+   ],
+   "wires": [
+    {
+     "id": "sq",
+     "points": [
+      [
+       500,
+       -700,
+       10
+      ],
+      [
+       504,
+       -700,
+       10
+      ],
+      [
+       504,
+       -696,
+       10
+      ],
+      [
+       500,
+       -696,
+       10
+      ],
+      [
+       500,
+       -700,
+       10
+      ]
+     ]
+    },
+    {
+     "id": "low",
+     "points": [
+      [
+       300,
+       300,
+       10
+      ],
+      [
+       302,
+       300,
+       10
+      ],
+      [
+       302,
+       302,
+       10
+      ],
+      [
+       300,
+       302,
+       10
+      ],
+      [
+       300,
+       300,
+       10
+      ]
+     ]
+    },
+    {
+     "id": "high",
+     "points": [
+      [
+       300,
+       300,
+       13
+      ],
+      [
+       302,
+       300,
+       13
+      ],
+      [
+       302,
+       302,
+       13
+      ],
+      [
+       300,
+       302,
+       13
+      ],
+      [
+       300,
+       300,
+       13
+      ]
+     ]
+    },
+    {
+     "id": "section",
+     "points": [
+      [
+       900,
+       900,
+       0
+      ],
+      [
+       901,
+       900,
+       0
+      ],
+      [
+       901,
+       901,
+       0
+      ],
+      [
+       900,
+       901,
+       0
+      ],
+      [
+       900,
+       900,
+       0
+      ]
+     ]
+    },
+    {
+     "id": "path",
+     "points": [
+      [
+       900,
+       900,
+       0
+      ],
+      [
+       900,
+       900,
+       5
+      ]
+     ]
+    }
+   ],
+   "splines": []
+  },
+  "cases": [
+   {
+    "name": "union",
+    "action": "solid.union",
+    "params": {
+     "targets": [
+      "a",
+      "b"
+     ]
+    },
+    "context": {},
+    "bounds": [
+     [
+      1000,
+      2000,
+      50
+     ],
+     [
+      1003,
+      2003,
+      53
+     ]
+    ]
+   },
+   {
+    "name": "extruded curve",
+    "action": "command.finish",
+    "params": {
+     "resultKind": "extrusion"
+    },
+    "context": {
+     "curves": [
+      "sq"
+     ],
+     "distance": 3,
+     "direction": [
+      0,
+      0,
+      1
+     ]
+    },
+    "bounds": [
+     [
+      500,
+      -700,
+      10
+     ],
+     [
+      504,
+      -696,
+      13
+     ]
+    ]
+   },
+   {
+    "name": "loft",
+    "action": "surface.loft",
+    "params": {
+     "sections": [
+      {
+       "edges": [
+        "low"
+       ]
+      },
+      {
+       "edges": [
+        "high"
+       ]
+      }
+     ],
+     "closed": false,
+     "ruled": true
+    },
+    "context": {},
+    "bounds": [
+     [
+      300,
+      300,
+      10
+     ],
+     [
+      302,
+      302,
+      13
+     ]
+    ]
+   },
+   {
+    "name": "sweep",
+    "action": "surface.sweep1",
+    "params": {
+     "rail": {
+      "edges": [
+       "path"
+      ]
+     },
+     "sections": [
+      {
+       "edges": [
+        "section"
+       ]
+      }
+     ]
+    },
+    "context": {},
+    "bounds": [
+     [
+      900,
+      900,
+      0
+     ],
+     [
+      901,
+      901,
+      5
+     ]
+    ]
+   },
+   {
+    "name": "polyline",
+    "action": "curve.polyline",
+    "params": {},
+    "context": {
+     "points": [
+      [
+       7000,
+       8000,
+       1
+      ],
+      [
+       7004,
+       8000,
+       1
+      ],
+      [
+       7004,
+       8003,
+       1
+      ]
+     ]
+    },
+    "bounds": [
+     [
+      7000,
+      8000,
+      1
+     ],
+     [
+      7004,
+      8003,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ "tilted": {
+  "plane": {
+   "id": "tilted",
+   "origin": [
+    10,
+    20,
+    30
+   ],
+   "xAxis": [
+    1,
+    0,
+    0
+   ],
+   "yAxis": [
+    0,
+    0.866025404,
+    0.5
+   ]
+  },
+  "cases": [
+   {
+    "name": "box",
+    "bounds": [
+     [
+      11.0,
+      19.866025404,
+      30.5
+     ],
+     [
+      13.0,
+      23.464101615,
+      33.732050808
+     ]
+    ],
+    "action": "primitive.createBoxFromCorners",
+    "params": {
+     "cornerA": [
+      1,
+      1,
+      0
+     ],
+     "cornerB": [
+      3,
+      4,
+      0
+     ],
+     "height": 2
+    },
+    "context": {}
+   },
+   {
+    "name": "cylinder",
+    "bounds": [
+     [
+      14.0,
+      21.964101615,
+      32.0
+     ],
+     [
+      16.0,
+      25.196152423,
+      35.598076211
+     ]
+    ],
+    "action": "command.finish",
+    "params": {
+     "resultKind": "cylinder"
+    },
+    "context": {
+     "points": {
+      "base": [
+       5,
+       5,
+       0
+      ]
+     },
+     "radius": 1,
+     "height": 3
+    }
+   },
+   {
+    "name": "sphere",
+    "bounds": [
+     [
+      14.0,
+      23.330127019,
+      31.5
+     ],
+     [
+      16.0,
+      25.330127019,
+      33.5
+     ]
+    ],
+    "action": "command.finish",
+    "params": {
+     "resultKind": "sphere"
+    },
+    "context": {
+     "points": {
+      "center": [
+       5,
+       5,
+       0
+      ]
+     },
+     "radius": 1
+    }
+   },
+   {
+    "name": "circle",
+    "bounds": [
+     [
+      13.0,
+      22.598076211,
+      31.5
+     ],
+     [
+      17.0,
+      26.062177826,
+      33.5
+     ]
+    ],
+    "action": "command.finish",
+    "params": {
+     "resultKind": "circle"
+    },
+    "context": {
+     "points": {
+      "center": [
+       5,
+       5,
+       0
+      ]
+     },
+     "radius": 2
+    }
+   },
+   {
+    "name": "line",
+    "bounds": [
+     [
+      10.0,
+      20.0,
+      30.0
+     ],
+     [
+      13.0,
+      23.464101615,
+      32.0
+     ]
+    ],
+    "action": "curve.line",
+    "params": {
+     "p0": [
+      0,
+      0,
+      0
+     ],
+     "p1": [
+      3,
+      4,
+      0
+     ]
+    },
+    "context": {}
+   },
+   {
+    "name": "cone",
+    "bounds": [
+     [
+      19.0,
+      18.5,
+      29.5
+     ],
+     [
+      21.0,
+      20.866025404,
+      32.598076211
+     ]
+    ],
+    "interaction": "solid.cone",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "set.radius",
+      "value": 1
+     },
+     {
+      "event": "set.height",
+      "value": 3
+     },
+     {
+      "event": "confirm"
+     }
+    ]
+   },
+   {
+    "name": "torus",
+    "bounds": [
+     [
+      16.0,
+      25.062177826,
+      32.5
+     ],
+     [
+      24.0,
+      32.258330249,
+      37.5
+     ]
+    ],
+    "interaction": "solid.torus",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "set.radius",
+      "value": 3
+     },
+     {
+      "event": "set.tubeRadius",
+      "value": 1
+     }
+    ]
+   },
+   {
+    "name": "tube",
+    "bounds": [
+     [
+      18.0,
+      16.767949192,
+      29.0
+     ],
+     [
+      22.0,
+      21.732050808,
+      33.598076211
+     ]
+    ],
+    "interaction": "solid.tube",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "set.radius",
+      "value": 2
+     },
+     {
+      "event": "set.inner",
+      "value": 1
+     },
+     {
+      "event": "set.height",
+      "value": 3
+     }
+    ]
+   },
+   {
+    "name": "pyramid",
+    "bounds": [
+     [
+      18.0,
+      18.267949192,
+      29.0
+     ],
+     [
+      22.0,
+      21.732050808,
+      32.598076211
+     ]
+    ],
+    "interaction": "solid.pyramid",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       12,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "set.height",
+      "value": 3
+     }
+    ]
+   },
+   {
+    "name": "prism",
+    "bounds": [
+     [
+      19.0,
+      18.25,
+      29.566987298
+     ],
+     [
+      21.0,
+      20.75,
+      32.165063509
+     ]
+    ],
+    "interaction": "solid.prism",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       11,
+       0,
+       0
+      ]
+     },
+     {
+      "event": "set.height",
+      "value": 2
+     }
+    ]
+   },
+   {
+    "name": "rectangle",
+    "bounds": [
+     [
+      20.0,
+      28.660254038,
+      35.0
+     ],
+     [
+      24.0,
+      31.258330249,
+      36.5
+     ]
+    ],
+    "interaction": "curve.rectangle",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       14,
+       13,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "polygon",
+    "bounds": [
+     [
+      18.0,
+      27.160254038,
+      34.133974596
+     ],
+     [
+      22.0,
+      30.160254038,
+      35.866025404
+     ]
+    ],
+    "interaction": "curve.polygon",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       12,
+       10,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ellipse",
+    "bounds": [
+     [
+      17.0,
+      27.794228634,
+      34.5
+     ],
+     [
+      23.0,
+      29.526279442,
+      35.5
+     ]
+    ],
+    "interaction": "curve.ellipse",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       13,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "set.radius",
+      "value": 1
+     }
+    ]
+   },
+   {
+    "name": "slot",
+    "bounds": [
+     [
+      19.0,
+      27.794228634,
+      34.5
+     ],
+     [
+      25.0,
+      29.526279442,
+      35.5
+     ]
+    ],
+    "interaction": "curve.slot",
+    "steps": [
+     {
+      "event": "pointer.down",
+      "point": [
+       10,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "pointer.down",
+      "point": [
+       14,
+       10,
+       0
+      ]
+     },
+     {
+      "event": "set.radius",
+      "value": 1
+     }
+    ]
+   }
+  ]
+ },
+ "parameters": [
+  {
+   "built": "cone",
+   "key": "radius",
+   "value": 2,
+   "expect": {
+    "volume": 12.566370614
+   }
+  },
+  {
+   "built": "truncated cone",
+   "key": "topRadius",
+   "value": 1.5,
+   "expect": {
+    "volume": 29.059732046
+   }
+  },
+  {
+   "built": "torus",
+   "key": "tubeRadius",
+   "value": 0.5,
+   "expect": {
+    "volume": 14.804406602
+   }
+  },
+  {
+   "built": "tube",
+   "key": "innerRadius",
+   "value": 1.5,
+   "expect": {
+    "volume": 16.493361431
+   }
+  },
+  {
+   "built": "tube",
+   "key": "innerRadius",
+   "value": 3,
+   "expect": {
+    "refused": "bore-too-wide"
+   }
+  },
+  {
+   "built": "square pyramid",
+   "key": "height",
+   "value": 6,
+   "expect": {
+    "volume": 16
+   }
+  },
+  {
+   "built": "hexagonal prism",
+   "key": "sides",
+   "value": 4,
+   "expect": {
+    "volume": 4
+   }
+  },
+  {
+   "built": "hexagonal prism",
+   "key": "sides",
+   "value": 2.5,
+   "expect": {
+    "refused": "side-count"
+   }
+  },
+  {
+   "built": "box",
+   "key": "width",
+   "value": 6,
+   "expect": {
+    "extent": [
+     6,
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "built": "box",
+   "key": "depth",
+   "value": 0,
+   "expect": {
+    "refused": "zero-size"
+   }
+  },
+  {
+   "built": "cylinder",
+   "key": "radius",
+   "value": 2,
+   "expect": {
+    "extent": [
+     4,
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "built": "cylinder",
+   "key": "height",
+   "value": -1,
+   "expect": {
+    "refused": "zero-height"
+   }
+  },
+  {
+   "built": "sphere",
+   "key": "radius",
+   "value": 3,
+   "expect": {
+    "extent": [
+     6,
+     6,
+     6
+    ]
+   }
+  }
+ ]
+}

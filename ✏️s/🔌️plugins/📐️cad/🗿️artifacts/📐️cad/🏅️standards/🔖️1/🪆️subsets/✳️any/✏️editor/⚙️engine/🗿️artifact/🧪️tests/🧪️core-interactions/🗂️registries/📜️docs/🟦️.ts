@@ -9,6 +9,10 @@ import { listConstructableTypologiesForModelDefinition, typologyConstructInterac
 import { listModelDefinitionActionSpecs, parseActionSpec } from "../../../../../🎬️actions/🧬️action-contract/🟦️.ts";
 import type { SpatialKernel, SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import type { RegistriesTestKit } from "../🧰️kit/🟦️.ts";
+import { UNBUILT_ACTIONS } from "../../../../../🎬️actions/🏃️action-execution/🟦️.ts";
+import { isBlendAction } from "../../../../🏃️interaction-runtime/🎨️blend/🟦️.ts";
+import { isConstructAction } from "../../../../🏃️interaction-runtime/🏗️construct/🟦️.ts";
+import { isEditAction } from "../../../../🏃️interaction-runtime/🔀️edits/🟦️.ts";
 import attributeValues from "../../../../../../../../../../../🏷️attribute-spec/🧪️tests/🧫️fixtures/🔣️.json";
 
 /** 🧱 Registers the executable field rejection, model-definition action loading, typology construct kits and the interpolate curve rollback tests. */
@@ -73,6 +77,14 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
         expect(actionIds.has(actionId), `${typology.id} → ${actionId}`).toBe(true);
       }
     }
+  });
+  it("builds or explicitly refuses the commit of every shipped interaction", () => {
+    const registry = modelDefinitionActionRegistry();
+    for (const { id } of listInteractionSpecs(modelDefinitionInteractionRegistry())) {
+      const action = loadSpatialInteraction(id)!.commit.operation.action;
+      expect(registry.has(action) || isConstructAction(action) || isBlendAction(action) || isEditAction(action), `${id} → ${action}`).toBe(true);
+    }
+    for (const action of Object.keys(UNBUILT_ACTIONS)) expect(registry.has(action), action).toBe(true);
   });
   it("every typology ships a construct kit or native placement interactions", () => {
     const interactionIds = new Set(listInteractionSpecs(modelDefinitionInteractionRegistry()).map((row) => row.id));

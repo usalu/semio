@@ -26,7 +26,7 @@ use semio_plugin::WindowKindDefinition;
 #[allow(unused_imports)]
 use semio_plugin::WindowOptions;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig;
-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, highlights, render, pick, pixel_to_model, PlanPick};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, highlights, render, pick, pixel_to_model, empty_plan, static_layer, static_layer_over, PlanPick};
 
 fn demo() -> (ModelSnapshot, ModelInference) {
     let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
@@ -47,6 +47,28 @@ async fn the_active_view_falls_back_to_the_first_plan_and_names_its_storey() {
     assert_eq!(active_view(&snapshot, &ground()).as_deref(), Some("v-plan-st-ground"));
     assert_eq!(active_storey(&ModelSnapshot::default(), &ground()), None);
     assert_eq!(active_view(&ModelSnapshot::default(), &ground()), None);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_model_without_storeys_states_its_empty_state_with_three_starts_in_both_languages() {
+    for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
+        let record = empty_plan(&ModelSnapshot::default(), labels);
+        let state = record.get("emptyState").expect("the empty state");
+        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_plan.as_str()));
+        let actions = state.get("actions").and_then(DslValue::as_array).expect("the starts");
+        let named: Vec<(&str, &str)> = actions.iter().filter_map(|row| Some((row.get("action")?.as_str()?, row.get("label")?.as_str()?))).collect();
+        assert_eq!(named, [("createEntity", labels.action_start_ground_floor.as_str()), ("loadExample", labels.action_load_example.as_str()), ("openArtifactFile", labels.action_open_file.as_str())]);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_kept_empty_layer_gives_way_as_soon_as_the_model_has_a_plan_view() {
+    let labels = &BimLabels::NATIVE_EN;
+    let empty = std::sync::Arc::new(static_layer(&ModelSnapshot::default(), &ModelInference::default(), &ground(), labels));
+    let (snapshot, inference) = demo();
+    let drawn = static_layer_over(Some(empty.clone()), &snapshot, &inference, &ground(), labels);
+    assert_ne!(drawn, empty);
+    assert_eq!(*drawn, static_layer(&snapshot, &inference, &ground(), labels), "nothing of the empty state is left");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -83,6 +105,27 @@ async fn a_pointer_press_picks_the_wall_under_it() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn a_press_just_beside_a_wall_on_a_grid_line_picks_the_wall_and_farther_out_the_grid_line() {
+    let (_, inference) = demo();
+    let mut plan = inference.view_linework["v-plan-st-ground"].lines.clone();
+    let wall = plan.regions.iter().find(|region| region.element == "w-south").expect("the demo cuts its south wall");
+    let half = wall.outer.iter().map(|vertex| vertex.y.abs()).fold(f64::INFINITY, f64::min);
+    let mut grid = plan.polylines[0].clone();
+    grid.element = "g-a".into();
+    grid.closed = false;
+    grid.vertices.truncate(2);
+    for (vertex, x) in grid.vertices.iter_mut().zip([-2.0, 20.0]) {
+        (vertex.x, vertex.y, vertex.bulge) = (x, 0.0, 0.0);
+    }
+    plan.polylines = vec![grid];
+    let index = PlanPick::of(&plan);
+    for (at, expected) in [((4.0, -half - 0.02), Some("w-south")), ((4.0, 0.0), Some("w-south")), ((-1.5, 0.05), Some("g-a")), ((-1.5, 3.0), None)] {
+        assert_eq!(pick(&plan, at, half + 0.1).as_deref(), expected, "the scan at {at:?}");
+        assert_eq!(index.at(at, half + 0.1).0.as_deref(), expected, "the index at {at:?}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn pixels_map_to_model_metres_and_back_through_the_mirror() {
     let viewport = store::Viewport2d { x: 1.0, y: -2.0, zoom: 20.0 };
     let (x, y) = pixel_to_model(&viewport, 400.0, 300.0, 800.0, 600.0);
@@ -108,3 +151,25 @@ async fn the_pick_index_picks_what_the_scan_of_the_plan_picks() {
     }
 }
 
+#[semio_framework_async_macros::async_test]
+async fn an_area_picks_the_smallest_element_first_a_hole_is_outside_and_a_wall_edge_on_a_slab_stays_the_wall() {
+    let (_, inference) = demo();
+    let mut plan = inference.view_linework["v-plan-st-ground"].lines.clone();
+    plan.regions.retain(|region| region.element == "w-south");
+    let line = plan.polylines[0].clone();
+    let square = |element: &str, low: f64, high: f64| {
+        let mut ring = line.clone();
+        ring.element = element.into();
+        ring.closed = true;
+        let mut corner = ring.vertices[0].clone();
+        corner.bulge = 0.0;
+        ring.vertices = [(low, low), (high, low), (high, high), (low, high)].iter().map(|(x, y)| { let (mut vertex, at) = (corner.clone(), semio_s_artifact_bim_model_plan_linework::render::plan::canvas_point([*x, *y])); (vertex.x, vertex.y) = (at[0], at[1]); vertex }).collect();
+        ring
+    };
+    plan.polylines = vec![square("slab-1", 1.0, 9.0), square("slab-1", 6.0, 8.0), square("r-1", 2.0, 5.0)];
+    let index = PlanPick::of(&plan);
+    assert_eq!(index.areas((3.0, 3.0)), ["r-1", "slab-1"], "the room over the slab first, the slab underneath");
+    assert_eq!(index.areas((5.5, 5.5)), ["slab-1"]);
+    assert!(index.areas((7.0, 7.0)).is_empty(), "a hole of the slab is outside it");
+    assert_eq!(index.at((4.0, 0.0), 0.1).0.as_deref(), Some("w-south"), "a line or edge within reach is picked before any area");
+}

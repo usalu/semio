@@ -6,17 +6,28 @@ pub(super) fn accumulate_delivered(total: &DeliveredEnergy, step: &DeliveredEner
     DeliveredEnergy {
         heating_w: total.heating_w + step.heating_w,
         cooling_w: total.cooling_w + step.cooling_w,
+        equipment_heating_w: total.equipment_heating_w + step.equipment_heating_w,
+        equipment_cooling_w: total.equipment_cooling_w + step.equipment_cooling_w,
         fan_w: total.fan_w + step.fan_w,
         pump_w: total.pump_w + step.pump_w,
-        compressor_w: total.compressor_w + step.compressor_w,
-        gas_w: total.gas_w + step.gas_w,
+        heating_electric_w: total.heating_electric_w + step.heating_electric_w,
+        cooling_electric_w: total.cooling_electric_w + step.cooling_electric_w,
+        heating_gas_w: total.heating_gas_w + step.heating_gas_w,
         pv_generation_w: total.pv_generation_w + step.pv_generation_w,
         battery_charge_w: total.battery_charge_w + step.battery_charge_w,
+        battery_discharge_w: total.battery_discharge_w + step.battery_discharge_w,
+        battery_loss_w: total.battery_loss_w + step.battery_loss_w,
+        battery_stored_w: total.battery_stored_w + step.battery_stored_w,
+        grid_import_w: total.grid_import_w + step.grid_import_w,
+        grid_export_w: total.grid_export_w + step.grid_export_w,
         shw_electric_w: total.shw_electric_w + step.shw_electric_w,
-        shw_gas_w: total.shw_gas_w + step.shw_gas_w,
         refrigeration_w: total.refrigeration_w + step.refrigeration_w,
         water_pump_w: total.water_pump_w + step.water_pump_w,
     }
+}
+
+pub(super) fn electricity_w(purchases: &[(Carrier, EndUse, f64)]) -> f64 {
+    purchases.iter().filter(|purchase| purchase.0 == Carrier::Electricity).map(|purchase| purchase.2).sum()
 }
 
 pub(super) fn state_pane_source(pane_absorbed_w_m2: &[f64], face: usize, node: usize) -> f64 {

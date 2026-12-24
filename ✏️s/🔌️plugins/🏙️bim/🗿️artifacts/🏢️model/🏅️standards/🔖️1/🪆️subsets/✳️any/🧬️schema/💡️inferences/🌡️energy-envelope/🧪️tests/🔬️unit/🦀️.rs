@@ -83,7 +83,7 @@ fn base() -> ModelSnapshot {
     snapshot.materials.cold_insert("ins".into(), material("Insulation", 0.04));
     snapshot.wall_types.cold_insert("wt".into(), WallType { name: "Insulated brick".into(), layers: vec![layer("m", 0.2), layer("ins", 0.1)] });
     snapshot.slab_types.cold_insert("st".into(), SlabType { name: "Slab 250".into(), layers: vec![layer("m", 0.25)] });
-    snapshot.window_types.cold_insert("win".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.05, frame_depth: 0.08, panes: 2, material: "m".into(), u_value: Some(1.0), g_value: Some(0.5), frame_fraction: Some(0.2) });
+    snapshot.window_types.cold_insert("win".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.05, frame_depth: 0.08, panes: 2, material: "m".into(), u_value: Some(1.0), g_value: Some(0.5), visible_transmittance: None, frame_fraction: Some(0.2) });
     snapshot.sites.cold_insert("site".into(), Site { name: "Site".into(), latitude: 0.0, longitude: 0.0, elevation: 0.0, true_north: 0.0, boundary: Vec::new() });
     snapshot.buildings.cold_insert("bldg".into(), Building { site: "site".into(), name: "Building".into(), origin: point(0.0, 0.0), rotation: 0.0, elevation: 0.0 });
     snapshot.storeys.cold_insert("st-0".into(), Storey { building: "bldg".into(), name: "Ground".into(), level: 0, height: 3.0, cut_height: None });

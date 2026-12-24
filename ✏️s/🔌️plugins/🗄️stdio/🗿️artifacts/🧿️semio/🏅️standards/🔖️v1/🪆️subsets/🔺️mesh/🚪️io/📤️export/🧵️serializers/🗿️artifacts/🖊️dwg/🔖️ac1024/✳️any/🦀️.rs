@@ -10,7 +10,6 @@
 //! polyface-mesh field to round-trip through and are dropped (DWG entities carry vertex
 //! positions + face indices only).
 
-#[cfg(test)]
 use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};

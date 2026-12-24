@@ -52,6 +52,7 @@ pub mod standards {
                         #[path = "."]
                         pub mod snapshot {
                             pub use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::io::text::snapshot::entity_codec;
+                            pub use semio_s_artifact_stdio_dxf_snapshot::standards::v_r12::subsets::any::io::text::snapshot::modern_entities;
                         }
                     }
                 }

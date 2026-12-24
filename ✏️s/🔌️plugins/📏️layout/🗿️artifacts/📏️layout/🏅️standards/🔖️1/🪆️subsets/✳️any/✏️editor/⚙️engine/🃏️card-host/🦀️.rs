@@ -176,6 +176,7 @@ struct CardSubject {
 
 struct CardFinding {
     issues: Vec<CardIssue>,
+    refused: bool,
     faults: Rc<Cell<u8>>,
 }
 
@@ -280,20 +281,21 @@ impl CardHost {
         Some(found.issues.iter().cloned().chain(fault_issues(found.faults.get())).collect())
     }
 
-    /// 🏁️ Drives `key` to its end for a caller that cannot yield; `turns` bounds the work.
-    pub fn settle(&mut self, key: &CardKey, asset: impl FnOnce() -> Option<CardAsset>, turns: usize, services: &dyn CardServices) -> CardView {
-        self.settle_from(key, || Ok(asset()), turns, services)
+    /// 🚫️ Why this card was refused at this size in any resolution, `Some(None)` when it was drawn and `None` when it never ran; runs nothing.
+    pub fn refusal(&self, kind: &str, content: &str, asset: u64, size: [f64; 2]) -> Option<Option<CardIssue>> {
+        let found = self.findings.get(&CardSubject { kind: kind.into(), content: content.into(), asset, size: size.map(f64::to_bits) })?;
+        Some(found.issues.first().filter(|_| found.refused).cloned())
     }
 
-    /// 🚰️ [`Self::settle`] with an asset source that may find the linked data unreadable.
-    pub fn settle_from(&mut self, key: &CardKey, asset: impl FnOnce() -> Result<Option<CardAsset>, CardIssue>, turns: usize, services: &dyn CardServices) -> CardView {
+    /// 🏁️ Drives `key` to its end for a caller that cannot yield; `turns` bounds the work.
+    pub fn settle(&mut self, key: &CardKey, asset: impl FnOnce() -> Option<CardAsset>, turns: usize, services: &dyn CardServices) -> CardView {
         let mut asset = Some(asset);
-        let mut view = self.advance_from(key, || asset.take().map_or(Ok(None), |read| read()), CARD_TURN_UNITS, services);
+        let mut view = self.advance(key, || asset.take().and_then(|read| read()), CARD_TURN_UNITS, services);
         for _ in 1..turns {
             if view.status.done() {
                 break;
             }
-            view = self.advance_from(key, || asset.take().map_or(Ok(None), |read| read()), CARD_TURN_UNITS, services);
+            view = self.advance(key, || None, CARD_TURN_UNITS, services);
         }
         view
     }
@@ -335,7 +337,7 @@ impl CardHost {
             self.findings.clear();
         }
         let subject = CardSubject { kind: key.kind.clone(), content: key.content.clone(), asset: key.asset, size: key.size };
-        self.findings.insert(subject, CardFinding { issues: finished.issues.clone(), faults: finished.faults.clone() });
+        self.findings.insert(subject, CardFinding { issues: finished.issues.clone(), refused: finished.refused, faults: finished.faults.clone() });
     }
 
     fn open(&mut self, key: &CardKey, asset: impl FnOnce() -> Result<Option<CardAsset>, CardIssue>) -> Slot {

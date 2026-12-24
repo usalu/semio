@@ -958,8 +958,18 @@ pub struct WallChase {
     pub depth_m: f64,
 }
 
+/// 📥️ The file formats the en1996 inputs are imported from, each through a leaf of the norm exchange contract.
+pub const EN1996_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
+
+/// 📤️ The file formats the en1996 inputs and verification report are exported to.
+pub const EN1996_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.json", "stdio.pdf", "stdio.tsv", "stdio.xlsx"];
+
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
-    app_surface::artifact_kind_spec("en1996", "EN 1996", EN1996_DOCUMENT_SCHEMA)
+    semio_plugin::ArtifactKindSpec {
+        export_stdio_kinds: EN1996_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: EN1996_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        ..app_surface::artifact_kind_spec("en1996", "EN 1996", EN1996_DOCUMENT_SCHEMA)
+    }
 }
 
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket

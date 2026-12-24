@@ -31,6 +31,18 @@ export function parseBimWorksetVisibility(value: unknown, at = "$"): BimWorksetV
   const row = exact(value, at, ["workset", "visible"]);
   return { workset: text(row.workset, `${at}.workset`), visible: flag(row.visible, `${at}.visible`) };
 }
+/** 🎥️ The camera a window last had on one view. */
+export interface BimViewPose {
+  view: string;
+  x: number;
+  y: number;
+  zoom: number;
+}
+/** 🚪️ Parses one exact remembered camera. */
+export function parseBimViewPose(value: unknown, at = "$"): BimViewPose {
+  const row = exact(value, at, ["view", "x", "y", "zoom"]);
+  return { view: text(row.view, `${at}.view`), x: num(row.x, `${at}.x`), y: num(row.y, `${at}.y`), zoom: num(row.zoom, `${at}.zoom`) };
+}
 /** 🎚️ Persisted plan view and navigation of one exact BIM plan window. */
 export interface BimPlanWindowConfig {
   view: string;
@@ -40,6 +52,7 @@ export interface BimPlanWindowConfig {
   hiddenElements: string[];
   selectedOptions: BimOptionSelection[];
   worksetVisibility: BimWorksetVisibility[];
+  cameras: BimViewPose[];
 }
 /** 🧬️ The one `replace` mutation of BimPlanWindowConfig: its payload is the window's whole configuration; its diff names only the fields that differ from the base. */
 export type BimPlanWindowConfigMutation = { kind: "replace"; config: BimPlanWindowConfig };
@@ -47,7 +60,7 @@ export type BimPlanWindowConfigMutation = { kind: "replace"; config: BimPlanWind
 export type BimPlanWindowConfigDiff = Partial<BimPlanWindowConfig>;
 /** 🚪️ Parses one exact BimPlanWindowConfig. */
 export function parseBimPlanWindowConfig(value: unknown): BimPlanWindowConfig {
-  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility"]);
+  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility", "cameras"]);
   return {
     view: text(row.view, "$.view"),
     framed: flag(row.framed, "$.framed"),
@@ -56,6 +69,7 @@ export function parseBimPlanWindowConfig(value: unknown): BimPlanWindowConfig {
     hiddenElements: list(row.hiddenElements, "$.hiddenElements", text),
     selectedOptions: list(row.selectedOptions, "$.selectedOptions", parseBimOptionSelection),
     worksetVisibility: list(row.worksetVisibility, "$.worksetVisibility", parseBimWorksetVisibility),
+    cameras: list(row.cameras, "$.cameras", parseBimViewPose),
   };
 }
 /** 🔺️ The sparse diff one exact BimPlanWindowConfig mutation produces over `base`. */

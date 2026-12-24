@@ -468,8 +468,10 @@ fn sheet_steps(snapshot: &ModelSnapshot, steps: &[InferenceStep<ModelNode>]) -> 
         .sheets
         .keys()
         .map(|id| {
-            let views: BTreeSet<&String> = snapshot.viewports.values().filter(|viewport| &viewport.sheet == id && planned.contains(&viewport.view)).map(|viewport| &viewport.view).collect();
-            step(ModelNode::Sheet(id.clone()), views.into_iter().map(|view| ModelNode::View(view.clone())).collect())
+            let placed = || snapshot.viewports.values().filter(|viewport| &viewport.sheet == id);
+            let views: BTreeSet<&String> = placed().filter(|viewport| viewport.table.is_none() && planned.contains(&viewport.view)).map(|viewport| &viewport.view).collect();
+            let schedules: BTreeSet<&String> = placed().filter(|viewport| viewport.table.is_some() && snapshot.schedules.contains_key(&viewport.view)).map(|viewport| &viewport.view).collect();
+            step(ModelNode::Sheet(id.clone()), views.into_iter().map(|view| ModelNode::View(view.clone())).chain(schedules.into_iter().map(|schedule| ModelNode::Schedule(schedule.clone()))).collect())
         })
         .collect()
 }

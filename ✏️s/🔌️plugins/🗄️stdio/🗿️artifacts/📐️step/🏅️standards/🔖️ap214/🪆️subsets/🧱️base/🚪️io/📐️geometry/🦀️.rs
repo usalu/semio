@@ -117,6 +117,11 @@ impl StepExport {
         Self::with_length_prefix(kernel, shapes, ".MILLI.")
     }
 
+    /// 🌱️ [`StepExport::new`] for a model whose coordinates are metres.
+    pub fn metres(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle]) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
+        Self::with_length_prefix(kernel, shapes, "$")
+    }
+
     fn with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &'static str) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
         let (mut solids, mut wires) = (Vec::new(), Vec::new());
         for shape in shapes {

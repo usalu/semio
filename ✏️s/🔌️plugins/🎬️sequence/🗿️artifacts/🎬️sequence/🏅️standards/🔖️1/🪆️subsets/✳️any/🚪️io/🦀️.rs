@@ -36,6 +36,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<SequenceSnapshot, import::json::v_rfc8259::any::JsonIntoSequence>(SEQUENCE_DIALECT),
                     serializer_entry::<SequenceSnapshot, export::txt::v_utf_8::any::SequenceIntoTxt>(SEQUENCE_DIALECT),
                     deserializer_entry::<SequenceSnapshot, import::txt::v_utf_8::any::TxtIntoSequence>(SEQUENCE_DIALECT),
+                    serializer_entry::<SequenceSnapshot, export::tsv::v_iana::any::SequenceIntoTsv>(SEQUENCE_DIALECT),
+                    deserializer_entry::<SequenceSnapshot, import::tsv::v_iana::any::TsvIntoSequence>(SEQUENCE_DIALECT),
+                    serializer_entry::<SequenceSnapshot, export::xlsx::v_ecma_376::any::SequenceIntoXlsx>(SEQUENCE_DIALECT),
+                    deserializer_entry::<SequenceSnapshot, import::xlsx::v_ecma_376::any::XlsxIntoSequence>(SEQUENCE_DIALECT),
                     serializer_entry::<SequenceSnapshot, self::sequence_into_semio_flow::SequenceIntoSemioFlow>(SEQUENCE_DIALECT),
                     deserializer_entry::<SequenceSnapshot, self::semio_flow_into_sequence::SemioFlowIntoSequence>(SEQUENCE_DIALECT),
                     serializer_entry::<SequenceSnapshot, self::sequence_into_semio_table::SequenceIntoSemioTable>(SEQUENCE_DIALECT),
@@ -57,6 +61,16 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+/// 📥️ The stdio kinds a file of which the editor opens.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    semio_s_artifact_sequence_sequence_schema::SEQUENCE_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ The stdio kinds the editor saves.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    semio_s_artifact_sequence_sequence_schema::SEQUENCE_EXPORT_STDIO_KINDS
+}
 
 //#region 🔖️Hubs
 #[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
@@ -87,4 +101,170 @@ mod carrier_contract;
 #[path = "📝️text/🦀️.rs"]
 pub mod text;
 
+#[path = "🔀️exchange/🦀️.rs"]
+pub mod exchange;
 
+//#region 🔌️Leaves
+#[path = "."]
+pub mod import {
+    #[path = "."]
+    pub mod deserializers {
+        #[path = "."]
+        pub mod artifacts {
+            #[path = "."]
+            pub mod txt {
+                #[path = "."]
+                pub mod v_utf_8 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod csv {
+                #[path = "."]
+                pub mod v_rfc4180 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod tsv {
+                #[path = "."]
+                pub mod v_iana {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod xlsx {
+                #[path = "."]
+                pub mod v_ecma_376 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod md {
+                #[path = "."]
+                pub mod v_commonmark {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod json {
+                #[path = "."]
+                pub mod v_rfc8259 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+        }
+    }
+}
+#[path = "."]
+pub mod export {
+    #[path = "."]
+    pub mod serializers {
+        #[path = "."]
+        pub mod artifacts {
+            #[path = "."]
+            pub mod txt {
+                #[path = "."]
+                pub mod v_utf_8 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod csv {
+                #[path = "."]
+                pub mod v_rfc4180 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod tsv {
+                #[path = "."]
+                pub mod v_iana {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod xlsx {
+                #[path = "."]
+                pub mod v_ecma_376 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod md {
+                #[path = "."]
+                pub mod v_commonmark {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod json {
+                #[path = "."]
+                pub mod v_rfc8259 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+        }
+    }
+}
+//#endregion 🔌️Leaves

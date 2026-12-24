@@ -20,6 +20,10 @@ export interface CadReference {
 
 export type CadReferenceList = CadReference[];
 export interface CadNode { id: string; label: string; kind: string }
+export interface CadLayer { id: string; name: string; color?: string; material?: string; hidden: boolean; locked: boolean }
+export interface CadAnnotationAnchor { objectId: string; fraction: [number, number, number]; point: [number, number, number] }
+export interface CadAnnotation { id: string; modelDefinitionId: string; kind: "linear" | "aligned" | "angular" | "radial" | "note"; anchors: CadAnnotationAnchor[]; offset: [number, number, number]; axis: [number, number, number]; text: string; layer?: string }
+export interface CadConstructionPlane { id: string; label: string; origin: [number, number, number]; xAxis: [number, number, number]; yAxis: [number, number, number]; layer?: string }
 
 export interface CadArtifact {
   /** 📐️ @state artifact */ schema: string;
@@ -32,6 +36,9 @@ export interface CadArtifact {
   /** 🔷️ @state artifact @child kind=s.stdio.semio many */ breps: CadBrepChild[];
   /** 🔗️ @state artifact */ referencesByModelDefinitionId: Record<string, CadReferenceList>;
   /** 🔘️ @state artifact */ nodes: CadNode[];
+  /** 🔘️ @state artifact */ annotations?: CadAnnotation[];
+  /** 🔘️ @state artifact */ constructionPlanes?: CadConstructionPlane[];
+  /** 🔘️ @state artifact */ layers?: CadLayer[];
 }
 
 function object(value: unknown, at: string): Record<string, unknown> {
@@ -87,6 +94,16 @@ export function parseCadNode(value: unknown, at = "$"): CadNode {
   return { id: string(row.id, `${at}.id`), label: string(row.label, `${at}.label`), kind: string(row.kind, `${at}.kind`) };
 }
 
+/** 🗂️ Parses one named layer. */
+export function parseCadLayer(value: unknown, at = "$"): CadLayer {
+  const row = object(value, at);
+  exact(row, ["id", "name", "color", "material", "hidden", "locked"], ["id", "name", "hidden", "locked"], at);
+  const result: CadLayer = { id: string(row.id, `${at}.id`), name: string(row.name, `${at}.name`), hidden: boolean(row.hidden, `${at}.hidden`), locked: boolean(row.locked, `${at}.locked`) };
+  if (Object.hasOwn(row, "color")) result.color = string(row.color, `${at}.color`);
+  if (Object.hasOwn(row, "material")) result.material = string(row.material, `${at}.material`);
+  return result;
+}
+
 export function parseCadReference(value: unknown, at = "$"): CadReference {
   const row = object(value, at);
   const keys = ["id", "sourceUrl", "mediaKind", "origin", "orientation", "scale", "widthWorld", "hidden", "locked", "opacity"];
@@ -114,7 +131,7 @@ export function parseCadReferences(value: unknown, at = "$"): Record<string, Cad
 /** 🪪️ Parses only persisted CAD fields and rejects former flat geometry and UI selection state. */
 export function parseCadArtifact(value: unknown, at = "$"): CadArtifact {
   const row = object(value, at);
-  const allowed = ["schema", "id", "shapeModel", "buildingModel", "energyModel", "structureClassicModel", "drawings", "breps", "referencesByModelDefinitionId", "nodes"];
+  const allowed = ["schema", "id", "shapeModel", "buildingModel", "energyModel", "structureClassicModel", "drawings", "breps", "referencesByModelDefinitionId", "nodes", "annotations", "constructionPlanes", "layers"];
   exact(row, allowed, ["schema", "id", "drawings", "breps", "referencesByModelDefinitionId", "nodes"], at);
   const result: CadArtifact = {
     schema: string(row.schema, `${at}.schema`),
@@ -127,7 +144,42 @@ export function parseCadArtifact(value: unknown, at = "$"): CadArtifact {
   for (const key of ["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] as const) {
     if (Object.hasOwn(row, key)) result[key] = parseCadChild(row[key], "model", `${at}.${key}`);
   }
+  if (Object.hasOwn(row, "annotations")) result.annotations = array(row.annotations, `${at}.annotations`).map((item, index) => parseCadAnnotation(item, `${at}.annotations[${index}]`));
+  if (Object.hasOwn(row, "constructionPlanes")) result.constructionPlanes = array(row.constructionPlanes, `${at}.constructionPlanes`).map((item, index) => parseCadConstructionPlane(item, `${at}.constructionPlanes[${index}]`));
+  if (Object.hasOwn(row, "layers")) result.layers = array(row.layers, `${at}.layers`).map((item, index) => parseCadLayer(item, `${at}.layers[${index}]`));
   return result;
+}
+
+const point3 = (value: unknown, at: string) => fixedNumbers(value, 3, at) as [number, number, number];
+
+/** 🗒️ Parses one persistent dimension or note. */
+export function parseCadAnnotation(value: unknown, at = "$"): CadAnnotation {
+  const row = object(value, at);
+  exact(row, ["id", "modelDefinitionId", "kind", "anchors", "offset", "axis", "text", "layer"], ["id", "modelDefinitionId", "kind", "anchors"], at);
+  const kind = string(row.kind, `${at}.kind`);
+  if (!["linear", "aligned", "angular", "radial", "note"].includes(kind)) throw new Error(`${at}.kind: unknown annotation kind`);
+  return {
+    id: string(row.id, `${at}.id`),
+    modelDefinitionId: string(row.modelDefinitionId, `${at}.modelDefinitionId`),
+    kind: kind as CadAnnotation["kind"],
+    anchors: array(row.anchors, `${at}.anchors`).map((item, index) => {
+      const path = `${at}.anchors[${index}]`, anchor = object(item, path);
+      exact(anchor, ["objectId", "fraction", "point"], ["point"], path);
+      return { objectId: anchor.objectId === undefined ? "" : string(anchor.objectId, `${path}.objectId`), fraction: anchor.fraction === undefined ? [0, 0, 0] : point3(anchor.fraction, `${path}.fraction`), point: point3(anchor.point, `${path}.point`) };
+    }),
+    offset: row.offset === undefined ? [0, 0, 0] : point3(row.offset, `${at}.offset`),
+    axis: row.axis === undefined ? [0, 0, 0] : point3(row.axis, `${at}.axis`),
+    text: row.text === undefined ? "" : string(row.text, `${at}.text`),
+    ...(row.layer === undefined ? {} : { layer: string(row.layer, `${at}.layer`) }),
+  };
+}
+
+/** 📐️ Parses one named construction plane. */
+export function parseCadConstructionPlane(value: unknown, at = "$"): CadConstructionPlane {
+  const row = object(value, at);
+  const keys = ["id", "label", "origin", "xAxis", "yAxis"];
+  exact(row, [...keys, "layer"], keys, at);
+  return { ...(row.layer === undefined ? {} : { layer: string(row.layer, `${at}.layer`) }), id: string(row.id, `${at}.id`), label: string(row.label, `${at}.label`), origin: point3(row.origin, `${at}.origin`), xAxis: point3(row.xAxis, `${at}.xAxis`), yAxis: point3(row.yAxis, `${at}.yAxis`) };
 }
 
 export const cadContractObject = object;

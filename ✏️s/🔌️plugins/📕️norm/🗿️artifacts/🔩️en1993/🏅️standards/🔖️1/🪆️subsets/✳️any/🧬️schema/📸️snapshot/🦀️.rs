@@ -1184,9 +1184,19 @@ pub fn rolled_heb_catalogue() -> Vec<SteelSection> {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1993_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1993_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1993_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1993_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
+/// 📥️ The file formats the en1993 inputs are imported from, each through a leaf of the norm exchange contract.
+pub const EN1993_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
+
+/// 📤️ The file formats the en1993 inputs and verification report are exported to.
+pub const EN1993_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.json", "stdio.pdf", "stdio.tsv", "stdio.xlsx"];
+
 /// 🗿️ The computed-compliance artifact this standard publishes on its app's `report:out` port.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
-    semio_s_plugin_norm_app_surface::artifact_kind_spec("en1993", "EN 1993", EN1993_DOCUMENT_SCHEMA)
+    semio_plugin::ArtifactKindSpec {
+        export_stdio_kinds: EN1993_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: EN1993_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        ..semio_s_plugin_norm_app_surface::artifact_kind_spec("en1993", "EN 1993", EN1993_DOCUMENT_SCHEMA)
+    }
 }
 
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket

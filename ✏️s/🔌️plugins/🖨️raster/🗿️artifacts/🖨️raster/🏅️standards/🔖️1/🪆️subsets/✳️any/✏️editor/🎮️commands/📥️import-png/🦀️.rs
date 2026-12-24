@@ -1,4 +1,4 @@
-//! 📥️ Opens the bounded PNG, JPEG, GIF, BMP, TIFF and WebP picker and hands its result to the retained Raster editor.
+//! 📥️ Opens the bounded PNG, JPEG, GIF, BMP, TIFF, WebP and raster JSON picker and hands its result to the retained Raster editor.
 use crate::config::{RasterConfig, RasterConfigMutation};
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, RequestId};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
@@ -13,12 +13,15 @@ pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;
 pub struct ImportPng {}
 
 pub fn handle(_: &ImportPng, _: &ArtifactView<'_, RasterSnapshot>, _: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
-    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
+    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.json".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
 }
+
+/// 🧾️ The data URL header of a raster document exported as JSON.
+pub const JSON_PREFIX: &str = "data:application/json;base64,";
 
 /// 📐️ Finds the extent of the shell's bounded binary data URL header.
 pub fn base64_offset(payload: &str) -> Option<usize> {
-    const PREFIXES: [&str; 7] = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/gif;base64,", "data:image/bmp;base64,", "data:image/tiff;base64,", "data:image/webp;base64,", "data:application/octet-stream;base64,"];
+    const PREFIXES: [&str; 8] = [JSON_PREFIX, "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/gif;base64,", "data:image/bmp;base64,", "data:image/tiff;base64,", "data:image/webp;base64,", "data:application/octet-stream;base64,"];
     PREFIXES.into_iter().find_map(|prefix| {
         let base64 = payload.strip_prefix(prefix)?;
         if base64.is_empty() || base64.len() > MAX_BASE64_BYTES { return None; }

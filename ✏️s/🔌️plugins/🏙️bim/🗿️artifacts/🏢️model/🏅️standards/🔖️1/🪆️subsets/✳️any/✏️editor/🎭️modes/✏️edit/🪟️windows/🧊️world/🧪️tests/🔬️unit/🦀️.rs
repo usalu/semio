@@ -26,6 +26,7 @@ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{s
 use protocol::Inference;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene_cached, scene_over, MeshCache, MeshCensus};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::empty_world;
 use serde_json::Value;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -194,4 +195,14 @@ async fn the_phase_filter_draws_only_the_elements_of_its_phase() {
     assert!(drawn("temporary").is_empty());
     assert_eq!(drawn("planned").len(), 4, "an unknown key filters nothing instead of hiding the model");
     assert_eq!(view_phase(&BimWorldWindowConfig { view_phase: "Demolished".into(), ..BimWorldWindowConfig::default() }), ViewPhase::Demolished);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_model_without_storeys_states_its_empty_state_in_the_3d_window_in_both_languages() {
+    for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
+        let state = empty_world(&ModelSnapshot::default(), labels).expect("the empty state");
+        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_model.as_str()));
+        assert_eq!(state.get("actions").and_then(DslValue::as_array).map(|actions| actions.len()), Some(3));
+    }
+    assert!(empty_world(&demo().0, &BimLabels::NATIVE_EN).is_none());
 }

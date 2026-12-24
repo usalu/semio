@@ -36,7 +36,7 @@ semio-framework-value-ordered = { path = "../../../../../../../../🔨️modules
 semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-artifact-flow-flow = { workspace = true }
 semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
-semio-os-infinite = { path = "../../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-os-infinite = { path = "../../../../../♾️infinite/🎲️board/📦️packages/🦀️rust", package = "semio-os-infinite-board" }
 semio-framework-job = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-replication = { workspace = true }

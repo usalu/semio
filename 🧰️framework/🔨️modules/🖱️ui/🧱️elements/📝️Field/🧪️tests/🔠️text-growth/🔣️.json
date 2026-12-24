@@ -1,0 +1,6 @@
+{
+  "description": "Lange Beschriftungen und Textzoom",
+  "label": "Wie zufrieden sind Sie insgesamt mit der Bearbeitungszeit Ihrer letzten Anfrage an unseren Kundendienst?",
+  "clipping": ["truncate", "text-ellipsis", "whitespace-nowrap", "line-clamp-1"],
+  "fixedHeight": "^(max-)?h-(medium|small|large|\\[)"
+}

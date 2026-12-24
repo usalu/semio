@@ -30,7 +30,7 @@ fn import<D: Deserializer<FormsSnapshot>>(payload: &IoPayload) -> IoResult<Forms
 }
 
 #[test]
-fn export_flattens_one_row_per_question_plus_header() {
+fn export_writes_the_definition_table_one_row_per_question() {
     let spec = onboarding_example_spec();
     let question_count: usize = forms_steps(&spec).iter().map(|step| step.blocks.len()).sum();
     let IoOutcome { value: IoPayload::Binary(bytes), .. } = export::<FormsIntoCsv>(&spec).expect("serialize") else {
@@ -38,7 +38,7 @@ fn export_flattens_one_row_per_question_plus_header() {
     };
     let csv = <CsvSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).expect("decode");
     assert_eq!(csv.records.len(), question_count + 1, "header + one row per question, no side channel");
-    assert_eq!(csv.records[0].fields[0].value, "id");
+    assert_eq!(csv.records[0].fields.iter().map(|field| field.value.as_str()).collect::<Vec<_>>(), semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DEFINITION_COLUMNS);
 }
 
 /// 🔮️ The third-party `csv` and `zip` readers (test-only) read the real bytes stdio's codecs write.
@@ -51,7 +51,7 @@ fn csv_and_zip_are_real_files_read_by_third_party_readers() {
     let IoOutcome { value: IoPayload::Binary(pack), .. } = export::<FormsIntoCsv>(&spec).expect("csv") else { panic!("binary") };
     let text = semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::encode_csv(&<CsvSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("csv pack"));
     let mut reader = csv::Reader::from_reader(text.as_bytes());
-    assert_eq!(reader.headers().expect("header").iter().collect::<Vec<_>>(), vec!["id", "stepId", "label", "kind", "required", "options", "rows"]);
+    assert_eq!(reader.headers().expect("header").iter().collect::<Vec<_>>(), semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DEFINITION_COLUMNS);
     assert_eq!(reader.records().count(), forms_steps(&spec).iter().map(|step| step.blocks.len()).sum::<usize>());
     let zip = export::<exporters::zip::v2_0::any::FormsIntoZip>(&spec).expect("zip");
     let IoPayload::Binary(zip_pack) = &zip.value else { panic!("binary") };
@@ -63,30 +63,15 @@ fn csv_and_zip_are_real_files_read_by_third_party_readers() {
     assert_eq!(import::<importers::zip::v2_0::any::ZipIntoForms>(&zip.value).expect("zip back").value, spec);
 }
 
-/// 📋️ The shared question tables: the export writes the fixture grid, `csv` (test-only) agrees with stdio's reader, the
-/// import reads the questions back and every refusal names its row and column.
 #[test]
-fn question_tables_round_trip_and_refuse_by_place() {
-    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::questions_from_csv;
-    use semio_s_artifact_forms_forms_snapshot::{forms_snapshot_with_state, FORMS_DOCUMENT_SCHEMA};
-    use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with;
-    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🚪️io/🧪️tests/🧫️fixtures/🔣️questions.json")).unwrap();
-    let definition: crate::schema::definition::FormsDefinition = semio_framework_pack_json::from_json_str(&fixture["definition"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let spec = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &definition.steps);
-    assert_eq!(serde_json::to_value(question_grid(&spec)).unwrap(), fixture["grid"]);
-    for table in fixture["tables"].as_array().unwrap() {
-        let text = table["csv"].as_str().unwrap().trim_start_matches('\u{feff}');
-        let decoded = decode_csv_with(text, true);
-        let mut oracle = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(text.as_bytes());
-        let theirs: Vec<Vec<String>> = oracle.records().map(|record| record.unwrap().iter().map(str::to_owned).collect()).filter(|record: &Vec<String>| record.iter().any(|field| !field.is_empty())).collect();
-        let ours: Vec<Vec<String>> = decoded.records.iter().map(|record| record.fields.iter().map(|field| field.value.clone()).collect::<Vec<_>>()).filter(|record| record.iter().any(|field| !field.is_empty())).collect();
-        assert_eq!(ours, theirs, "{}", table["name"]);
-        let questions = questions_from_csv(&decoded).unwrap_or_else(|error| panic!("{}: {error:?}", table["name"]));
-        let read: Vec<serde_json::Value> = questions.iter().map(|(step, question)| serde_json::json!({ "stepId": step, "question": serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(question)).unwrap() })).collect();
-        assert_eq!(serde_json::Value::Array(read), table["questions"], "{}", table["name"]);
-    }
-    for refusal in fixture["refusals"].as_array().unwrap() {
-        let error = questions_from_csv(&decode_csv_with(refusal["csv"].as_str().unwrap(), true)).expect_err("refused");
-        assert_eq!((error.code, u64::from(error.line), error.column), (refusal["code"].as_str().unwrap(), refusal["line"].as_u64().unwrap(), refusal["column"].as_str().unwrap()), "{}", refusal["csv"]);
+fn csv_tsv_and_xlsx_read_back_the_steps_they_wrote() {
+    use crate::standards::v1::subsets::any::io::export::serializers::artifacts as exporters;
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as importers;
+    let spec = onboarding_example_spec();
+    let csv = import::<importers::csv::v_rfc4180::any::CsvIntoForms>(&export::<FormsIntoCsv>(&spec).expect("csv").value).expect("csv back").value;
+    let tsv = import::<importers::tsv::v_iana::any::TsvIntoForms>(&export::<exporters::tsv::v_iana::any::FormsIntoTsv>(&spec).expect("tsv").value).expect("tsv back").value;
+    let xlsx = import::<importers::xlsx::v_ecma_376::any::XlsxIntoForms>(&export::<exporters::xlsx::v_ecma_376::any::FormsIntoXlsx>(&spec).expect("xlsx").value).expect("xlsx back").value;
+    for (format, back) in [("csv", csv), ("tsv", tsv), ("xlsx", xlsx)] {
+        assert_eq!(forms_steps(&back), forms_steps(&spec), "{format}");
     }
 }

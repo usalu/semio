@@ -10,6 +10,42 @@ extern crate semio_s_artifact_energy_model_mut_window_layer_optics as window_lay
 extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_layer_optics_visible_mutations;
 
 #[path = "."]
+mod create_glazing_material {
+    pub use crate::window_layer_mutations::create_glazing_material::*;
+    #[path = "../../🥂️window-layer/🧊️create-glazing/🧪️tests/⛔️refuses/🦀️.rs"]
+    mod tests_refuses;
+    #[path = "../../🥂️window-layer/🧊️create-glazing/🧪️tests/✅️applies/🦀️.rs"]
+    mod tests_applies;
+}
+
+#[path = "."]
+mod delete_glazing_material {
+    pub use crate::window_layer_mutations::delete_glazing_material::*;
+    #[path = "../../🥂️window-layer/🫗️delete-glazing/🧪️tests/⛔️refuses/🦀️.rs"]
+    mod tests_refuses;
+    #[path = "../../🥂️window-layer/🫗️delete-glazing/🧪️tests/✅️applies/🦀️.rs"]
+    mod tests_applies;
+}
+
+#[path = "."]
+mod create_gas_material {
+    pub use crate::window_layer_mutations::create_gas_material::*;
+    #[path = "../../🥂️window-layer/🫧️create-gas/🧪️tests/⛔️refuses/🦀️.rs"]
+    mod tests_refuses;
+    #[path = "../../🥂️window-layer/🫧️create-gas/🧪️tests/✅️applies/🦀️.rs"]
+    mod tests_applies;
+}
+
+#[path = "."]
+mod delete_gas_material {
+    pub use crate::window_layer_mutations::delete_gas_material::*;
+    #[path = "../../🥂️window-layer/💨️delete-gas/🧪️tests/⛔️refuses/🦀️.rs"]
+    mod tests_refuses;
+    #[path = "../../🥂️window-layer/💨️delete-gas/🧪️tests/✅️applies/🦀️.rs"]
+    mod tests_applies;
+}
+
+#[path = "."]
 mod rename_gas_material {
     pub use crate::window_layer_mutations::rename_gas_material::*;
     #[path = "../../🥂️window-layer/🔘️rename-gas/🧪️tests/⛔️refuses/🦀️.rs"]

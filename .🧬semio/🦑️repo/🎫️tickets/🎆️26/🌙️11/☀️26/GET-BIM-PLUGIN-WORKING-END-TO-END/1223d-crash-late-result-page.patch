@@ -1,0 +1,117 @@
+diff -ru a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/📥️receiving/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/📥️receiving/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/📥️receiving/🧪️tests/🦀️.rs	2026-12-23 10:28:48
++++ b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/📥️receiving/🧪️tests/🦀️.rs	2026-12-23 10:28:48
+@@ -22,3 +22,4 @@
+ /// 🛑️ Every actual allocation, copy and source-close action prefix cancels with exact physical cleanup.
+ #[test]
+ fn original_host_wire_receiver_cancels_every_actual_action_prefix(){let law=corpus();let g=original();for row in law["cases"].as_array().unwrap(){let length=row["bodyBytes"].as_u64().unwrap()as usize;let(mut page,source)=descriptor_source(length);let mut slot=Some(source);let(mut receiver,_)=ResultPageWireReceiver::capture(&mut slot,g).unwrap().unwrap();let mut total=0;while !receiver.ready(){fx(g,|e|receiver.advance(e)).unwrap();total+=1;assert!(total<1000);}close_receiver(&mut receiver,g);close_page(&mut page,g);for cut in 0..=total{let(mut page,source)=descriptor_source(length);let pointer=page.bytes().as_ptr();let mut slot=Some(source);let((mut receiver,p),heap)=observe(||ResultPageWireReceiver::capture(&mut slot,g).unwrap().unwrap());receipt(p,heap,g);for _ in 0..cut{let(step,heap)=observe(||fx(g,|e|receiver.advance(e)).unwrap());receipt(step.progress(),heap,g);assert_eq!(page.bytes().as_ptr(),pointer);}close_receiver(&mut receiver,g);assert!(receiver.take_wire(g).is_err());close_page(&mut page,g);let(_,heap)=observe(||drop(receiver));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}}}
++#[test]fn a_closing_original_page_lends_no_bytes_and_never_panics(){use TypedOperationResultLane::*;let g=original();for lane in [Artifact,Config,Draft,Presence,Transient,WindowConfig,WindowTransient,Child,Interaction,Effect,Event,Ui,Download,Terminal,Fault,Diagnostic,EphemeralWrite,CommitWitness,HostCancel,WindowSelection]{let mut page=TypedOperationResultPage::from_original(token(),lane,vec![90;TYPED_OPERATION_RESULT_PAGE_BYTES],16);let mut alias=None;for _ in 0..32{if alias.is_some(){break;}alias=fx(g,|e|page.present(e)).unwrap().0;}close_page(&mut alias.expect("presented receiver alias"),g);for _ in 0..10000{assert!(page.bytes().len()<=16);assert!(page.renderer_exchange_bytes().len()>=TYPED_OPERATION_RESULT_HEADER_BYTES);if page.terminal_is_empty(){break;}fx(g,|e|page.close_step(e)).unwrap();}assert!(page.terminal_is_empty());}}
+diff -ru a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🦀️.rs b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🦀️.rs	2026-12-23 10:28:48
++++ b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🦀️.rs	2026-12-23 10:28:48
+@@ -125,7 +125,7 @@
+     }
+ 
+     pub fn bytes(&self) -> &[u8] {
+-        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Admitting(owner)|PageBody::Published(owner,None)=>owner.original_authority().map_or(&[][..],Vec::as_slice),PageBody::Source(owner)=>owner.try_authority().expect("live original page").as_slice(),PageBody::Published(admission,Some(owner))=>owner.original_authority().or_else(||admission.original_authority()).map_or(&[][..],Vec::as_slice),PageBody::Projection(owner)=>owner.borrow().expect("live projected page").get().as_slice(),_=>&[]};
++        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Admitting(owner)|PageBody::Published(owner,None)=>owner.original_authority().map_or(&[][..],Vec::as_slice),PageBody::Source(owner)=>owner.original_authority().map_or(&[][..],|bytes|bytes.as_slice()),PageBody::Published(admission,Some(owner))=>owner.original_authority().or_else(||admission.original_authority()).map_or(&[][..],Vec::as_slice),PageBody::Projection(owner)=>owner.borrow().map_or(&[][..],|page|page.get().as_slice()),_=>&[]};
+         &bytes[..self.len.min(bytes.len())]
+     }
+ 
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-23 10:28:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-23 10:28:48
+@@ -355,6 +355,7 @@
+         }
+         drop(original_scope);
+         retained_closing_publication_retires_through_the_publication_unit::<A>().await;
++        retained_document_load_supersedes_presented_pages::<A>().await;
+     }
+ 
+     fn fixture_latest_wins_key(scope: &Value) -> semio_framework_value_ordered::ordered::SharedOwner<String> {
+@@ -482,4 +483,43 @@
+     assert!(mounted.terminal_is_empty());
+     close_app(&mut app, "closing", cx);
+     assert!(app.close_terminal_is_empty());
++}
++
++/// 🪓️ A document load supersedes a presented page of either kind, progress or cancellation: the retiring page lends no bytes, reads as cancelled and refuses the late acknowledgement.
++pub(super) async fn retained_document_load_supersedes_presented_pages<A: ArtifactApp<Presence = PublicationPresence, PresenceMutation = PublicationPresenceMutation> + Default>() {
++    for cancelled in [false, true] {
++        let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
++        let cx = original_scope.cx();
++        let mounted_policy = artifact_app_laws::fixture_mounted_policy();
++        let identity_started = std::time::Instant::now();
++        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60);
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("original typed fixture identity");
++        let mut app = VcsArtifactApp::<A>::new(A::default(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
++        semio_plugin_reactor_app::PluginApp::bind_instance_id(&mut app, 7).await;
++        artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, cx).unwrap();
++        let mut mounted = mount_presence_operation(&mut app, cx);
++        mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::Presence(app.stores.presence_store.begin_publish_one(mounted.operation.operation, 0, ChangePublicationPresence { revision: 1 }.into(), Some(&TwoTurnPublicationPresencePreparationFactory), app.stores.presence_local_root_retirement_factory.clone()).unwrap()));
++        if cancelled { mounted.cancellation_lease.as_ref().unwrap().cancel(); }
++        for _ in 0..256 {
++            if mounted.stage == MountedTypedCommandFullOperationStage::AwaitingAck { break; }
++            publish_mounted_fixture_unit(&mut app, &mut mounted, mounted_policy.maintenance, cx);
++        }
++        assert_eq!(mounted.stage, MountedTypedCommandFullOperationStage::AwaitingAck);
++        let mut page = present_mounted_page(&mut mounted, mounted_policy.preparation, cx).expect("result page presents");
++        let token = artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close, cx).expect("receiver alias closes");
++        cx.with_retained_loan(mounted_policy.close, |same| mounted.close_step(same)).expect("the document load supersedes the presented page");
++        assert_eq!(mounted.stage, MountedTypedCommandFullOperationStage::Retiring);
++        for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
++            assert!(mounted.terminal_publication().is_none_or(|terminal| terminal.is_err()));
++            if let Some(page) = mounted.result_page.as_ref() { let _ = page.bytes(); }
++            assert!(!mounted.acknowledge_result_page(token).unwrap());
++            if !mounted.result_page_retirement_pending() { break; }
++            cx.with_retained_loan(mounted_policy.close, |same| mounted.advance_acknowledged_result_page(same)).expect("superseded page retires");
++        }
++        assert!(!mounted.result_page_retirement_pending());
++        close_mounted(&mut mounted, &app.tools.tool_cancellations, "document load", mounted_policy.close, cx);
++        assert!(mounted.terminal_is_empty());
++        close_app(&mut app, "document load", cx);
++        assert!(app.close_terminal_is_empty());
++    }
+ }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🔖️reserved-mount/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🔖️reserved-mount/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🔖️reserved-mount/🦀️.rs	2026-12-23 10:28:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🔖️reserved-mount/🦀️.rs	2026-12-23 10:28:48
+@@ -13,7 +13,7 @@
+     pub fn reserved_permit_waits(&self,cx:&StepContext<'_>)->bool{let Some(identity)=cx.original_source_parent().ok().and_then(|parent|parent.source_identity().ok()).map(|source|(cx.operation(),cx.generation(),source))else{return false};self.media.pending_reserved_producer_permit.as_ref().is_some_and(|(_,original)|*original==identity)&&self.tools.pending_tool_lease_admission.as_ref().is_some_and(|owner|owner.identity!=identity)}
+     pub fn selected_typed_result_page(&self, receiver: u32) -> Option<(usize, u64)> {
+         self.tools.tool_operations.entries_from(self.tools.typed_result_cursor)
+-            .find(|(_, (_, operation))| operation.meta.instance_id == receiver && !operation.result_page_presented && operation.result_page.is_some())
++            .find(|(_, (_, operation))| operation.meta.instance_id == receiver && operation.result_page_awaits_presentation())
+             .map(|(index, (id, _))| (index, *id))
+     }
+ }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	2026-12-23 10:28:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	2026-12-23 10:28:48
+@@ -708,10 +708,11 @@
+ 
+     pub fn reject_cancelled_publication(&mut self)->Result<bool,Fault>{if self.stage!=MountedTypedCommandFullOperationStage::Publishing||self.page_publication_pending(){return Ok(false)}let lease=self.cancellation_lease.as_ref().ok_or_else(||plugin_sdk_fault("typed-operation publication lacks its exact cancellation lease"))?;Ok(lease.publication_is_cancelled())}
+ 
+-    pub fn result_page_presentation_demands(&self)->Result<RetirementDemand,ValueError>{self.result_page.as_ref().map_or(Ok(Default::default()),|page|{let mut d=page.presentation_demand()?;d.copy_bytes+=size_of::<bool>();Ok(d)})}
++    pub fn result_page_awaits_presentation(&self)->bool{self.result_page.is_some()&&!self.result_page_presented&&self.stage==MountedTypedCommandFullOperationStage::AwaitingAck}
++    pub fn result_page_presentation_demands(&self)->Result<RetirementDemand,ValueError>{self.result_page.as_ref().filter(|_|self.stage==MountedTypedCommandFullOperationStage::AwaitingAck).map_or(Ok(Default::default()),|page|{let mut d=page.presentation_demand()?;d.copy_bytes+=size_of::<bool>();Ok(d)})}
+     pub fn take_result_page(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Option<TypedOperationResultPage>,RetainedCloneProgress),Fault> {
+         let grant=effect.grant();
+-        if self.result_page_presented { return Ok((None,Default::default())); }
++        if self.result_page_presented || self.stage!=MountedTypedCommandFullOperationStage::AwaitingAck { return Ok((None,Default::default())); }
+         let demand=self.result_page_presentation_demands().map_err(plugin_retirement_fault)?;
+         if !plugin_turn_admitted(demand,grant)?{return Ok((None,Default::default()));}
+         let Some(page)=self.result_page.as_mut()else{return Ok((None,Default::default()))};
+@@ -756,10 +757,11 @@
+         Ok(progress)
+     }
+ 
+-    /// 🏁️ The terminal publication this operation currently presents to its owner: a captured fault, a fault page, a cancelled terminal page, or a successful terminal or download page; `None` while only progress pages are presented. See [`Self::acknowledge_result_page`].
++    /// 🏁️ The terminal publication this operation currently presents to its owner: a captured fault, a fault page, a cancelled terminal page, or a successful terminal or download page; `None` while only progress pages are presented. A page that is already retiring lends no bytes: it reports cancellation when its operation was cancelled or superseded, and nothing after an ordinary acknowledgement. See [`Self::acknowledge_result_page`].
+     pub fn terminal_publication(&self) -> Option<Result<(), ArtifactBoundedToolFault>> {
+         use semio_plugin_decl_tool_records::decode_typed_operation_fault_page;
+         self.terminal_fault.map(Err).or_else(|| {
++            if self.result_page_retirement_pending() { return self.user_cancel_requested.then(|| Err(ArtifactBoundedToolFault::from_fault(&Fault::from("typed operation was cancelled")))); }
+             let page = self.result_page.as_ref()?;
+             match page.lane {
+                 TypedOperationResultLane::Fault => Some(Err(ArtifactBoundedToolFault::from_fault(&decode_typed_operation_fault_page(page.bytes())))),

@@ -26,11 +26,11 @@ pub fn emit(x: &mut Export<'_>) {
     let model = x.model;
     for (id, row) in &model.curtain_walls {
         let Some(storey) = x.storeys.get(&row.storey).copied() else {
-            x.skip("curtain wall", id, "its storey is missing");
+            x.skip("curtain-wall", id, "storey-missing");
             continue;
         };
         let (Some(solid), Some(kind)) = (x.solid(id), model.curtain_wall_types.get(&row.curtain_wall_type)) else {
-            x.skip("curtain wall", id, "its solid is not inferred or its type is missing");
+            x.skip("curtain-wall", id, "solid-or-type-missing");
             continue;
         };
         let placement = x.ifc.place(Some(storey.placement), x.ifc.origin);
@@ -81,7 +81,7 @@ pub fn emit(x: &mut Export<'_>) {
     }
     for (id, row) in &model.openings {
         if model.curtain_walls.contains_key(&row.host) && !x.links.elements.contains_key(&row.host) {
-            x.skip("opening", id, "its curtain host was not written");
+            x.skip("opening", id, "curtain-host-not-written");
         }
     }
 }

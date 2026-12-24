@@ -314,10 +314,11 @@ describe("Shell components", () => {
 
     it("chromeHostedOpenPanelPositionStyle aligns top and bottom caps with their respective chrome bands and leaves side-middle canvas insets alone", () => {
       const top = chromeHostedOpenPanelPositionStyle("top-left");
-      expect(top.top).toBe("calc(-1 * var(--navbar-band-height))");
+      expect(top.top).toBe("calc(-1 * var(--navbar-leading-band, var(--navbar-band-height)))");
       expect((top as Record<string, unknown>)["--panel-header-height"]).toBe("var(--navbar-band-height)");
       expect(top.left).toBe("0px");
-      expect(top.maxHeight).toBe("calc(100% + var(--navbar-band-height))");
+      expect(top.maxHeight).toBe("calc(100% + var(--navbar-leading-band, var(--navbar-band-height)))");
+      expect(chromeHostedOpenPanelPositionStyle("top-right").top, "only the start of the navbar can be taken").toBe("calc(-1 * var(--navbar-band-height))");
 
       const bottom = chromeHostedOpenPanelPositionStyle("bottom-right");
       expect(bottom.bottom).toBe("calc(-1 * var(--footer-band-height))");

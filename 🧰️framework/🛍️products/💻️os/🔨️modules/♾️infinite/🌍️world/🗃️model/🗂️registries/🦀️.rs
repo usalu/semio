@@ -929,6 +929,9 @@ pub struct WorldInteractionState {
 
     pub component_unpickable_instance_ids: HashSet<String>,
 
+    /// 🎯️ Rendered instance id → the operand kind it is to a tool (`instances[].pickKind`).
+    pub instance_pick_kinds: HashMap<String, String>,
+
     pub interaction_meshes: WorldInteractionMeshRegistry,
 
     pub interaction_objects: WorldInteractionObjectRegistry,
@@ -977,6 +980,7 @@ impl WorldInteractionState {
             instance_interaction_granularity_ids: HashMap::new(),
             instance_hover_targets: HashMap::new(),
             component_unpickable_instance_ids: HashSet::new(),
+            instance_pick_kinds: HashMap::new(),
             interaction_meshes: WorldInteractionMeshRegistry::default(),
             interaction_objects: WorldInteractionObjectRegistry::default(),
         }

@@ -122,6 +122,14 @@ pub use interaction_records_and_note_edit::{
     DAG_INTERACTION_NODE_CAPACITY, DAG_INTERACTION_WORD_CAPACITY,
 };
 
+#[path = "🎨️element-marks/🦀️.rs"]
+mod element_marks;
+pub use element_marks::{DagMark, DagMarkGlyph, DagMarkStyle, DagMarkTone, DagMarks};
+
+#[path = "✍️drop-rows/🦀️.rs"]
+mod drop_rows;
+pub use drop_rows::{DagDropRows, DagWireInsert};
+
 #[path = "📓️graph-edit-rows/🦀️.rs"]
 mod graph_edit_rows;
 pub use graph_edit_rows::{dag_drag_gesture_id, dag_graph_edit_row_strings, dag_graph_edit_rows_json, write_dag_graph_edit_rows, DagGraphEditRowSink, DagJournalRefusal, DagNodeEvalStatusKind, DAG_GRAPH_EDIT_CAPACITY};

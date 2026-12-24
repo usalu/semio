@@ -18,6 +18,11 @@
       "outcome": "step"
     },
     {
+      "name": "part.ifc",
+      "bytes": 10,
+      "outcome": "ifc"
+    },
+    {
       "name": "mesh.obj",
       "bytes": 0,
       "outcome": "obj"
@@ -135,6 +140,12 @@
       "hex": "efbbbf0a0d0a202049534f2d31303330332d32313b",
       "total": 4096,
       "outcome": "step"
+    },
+    {
+      "id": "ifc-schema",
+      "hex": "49534f2d31303330332d32313b0a4845414445523b0a46494c455f4445534352495054494f4e28282727292c27323b3127293b0a46494c455f4e414d452827272c27272c282727292c282727292c27272c27272c2727293b0a46494c455f534348454d41282827494643342729293b0a",
+      "total": 4096,
+      "outcome": "ifc"
     },
     {
       "id": "dwg-ac1024",
@@ -756,6 +767,9 @@
       "mesh.gltf",
       "mesh.glb"
     ],
+    "ifc": [
+      "part.ifc"
+    ],
     "json": [
       "cad.spatial.json"
     ],
@@ -788,6 +802,7 @@
     ".dxf",
     ".glb",
     ".gltf",
+    ".ifc",
     ".json",
     ".obj",
     ".ply",

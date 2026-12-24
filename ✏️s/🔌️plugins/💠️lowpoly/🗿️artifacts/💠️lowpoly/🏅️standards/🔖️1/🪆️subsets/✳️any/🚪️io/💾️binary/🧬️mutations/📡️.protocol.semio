@@ -107,11 +107,11 @@ field new-name utf8
 record change-group-members tag=27
 field id utf8
 field members array utf8
-record reorder-paint-layer tag=24
+record reorder-paint-layer tag=28
 field object-id utf8
 field index varint
 field new-index varint
-record duplicate-paint-layer tag=25
+record duplicate-paint-layer tag=29
 field object-id utf8
 field index varint
 field new-name utf8

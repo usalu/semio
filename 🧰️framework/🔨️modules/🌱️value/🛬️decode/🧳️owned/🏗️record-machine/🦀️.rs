@@ -42,6 +42,8 @@ pub trait RecordSlotView{
 /// 🧱️ The slot operations of one field type shared by its present slot and its phased default.
 pub trait RecordSlot<T>:RecordSlotView{
  fn slot_work(&self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize)->Result<u64,ValueError>;
+ /// 🪆️ Reports an unfinished child slot that quotes and admits its own nested action.
+ fn slot_nests(&self)->bool{false}
  fn slot_nested(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>;
  fn slot_recover(&mut self,_source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,_control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native record slot has no original recovery route").into()),work:0})}
  fn slot_retire(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Close;
@@ -160,6 +162,11 @@ pub fn field_plan<I:NativeValueSource+?Sized,N,T,const C:usize>(c:&NativeRecordC
  stage(slot,true,child)
 }
 
+/// 🪆️ Reports whether the selected field stage only forwards to its unfinished child slot, decided from the record's own state.
+pub fn field_nests<I:NativeValueSource+?Sized,N,T,P:RecordSlot<T>,M:RecordSlot<T>,const C:usize>(c:&NativeRecordCore<I,N,C>,shape:FieldShape,i:usize,slot:Option<&P>,default:Option<&M>)->bool{
+ c.stage==1&&!shape.leaf&&if c.positions[i].is_some(){slot.is_some_and(RecordSlot::<T>::slot_nests)}else{default.is_some_and(RecordSlot::<T>::slot_nests)}
+}
+
 /// ⏱️ Quotes the work of the next child action of one field.
 pub fn field_work<I:NativeValueSource+?Sized,N,T,P:RecordSlot<T>,M:RecordSlot<T>,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,shape:FieldShape,input:RetainedCloneRef<'_,I>,i:usize,body:usize,slot:Option<&P>,default:Option<&M>)->Result<u64,ValueError>{
  if let Some(index)=c.positions[i]{match slot{Some(slot)=>slot.slot_work(Some(project(input,spec,shape,i,index,true)?),body),None=>Err(invalid())}}else{match default{Some(default)=>default.slot_work(None,body),None=>Err(invalid())}}
@@ -267,6 +274,7 @@ pub trait NativeRecordArms<I:NativeValueSource+?Sized,N,const C:usize>:Send+'sta
  fn born()->Self where Self:Sized;
  fn plan_field(&self,c:&NativeRecordCore<I,N,C>,i:usize,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>;
  fn work_field(&self,c:&NativeRecordCore<I,N,C>,input:RetainedCloneRef<'_,I>,i:usize,body:usize)->Result<u64,ValueError>;
+ fn field_nests(&self,c:&NativeRecordCore<I,N,C>,i:usize)->bool;
  fn close_plan_field(&self,c:&NativeRecordCore<I,N,C>,i:usize,body:usize)->Result<(RetirementDemand,u64),ValueError>;
  fn apply_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,effect:&mut RetainedAllocationEffect<'_>,work:&mut u128)->Result<Option<Option<Step>>,OriginalReceivingPrimary>;
  fn leaf_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,input:RetainedCloneRef<'_,I>,effect:&mut RetainedAllocationEffect<'_>,demand:RetirementDemand,work:&mut u128)->Result<(),OriginalReceivingPrimary>;
@@ -465,10 +473,12 @@ impl<I:NativeValueSource+?Sized,N:'static,F:NativeRecordArms<I,N,C>,const C:usiz
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned+'static,F:NativeRecordArms<I,N,C>,const C:usize> NativeReceiver<I,N> for NativeRecordReceiver<I,N,F,C>{
  fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<RetirementDemand,ValueError>{let(d,q,_)=plan(&self.core,&self.fields,input,body,maximum)?;Ok(if q<=maximum{d}else{Default::default()})}
- fn select_advance(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<NativeAdvanceSelection,ValueError>{let(_,q,action)=plan(&self.core,&self.fields,input,body,maximum)?;Ok(if matches!(action,3|14){NativeAdvanceSelection::Nested}else{NativeAdvanceSelection::Local{work:q}})}
- fn advance_work_demand(&self,input:RetainedCloneRef<'_,I>,body:usize)->Result<u64,ValueError>{let(_,q,action)=plan(&self.core,&self.fields,input,body,u64::MAX)?;if action!=14{return Ok(q)}self.fields.work_field(&self.core,input,self.core.field,body)}
+ fn forwards_child(&self,input:RetainedCloneRef<'_,I>)->Option<usize>{let c=&self.core;(!c.closing&&c.phase==3&&c.total.is_some()&&c.binding.is_some()&&c.field<self.fields.spec().count&&input.check_binding(&c.binding).is_ok_and(|bound|bound)&&self.fields.field_nests(c,c.field)).then_some(0)}
+ fn select_advance(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<NativeAdvanceSelection,ValueError>{if self.forwards_child(input).is_some(){return Ok(NativeAdvanceSelection::Nested)}let(_,q,action)=plan(&self.core,&self.fields,input,body,maximum)?;Ok(if matches!(action,3|14){NativeAdvanceSelection::Nested}else{NativeAdvanceSelection::Local{work:q}})}
+ fn advance_work_demand(&self,input:RetainedCloneRef<'_,I>,body:usize)->Result<u64,ValueError>{if self.forwards_child(input).is_some(){return self.fields.work_field(&self.core,input,self.core.field,body)}let(_,q,action)=plan(&self.core,&self.fields,input,body,u64::MAX)?;if action!=14{return Ok(q)}self.fields.work_field(&self.core,input,self.core.field,body)}
  fn advance_nested(&mut self,input:RetainedCloneRef<'_,I>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>{
   use RetainedWorkPoll::Complete;
+  if maximum>0&&self.forwards_child(input).is_some(){let field=self.core.field;return self.fields.nested_field(&mut self.core,input,field,control,witness,body,maximum,grant)}
   let(d,q,action)=match plan(&self.core,&self.fields,input,body,maximum){Ok(plan)=>plan,Err(error)=>return Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
   if (q==0&&action!=3)||q>maximum||!retained_clone_grant_admits(grant,d){return Complete(RetainedWorkOutcome{result:Ok(Step::Progress(Default::default())),work:0})}
   if action==3{return self.core.matcher.as_mut().expect("selected retained matcher").advance_nested(input,control,witness,body,maximum,grant)}

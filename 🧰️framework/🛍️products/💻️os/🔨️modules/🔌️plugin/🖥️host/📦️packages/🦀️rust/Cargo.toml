@@ -67,6 +67,7 @@ semio-os-kernel = { workspace = true }
 semio-plugin-host-codec = { path = "../../🔀️post-turn-relay/🧬️codec/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 wit-parser = "=0.252.0"
 semio-plugin-host-operation = { path = "../../🚪️io/🎛️operation/📦️packages/🦀️rust", features = ["testkit"] }
 semio-plugin-host-wit = { path = "../../🔗️wit-bindings/📦️packages/🦀️rust" }

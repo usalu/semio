@@ -1,0 +1,1329 @@
+{
+  "schema": "spatial.interaction",
+  "id": "solid.offset",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Offset Solid",
+      "de": "Körper versetzen"
+    },
+    "reuse": {
+      "en": "Offset Solid",
+      "de": "Körper versetzen"
+    }
+  },
+  "key": "so",
+  "produces": {
+    "typology": "spatial.shape.solid.offset"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "distance"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "timesDistance",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "distance"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fieldTargets",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "targets"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "max"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fieldTargetsItem",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "targets"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "min"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherTargets",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "targets"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "targets"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesTargets",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "targets"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_targets",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "distance_valid",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "distance"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "distance_distance",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "value"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_solid",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "targets"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "inward"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": 0.1
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "inward"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": false
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_solid",
+        "selection": {
+          "accept": [
+            "solid"
+          ],
+          "multiple": false,
+          "prompt": {
+            "native": {
+              "en": "Pick the solid to offset, then press Enter",
+              "de": "Den zu versetzenden Körper wählen, dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the solid to offset, then press Enter",
+              "de": "Den zu versetzenden Körper wählen, dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_solid",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "targets"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "distance",
+                "guard": "has_targets",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "distance",
+                "guard": "has_targets",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "distance",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "inward"
+                          }
+                        ]
+                      },
+                      "then": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {
+                          "kind": "const",
+                          "value": 0
+                        },
+                        "right": {
+                          "kind": "distance",
+                          "a": {
+                            "kind": "definition",
+                            "name": "fieldTargets"
+                          },
+                          "b": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "cursor"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "kind": "distance",
+                        "a": {
+                          "kind": "definition",
+                          "name": "fieldTargets"
+                        },
+                        "b": {
+                          "kind": "path",
+                          "root": "context",
+                          "segments": [
+                            {
+                              "kind": "field",
+                              "name": "cursor"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "distance_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "distance_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.distance",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "distance_distance",
+                "key": "d",
+                "label": {
+                  "native": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  },
+                  "reuse": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "toggle.inward",
+            "transitions": [
+              {
+                "key": "i",
+                "label": {
+                  "native": {
+                    "en": "Flip inward and outward",
+                    "de": "Nach innen oder außen"
+                  },
+                  "reuse": {
+                    "en": "Flip inward and outward",
+                    "de": "Nach innen oder außen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "inward"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "inward"
+                          }
+                        ]
+                      },
+                      "then": {
+                        "kind": "const",
+                        "value": false
+                      },
+                      "else": {
+                        "kind": "const",
+                        "value": true
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "distance"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {
+                        "kind": "const",
+                        "value": 0
+                      },
+                      "right": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "distance"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_solid",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_solid",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the solid to offset, then press Enter",
+                "de": "Den zu versetzenden Körper wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the solid to offset, then press Enter",
+                "de": "Den zu versetzenden Körper wählen, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "targets-picked",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherTargets"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "distance",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Move from the corner and click, or type the distance (D); negative shrinks, I flips the side",
+                "de": "Von der Ecke wegziehen und klicken oder den Abstand eingeben (D); negativ verkleinert, I wechselt die Seite"
+              },
+              "reuse": {
+                "en": "Move from the corner and click, or type the distance (D); negative shrinks, I flips the side",
+                "de": "Von der Ecke wegziehen und klicken oder den Abstand eingeben (D); negativ verkleinert, I wechselt die Seite"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The distance must not be zero",
+                "de": "Der Abstand darf nicht null sein"
+              },
+              "reuse": {
+                "en": "The distance must not be zero",
+                "de": "Der Abstand darf nicht null sein"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "exists",
+                "target": {
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "warn"
+                    }
+                  ]
+                }
+              },
+              "then": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "cursor"
+                  }
+                ]
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "parts",
+            "id": "grown",
+            "role": "guide",
+            "parts": {
+              "kind": "list",
+              "items": [
+                {
+                  "kind": "object",
+                  "fields": {
+                    "origin": {
+                      "kind": "call",
+                      "function": "sub",
+                      "args": [
+                        {
+                          "kind": "definition",
+                          "name": "fieldTargetsItem"
+                        },
+                        {
+                          "kind": "vector",
+                          "x": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "distance"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "distance"
+                              }
+                            ]
+                          },
+                          "z": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {
+                                "kind": "field",
+                                "name": "distance"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "extent": {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {
+                          "kind": "call",
+                          "function": "sub",
+                          "args": [
+                            {
+                              "kind": "definition",
+                              "name": "fieldTargets"
+                            },
+                            {
+                              "kind": "definition",
+                              "name": "fieldTargetsItem"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "vector",
+                          "x": {
+                            "kind": "definition",
+                            "name": "timesDistance"
+                          },
+                          "y": {
+                            "kind": "definition",
+                            "name": "timesDistance"
+                          },
+                          "z": {
+                            "kind": "definition",
+                            "name": "timesDistance"
+                          }
+                        }
+                      ]
+                    },
+                    "yaw": {
+                      "kind": "const",
+                      "value": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "dimension",
+            "id": "distance-size",
+            "role": "measure",
+            "from": {
+              "kind": "definition",
+              "name": "fieldTargets"
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            },
+            "offset": {
+              "kind": "const",
+              "value": 0.3
+            },
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "distance",
+                "label": {
+                  "native": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  },
+                  "reuse": {
+                    "en": "Distance",
+                    "de": "Abstand"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "distance"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "solid.offset",
+      "params": {
+        "targets": {
+          "kind": "definition",
+          "name": "seriesTargets"
+        },
+        "distance": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "distance"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "cad.io.import-notices",
+  "cases": [
+    {
+      "format": "step",
+      "skipped": 0,
+      "assumedUnit": false,
+      "en": [],
+      "de": []
+    },
+    {
+      "format": "glb",
+      "skipped": 0,
+      "assumedUnit": false,
+      "en": [
+        "GLB: the geometry arrives as faceted solids; curved surfaces stay triangles."
+      ],
+      "de": [
+        "GLB: Die Geometrie kommt als facettierte Körper an; gekrümmte Flächen bleiben Dreiecke."
+      ]
+    },
+    {
+      "format": "obj",
+      "skipped": 0,
+      "assumedUnit": false,
+      "en": [
+        "OBJ: the geometry arrives as faceted solids; curved surfaces stay triangles.",
+        "OBJ: the file states no unit; its numbers were read as metres."
+      ],
+      "de": [
+        "OBJ: Die Geometrie kommt als facettierte Körper an; gekrümmte Flächen bleiben Dreiecke.",
+        "OBJ: Die Datei nennt keine Einheit; ihre Zahlen wurden als Meter gelesen."
+      ]
+    },
+    {
+      "format": "dxf",
+      "skipped": 0,
+      "assumedUnit": false,
+      "en": [
+        "DXF: the geometry arrives as faceted solids; curved surfaces stay triangles.",
+        "DXF: the file states no unit; its numbers were read as metres.",
+        "DXF: only faces were imported; lines, arcs and text were not."
+      ],
+      "de": [
+        "DXF: Die Geometrie kommt als facettierte Körper an; gekrümmte Flächen bleiben Dreiecke.",
+        "DXF: Die Datei nennt keine Einheit; ihre Zahlen wurden als Meter gelesen.",
+        "DXF: Nur Flächen wurden importiert; Linien, Bögen und Texte nicht."
+      ]
+    },
+    {
+      "format": "ifc",
+      "skipped": 2,
+      "assumedUnit": true,
+      "en": [
+        "IFC: geometry, names, layers and colours were imported; properties and the spatial structure were not.",
+        "IFC: no readable length unit; numbers were read as metres.",
+        "IFC: 2 part(s) of the file could not be read and are missing."
+      ],
+      "de": [
+        "IFC: Geometrie, Namen, Ebenen und Farben wurden importiert; Eigenschaften und die räumliche Struktur nicht.",
+        "IFC: Keine lesbare Längeneinheit; die Zahlen wurden als Meter gelesen.",
+        "IFC: 2 Teil(e) der Datei konnten nicht gelesen werden und fehlen."
+      ]
+    }
+  ]
+}

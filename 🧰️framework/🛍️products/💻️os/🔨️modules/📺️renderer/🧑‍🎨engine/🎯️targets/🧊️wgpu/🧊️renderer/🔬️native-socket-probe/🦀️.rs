@@ -1,4 +1,5 @@
 //! 🔬️ Native socket probe: probe snapshots and diffs, the native runners, the smoke runner and the icon atlas upload.
+use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use super::*;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::{prelude::wasm_bindgen, JsValue};

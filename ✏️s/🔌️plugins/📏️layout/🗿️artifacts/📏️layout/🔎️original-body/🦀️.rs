@@ -1011,8 +1011,8 @@ mod tests {
     #[test]
     fn original_response_matches_the_neutral_owned_codec_fixture() {
         use store::os_store::serialization::ArtifactOriginalQueryResult;
-        let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🔁️persistent-local/🧪️original-query.json"))).unwrap();
-        let results = [None, Some(ArtifactOriginalQueryResult::Missing), Some(ArtifactOriginalQueryResult::Available([171; 32]))];
+        let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/original-query-result.json"))).unwrap();
+        let results = [None, Some(ArtifactOriginalQueryResult::Missing), Some(ArtifactOriginalQueryResult::Available([255; 32]))];
         for (index, result) in results.into_iter().enumerate() {
             let mut wire = [0; 192];
             let length = super::encode_original_result(result, &mut wire);

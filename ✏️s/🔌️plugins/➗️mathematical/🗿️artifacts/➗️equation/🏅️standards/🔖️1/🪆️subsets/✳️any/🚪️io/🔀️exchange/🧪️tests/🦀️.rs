@@ -28,10 +28,10 @@ fn xml_elements(bytes: &[u8]) -> Vec<(String, String)> {
     let mut buffer = Vec::new();
     loop {
         match reader.read_event_into(&mut buffer).expect("well-formed xml") {
-            quick_xml::events::Event::Start(start) | quick_xml::events::Event::Empty(start) => found.push((String::from_utf8_lossy(start.local_name().as_ref()).into_owned(), String::new())),
+            quick_xml::events::Event::Start(start) | quick_xml::events::Event::Empty(start) => found.push((start.local_name().as_ref().to_owned(), String::new())),
             quick_xml::events::Event::Text(text) => {
                 if let Some(last) = found.last_mut() {
-                    last.1.push_str(String::from_utf8_lossy(&text).trim());
+                    last.1.push_str(text.trim());
                 }
             }
             quick_xml::events::Event::Eof => return found,

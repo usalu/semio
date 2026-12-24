@@ -1,0 +1,1 @@
+PAUSED by the coordinator to save the weekly usage limit: the shared stdio code is tested first. Do not retry, do not start other work and do not message; note the open state in cells.md and end your turn. The coordinator will message you when it is your turn.

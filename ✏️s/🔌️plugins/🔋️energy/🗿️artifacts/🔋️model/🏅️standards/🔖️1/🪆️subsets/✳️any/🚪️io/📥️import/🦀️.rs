@@ -27,3 +27,8 @@ pub mod semio;
 
 #[path = "⚡️idf/🦀️.rs"]
 pub mod idf;
+
+#[path = "🧩️deserializers/🗿️artifacts/🌦️epw/🔖️energyplus/✳️any/🦀️.rs"]
+pub mod epw;
+#[path = "🧩️deserializers/🗿️artifacts/⚡️idf/🔖️25.2/✳️any/🦀️.rs"]
+pub mod idf_leaf;

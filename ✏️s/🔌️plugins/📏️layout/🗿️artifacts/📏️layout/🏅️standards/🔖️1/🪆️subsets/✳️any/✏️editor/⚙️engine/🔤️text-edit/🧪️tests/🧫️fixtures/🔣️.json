@@ -1,0 +1,17 @@
+{
+  "inputs": [
+    { "name": "first keystroke of a run", "base": "Hello", "value": "Hello", "committed": "Hello", "input": "Hello!", "revision": 0, "story": "Hello!" },
+    { "name": "the run is still open and replaces its own edit", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello!?", "revision": 0, "story": "Hello!?" },
+    { "name": "the run committed after the pause", "base": "Hello", "value": "Hello!", "committed": "Hello!", "input": "Hello!?", "revision": 0, "story": "Hello!?" },
+    { "name": "erasing what the run typed", "base": "Hello", "value": "Hello!", "committed": "Hello", "input": "Hello", "revision": 0, "story": "Hello" },
+    { "name": "another author while the run is open", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "one two!?", "revision": 0, "story": "zero one two!?" },
+    { "name": "another author after the run committed", "base": "one two", "value": "one two!", "committed": "zero one two!", "input": "one two!?", "revision": 0, "story": "zero one two!?" },
+    { "name": "the field adopted the other author's text", "base": "one two", "value": "one two!", "committed": "zero one two", "input": "zero one two!?", "revision": 7, "story": "zero one two!?" },
+    { "name": "scalars beyond the basic plane", "base": "a😀b", "value": "a😀b", "committed": "a😀b", "input": "a😀é b", "revision": 0, "story": "a😀é b" }
+  ],
+  "styles": [
+    { "name": "a fresh range", "runs": [], "from": 1, "to": 3, "style": "em", "expected": [[1, 3, null, "em"]] },
+    { "name": "splits another character style", "runs": [[0, 6, null, "old"]], "from": 2, "to": 4, "style": "em", "expected": [[0, 2, null, "old"], [4, 6, null, "old"], [2, 4, null, "em"]] },
+    { "name": "clearing keeps paragraph styles", "runs": [[0, 6, "body", "old"]], "from": 2, "to": 4, "style": null, "expected": [[0, 2, "body", "old"], [2, 4, "body", null], [4, 6, "body", "old"]] }
+  ]
+}

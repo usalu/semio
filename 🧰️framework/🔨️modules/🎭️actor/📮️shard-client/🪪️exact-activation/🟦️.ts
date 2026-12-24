@@ -18,7 +18,7 @@ export class ShardExactActivations {
     const generation = this.state.activationGeneration + 1n;
     const slot = this.hub.routing.assignShard(actorId);
     const originalAdmission = await this.state.originalWorkStock.admit();
-    const activation: ShardActivation = { originalAdmission, slot, actorId, generation, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null };
+    const activation: ShardActivation = { originalAdmission, slot, actorId, generation, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null, dead: false };
     this.state.activationGeneration = generation;
     this.state.actorActivations.set(actorId, activation);
     this.state.actorsPastFirstTurn.delete(actorId);
@@ -103,12 +103,24 @@ export class ShardExactActivations {
     this.state.actorShard.delete(actorId);
   }
 
+  /** 🪦️ A dead guest can retire nothing natively, so its instance owner is settled here without it and the actor can be disposed. */
+  bury(activation: ShardActivation): void {
+    activation.dead = true;
+    const owner = activation.instance ?? activation.close;
+    activation.instance = activation.close = null;
+    if (!owner) return;
+    owner.failure = "guest-dead";
+    this.state.instanceLifecycles.delete(owner.open.requestSequence);
+    if (owner.cancellation) this.state.outstandingEffectsByActor.set(activation.actorId, owner.cancellation);
+    owner.cancellation = null;
+  }
+
   disposeActivation(activation: ShardActivation): void {
     const operation = activation.originalAdmission.operation;
     const retry = activation.teardownPosted;
     if (retry && this.state.originalClosures.get(operation) !== activation) return;
     if (activation.instance !== null || activation.close !== null) throw new Error("actor-close.native-retirement-pending");
-    if (activation.returned !== null) throw new Error("actor-return.retirement-pending");
+    if (!activation.dead && activation.returned !== null) throw new Error("actor-return.retirement-pending");
     const { actorId, slot } = activation;
     if ((!retry && !activation.available) || !slot.available || this.state.shards[slot.index] !== slot) throw new Error("actor-close.worker-lost");
     const message = { kind: "dispose", actorId, activationGeneration: activation.generation } satisfies OutboundMessage;

@@ -1471,6 +1471,7 @@
     "semio:ifc:alignment:terminal-population:cases": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/terminal-population.schema.json",
     "semio:ifc:mvd:preparation:cases": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/preparation.schema.json",
     "semio:ifc:prepared-native-population:cases": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/population.schema.json",
+    "semio:stdio.idf/snapshot": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/🧬️schema/📸️snapshot/🔣️.json",
     "semio:stdio.semio.image:controlled-native-admission": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/🪶️sqlite/📸️snapshot/🛬️native/🧬️schema/🔣️.json",
     "semio:xlsx:draft-preview:1": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🔍️draft-preview/contract.schema.json",
     "semio:xlsx:workbook-formulas:absence-cases:1": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧮️workbook-formulas/🧬️schema/absence-cases.schema.json",

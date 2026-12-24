@@ -343,6 +343,7 @@ impl EventRouter {
                 tree.node(id).filter(|node| node.state.edit.as_ref().is_none_or(|edit| edit.text.trim().is_empty())).and_then(|node| search_line_action(node, Trigger::RepeatLast, "").or_else(|| search_line_action(node, Trigger::Submit, "")));
             if let Some(fired) = confirmed {
                 self.push_app_command(tree, id, fired, &mut out);
+                release_submitted_line(tree, id);
                 return out;
             }
         }
@@ -452,6 +453,7 @@ impl EventRouter {
             });
             if let Some(fired) = submitted {
                 self.push_app_command(tree, id, fired, &mut out);
+                release_submitted_line(tree, id);
                 return out;
             }
             let law = tree.node(id).and_then(|node| match &node.spec.0 {
@@ -654,4 +656,12 @@ fn input_max_length(node: &UiNode) -> Option<u32> {
         UiNode::Input(input) => input.max_length,
         _ => None,
     }
+}
+
+/// 🧹️ Releases the search line `id` after it handed its text to the program ([`Node::release_line`]).
+fn release_submitted_line(tree: &mut UiTree, id: NodeId) {
+    if let Some(node) = tree.node_mut(id) {
+        node.release_line();
+    }
+    tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
 }

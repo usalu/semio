@@ -35,6 +35,14 @@ impl BlendSpec {
         }
     }
 
+    /// 📐️ The same shape at another size; a varying or ramped radius answers as a constant one.
+    pub(super) fn resized(&self, size: f64) -> Self {
+        match *self {
+            BlendSpec::Chamfer(first, second) => BlendSpec::Chamfer(size, size * second / first),
+            _ => BlendSpec::Fillet(size),
+        }
+    }
+
     pub(super) fn fillet_radius(&self) -> Option<f64> {
         match self {
             BlendSpec::Fillet(r) => Some(*r),
@@ -78,6 +86,10 @@ pub(super) struct Patch {
     pub(super) ends: [EndTrim; 2],
     /// 📐️ How far the support keeps from its true surface; zero for an analytic one.
     pub(super) tolerance: f64,
+    /// 🎨️ `true` where the solid turns outward at the edge, so that the blend removes material.
+    pub(super) convex: bool,
+    /// 🎨️ Whether the support's own `du × dv` points into the solid.
+    pub(super) flipped: bool,
 }
 
 impl Patch {
@@ -86,6 +98,10 @@ impl Patch {
             IsoDirection::U => IsoDirection::V,
             IsoDirection::V => IsoDirection::U,
         }
+    }
+    /// 🎨️ `1.0` on an outward edge, `-1.0` on an inward one.
+    pub(super) fn sense(&self) -> f64 {
+        if self.convex { 1.0 } else { -1.0 }
     }
     /// 🎨️ The tangency curve on `faces[i]`, parametrized by the run parameter.
     pub(super) fn tangency(&self, i: usize) -> Curve3 {
@@ -100,8 +116,8 @@ impl Patch {
         }
     }
     /// 🎨️ Whether the ring `[tangency 0, end@hi, tangency 1, end@lo]` walks the patch's `(u, v)`
-    /// rectangle counter-clockwise — i.e. with `du × dv`, the outward normal of every support built
-    /// here, toward the viewer. Swapping the roles of `u` and `v` reverses a rectangle's
+    /// rectangle counter-clockwise — i.e. with `du × dv` toward the viewer, whichever side of the solid
+    /// that is. Swapping the roles of `u` and `v` reverses a rectangle's
     /// orientation, so the answer flips with `cross_dir`.
     pub(super) fn ring_is_ccw(&self) -> bool {
         match self.cross_dir {
@@ -142,7 +158,8 @@ fn coedge_on_face(body: &Body, edge: EdgeId, face: FaceId) -> Option<CoedgeId> {
     body.edge_coedges(edge).into_iter().find(|&cid| body.coedges.get(cid).and_then(|c| body.loops.get(c.loop_id)).map(|lp| lp.face) == Some(face))
 }
 
-/// 🎨️ The direction `edge` is traversed in as seen by `face`'s own loop.
+/// 🎨️ The direction `edge` is traversed in seen from outside the solid with `face` on its left: a `flipped`
+/// face stores its loop the other way round.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn traversal_direction(body: &Body, edge: EdgeId, face: FaceId) -> Result<Vec3, KernelError> {
     let cid = coedge_on_face(body, edge, face).ok_or_else(|| KernelError::Operation("blend edge has no coedge on its own face".into()))?;
@@ -151,7 +168,8 @@ fn traversal_direction(body: &Body, edge: EdgeId, face: FaceId) -> Result<Vec3, 
     let curve = body.curves3.get(ent.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?;
     let sense = if ent.range.1 >= ent.range.0 { 1.0 } else { -1.0 };
     let tangent = curve.d1(0.5 * (ent.range.0 + ent.range.1)) * sense;
-    unit(if forward { tangent } else { -tangent }, "edge traversal direction")
+    let flipped = body.faces.get(face).is_some_and(|face| face.flipped);
+    unit(if forward != flipped { tangent } else { -tangent }, "edge traversal direction")
 }
 
 /// 🎨️ Builds the analytic patch for one selected edge, choosing the support from the pair of
@@ -177,62 +195,74 @@ pub(super) fn build_patch(body: &Body, edge: EdgeId, solid_faces: &BTreeSet<Face
         run: [(0.0, 0.0); 2],
         ends: [EndTrim::Iso(0.0), EndTrim::Iso(0.0)],
         tolerance: 0.0,
+        convex: true,
+        flipped: false,
     };
+    let turn = m0.cross(m1);
+    let base = Patch { convex: turn.norm() < FLAT_EPS || turn.dot(traversal_direction(body, edge, f0)?) > 0.0, ..base };
     match (&s0, &s1, &curve) {
         (Surface::Plane { .. }, Surface::Plane { .. }, Curve3::Line { origin, dir }) => {
-            let along = traversal_direction(body, edge, f0)?;
-            let axis = unit(m0.cross(m1), "dihedral axis")?;
-            if axis.dot(along) <= 0.0 {
-                return Err(KernelError::Operation("blend: only convex edges have a rolling-ball blend on this side".into()));
+            if turn.norm() < FLAT_EPS {
+                return Err(BlendReason::FacesFlat.into());
             }
+            let axis = unit(turn, "dihedral axis")?;
+            let along = traversal_direction(body, edge, f0)?;
             let point = *origin + *dir * ent.range.0;
             match spec {
                 BlendSpec::Fillet(r) => cylinder_patch(base, point, axis, m0, m1, r),
+                BlendSpec::VariableFillet(..) if !base.convex => Err(KernelError::Operation("blend: a varying radius needs an outward edge".into())),
                 BlendSpec::VariableFillet(r0, r1) if (r1 - r0).abs() <= DIR_EPS * r0 => cylinder_patch(base, point, axis, m0, m1, r0),
                 BlendSpec::VariableFillet(r0, r1) => cone_fillet_patch(base, &curve, ent.range, m0, m1, r0, r1),
-                BlendSpec::Chamfer(d0, d1) => chamfer_plane_patch(base, point, axis, m0, m1, d0, d1),
+                BlendSpec::Chamfer(d0, d1) => chamfer_plane_patch(base, point, axis, along, m0, m1, d0, d1),
                 BlendSpec::Ramp(..) => Err(KernelError::Operation("blend: a ramped radius needs a cap arc".into())),
             }
         }
         (Surface::Plane { .. }, Surface::Cylinder { .. }, Curve3::Circle { .. }) => cap_patch(body, base, 1, 0, spec),
         (Surface::Cylinder { .. }, Surface::Plane { .. }, Curve3::Circle { .. }) => cap_patch(body, base, 0, 1, spec),
-        _ => Err(KernelError::Operation("blend: only plane/plane and plane/cylinder-cap edges have an exact analytic blend".into())),
+        (Surface::Plane { .. }, Surface::Plane { .. } | Surface::Cylinder { .. }, _) | (Surface::Cylinder { .. }, Surface::Plane { .. }, _) => Err(BlendReason::EdgeCurved.into()),
+        _ => Err(BlendReason::FaceCurved.into()),
     }
 }
 
 /// 🎨️ Constant-radius rolling ball between two planes: the ball centres run along the line at
-/// distance `r` inside both, so the envelope is exactly the cylinder of radius `r` about that line
-/// and the two tangency curves are its `u = const` rulings. `centre = p − r(m0+m1)/(1+m0·m1)` is
-/// the closed form for "distance `r` from both planes" (each dot product collapses the fraction
-/// back to `r`); the frame is pinned with `x = m0`, putting face 0's tangency at `u = 0` and face
-/// 1's at the dihedral's own exterior angle.
+/// distance `r` from both, inside an outward edge and outside an inward one, so the envelope is exactly
+/// the cylinder of radius `r` about that line and the two tangency curves are its `u = const` rulings.
+/// `centre = p ∓ r(m0+m1)/(1+m0·m1)` is the closed form for "distance `r` from both planes" (each dot
+/// product collapses the fraction back to `r`); the frame is pinned with `x` toward face 0, putting face
+/// 0's tangency at `u = 0` and face 1's at the dihedral's own exterior angle.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn cylinder_patch(base: Patch, point: Pnt3, axis: Vec3, m0: Vec3, m1: Vec3, r: f64) -> Result<Patch, KernelError> {
     let denom = 1.0 + m0.dot(m1);
     if denom <= 1e-6 {
-        return Err(KernelError::Operation("blend: the dihedral angle is too flat for a rolling ball".into()));
+        return Err(BlendReason::FacesFlat.into());
     }
-    let origin = point - (m0 + m1) * (r / denom);
-    let frame = Frame3 { origin, x: m0, y: axis.cross(m0), z: axis };
-    let theta = m1.dot(frame.y).atan2(m1.dot(frame.x));
-    Ok(Patch { surface: Surface::Cylinder { frame, radius: r }, cross_dir: IsoDirection::U, cross: [0.0, theta], ..base })
+    let sense = base.sense();
+    let origin = point - (m0 + m1) * (sense * r / denom);
+    let x = m0 * sense;
+    let frame = Frame3 { origin, x, y: axis.cross(x), z: axis };
+    let toward = m1 * sense;
+    let theta = toward.dot(frame.y).atan2(toward.dot(frame.x));
+    let flipped = !base.convex;
+    Ok(Patch { surface: Surface::Cylinder { frame, radius: r }, cross_dir: IsoDirection::U, cross: [0.0, theta], flipped, ..base })
 }
 
-/// 🎨️ Cutting-plane chamfer between two planes: the two cut lines sit at their distances INSIDE
-/// each face (`m_i × traversal_i` is that in-face inward direction) and the chamfer face is the
-/// plane through both. `x` runs from cut line 0 to cut line 1 — making them its `u = 0` and
-/// `u = |A1 − A0|` iso-lines — and `y` is the edge direction, which makes `z = x × y` outward.
+/// 🎨️ Cutting-plane chamfer between two planes: the two cut lines sit at their distances on each face
+/// (`m_i × traversal_i` is that in-face direction) and the chamfer face is the plane through both. `x` runs
+/// from cut line 0 to cut line 1 — making them its `u = 0` and `u = |A1 − A0|` iso-lines — and `y` is the
+/// dihedral axis.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn chamfer_plane_patch(base: Patch, point: Pnt3, axis: Vec3, m0: Vec3, m1: Vec3, d0: f64, d1: f64) -> Result<Patch, KernelError> {
-    let a0 = point + unit(m0.cross(axis), "chamfer in-face direction")? * d0;
-    let a1 = point + unit(m1.cross(-axis), "chamfer in-face direction")? * d1;
+#[allow(clippy::too_many_arguments)]
+fn chamfer_plane_patch(base: Patch, point: Pnt3, axis: Vec3, along: Vec3, m0: Vec3, m1: Vec3, d0: f64, d1: f64) -> Result<Patch, KernelError> {
+    let a0 = point + unit(m0.cross(along), "chamfer in-face direction")? * d0;
+    let a1 = point + unit(m1.cross(-along), "chamfer in-face direction")? * d1;
     let cross = a1.distance(a0);
     if cross <= BLEND_EPS {
         return Err(KernelError::Operation("blend: the chamfer distances collapse the cut face".into()));
     }
     let x = unit(a1 - a0, "chamfer cross direction")?;
     let frame = Frame3 { origin: a0, x, y: axis, z: x.cross(axis) };
-    Ok(Patch { surface: Surface::Plane { frame }, cross_dir: IsoDirection::U, cross: [0.0, cross], ..base })
+    let flipped = frame.z.dot(m0 + m1) < 0.0;
+    Ok(Patch { surface: Surface::Plane { frame }, cross_dir: IsoDirection::U, cross: [0.0, cross], flipped, ..base })
 }
 
 /// 🎨️ Variable-radius rolling ball between two planes: the centres still run along a LINE (both the
@@ -303,9 +333,8 @@ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize,
     let mut seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
     if !base.closed {
         let middle = body.curves3.get(ent.curve).unwrap().eval(0.5 * (ent.range.0 + ent.range.1));
-        let across = outward_normal_at(body, base.faces[0], middle)?.cross(outward_normal_at(body, base.faces[1], middle)?);
-        if across.dot(traversal_direction(body, base.edge, base.faces[0])?) <= 0.0 {
-            return Err(KernelError::Operation("blend: only convex edges have a rolling-ball blend on this side".into()));
+        if !base.convex {
+            return Err(KernelError::Operation("blend: only a full circle or a straight edge has an inward blend".into()));
         }
         let axis = if matches!(spec, BlendSpec::Chamfer(..)) { into_solid } else { plane_normal };
         let sweep = (ent.range.1 - ent.range.0) * circle_frame.z.dot(axis).signum();
@@ -316,25 +345,33 @@ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize,
         base.run = [(0.0, sweep.abs()); 2];
     }
     let radial = unit(seam_point - circle_frame.origin, "cap seam radial")?;
-    if outward_normal_at(body, lateral, seam_point)?.dot(radial) <= 0.0 {
-        return Err(KernelError::Operation("blend: only convex cap edges have a blend on this side".into()));
+    let sense = base.sense();
+    let wall = if outward_normal_at(body, lateral, seam_point)?.dot(radial) > 0.0 { 1.0 } else { -1.0 };
+    let inward = sense * wall;
+    if !base.closed && wall < 0.0 {
+        return Err(KernelError::Operation("blend: only a full circle blends the rim of a hollow wall".into()));
     }
     let (surface, cross) = match spec {
         BlendSpec::Fillet(r) => {
-            if r >= cap_radius {
+            let major = cap_radius - inward * r;
+            if major <= 0.0 {
                 return Err(KernelError::Operation("blend: the fillet radius exceeds the cap radius".into()));
             }
-            let frame = Frame3 { origin: circle_frame.origin + into_solid * r, x: radial, y: plane_normal.cross(radial), z: plane_normal };
-            (Surface::Torus { frame, major_radius: cap_radius - r, minor_radius: r }, [0.0, FRAC_PI_2])
+            let frame = Frame3 { origin: circle_frame.origin - plane_normal * (sense * r), x: radial, y: plane_normal.cross(radial), z: plane_normal };
+            let lateral_angle = if inward > 0.0 { 0.0 } else { PI };
+            let plane_angle = if inward < 0.0 && sense < 0.0 { PI + FRAC_PI_2 } else { sense * FRAC_PI_2 };
+            (Surface::Torus { frame, major_radius: major, minor_radius: r }, [lateral_angle, plane_angle])
         }
         BlendSpec::Chamfer(first, second) => {
             let (d_lateral, d_plane) = if lateral_index == 0 { (first, second) } else { (second, first) };
-            if d_plane >= cap_radius {
+            let reach = cap_radius - inward * d_plane;
+            if reach <= 0.0 {
                 return Err(KernelError::Operation("blend: the chamfer distance exceeds the cap radius".into()));
             }
-            let apex_offset = (cap_radius - d_plane) * d_lateral / d_plane;
-            let frame = Frame3 { origin: circle_frame.origin - into_solid * apex_offset, x: radial, y: into_solid.cross(radial), z: into_solid };
-            (Surface::Cone { frame, half_angle: (d_plane / d_lateral).atan() }, [apex_offset + d_lateral, apex_offset])
+            let spine = plane_normal * -wall;
+            let slope = d_lateral / d_plane;
+            let frame = Frame3 { origin: circle_frame.origin - spine * (reach * slope), x: radial, y: spine.cross(radial), z: spine };
+            (Surface::Cone { frame, half_angle: (d_plane / d_lateral).atan() }, [cap_radius * slope, reach * slope])
         }
         BlendSpec::Ramp(a, b) => {
             if base.closed {
@@ -348,7 +385,8 @@ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize,
         }
         BlendSpec::VariableFillet(..) => return Err(KernelError::Operation("blend: a variable radius needs a straight edge between two planes".into())),
     };
+    let flipped = base.closed && surface.normal(0.0, 0.5 * (cross[0] + cross[1])).is_some_and(|own| own.dot(radial * wall + plane_normal) < 0.0);
     let cross = if lateral_index == 0 { cross } else { [cross[1], cross[0]] };
-    Ok(Patch { surface, cross_dir: IsoDirection::V, cross, ..base })
+    Ok(Patch { surface, cross_dir: IsoDirection::V, cross, flipped, ..base })
 }
 // #endregion 🔖️Patch

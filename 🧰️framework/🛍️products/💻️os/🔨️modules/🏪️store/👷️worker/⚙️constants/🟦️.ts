@@ -5,6 +5,8 @@ export const workerScope = typeof self !== "undefined" && !Reflect.has(self, "do
 //#region 🔖️Constants
 /** 🛰️ Must match `framework/os/core/js/index.ts`'s `BACKBONE_ENDPOINT_PATH`. */
 export const FOLDER_ENDPOINT_PATH = "/semio-backbone";
+/** 🕰️ When a folder document was last written, on the reply to a `HEAD`; must match the dev server's backbone plugin. */
+export const FOLDER_CHANGED_AT_HEADER = "x-semio-changed-at-ms";
 export const CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH = `${FOLDER_ENDPOINT_PATH}/canonical-bootstrap`;
 /** 🛟️ Sanity-fallback poll cadence (finding 1): the folder's change stream is the primary wake signal, so this only
  * revalidates while {@link ArtifactState.watchHealthy} is `false` or a folder read has failed — a slow, jittered self-heal, not

@@ -6,6 +6,21 @@ use framework_schema::ArtifactSchema;
 
 
 
+/// 🗂️ The stdio formats a form is read from.
+pub const FORMS_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx", "stdio.zip"];
+/// 🗂️ The stdio formats a form is written to.
+pub const FORMS_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx", "stdio.zip"];
+
+/// 🗂️ [`FORMS_IMPORT_STDIO_KINDS`] as the declaration channels take them.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    FORMS_IMPORT_STDIO_KINDS
+}
+
+/// 🗂️ [`FORMS_EXPORT_STDIO_KINDS`] as the declaration channels take them.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    FORMS_EXPORT_STDIO_KINDS
+}
+
 //#region 🔖️Snapshot
 /// 📸️ Durable form definition and immutable responses with derived value/table child projections.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]

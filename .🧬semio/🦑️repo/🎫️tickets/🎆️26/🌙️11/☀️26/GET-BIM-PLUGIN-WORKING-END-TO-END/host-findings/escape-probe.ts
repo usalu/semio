@@ -1,0 +1,27 @@
+/** 🚪️ Presses Escape on the empty plan and prints what the shell logged. Usage (repo root): `bun <this file> <origin> <out>` */
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { createDriver, launchEditorPage } from "../bim-editor-driver.ts";
+const [url, out] = process.argv.slice(2) as [string, string];
+await mkdir(out, { recursive: true });
+const { browser, page } = await launchEditorPage();
+page.on("console", (line) => { if (!/Download the|example.unreadable/.test(line.text())) console.log(line.type(), line.text().slice(0, 900)); });
+const driver = createDriver(page, url, out);
+await driver.boot();
+const report = async (step: string) => { await page.waitForTimeout(2500); await page.screenshot({ path: join(out, `${step}.png`) }); console.log("---", step, (await page.getByText("could not be delivered").count()) > 0 ? "REFUSED" : "clean"); };
+await report("boot");
+await page.keyboard.press("Escape");
+await report("escape-cold");
+await page.mouse.click(200, 400);
+await report("clicked");
+await page.keyboard.press("Escape");
+await report("escape-canvas");
+await page.mouse.click(200, 400, { button: "right" });
+await report("context-menu");
+await page.keyboard.press("Escape");
+await report("escape-context");
+await page.keyboard.press("w");
+await report("wall-tool");
+await page.keyboard.press("Escape");
+await report("escape-wall");
+await browser.close();

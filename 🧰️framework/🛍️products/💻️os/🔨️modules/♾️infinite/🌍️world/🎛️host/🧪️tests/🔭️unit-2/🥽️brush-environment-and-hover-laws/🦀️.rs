@@ -653,7 +653,7 @@ fn sync_terrain_state_queues_fetch_for_uncached_tile_and_builds_after_upload() {
     let region_vertices = 2 * overlays.regions[0].segments.len();
     let route_vertices = 2 * overlays.routes[0].segments.len();
     let mut lines = Vec::new();
-    semio_os_infinite_world_interaction::append_terrain_overlay_lines(&mut state.terrain, (z, x, y), &camera, viewport, &mut lines);
+    semio_os_infinite_world_bridge::append_terrain_overlay_lines(&mut state.terrain, (z, x, y), &camera, viewport, &mut lines);
     assert_eq!(lines.len(), region_vertices + route_vertices + 8);
     assert_ne!(lines[0].color, lines[region_vertices].color);
     assert_ne!(lines[region_vertices].color, lines[region_vertices + route_vertices].color);

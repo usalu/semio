@@ -1,10 +1,11 @@
 {
   "schema": "cad.io.declared-formats",
-  "note": "The stdio kinds the cad io declares per direction, derived from 🚪️io/🧾️formats; glTF covers both the .gltf and the .glb container. png is a rendered picture and therefore export only.",
+  "note": "The stdio kinds the cad io declares per direction, derived from 🚪️io/🧾️formats; glTF covers both the .gltf and the .glb container. png is a rendered picture and svg a line drawing of the view, both therefore export only.",
   "import": [
     "dwg",
     "dxf",
     "gltf",
+    "ifc",
     "json",
     "obj",
     "ply",
@@ -15,11 +16,13 @@
     "dwg",
     "dxf",
     "gltf",
+    "ifc",
     "json",
     "obj",
     "ply",
     "png",
     "step",
-    "stl"
+    "stl",
+    "svg"
   ]
 }

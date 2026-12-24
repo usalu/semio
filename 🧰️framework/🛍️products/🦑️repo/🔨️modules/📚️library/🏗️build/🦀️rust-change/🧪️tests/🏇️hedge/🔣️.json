@@ -1,0 +1,148 @@
+{
+ "hedge": {
+  "queuedSeconds": 60,
+  "executingSeconds": 300
+ },
+ "cases": [
+  {
+   "id": "no-eligible-worker",
+   "executingAt": null,
+   "fleetAnswersAt": 0,
+   "fleetAnswer": "unavailable",
+   "localSeconds": 40,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "local",
+    "localStartsAt": 0,
+    "endsAt": 40
+   }
+  },
+  {
+   "id": "worker-free-at-once",
+   "executingAt": 5,
+   "fleetAnswersAt": 30,
+   "fleetAnswer": "done",
+   "localSeconds": 40,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "fleet",
+    "localStartsAt": null,
+    "endsAt": 30
+   }
+  },
+  {
+   "id": "busy-worker-frees-up",
+   "executingAt": 90,
+   "fleetAnswersAt": 100,
+   "fleetAnswer": "done",
+   "localSeconds": 600,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "fleet",
+    "localStartsAt": 60,
+    "endsAt": 100
+   }
+  },
+  {
+   "id": "busy-worker-never-frees",
+   "executingAt": null,
+   "fleetAnswersAt": 600,
+   "fleetAnswer": "unavailable",
+   "localSeconds": 40,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "local",
+    "localStartsAt": 60,
+    "endsAt": 100
+   }
+  },
+  {
+   "id": "slow-compile",
+   "executingAt": 5,
+   "fleetAnswersAt": 700,
+   "fleetAnswer": "done",
+   "localSeconds": 41,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "local",
+    "localStartsAt": 305,
+    "endsAt": 346
+   }
+  },
+  {
+   "id": "slow-compile-fleet-wins",
+   "executingAt": 5,
+   "fleetAnswersAt": 400,
+   "fleetAnswer": "done",
+   "localSeconds": 600,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "fleet",
+    "localStartsAt": 305,
+    "endsAt": 400
+   }
+  },
+  {
+   "id": "deadline-during-compile",
+   "executingAt": 5,
+   "fleetAnswersAt": 1745,
+   "fleetAnswer": "unavailable",
+   "localSeconds": 1800,
+   "localKilled": false,
+   "cancelAt": null,
+   "expect": {
+    "winner": "local",
+    "localStartsAt": 305,
+    "endsAt": 2105
+   }
+  },
+  {
+   "id": "local-killed-fleet-counts",
+   "executingAt": 5,
+   "fleetAnswersAt": 700,
+   "fleetAnswer": "done",
+   "localSeconds": 100,
+   "localKilled": true,
+   "cancelAt": null,
+   "expect": {
+    "winner": "fleet",
+    "localStartsAt": 305,
+    "endsAt": 700
+   }
+  },
+  {
+   "id": "cancel-while-queued",
+   "executingAt": null,
+   "fleetAnswersAt": 900,
+   "fleetAnswer": "done",
+   "localSeconds": 40,
+   "localKilled": false,
+   "cancelAt": 30,
+   "expect": {
+    "winner": "cancelled",
+    "localStartsAt": null,
+    "endsAt": 30
+   }
+  },
+  {
+   "id": "cancel-while-both-run",
+   "executingAt": 5,
+   "fleetAnswersAt": 900,
+   "fleetAnswer": "done",
+   "localSeconds": 600,
+   "localKilled": false,
+   "cancelAt": 400,
+   "expect": {
+    "winner": "cancelled",
+    "localStartsAt": 305,
+    "endsAt": 400
+   }
+  }
+ ]
+}

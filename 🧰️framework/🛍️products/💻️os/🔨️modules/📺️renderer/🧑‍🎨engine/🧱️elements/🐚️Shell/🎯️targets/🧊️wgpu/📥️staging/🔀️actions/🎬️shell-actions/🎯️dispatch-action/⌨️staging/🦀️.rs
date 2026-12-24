@@ -154,6 +154,13 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
+    /// 🧹 Drops the stored engagement input text and shows what the program publishes.
+    pub(super) async fn framework_release_engagement_input(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
+        let released = args.get("window").and_then(Value::as_str).is_some_and(|window_id| self.windows.engagement_inputs.remove(window_id).is_some());
+        if released { self.as_window_actions().republish_window_action_panes() } else { Ok(()) }
+    }
+
     /// 🔍 Toggles the search possibles panel.
     pub(super) async fn framework_toggle_search_possibles(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);

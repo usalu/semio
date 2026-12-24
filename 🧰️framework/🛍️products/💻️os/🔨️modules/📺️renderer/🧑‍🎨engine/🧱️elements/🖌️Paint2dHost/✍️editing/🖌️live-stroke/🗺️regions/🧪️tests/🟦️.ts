@@ -3,6 +3,7 @@
 import { expect, test } from "bun:test";
 import sharp from "sharp";
 import { RasterStackJob, type RasterStackLayer } from "../../../../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
+import { composeStyled } from "../../../../../../../../../../../🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🟦️.ts";
 import { RegionPreview, regionImageKeys } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 
@@ -74,4 +75,35 @@ for (const row of fixture.cases) test(`region preview: ${row.name}`, async () =>
   let largest = 0;
   for (let at = 0; at < oracle.length; at++) largest = Math.max(largest, Math.abs(oracle[at]! - shown[at]!));
   expect(largest).toBeLessThanOrEqual(1);
+});
+
+const styles = [
+  { name: "a shadow forty pixels off", style: { dropShadow: { color: "#000000", opacity: 0.6, offsetX: 40, offsetY: 24, blur: 12 } } },
+  { name: "an outline on both sides under a shadow", style: { outline: { color: "#ff0000ff", width: 7, position: "center" as const }, dropShadow: { color: "#102030", opacity: 0.8, offsetX: -40, offsetY: 40, blur: 30 } } },
+];
+for (const row of styles) for (const grouped of [false, true]) test(`region preview: painting the edge of a layer with ${row.name}${grouped ? " inside a group" : ""} equals the whole rendering`, () => {
+  const width = 260, height = 220, size = { width: 120, height: 90 };
+  const ground = solid({ width, height, color: [200, 210, 220, 255] });
+  const own: Image = { ...size, pixels: new Uint8Array(size.width * size.height * 4) };
+  for (let y = 20; y < 60; y++) for (let x = 30; x < 70; x++) own.pixels.set([10, 120, 60, 255], (y * size.width + x) * 4);
+  const at = { x: 130, y: 110 }, left = at.x - size.width / 2, top = at.y - size.height / 2;
+  const layer = pixel("paint", { transform: place(at.x, at.y), width: size.width, height: size.height, style: row.style });
+  const layers = [pixel("ground", { transform: place(width / 2, height / 2) }), ...(grouped ? [{ kind: "group", id: "g", visible: true, opacity: 1, blendMode: "normal", transform: place(0, 0), children: [layer] }] : [layer])];
+  const json = JSON.stringify({ canvas: { x: 0, y: 0, width, height }, layers });
+  const whole = (content: Image) => {
+    const styledLayer = { width, height, pixels: composeStyled(content, row.style, { width, height }, left, top) };
+    const job = new RasterStackJob({ layers: [pixel("ground", { transform: place(width / 2, height / 2) }), pixel("styled", { transform: place(width / 2, height / 2) })] as unknown as RasterStackLayer[], images: { ground, styled: styledLayer }, canvas: { x: 0, y: 0, width, height } });
+    while (!job.advance(1048576).done);
+    return job.result().image.pixels;
+  };
+  const preview = RegionPreview.create(json, [{ id: "paint", target: "pixels", image: { ...own, pixels: own.pixels.slice() } }], new Map([["ground", ground]]))!;
+  expect(preview).not.toBeNull();
+  const shown = whole(own), next = own.pixels.slice(), stroke = { x: 100, y: 70, width: 20, height: 20 };
+  for (let y = stroke.y; y < stroke.y + stroke.height; y++) for (let x = stroke.x; x < stroke.x + stroke.width; x++) next.set([220, 30, 30, 255], (y * size.width + x) * 4);
+  preview.change("paint", stroke, next);
+  while (preview.paint((tile, x, y) => { for (let line = 0; line < tile.height; line++) shown.set(tile.pixels.subarray(line * tile.width * 4, (line + 1) * tile.width * 4), ((y + line) * width + x) * 4); }, () => false).waiting);
+  const expected = whole({ ...own, pixels: next });
+  let largest = 0, wrong = 0;
+  for (let i = 0; i < expected.length; i++) { const d = Math.abs(expected[i]! - shown[i]!); largest = Math.max(largest, d); if (d) wrong++; }
+  expect({ largest, wrong }).toEqual({ largest: 0, wrong: 0 });
 });

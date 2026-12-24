@@ -83,6 +83,7 @@ fn world(scene: &DslValue) -> World {
             extent: Some(point(field(item, "extent"))),
             solid_handle: None,
             primitives: Vec::new(),
+            styling: Default::default(),
         });
     }
     for (ordinal, wire) in field(scene, "wires").as_array().expect("wires").iter().enumerate() {
@@ -117,6 +118,18 @@ fn degree_of(piece: &CurvePiece) -> usize {
         CurvePiece::Arc { .. } => 2,
         CurvePiece::Spline { degree, .. } => *degree,
     }
+}
+
+/// 🌍️ The pieces of a curve object at `origin`, in world space.
+fn world_pieces(origin: [f64; 3], run: Run) -> Run {
+    let moved = |point: [f64; 3]| scene::add(origin, point);
+    run.into_iter()
+        .map(|piece| match piece {
+            CurvePiece::Line { from, to } => CurvePiece::Line { from: moved(from), to: moved(to) },
+            CurvePiece::Arc { center, normal, from, sweep } => CurvePiece::Arc { center: moved(center), normal, from: moved(from), sweep },
+            CurvePiece::Spline { degree, knots, controls, weights } => CurvePiece::Spline { degree, knots, controls: controls.into_iter().map(moved).collect(), weights },
+        })
+        .collect()
 }
 
 /// 🎛️ The control points a curve was drawn with: a periodic spline repeats its first `degree` ones at the end.
@@ -275,7 +288,7 @@ fn observe_created(world: &mut World, created: &CreatedObject, observed: &mut Ob
     }
     match &created.geometry {
         Some(geometry) if object.typology.starts_with("spatial.shape.curve.") => {
-            let run = pieces_of(geometry);
+            let run = world_pieces(object.origin, pieces_of(geometry));
             observed.length += run_length(&run);
             grow(&mut observed.bounds, sampled(&run));
             observed.curves.push(run);
@@ -347,6 +360,16 @@ fn apply(world: &mut World, outcome: &CommitOutcome, observed: &mut Observed) {
             observed.outcomes.push("measured");
             observed.measured = Some((measure.quantity.key(), measure.value));
         }
+        CommitOutcome::Annotate(annotation) => {
+            observed.outcomes.push("annotated");
+            let value = super::super::annotations::annotation_shape(&world.scene(), annotation).and_then(|shape| shape.value());
+            observed.measured = value.map(|value| ("annotation", value));
+        }
+        CommitOutcome::Plane(plane) => {
+            observed.outcomes.push("plane");
+            let normal = scene::cross(plane.x_axis, plane.y_axis);
+            observed.measured = Some(("planeNormalZ", normal[2]));
+        }
         CommitOutcome::Delegated => observed.outcomes.push("delegated"),
         CommitOutcome::Move { targets, delta } => {
             observed.outcomes.push("move");
@@ -413,7 +436,7 @@ fn drive(world: &mut World, id: &str, steps: &[DslValue], observed: &mut Observe
             for outcome in &run.outcomes {
                 apply(world, outcome, observed);
             }
-            session = run.resumed;
+            session = run.resumed.filter(|_| observed.rejected.is_none());
         }
     }
     assert!(session.is_none(), "{id}: the script ends in state {} without committing", session.as_ref().map_or("", |session| session.state.as_str()));
@@ -569,7 +592,7 @@ fn empty_world() -> World {
 }
 
 fn boxed(world: &mut World, id: &str, origin: [f64; 3], extent: [f64; 3]) {
-    world.objects.push(CadObject { id: id.into(), label: CadObjectName::literal(id), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(extent), solid_handle: None, primitives: Vec::new() });
+    world.objects.push(CadObject { id: id.into(), label: CadObjectName::literal(id), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(extent), solid_handle: None, primitives: Vec::new(), styling: Default::default() });
 }
 
 /// 🧾️ The wire record of the one curve `id`.
@@ -812,7 +835,7 @@ async fn a_control_point_spline_keeps_its_degree_and_control_points_through_enco
     let mut world = empty_world();
     let (_, observed) = commit(&mut world, "t", &[("points", points.clone()), ("degree", number(2.0))], |kernel, request| curves::spline(kernel, request, false));
     assert_eq!(observed.objects.len(), 1);
-    let run = pieces_of(&reencoded(&world, &observed.objects[0].id));
+    let run = world_pieces(observed.objects[0].origin, pieces_of(&reencoded(&world, &observed.objects[0].id)));
     let [CurvePiece::Spline { degree, controls, weights, .. }] = run.as_slice() else { panic!("one B-spline edge, got {run:?}") };
     assert_eq!((*degree, weights.len()), (2, 3));
     assert!(controls.iter().zip(wanted).all(|(found, wanted)| distance(*found, wanted) < 1e-12), "{controls:?}");
@@ -829,7 +852,7 @@ async fn an_interpolated_closed_curve_is_one_edge_through_every_point() {
     let points = DslValue::Array(through.into_iter().map(vector).collect());
     let mut world = empty_world();
     let (_, observed) = commit(&mut world, "t", &[("points", points), ("closed", DslValue::Bool(true))], |kernel, request| curves::spline(kernel, request, true));
-    let run = pieces_of(&reencoded(&world, &observed.objects[0].id));
+    let run = world_pieces(observed.objects[0].origin, pieces_of(&reencoded(&world, &observed.objects[0].id)));
     assert_eq!(run.len(), 1);
     assert!(run_closed(&run));
     let fine: Vec<[f64; 3]> = (0..=4096).map(|step| run[0].point(f64::from(step) / 4096.0)).collect();
@@ -978,7 +1001,7 @@ async fn a_curve_corner_follows_the_shared_rule_and_names_the_largest_size() {
             polyline(&mut world, id, seed, &points);
         }
         let (outcome, _) = commit(&mut world, "t", &[], |_, request| {
-            curves::corner_wire(request.scene, (&["a".to_string()], &["b".to_string()]), size.filter(|_| rounded), size.filter(|_| !rounded), request.name, request.next_id, rounded)
+            curves::corner_wire(request.scene, (&["a".to_string()], &["b".to_string()]), size, request.name, request.next_id, rounded).map(CommitOutcome::Replace)
         });
         let expect = field(case, "expect");
         if let Some(code) = expect.get("refusal").and_then(DslValue::as_str) {
@@ -1020,7 +1043,7 @@ async fn a_fillet_or_chamfer_uses_exactly_the_committed_size_and_has_no_default(
         polyline(&mut world, "a", 75, &[[0.0; 3], [4.0, 0.0, 0.0]]);
         polyline(&mut world, "b", 76, &[[0.0; 3], [0.0, 4.0, 0.0]]);
         let (outcome, observed) = commit(&mut world, "t", &[], |_, request| {
-            curves::corner_wire(request.scene, (&["a".to_string()], &["b".to_string()]), size.filter(|_| rounded), size.filter(|_| !rounded), request.name, request.next_id, rounded)
+            curves::corner_wire(request.scene, (&["a".to_string()], &["b".to_string()]), size, request.name, request.next_id, rounded).map(CommitOutcome::Replace)
         });
         match length {
             Ok(length) => assert!((observed.length - length).abs() < 1e-4, "length {} {outcome:?}", observed.length),

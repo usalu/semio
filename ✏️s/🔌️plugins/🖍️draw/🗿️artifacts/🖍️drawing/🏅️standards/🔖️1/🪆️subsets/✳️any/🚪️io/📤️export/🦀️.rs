@@ -8,7 +8,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-pub use serializers::artifacts::semio::v1::drawing::{semio_drawing_node_from_plan_node,semio_drawing_snapshot};
+pub use serializers::artifacts::semio::v1::drawing::{semio_drawing_layers,semio_drawing_node_from_plan_node,semio_drawing_place,semio_drawing_snapshot};
 
 #[path = "🧵️serializers/🎟️work/🦀️.rs"]
 mod writer_work;

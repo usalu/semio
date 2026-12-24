@@ -60,7 +60,7 @@ export const panelTabButtonClass = cn(
 );
 
 /** ⚓️ Floating panel tab strip frame inside {@link WindowChrome} — sizes the strip; the edge toward the panel body is declared separately by {@link panelTabBarEdge}. */
-export const panelAnchorTabBarClass = cn(panelTabFrameClass, "h-[var(--panel-header-height)]");
+export const panelAnchorTabBarClass = cn(panelTabFrameClass, "max-w-full h-[var(--panel-header-height)]");
 
 /** 🧭️ The one physical edge a tab strip shares with the panel body: collapsed strips defer every edge to the hosting chrome frame, expanded ones own only the content-facing side. */
 export function panelTabBarEdge(variant: "panel" | "chrome" | "mobile", direction: "up" | "down", expanded: boolean): "top" | "bottom" | undefined {

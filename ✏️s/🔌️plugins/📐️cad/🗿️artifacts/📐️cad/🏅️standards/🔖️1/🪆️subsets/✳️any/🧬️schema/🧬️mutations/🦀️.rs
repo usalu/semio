@@ -59,8 +59,14 @@ mod tests_appends_drawing_2;
 #[path = "🧹delete-drawing/🧪️tests/🚫️removes-drawing-1/🦀️.rs"]
 mod tests_removes_drawing_1;
 #[cfg(test)]
+#[path = "🧪️tests/🔬️annotation-vectors/🦀️.rs"]
+mod tests_annotation_vectors;
+#[cfg(test)]
 #[path = "🧪️tests/🔬️outcome-vectors/🦀️.rs"]
 mod tests_outcome_vectors;
+#[cfg(test)]
+#[path = "🧪️tests/🔬️layers/🦀️.rs"]
+mod tests_layers;
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -130,6 +136,19 @@ pub enum CadMutation {
     ReplaceReferences(replace_references::ReplaceReferences),
     CreateBrep(create_brep::CreateBrep),
     DeleteBrep(delete_brep::DeleteBrep),
+    CreateAnnotation(create_annotation::CreateAnnotation),
+    ReplaceAnnotation(replace_annotation::ReplaceAnnotation),
+    DeleteAnnotation(delete_annotation::DeleteAnnotation),
+    CreateConstructionPlane(create_construction_plane::CreateConstructionPlane),
+    DeleteConstructionPlane(delete_construction_plane::DeleteConstructionPlane),
+    CreateLayer(create_layer::CreateLayer),
+    DeleteLayer(delete_layer::DeleteLayer),
+    RenameLayer(rename_layer::RenameLayer),
+    ReorderLayer(reorder_layer::ReorderLayer),
+    ChangeLayerHidden(change_layer_hidden::ChangeLayerHidden),
+    ChangeLayerLocked(change_layer_locked::ChangeLayerLocked),
+    ChangeLayerColor(change_layer_color::ChangeLayerColor),
+    ChangeLayerMaterial(change_layer_material::ChangeLayerMaterial),
 }
 dsl::original_decoded_operation_receiving!(CadMutation);
 
@@ -159,6 +178,19 @@ pub const KINDS: &[&str] = &[
     "replace-references",
     "create-brep",
     "delete-brep",
+    "create-annotation",
+    "replace-annotation",
+    "delete-annotation",
+    "create-construction-plane",
+    "delete-construction-plane",
+    "create-layer",
+    "delete-layer",
+    "rename-layer",
+    "reorder-layer",
+    "change-layer-hidden",
+    "change-layer-locked",
+    "change-layer-color",
+    "change-layer-material",
 ];
 //#endregion 🔖️Mutations
 
@@ -169,6 +201,7 @@ use semio_s_artifact_cad_cad_mut_references::change_reference_width;
 use semio_s_artifact_cad_cad_mut_slots::create_building_model;
 use semio_s_artifact_cad_cad_mut_documents::create_drawing;
 use semio_s_artifact_cad_cad_mut_documents::{create_brep, delete_brep};
+use semio_s_artifact_cad_cad_mut_documents::{create_annotation, create_construction_plane, delete_annotation, delete_construction_plane, replace_annotation};
 use semio_s_artifact_cad_cad_mut_slots::create_energy_model;
 use semio_s_artifact_cad_cad_mut_nodes::create_node;
 use semio_s_artifact_cad_cad_mut_slots::create_shape_model;
@@ -183,6 +216,14 @@ use semio_s_artifact_cad_cad_mut_references::move_reference;
 use semio_s_artifact_cad_cad_mut_nodes::rename_node;
 use semio_s_artifact_cad_cad_mut_references::replace_reference_media;
 use semio_s_artifact_cad_cad_mut_references::replace_references;
+use semio_s_artifact_cad_cad_mut_layers::create_layer;
+use semio_s_artifact_cad_cad_mut_layers::delete_layer;
+use semio_s_artifact_cad_cad_mut_layers::rename_layer;
+use semio_s_artifact_cad_cad_mut_layers::reorder_layer;
+use semio_s_artifact_cad_cad_mut_layers::change_layer_hidden;
+use semio_s_artifact_cad_cad_mut_layers::change_layer_locked;
+use semio_s_artifact_cad_cad_mut_layers::change_layer_color;
+use semio_s_artifact_cad_cad_mut_layers::change_layer_material;
 //#endregion 🔖️Leaves
 
 //#region 🧪️Tests

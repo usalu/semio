@@ -33,10 +33,13 @@ semio-s-artifact-cad-cad-io = { workspace = true }
 semio-s-artifact-cad-cad-kit = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-modes = { workspace = true }
+semio-s-artifact-cad-cad-mut-documents = { workspace = true }
+semio-s-artifact-cad-cad-mut-layers = { workspace = true }
 semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-mut-references = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-transform = { workspace = true }
+semio-s-artifact-cad-cad-transient = { workspace = true }
 semio-ui-locale = { workspace = true }
 
 [dev-dependencies]

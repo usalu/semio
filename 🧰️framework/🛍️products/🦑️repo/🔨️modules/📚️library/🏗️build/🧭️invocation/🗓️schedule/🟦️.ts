@@ -3,7 +3,7 @@ import {formatStampProtocolV1,staleImplementationOfV1} from "../../🧷️format
 import {staleImplementationV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {existsSync,readFileSync,writeFileSync} from "node:fs";
 import {lstat,opendir} from "node:fs/promises";
-import {isAbsolute,relative} from "node:path";
+import {isAbsolute,join,relative} from "node:path";
 import {rustCrateOfPathV1,rustGraphV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
 import {cargoFingerprintV1,cargoReachV1,cargoSelectionV1} from "./🦀️fingerprint/📥️source.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";

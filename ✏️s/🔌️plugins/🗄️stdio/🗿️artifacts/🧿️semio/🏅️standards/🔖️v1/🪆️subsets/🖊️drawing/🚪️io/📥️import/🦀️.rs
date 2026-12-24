@@ -118,6 +118,7 @@ pub fn decode_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<Notice
         SemioDrawingFormat::Svg => drawing_from_svg_text(text()?),
         SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map(Noticed::plain).map_err(|e| e.to_string()),
         SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map(Noticed::plain).map_err(|e| e.to_string()),
+        SemioDrawingFormat::Pdf => semio_s_artifact_stdio_semio_drawing_pdf_import::decode_drawing_pdf_reporting(bytes),
         SemioDrawingFormat::Png => Err("semio/drawing←png: a raster carries no vector geometry".into()),
     }
 }
@@ -128,7 +129,7 @@ pub fn decode_world_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<
     match format {
         SemioDrawingFormat::Dxf => Ok(crate::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(std::str::from_utf8(bytes).map_err(|e| e.to_string())?)?, DrawingAxis::World)),
         SemioDrawingFormat::Dwg => crate::deserializers::artifacts::dwg::v_ac1024::any::drawing_from_dwg(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?, DrawingAxis::World).map_err(|e| e.to_string()),
-        SemioDrawingFormat::Svg | SemioDrawingFormat::Png => Err("semio/drawing world import: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
+        SemioDrawingFormat::Svg | SemioDrawingFormat::Png | SemioDrawingFormat::Pdf => Err("semio/drawing world import: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
     }
 }
 

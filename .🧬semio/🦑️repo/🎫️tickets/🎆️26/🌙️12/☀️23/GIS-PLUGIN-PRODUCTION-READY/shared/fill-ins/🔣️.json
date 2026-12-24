@@ -1,0 +1,33 @@
+[
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🧹️compaction.rs",
+  "source": "folder-compaction.rs",
+  "until": {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs",
+   "text": "DOCUMENT_APPEND_EVENT"
+  }
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+  "find": "    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<(), String> {\n        let archive = semio_os_spr::decode_document_archive_bytes(archive_bytes).await.map_err(|error| error.to_string())?;\n        match self {\n            FolderEndpoint::EventLog { storage, document_id, schema } => storage.write_archive(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),\n            FolderEndpoint::Pack { storage, document_id, extension, schema } => {\n                let codec = semio_os_store_codec_registry::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!(\"no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors\"))?;\n                let mirror = codec.print_mirror(&archive.parent_pack, &archive.parent_spr).await.map_err(|error| error.to_string())?;\n                let pack_files = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: mirror.ops };\n                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())\n            }\n        }\n    }\n",
+  "replace": "    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<Vec<u8>, String> {\n        let archive = semio_os_spr::decode_document_archive_bytes(archive_bytes).await.map_err(|error| error.to_string())?;\n        let written: Result<(), String> = match self {\n            FolderEndpoint::EventLog { storage, document_id, schema } => storage.write_archive(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),\n            FolderEndpoint::Pack { storage, document_id, extension, schema } => {\n                let codec = semio_os_store_codec_registry::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!(\"no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors\"))?;\n                let mirror = codec.print_mirror(&archive.parent_pack, &archive.parent_spr).await.map_err(|error| error.to_string())?;\n                let pack_files = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: mirror.ops };\n                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())\n            }\n        };\n        written.map(|()| archive_bytes.to_vec())\n    }\n"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫥️actor-payloads/🦀️.rs",
+  "find": "use semio_os_spr::payload_reference::{payload_reference,",
+  "replace": "use semio_os_spr::io::binary::causal::payload_reference::{payload_reference,",
+  "until": {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+   "text": "payload_reference"
+  }
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs",
+  "find": "    modifiers: Modifiers,\n    focus: usize,\n    tab_released: bool,\n    hidden: Vec<String>,\n    punched: Option<(String, Option<String>)>,\n    edit: Option<TransformEdit>,\n}\n",
+  "replace": "    pub(super) modifiers: Modifiers,\n    focus: usize,\n    tab_released: bool,\n    hidden: Vec<String>,\n    punched: Option<(String, Option<String>)>,\n    edit: Option<TransformEdit>,\n}\n\nimpl TransformTool {\n    /// 🎛️ The keys held with the pointer.\n    pub(super) fn modifiers(&self) -> Modifiers {\n        self.modifiers\n    }\n}\n",
+  "until": {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs",
+   "text": "fn modifiers(&self)"
+  }
+ }
+]

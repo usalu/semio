@@ -195,6 +195,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqli
 [workspace.dependencies.semio-s-artifact-block-5d-io-write]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-plugin-block-exchange]
+path = "../../🔨️modules/🔀️exchange/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-plugin-block-hubs]
 path = "../../🌉️hubs/📦️packages/🦀️rust"
 

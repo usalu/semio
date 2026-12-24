@@ -18,7 +18,8 @@ pub const LOWPOLY_PLAY_WINDOW_UV: &str = "lowpoly-uv";
 pub const LOWPOLY_PLAY_BODY_UV: &str = "lowpoly.play.uv";
 const LOWPOLY_PLAY_SURFACE_UV: &str = "lowpoly.play.uv";
 
-pub const LOWPOLY_UV_ACTIONS: &[&str] = &["paintFill", "fillBucket", "unwrapActive", "packUvIslands", "averageUvScale", "projectUv", "markUvSeam", "clearSeam", "seamByAngle", "transformUv", "snapUv", "alignUv", "distributeUv"];
+/// 📇️ Every action this window scopes — the fills it shares with the model window; the UV verbs are commands of the whole artifact.
+pub const LOWPOLY_UV_ACTIONS: &[&str] = &["paintFill", "fillBucket"];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition

@@ -23,63 +23,12 @@ pub struct SemioJackOwnedContent{identity:JackContentChild,snapshot:Option<Semio
 impl SemioJackOwnedContent{pub fn new(identity:JackContentChild,snapshot:SemioGraphSnapshot)->Self{Self{identity,snapshot:Some(snapshot)}}pub fn snapshot(&self)->&SemioGraphSnapshot{self.snapshot.as_ref().expect("original live graph owner")}}
 fn invalid(message:impl Into<String>)->ValueError{ValueError::new(ValueRefusalKind::InvalidValue,message)}
 
-fn property_to_semio(value:&PropertyValue)->SemioValue{match value{
- PropertyValue::Null=>SemioValue::Null,
- PropertyValue::Bool(value)=>SemioValue::Bool{value:*value},
- PropertyValue::Number(value)=>SemioValue::Float{lexeme:binary64_lexeme(*value)},
- PropertyValue::String(value)=>SemioValue::Str{value:value.clone()},
- PropertyValue::Array(values)=>SemioValue::List{items:values.iter().map(property_to_semio).collect()},
- PropertyValue::Object(values)=>SemioValue::Map{entries:properties_to_semio(values)},
-}}
-fn properties_to_semio(values:&PropertyBag)->Vec<SemioValueEntry>{values.iter().map(|(key,value)|SemioValueEntry{key:key.clone(),value:property_to_semio(value)}).collect()}
-fn property_from_semio(value:&SemioValue)->Result<PropertyValue,ValueError>{Ok(match value{
- SemioValue::Null=>PropertyValue::Null,
- SemioValue::Bool{value}=>PropertyValue::Bool(*value),
- SemioValue::Float{lexeme}=>PropertyValue::Number(read_binary64_lexeme(lexeme)?),
- SemioValue::Str{value}=>PropertyValue::String(value.clone()),
- SemioValue::List{items}=>PropertyValue::Array(items.iter().map(property_from_semio).collect::<Result<_,_>>()?),
- SemioValue::Map{entries}=>PropertyValue::Object(properties_from_semio(entries)?),
- SemioValue::Int{..}|SemioValue::Bytes{..}|SemioValue::Ref{..}=>return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Jack query projection cannot represent this intrinsic Semio value family")),
-})}
-fn properties_from_semio(values:&[SemioValueEntry])->Result<PropertyBag,ValueError>{let mut result=PropertyBag::new();for entry in values{if result.contains_key(&entry.key){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Jack query projection requires unique property keys"))}result.insert(entry.key.clone(),property_from_semio(&entry.value)?);}Ok(result)}
-fn validate_endpoint(node: &str, port: Option<&str>) -> Result<(), ValueError> {
-    if node.is_empty() || node.contains('@') || port.is_some_and(str::is_empty) {
-        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Jack query endpoint requires a nonempty node without a separator and a nonempty port when specified"));
-    }
-    Ok(())
-}
-
-fn endpoint(node: &str, port: Option<&str>) -> Result<String, ValueError> {
-    validate_endpoint(node, port)?;
-    Ok(match port { Some(port) => format!("{node}@{port}"), None => node.to_string() })
-}
-
-pub fn jack_content_snapshot_from_working(nodes:&[Node],edges:&[Edge])->SemioGraphSnapshot{
- SemioGraphSnapshot{schema:STDIO_SEMIOGRAPH_DOCUMENT_SCHEMA.into(),nodes:nodes.iter().map(|node|SemioGraphNode{id:GraphNodeId::new(node.id.clone()),kind:node.kind.clone(),label:node.name.clone(),position:SemioPoint2{x:node.x,y:node.y},width:node.width,height:node.height,ports:node.ports.iter().map(|port|SemioGraphPort{name:port.id.clone(),kind:match port.direction{PortDirection::In=>SemioGraphPortKind::In,PortDirection::Out=>SemioGraphPortKind::Out},category:port.kind.clone(),properties:properties_to_semio(&port.properties)}).collect(),properties:properties_to_semio(&node.properties)}).collect(),edges:edges.iter().map(|edge|{let(source,source_port)=edge.source.split_once('@').map_or((edge.source.as_str(),None),|(node,port)|(node,Some(port.to_string())));let(target,target_port)=edge.target.split_once('@').map_or((edge.target.as_str(),None),|(node,port)|(node,Some(port.to_string())));SemioGraphEdge{id:GraphEdgeId::new(edge.id.clone()),source:GraphNodeId::new(source),target:GraphNodeId::new(target),kind:edge.kind.clone(),label:String::new(),source_port,target_port,properties:properties_to_semio(&edge.properties)}}).collect()}
-}
-
-pub fn working_from_jack_content_snapshot(content:&SemioGraphSnapshot)->Result<(Vec<Node>,Vec<Edge>),ValueError>{
- let nodes=content.nodes.iter().map(jack_node_from_content).collect::<Result<_,ValueError>>()?;
- let edges=content.edges.iter().map(jack_edge_from_content).collect::<Result<_,ValueError>>()?;Ok((nodes,edges))
-}
-
-/// 🔎️ Projects one declared query node from the sole retained Semio child.
-pub fn jack_node_from_content(node:&SemioGraphNode)->Result<Node,ValueError>{let ports=node.ports.iter().map(|port|Ok(Port{id:port.name.clone(),kind:port.category.clone(),direction:match port.kind{SemioGraphPortKind::In=>PortDirection::In,SemioGraphPortKind::Out=>PortDirection::Out,SemioGraphPortKind::InOut=>return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Jack query projection requires a single port direction"))},properties:properties_from_semio(&port.properties)?})).collect::<Result<_,ValueError>>()?;Ok(Node{id:node.id.value.clone(),kind:node.kind.clone(),name:node.label.clone(),x:node.position.x,y:node.position.y,width:node.width,height:node.height,ports,properties:properties_from_semio(&node.properties)?})}
-
-/// 🔗️ Projects one representable query edge without copying the retained child graph.
-pub fn jack_edge_from_content(edge:&SemioGraphEdge)->Result<Edge,ValueError>{if !edge.label.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Jack query projection cannot represent an intrinsic edge label"))}Ok(Edge{id:edge.id.value.clone(),kind:edge.kind.clone(),source:endpoint(&edge.source.value,edge.source_port.as_deref())?,target:endpoint(&edge.target.value,edge.target_port.as_deref())?,properties:properties_from_semio(&edge.properties)?})}
-
-pub fn jack_content_handle(snapshot:&SemioGraphSnapshot)->JackContentChild{use pack::snapshot::ArtifactPack;let bytes=SemioGraphSnapshot::encode_pack(snapshot);let child_id=store::content_id("jack-content",&bytes);let target=semio_framework_artifact_reference::ArtifactRef{artifact_id:child_id.clone(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.stdio.semio".into(),standard:"v1".into(),subset:"graph".into()}};store::os_store::artifact_child::ArtifactChild::new(child_id,target)}
+pub use jack::standards::v1::subsets::any::io::exchange::{jack_content_handle,jack_content_snapshot_from_working,jack_edge_from_content,jack_node_from_content,properties_to_semio,property_to_semio,split_endpoint,validate_endpoint,working_from_jack_content_snapshot};
 pub fn jack_content_child_handle(nodes:&[Node],edges:&[Edge])->JackContentChild{jack_content_handle(&jack_content_snapshot_from_working(nodes,edges))}
 pub fn jack_content_child_with_snapshot(snapshot:SemioGraphSnapshot)->JackContentChild{let handle=jack_content_handle(&snapshot);let identity=JackContentChild::new(handle.child_id.clone(),handle.target.clone());jack::standards::v1::subsets::any::schema::content::jack_content_with_owner(handle,Box::new(SemioJackOwnedContent::new(identity,snapshot))).expect("authored original graph address")}
 pub fn jack_content_child_with_owner(nodes:Vec<Node>,edges:Vec<Edge>)->JackContentChild{jack_content_child_with_snapshot(jack_content_snapshot_from_working(&nodes,&edges))}
 pub fn materialize_jack_snapshot(handle:&mut JackContentChild,snapshot:SemioGraphSnapshot){let identity=JackContentChild::new(handle.child_id.clone(),handle.target.clone());handle.set_local_owner(Arc::new(jack::standards::v1::subsets::any::schema::content::JackContentOwner::new(identity.clone(),Box::new(SemioJackOwnedContent::new(identity,snapshot))).expect("authored original graph address")))}
 pub fn materialize_jack_content(handle:&mut JackContentChild,nodes:Vec<Node>,edges:Vec<Edge>){materialize_jack_snapshot(handle,jack_content_snapshot_from_working(&nodes,&edges))}
-/// 🔌️ Splits a `node@port` endpoint into the graph's node and port fields.
-fn split_endpoint(endpoint: &str) -> (GraphNodeId, Option<String>) {
-    endpoint.split_once('@').map_or((GraphNodeId::new(endpoint), None), |(node, port)| (GraphNodeId::new(node), Some(port.to_string())))
-}
-
 /// 🏷️ The sorted insertion index of `key` in a property list kept in jack's key order.
 fn property_index(entries: &[SemioValueEntry], key: &str) -> usize {
     entries.iter().position(|entry| entry.key.as_str() > key).unwrap_or(entries.len())

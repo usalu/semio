@@ -92,6 +92,7 @@ pub mod standards {
                 pub use semio_s_artifact_trinity_jack_jack::standards::v1::subsets::any::registration;
                 pub mod io {
     pub use semio_s_artifact_trinity_jack_executor::standards::v1::subsets::any::io::*;
+    pub use semio_s_artifact_trinity_jack_jack::standards::v1::subsets::any::io::exchange;
     pub mod binary {
         pub use semio_s_artifact_trinity_jack_executor::standards::v1::subsets::any::io::binary::*;
         pub use semio_s_artifact_trinity_jack_language_service::standards::v1::subsets::any::io::binary::diff;

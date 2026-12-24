@@ -56,6 +56,7 @@ enum Reading {
     Number(f64),
     Text(String),
     Flag(bool),
+    Words { en: String, de: String },
 }
 
 /// 🔢️ One displayed quantity.
@@ -71,6 +72,10 @@ impl Amount {
         let reading = match value {
             DslValue::String(text) if quantity == DisplayQuantity::Plain => Reading::Text(text.clone()),
             DslValue::Bool(flag) if quantity == DisplayQuantity::Plain => Reading::Flag(*flag),
+            DslValue::Object(_) if quantity == DisplayQuantity::Plain => {
+                let words = |language: &str| value.get(language).and_then(DslValue::as_str).map(str::to_string);
+                Reading::Words { en: words("en")?, de: words("de")? }
+            }
             _ => Reading::Number(value.as_f64().filter(|number| number.is_finite())?),
         };
         let precision = precision.map_or(
@@ -89,6 +94,12 @@ impl Amount {
             Reading::Number(value) => value,
             Reading::Text(text) => return text.clone(),
             Reading::Flag(flag) => return if *flag { "✓" } else { "✗" }.to_string(),
+            Reading::Words { en, de } => {
+                return match locale {
+                    Locale::En => en.clone(),
+                    Locale::De => de.clone(),
+                }
+            }
         };
         let (value, unit) = match self.quantity {
             DisplayQuantity::Length => (*value, " m"),
@@ -114,6 +125,7 @@ impl Amount {
             Reading::Number(number) => DslValue::float(*number),
             Reading::Text(text) => DslValue::String(text.clone()),
             Reading::Flag(flag) => DslValue::Bool(*flag),
+            Reading::Words { en, de } => DslValue::object([("en".to_string(), DslValue::String(en.clone())), ("de".to_string(), DslValue::String(de.clone()))]),
         }
     }
 
@@ -138,6 +150,7 @@ enum Element<'s> {
     Angle { center: Point, from: Point, to: Point, amount: Amount, shown: Amount, sweep: Option<f64> },
     Polyline { points: Vec<Point>, closed: bool, filled: bool, tone: Option<Tone> },
     Parts { parts: Vec<PartBox>, tone: Option<Tone> },
+    Outline { lines: Vec<Vec<Point>>, tone: Option<Tone> },
     Readout { rows: Vec<Row<'s>> },
     Markers { tags: Vec<(Point, Amount)> },
     Highlight { entity_kind: &'s str, ids: DslValue },
@@ -152,7 +165,7 @@ struct Shown<'s> {
     element: Element<'s>,
 }
 
-fn point_value(point: Point) -> DslValue {
+pub(super) fn point_value(point: Point) -> DslValue {
     DslValue::Array(point.iter().map(|component| DslValue::float(*component)).collect())
 }
 
@@ -190,7 +203,7 @@ fn dimension_offset(value: &DslValue, from: Point, to: Point) -> Option<Point> {
     Some(if plan > 1e-9 { [-direction[1] / plan * distance, direction[0] / plan * distance, 0.0] } else { [distance, 0.0, 0.0] })
 }
 
-fn element<'s>(item: &'s DisplayItemSpec, env: &ExprEnv<'_>) -> Option<Shown<'s>> {
+fn element<'s>(item: &'s DisplayItemSpec, env: &ExprEnv<'_>, session: &CadEngagementScratch) -> Option<Shown<'s>> {
     let none = HashMap::new();
     let value = |expr: &Expr| evaluate_expr(expr, env, &none);
     let at = |expr: &Expr| as_point(&value(expr));
@@ -263,6 +276,17 @@ fn element<'s>(item: &'s DisplayItemSpec, env: &ExprEnv<'_>) -> Option<Shown<'s>
             }
             (id, "markers", role, Element::Markers { tags })
         }
+        DisplayItemSpec::BlendOutline { id, role, selection, shape, size, tone: tint } => {
+            let ids: Vec<String> = value(selection).as_array()?.iter().filter_map(super::target_id).collect();
+            let blend = session.scene.0.as_ref()?.blend(&super::edge_blends::blend_key(&ids, *shape))?;
+            let lines = blend.as_ref().as_ref().ok()?.outline(value(size).as_f64()?)?;
+            (id, "blend-outline", role, Element::Outline { lines, tone: tone(tint) })
+        }
+        DisplayItemSpec::Result { id, role } => {
+            let (lines, stale) = session.result.lines()?;
+            let lines = lines.iter().map(|line| line.to_vec()).collect();
+            (id, "result", role, Element::Outline { lines, tone: stale.then_some(Tone::Warning) })
+        }
         DisplayItemSpec::Snap { id, role, position, snap_kind } => {
             let kind = value(snap_kind).as_str().filter(|kind| *kind != "none")?.to_string();
             (id, "snap", role, Element::Snap { position: at(position)?, kind })
@@ -303,7 +327,7 @@ fn element<'s>(item: &'s DisplayItemSpec, env: &ExprEnv<'_>) -> Option<Shown<'s>
 
 fn shown<'s>(compiled: &Compiled<'s>, session: &CadEngagementScratch) -> Vec<Shown<'s>> {
     let pass = DefinitionPass::new(compiled.definitions());
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass), result: session.result.record() };
     let mut prompted = false;
     let mut offered = |item: &DisplayItemSpec| match item {
         DisplayItemSpec::Label { role, when, values, .. } if role.as_deref() == Some("prompt") => {
@@ -313,7 +337,7 @@ fn shown<'s>(compiled: &Compiled<'s>, session: &CadEngagementScratch) -> Vec<Sho
         }
         _ => true,
     };
-    compiled.display(&session.state).iter().filter(|item| offered(item)).filter_map(|item| element(item, &env)).collect()
+    compiled.display(&session.state).iter().filter(|item| offered(item)).filter_map(|item| element(item, &env, session)).collect()
 }
 
 fn filled_text(label: &LocalizedLabel, values: &[(&str, Amount)], terminology: Terminology, locale: Locale) -> String {
@@ -372,6 +396,12 @@ pub(crate) fn display_values(compiled: &Compiled<'_>, session: &CadEngagementScr
                 }
                 Element::Parts { parts, tone } => {
                     push("parts", DslValue::Array(parts.iter().map(PartBox::value).collect()));
+                    if let Some(tone) = tone {
+                        push("tone", text(tone.as_str().into()));
+                    }
+                }
+                Element::Outline { lines, tone } => {
+                    push("lines", DslValue::Array(lines.into_iter().map(|line| DslValue::Array(line.into_iter().map(point_value).collect())).collect()));
                     if let Some(tone) = tone {
                         push("tone", text(tone.as_str().into()));
                     }
@@ -467,6 +497,11 @@ fn snap_text(kind: &str) -> (Mark, [String; 2]) {
         "endpoint" => (Mark::Dot, "Endpoint", "Endpunkt"),
         "midpoint" => (Mark::Cross, "Midpoint", "Mittelpunkt"),
         "center" => (Mark::Ring, "Center", "Zentrum"),
+        "intersection" => (Mark::Cross, "Intersection", "Schnittpunkt"),
+        "quadrant" => (Mark::Dot, "Quadrant", "Quadrant"),
+        "perpendicular" => (Mark::Cross, "Perpendicular", "Lotpunkt"),
+        "tangent" => (Mark::Ring, "Tangent", "Tangentenpunkt"),
+        "nearest" => (Mark::Cross, "Nearest", "Nächster Punkt"),
         "edge" => (Mark::Cross, "Edge", "Kante"),
         "grid" => (Mark::Cross, "Grid", "Raster"),
         _ => (Mark::Ring, "Snap", "Fang"),
@@ -474,7 +509,7 @@ fn snap_text(kind: &str) -> (Mark, [String; 2]) {
     (mark, [en.into(), de.into()])
 }
 
-fn preview_item(kind: &str, role: &Option<String>, tone: Option<Tone>, fields: impl IntoIterator<Item = (&'static str, DslValue)>) -> DslValue {
+pub(super) fn preview_item(kind: &str, role: &Option<String>, tone: Option<Tone>, fields: impl IntoIterator<Item = (&'static str, DslValue)>) -> DslValue {
     let mut entries = vec![("kind".to_string(), DslValue::String(kind.into())), ("role".to_string(), role.clone().map_or(DslValue::Null, DslValue::String))];
     if let Some(tone) = tone.filter(|tone| *tone != Tone::Neutral) {
         entries.push(("tone".to_string(), DslValue::String(tone.token().into())));
@@ -544,6 +579,7 @@ pub(crate) fn viewport(compiled: &Compiled<'_>, session: &CadEngagementScratch, 
                     }
                 }
             }
+            Element::Outline { lines, tone } => preview.items.extend(lines.iter().flat_map(|line| line.windows(2)).map(|pair| segment(pair[0], pair[1], tone))),
             Element::Readout { .. } => {}
             Element::Markers { tags } => preview.annotations.extend(tags.iter().enumerate().map(|(at, (position, amount))| PreviewAnnotation::Label { id: format!("{id}-{at}"), anchor: *position, text: both(amount), tone: Tone::Neutral })),
             Element::Highlight { ids, .. } => {
@@ -563,6 +599,7 @@ pub(crate) fn viewport(compiled: &Compiled<'_>, session: &CadEngagementScratch, 
             }
         }
     }
+    super::ghost::draw(compiled, session, &mut preview);
     preview
 }
 

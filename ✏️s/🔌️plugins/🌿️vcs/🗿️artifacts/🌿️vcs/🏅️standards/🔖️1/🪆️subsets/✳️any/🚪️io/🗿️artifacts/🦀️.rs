@@ -7,6 +7,16 @@ pub mod import {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "../📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+                    pub mod table;
+                    #[path = "../📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                    pub mod graph;
+                }
+            }
+            #[path = "."]
             pub mod csv {
                 #[path = "."]
                 pub mod v_rfc4180 {
@@ -63,6 +73,16 @@ pub mod export {
     pub mod serializers {
         #[path = "."]
         pub mod artifacts {
+            #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "../📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+                    pub mod table;
+                    #[path = "../📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                    pub mod graph;
+                }
+            }
             #[path = "."]
             pub mod csv {
                 #[path = "."]

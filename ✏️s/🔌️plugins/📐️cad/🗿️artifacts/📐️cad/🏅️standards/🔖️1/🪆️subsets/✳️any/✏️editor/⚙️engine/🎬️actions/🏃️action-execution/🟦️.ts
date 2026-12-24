@@ -5,7 +5,7 @@ import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { assertActionAvailableInModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { Expr, ExprEnv, evalExpr, vec3OrNull } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
-import { admitCommitParams, refuseUnsupported, transformPoint } from "../../🗿️artifact/🏃️interaction-runtime/🎚️commit-params/🟦️.ts";
+import { admitCommitParams, hasCommitParams, refuseUnsupported, transformPoint } from "../../🗿️artifact/🏃️interaction-runtime/🎚️commit-params/🟦️.ts";
 import { capabilityActionSpecJson, ensureTypologyObjectFromCreateDiff } from "../../🧬️typology/🟦️.ts";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { dataLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
@@ -120,8 +120,15 @@ async function runCreateBox(params: Record<string, unknown>, ctx: { readonly ker
   return { diff: ctx.preview.boxModelDiff(box, solid), data: { solid } };
 }
 
+const COMMIT_TARGET_TABLES = [["solid", "solids"], ["shell", "shells"], ["face", "faces"], ["wire", "wires"], ["edge", "edges"], ["vertex", "vertices"], ["anchor", "anchors"]] as const;
+
+/** 🎯️ The targets a transform commits: picks as they are, and plain ids by the table of the model that holds them. */
+function commitTargets(raw: unknown, model: Model) {
+  return parseSelectionTargetsFromUnknown(Array.isArray(raw) ? raw.map((target) => (typeof target === "string" ? { kind: COMMIT_TARGET_TABLES.find(([, table]) => Object.prototype.hasOwnProperty.call(model[table], target))?.[0], id: target } : target)) : raw);
+}
+
 function transformDiff(params: Record<string, unknown>, ctx: { readonly model: Model; readonly preview: SpatialPreviewKernel }, copy: boolean): ModelDiff {
-  const targets = parseSelectionTargetsFromUnknown(params.targets ?? params.selection ?? params.seedTargets);
+  const targets = commitTargets(params.targets ?? params.selection ?? params.seedTargets, ctx.model);
   const from = vec3Param(params, "from", selectionTargetsCenter(ctx.model, targets, ctx.preview) ?? [0, 0, 0]);
   const rawTo = vec3Param(params, "to", vec3Param(params, "cursor", from));
   const to = ctx.preview.constrainMovePoint(from, rawTo, String(params.moveMode ?? params.mode ?? "free"), vec3Param(params, "cplaneNormal", [0, 0, 1]));
@@ -142,7 +149,7 @@ function transformDiff(params: Record<string, unknown>, ctx: { readonly model: M
 
 function geometricTransform(action: string, params: Record<string, unknown>, ctx: { readonly model: Model }): ActionResult {
   const admitted = admitCommitParams(action, params);
-  const targets = parseSelectionTargetsFromUnknown(params.targets);
+  const targets = commitTargets(params.targets, ctx.model);
   if (admitted.keepOriginal !== true) return { diff: vertexPositionsTransformDiff(ctx.model, targets, (point) => transformPoint(action, admitted, point)) };
   const added: VertexRecord[] = [];
   for (const id of collectTargetVertices(ctx.model, targets)) {
@@ -214,6 +221,39 @@ function anchorAction(params: Record<string, unknown>, ctx: { readonly model: Mo
   const anchor: AnchorRecord = { id: `anchor-${Math.random().toString(36).slice(2, 10)}` as AnchorRef, ...placement };
   return { diff: { anchors: { added: [anchor] } }, data: anchor };
 }
+
+/** 🙅️ The shipped commits this kernel cannot build, each with what it refuses in English and German. */
+export const UNBUILT_ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+  "annotation.aligned": ["aligned dimensions", "ausgerichtete Bemaßungen"],
+  "annotation.angular": ["angle dimensions", "Winkelbemaßungen"],
+  "annotation.linear": ["linear dimensions", "lineare Bemaßungen"],
+  "annotation.note": ["notes", "Notizen"],
+  "annotation.radial": ["radius dimensions", "Radiusbemaßungen"],
+  "array.grid": ["grid arrays", "Rasteranordnungen"],
+  "array.polar": ["polar arrays", "polare Anordnungen"],
+  "curve.ellipse": ["ellipses", "Ellipsen"],
+  "curve.helix": ["helices", "Schraubenlinien"],
+  "curve.offset": ["offset curves", "versetzte Kurven"],
+  "curve.ring": ["closed curve rings", "geschlossene Linienzüge"],
+  "curve.slot": ["slots", "Langlöcher"],
+  "measure.angle": ["angle measurements", "Winkelmessungen"],
+  "plane.fromFace": ["planes from a face", "Ebenen aus einer Fläche"],
+  "plane.threePoints": ["planes from three points", "Ebenen aus drei Punkten"],
+  "solid.cone": ["cones", "Kegel"],
+  "solid.draft": ["drafts", "Entformungsschrägen"],
+  "solid.offset": ["offset solids", "versetzte Körper"],
+  "solid.pipe": ["pipes", "Rohre"],
+  "solid.prism": ["prisms", "Prismen"],
+  "solid.pyramid": ["pyramids", "Pyramiden"],
+  "solid.revolve": ["solids of revolution", "Rotationskörper"],
+  "solid.shell": ["shells", "ausgehöhlte Körper"],
+  "solid.torus": ["tori", "Tori"],
+  "solid.tube": ["tubes", "Hohlzylinder"],
+  "surface.network": ["network surfaces", "Netzflächen"],
+  "surface.planar": ["planar surfaces", "ebene Flächen"],
+  "surface.sweep2": ["sweeps along two rails", "Sweeps entlang zweier Führungen"],
+  "surface.trim": ["trimmed surfaces", "getrimmte Flächen"],
+};
 
 function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
   return [
@@ -362,8 +402,9 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
     { id: "curve.interpolate", run: (params, ctx) => curveAction("curve.interpolate", params, ctx) },
     { id: "surface.loft", run: loftAction },
     { id: "surface.sweep1", run: sweepAction },
-    { id: "surface.sweep2", run: (params) => (admitCommitParams("surface.sweep2", params), refuseUnsupported("sweeps along two rails", "Sweeps entlang zweier Führungen")) },
-    { id: "surface.network", run: (params) => (admitCommitParams("surface.network", params), refuseUnsupported("network surfaces", "Netzflächen")) },
+    ...Object.entries(UNBUILT_ACTIONS).map(
+      ([id, [en, de]]): ActionDef => ({ id, run: (params) => (hasCommitParams(id) && admitCommitParams(id, params), refuseUnsupported(en, de)) }),
+    ),
     {
       id: "measure.vertexDistance",
       run: async (params, ctx) => {

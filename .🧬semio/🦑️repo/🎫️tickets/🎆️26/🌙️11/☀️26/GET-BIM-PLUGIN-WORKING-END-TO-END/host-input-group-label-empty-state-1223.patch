@@ -1,0 +1,670 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🧰️utilities-commands-and-tools/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🧰️utilities-commands-and-tools/🦀️.rs
+@@ -20,8 +20,12 @@
+     #[serde(skip_serializing_if = "Option::is_none")]
+     #[value(skip_serializing_if = "Option::is_none")]
+     pub group: Option<String>,
++    /// 🏷️ What people read for `group`; one utility of a group declaring it is enough.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     #[value(skip_serializing_if = "Option::is_none")]
++    pub group_label: Option<LocalizedLabel>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    #[value(skip_serializing_if = "Option::is_none")]
+     pub keys: Option<String>,
+     /// 🖱️ CSS/winit cursor name applied to the window body while this utility is active.
+     #[serde(skip_serializing_if = "Option::is_none")]
+@@ -46,7 +50,7 @@
+ impl UtilityDefinition {
+     /// 🔐️ A utility with sensible defaults (no group/keys/cursor/category/run, gates actions while active).
+     pub fn new(id: impl Into<String>, label: impl Into<LocalizedLabel>, icon_id: impl Into<IconName>) -> Self {
+-        Self { id: id.into(), label: label.into(), icon_id: icon_id.into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None }
++        Self { id: id.into(), label: label.into(), icon_id: icon_id.into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None }
+     }
+ }
+ //#endregion 🔖️Utilities
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json
+@@ -142,6 +142,9 @@
+         "group": {
+           "type": "string"
+         },
++        "groupLabel": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json#/$defs/LocalizedLabel"
++        },
+         "keys": {
+           "type": "string",
+           "minLength": 1
+--- a/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
+@@ -1505,7 +1505,11 @@
+ /**
+  * 🧺️ Visual ribbon collection this utility groups into; `None` = a flat top-level ribbon entry.
+  */
+-group?: string, keys?: string,
++group?: string,
++/**
++ * 🏷️ What people read for `group`; one utility of a group declaring it is enough.
++ */
++groupLabel?: unknown, keys?: string,
+ /**
+  * 🖱️ CSS/winit cursor name applied to the window body while this utility is active.
+  */
+--- a/🧰️framework/🔨️modules/🧬️schema/📽️projection/📖️rows-t-z/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/📽️projection/📖️rows-t-z/🦀️.rs
+@@ -481,7 +481,11 @@
+ /**
+  * 🧺️ Visual ribbon collection this utility groups into; `None` = a flat top-level ribbon entry.
+  */
+-group?: string, keys?: string,
++group?: string,
++/**
++ * 🏷️ What people read for `group`; one utility of a group declaring it is enough.
++ */
++groupLabel?: unknown, keys?: string,
+ /**
+  * 🖱️ CSS/winit cursor name applied to the window body while this utility is active.
+  */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx
+@@ -71,20 +71,20 @@
+   return resolved;
+ }
+ 
+-/** 🧰️ Resolves a `UtilityDefinition.group` id's display label: the app's own `groupLabels` overlay first, then the shared `ui.ribbon.parent.*` chrome vocabulary for known category ids ({@link ribbonParentLabel}), else the raw id. */
+-function resolveUtilityGroupLabel(group: string, appLabelsOverlay: PluginAppLabelsOverlay): string {
+-  return resolveAppLabel(appLabelsOverlay, "group", group, ribbonParentLabel(group) ?? group);
++/** 🧰️ Resolves a `UtilityDefinition.group` id's display label: the app's own `groupLabels` overlay first, then the manifest's `groupLabel`, then the shared `ui.ribbon.parent.*` chrome vocabulary for known category ids ({@link ribbonParentLabel}), else the raw id. */
++function resolveUtilityGroupLabel(group: string, declared: string, appLabelsOverlay: PluginAppLabelsOverlay): string {
++  return resolveAppLabel(appLabelsOverlay, "group", group, declared || (ribbonParentLabel(group) ?? group));
+ }
+ 
+ /** 🧰️ One `UtilityDefinition` → the lean `DerivedUtilitySpec` consumed by {@link deriveUtilityNodes}, resolving the label (and, for grouped utilities, the group label) through the app's locale/terminology overlay. `UtilityDefinition.label` is a manifest `LocalizedLabel` field. */
+-function utilityDefinitionToSpec(utility: UtilityDefinition, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string): DerivedUtilitySpec {
++function utilityDefinitionToSpec(utility: UtilityDefinition, declaredGroupLabel: unknown, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string): DerivedUtilitySpec {
+   return {
+     id: utility.id,
+     label: resolveAppLabel(appLabelsOverlay, "utility", utility.id, resolveManifestLabel(utility.label, terminology, locale)),
+     iconId: utility.iconId,
+     shortcut: (utility.keys ? formatKeybindingShortcut(utility.keys) : "") || undefined,
+     group: utility.group ?? undefined,
+-    groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, appLabelsOverlay) : undefined,
++    groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, resolveManifestLabel(declaredGroupLabel, terminology, locale), appLabelsOverlay) : undefined,
+     category: utility.category ?? "utilities",
+   };
+ }
+@@ -122,7 +122,7 @@
+   return tagSetActiveUtilityWindow(
+     deriveUtilityNodes(
+       app.controllerId,
+-      utilities.map((utility) => utilityDefinitionToSpec(utility, appLabelsOverlay, terminology, locale)),
++      utilities.map((utility) => utilityDefinitionToSpec(utility, utilities.find((other) => other.group === utility.group && other.groupLabel !== undefined)?.groupLabel, appLabelsOverlay, terminology, locale)),
+       (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
+     ),
+     windowId,
+--- a/🧰️framework/🔨️modules/🖱️ui/📜️declaration/📐️layout/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/📜️declaration/📐️layout/🦀️.rs
+@@ -158,6 +158,7 @@
+         pub label: String,
+         pub icon_id: IconName,
+         pub group: Option<String>,
++        pub group_label: Option<String>,
+         pub category: Option<UtilityCategory>,
+     }
+ 
+@@ -191,12 +192,13 @@
+                         }
+                     } else {
+                         group_positions.insert(group.clone(), nodes.len());
++                        let label = utilities.iter().filter(|other| other.group.as_ref() == Some(group)).find_map(|other| other.group_label.clone()).unwrap_or_else(|| group.clone());
+                         nodes.push(UtilityNode::Collection {
+                             id: format!("group:{group}"),
+                             icon_id: utility.icon_id,
+-                            label: Some(group.clone()),
++                            label: Some(label.clone()),
+                             text: None,
+-                            title: Some(group.clone()),
++                            title: Some(label),
+                             order: None,
+                             disabled: None,
+                             category: utility.category,
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-utilities-utility-node-wire-format/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-utilities-utility-node-wire-format/🦀️.rs
+@@ -19,7 +19,7 @@
+     }
+ 
+     fn spec(id: &str, group: Option<&str>) -> DerivedUtilitySpec {
+-        DerivedUtilitySpec { id: id.into(), label: id.to_uppercase(), icon_id: IconName::CircleDot, group: group.map(str::to_string), category: None }
++        DerivedUtilitySpec { id: id.into(), label: id.to_uppercase(), icon_id: IconName::CircleDot, group_label: None, group: group.map(str::to_string), category: None }
+     }
+ 
+     #[semio_framework_async_macros::async_test]
+@@ -45,6 +45,15 @@
+     }
+ 
+     #[semio_framework_async_macros::async_test]
++    async fn derive_utility_nodes_names_a_group_by_its_declared_label() {
++        let named = DerivedUtilitySpec { group_label: Some("Shapes".into()), ..spec("rect", Some("shapes")) };
++        match &derive_utility_nodes("ctrl", &[spec("line", Some("shapes")), named], None)[0] {
++            UtilityNode::Collection { label, title, .. } => assert_eq!((label.as_deref(), title.as_deref()), (Some("Shapes"), Some("Shapes"))),
++            other => panic!("expected collection, got {other:?}"),
++        }
++    }
++
++    #[semio_framework_async_macros::async_test]
+     async fn derive_utility_nodes_groups_shared_group_into_one_collection() {
+         let nodes = derive_utility_nodes("ctrl", &[spec("select", None), spec("line", Some("shapes")), spec("rect", Some("shapes"))], None);
+         assert_eq!(nodes.len(), 2, "one ungrouped toggle + one shapes collection");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧰️window-actions-and-commands/🦀️.rs
+@@ -62,6 +62,7 @@
+                 label: utility.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string(),
+                 icon_id: utility.icon_id.clone(),
+                 group: utility.group.clone(),
++                group_label: utility.group_label.as_ref().map(|label| label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string()),
+                 category: utility.category,
+             })
+             .collect();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧰️fixtures/🐚️shell/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧰️fixtures/🐚️shell/🦀️.rs
+@@ -158,8 +158,8 @@
+     app.id = "pane-fixture".into();
+     app.controller_id = "pane.controller".into();
+     app.utilities = vec![
+-        UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
+-        UtilityDefinition { id: "pane.brush".into(), label: LocalizedLabel::data("Brush"), icon_id: "brush".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
++        UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
++        UtilityDefinition { id: "pane.brush".into(), label: LocalizedLabel::data("Brush"), icon_id: "brush".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
+     ];
+     let window = |instance: &str, title: &str, size: f64| WindowLayoutNode::Stack {
+         size: Some(size),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎬️wgpu-window-actions-search-panes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎬️wgpu-window-actions-search-panes/🦀️.rs
+@@ -275,7 +275,7 @@
+ 
+     let mut shell = actions_shell();
+     let session = shell.docs.session.as_mut().expect("a session");
+-    session.app.utilities.push(UtilityDefinition { id: "pane.gate".into(), label: LocalizedLabel::data("Gate"), icon_id: "lock".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None });
++    session.app.utilities.push(UtilityDefinition { id: "pane.gate".into(), label: LocalizedLabel::data("Gate"), icon_id: "lock".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None });
+     shell.windows.active_utility_by_window.insert("pane-top".into(), "pane.gate".into());
+     let node = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("a body");
+     let UiNode::Stack(stack) = &node else { panic!("stack") };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🦀️.rs
+@@ -104,12 +104,29 @@
+ }
+ //#endregion 🔖️Registry
+ 
++/// 🗂️ The ribbon groups of the registry and what people read for each.
++pub static GROUPS: &[(&str, LabelOf)] = &[
++    ("analysis", |labels| labels.utility_group_analysis),
++    ("select", |labels| labels.utility_group_select),
++    ("structure", |labels| labels.utility_group_structure),
++    ("openings", |labels| labels.utility_group_openings),
++    ("circulation", |labels| labels.utility_group_circulation),
++    ("components", |labels| labels.utility_group_components),
++    ("spaces", |labels| labels.utility_group_spaces),
++    ("modify", |labels| labels.utility_group_modify),
++    ("annotate", |labels| labels.utility_group_annotate),
++    ("sheet", |labels| labels.utility_group_sheet),
++];
++
+ //#region 🔖️Projection
+ /// 🧱️ The manifest definitions of every utility.
+ pub fn definitions() -> Vec<UtilityDefinition> {
+     UTILITIES
+         .iter()
+-        .map(|row| UtilityDefinition { group: row.group.map(Into::into), keys: row.keys.map(Into::into), allows_actions_while_active: true, ..UtilityDefinition::new(row.id, BimLabels::localized(row.label), row.icon) })
++        .map(|row| {
++            let group_label = row.group.and_then(|group| GROUPS.iter().find(|(id, _)| *id == group)).map(|(_, label)| BimLabels::localized(*label));
++            UtilityDefinition { group: row.group.map(Into::into), group_label, keys: row.keys.map(Into::into), allows_actions_while_active: true, ..UtilityDefinition::new(row.id, BimLabels::localized(row.label), row.icon) }
++        })
+         .collect()
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -120,6 +120,8 @@
+     option_location_core: "Core centre", "Kernmitte";
+     option_create_type: "Create {name}", "{name} anlegen";
+     action_start_ground_floor: "Start with a ground floor", "Mit einem Erdgeschoss beginnen";
++    action_load_example: "Load an example", "Beispiel laden";
++    action_open_file: "Open a file", "Datei öffnen";
+     action_add_storey_above: "Add storey above", "Geschoss darüber anlegen";
+     option_no_type: "{name}: none yet, a default one is made with the first element", "{name}: noch keiner vorhanden, beim ersten Bauteil entsteht ein Standard";
+     measure_snapping: "Snapping", "Fang";
+@@ -240,6 +242,16 @@
+     utility_text_note: "Text", "Text";
+     utility_leader: "Leader", "Hinweislinie";
+     utility_sweep: "Wall sweep", "Wandprofil";
++    utility_group_analysis: "Analysis", "Analyse";
++    utility_group_select: "Select", "Auswahl";
++    utility_group_structure: "Structure", "Tragwerk";
++    utility_group_openings: "Openings", "Öffnungen";
++    utility_group_circulation: "Circulation", "Erschließung";
++    utility_group_components: "Components", "Bauteile";
++    utility_group_spaces: "Rooms", "Räume";
++    utility_group_modify: "Modify", "Ändern";
++    utility_group_annotate: "Annotate", "Beschriften";
++    utility_group_sheet: "Sheet", "Blatt";
+ 
+     kind_wall_sweep: "Wall sweep", "Wandprofil";
+     kind_support: "Support", "Auflager";
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json
+@@ -0,0 +1,50 @@
++{
++  "utilities": [
++    {
++      "id": "line",
++      "label": {
++        "native": {
++          "en": "Line",
++          "de": "Linie"
++        },
++        "reuse": {
++          "en": "Line",
++          "de": "Linie"
++        }
++      },
++      "iconId": "minus",
++      "group": "shapes",
++      "allowsActionsWhileActive": false
++    },
++    {
++      "id": "rect",
++      "label": {
++        "native": {
++          "en": "Rectangle",
++          "de": "Rechteck"
++        },
++        "reuse": {
++          "en": "Rectangle",
++          "de": "Rechteck"
++        }
++      },
++      "iconId": "square",
++      "group": "shapes",
++      "groupLabel": {
++        "native": {
++          "en": "Shapes",
++          "de": "Formen"
++        },
++        "reuse": {
++          "en": "Shapes",
++          "de": "Formen"
++        }
++      },
++      "allowsActionsWhileActive": false
++    }
++  ],
++  "groupLabel": {
++    "en": "Shapes",
++    "de": "Formen"
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏭️registry-utilities/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏭️registry-utilities/🟦️.ts
+@@ -8,6 +8,7 @@
+ import { type ReactElement } from "react";
+ import { hostArmedViewContext, windowViewContext } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
+ import Ajv2020 from "ajv";
++import utilityGroupLabelFixture from "../../../../../../../🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json";
+ import labelResolutionFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🔣️label-resolution.json";
+ import * as THREE from "three";
+ import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
+@@ -26,6 +27,13 @@
+     { id: "erase", label: "Erase", iconId: "eraser", group: "paint", category: "utilities", allowsActionsWhileActive: false },
+   ];
+   const app = { controllerId: "draw", utilities } satisfies Pick<AppDefinition, "controllerId" | "utilities">;
++
++  it.each(["en", "de"] as const)("names a utility group by the declared group label in %s", (locale) => {
++    const declared = utilityGroupLabelFixture.utilities as unknown as UtilityDefinition[];
++    const nodes = resolveUtilityNodes({ controllerId: "draw", utilities: declared }, { utilities: [] } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
++    const group = nodes.find((node) => node.id === "group:shapes");
++    expect(group && group.kind === "collection" ? group.label : undefined).toBe(utilityGroupLabelFixture.groupLabel[locale]);
++  });
+ 
+   it("resolveUtilities scopes to the window kind's refs, falling back to all app utilities when unset", () => {
+     expect(resolveUtilities(app, { utilities: ["brush"] } as Pick<AppWindowKindDefinition, "utilities">).map((t) => t.id)).toEqual(["brush"]);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -1,5 +1,7 @@
+ //! 🧰️ BIM editor kit: the UI admission helpers every taxonomy node shares, the id mint, and the window-config declaration macro.
+ 
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_plugin::tree_item_with_action;
+ use semio_plugin::ActionId;
+ use semio_plugin::BuiltNode;
+@@ -218,8 +220,28 @@
+ pub fn gesture_record(running: bool, cycles: bool) -> Option<DslValue> {
+     let flags: Vec<(String, DslValue)> = [("gesture", running), ("gestureCycle", cycles)].into_iter().filter(|(_, held)| *held).map(|(key, _)| (key.to_string(), DslValue::Bool(true))).collect();
+     (!flags.is_empty()).then(|| DslValue::object([("id".to_string(), text("meta:gesture")), ("role".to_string(), text("meta"))].into_iter().chain(flags)))
++}
++
++/// 🈳️ The meta record of a canvas with nothing to show: the host draws `message` centred over the canvas and one button per start, each an action of the app (or `loadExample`) with its label and arguments.
++pub fn empty_record(message: &str, starts: Vec<(&str, &str, Option<DslValue>)>) -> DslValue {
++    DslValue::object([("id".to_string(), text("meta:empty")), ("role".to_string(), text("meta")), ("emptyState".to_string(), empty_state(message, starts))])
++}
++
++/// 🫙️ What a surface with nothing to show says, with one button per start: the `emptyState` of a canvas meta record or of a 3D scene's selection.
++pub fn empty_state(message: &str, starts: Vec<(&str, &str, Option<DslValue>)>) -> DslValue {
++    let actions = starts.into_iter().map(|(action, label, args)| DslValue::object([("action".to_string(), text(action)), ("label".to_string(), text(label))].into_iter().chain(args.map(|args| ("args".to_string(), args)))));
++    DslValue::object([("message".to_string(), text(message)), ("actions".to_string(), DslValue::Array(actions.collect()))])
+ }
+ 
++/// 🌱️ What a model without storeys offers to begin with: a ground floor, an example or a file.
++pub fn model_starts<'a>(snapshot: &ModelSnapshot, labels: &'a BimLabels) -> Vec<(&'a str, &'a str, Option<DslValue>)> {
++    if !snapshot.storeys.is_empty() {
++        return Vec::new();
++    }
++    let storey = DslValue::object([("kind".to_string(), DslValue::String("storey".to_string()))]);
++    vec![("createEntity", labels.action_start_ground_floor.as_str(), Some(storey)), ("loadExample", labels.action_load_example.as_str(), None), ("openArtifactFile", labels.action_open_file.as_str(), None)]
++}
++
+ /// 🖼️ Publishes the records as the window's canvas surface, framed on `bounds` until the author has navigated.
+ pub fn canvas_surface(surface_id: &str, viewport: store::Viewport2d, framing: Option<semio_plugin::Canvas2dFraming>, records: &[DslValue], name: &str) -> UiAssemblyResult<BuiltNode> {
+     canvas_surface_json(surface_id, viewport, framing, semio_framework_pack_json::to_json_string(&records.to_vec()), name)
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+@@ -9,7 +9,7 @@
+ 
+ use crate::editor::bim::kit::{element_extent, element_storey, levels_of, visible_in_options, Shown};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{meta_record, text_record, Colour, Ink, Medium};
++use crate::editor::bim::kit::{empty_record, meta_record, model_starts, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanLinework, PlanVertex};
+@@ -197,19 +197,22 @@
+     })
+ }
+ 
+-/// 🧱️ The layer of `linework`, or of the empty text when the window shows no view.
+-fn layer_of(linework: Option<PlanLinework>, empty: bool, labels: &BimLabels) -> StaticLayer {
++/// 🈳️ The empty state of a plan without a view; a model without storeys also offers to start one, load an example or open a file.
++pub fn empty_plan(snapshot: &ModelSnapshot, labels: &BimLabels) -> DslValue {
++    empty_record(labels.empty_plan.as_str(), model_starts(snapshot, labels))
++}
++
++/// 🧱️ The layer of `linework`, closed by the `empty` state of a window that shows no view.
++fn layer_of(linework: Option<PlanLinework>, empty: Option<DslValue>) -> StaticLayer {
+     let mut records = linework.as_ref().map_or_else(Vec::new, |plan| semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, &[], Medium::Screen));
+-    if empty {
+-        records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0)));
+-    }
++    records.extend(empty);
+     let bounds = linework.as_ref().and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
+     StaticLayer { items: items_of(&records), bounds, linework }
+ }
+ 
+ /// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options.
+ pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, labels: &BimLabels) -> StaticLayer {
+-    layer_of(shown_linework(snapshot, inference, config), active_view(snapshot, config).is_none(), labels)
++    layer_of(shown_linework(snapshot, inference, config), active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))
+ }
+ 
+ /// ♻️ [`static_layer`], or `kept` itself when the shown linework is what it was built from, so an edit that draws nothing encodes nothing.
+@@ -217,7 +220,7 @@
+     let linework = shown_linework(snapshot, inference, config);
+     match kept {
+         Some(kept) if linework.is_some() && kept.linework == linework => kept,
+-        _ => std::sync::Arc::new(layer_of(linework, active_view(snapshot, config).is_none(), labels)),
++        _ => std::sync::Arc::new(layer_of(linework, active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))),
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
+@@ -8,7 +8,7 @@
+ pub mod pick;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
++use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, empty_record, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -76,7 +76,7 @@
+     let mut records = vec![meta_record(utility)];
+     match drawing {
+         Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[], Medium::Screen)),
+-        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0))),
++        None => records.push(empty_record(labels.empty_section.as_str(), Vec::new())),
+     }
+     records
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs
+@@ -6,7 +6,7 @@
+ pub mod config;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{canvas_surface_json, meta_record, path, path_record, text_record, Paint, Colour, Ink, Medium};
++use crate::editor::bim::kit::{canvas_surface_json, empty_record, meta_record, path, path_record, text_record, Paint, Colour, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
+@@ -154,7 +154,7 @@
+ pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
+     let mut records = vec![meta_record(utility)];
+     let Some(layout) = layout else {
+-        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, Colour::Ink(Ink::Muted, 1.0)));
++        records.push(empty_record(labels.empty_sheet.as_str(), Vec::new()));
+         return records;
+     };
+     let paper = PaperRect { x: 0.0, y: 0.0, width: layout.width, height: layout.height };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs
+@@ -90,8 +90,8 @@
+     let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference::default();
+     for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
+         let found = records(None, &inference, &[], "select", labels);
+-        let text = found.iter().find(|record| record.get("id").and_then(DslValue::as_str) == Some("empty")).expect("the empty text");
+-        assert_eq!(text.get("text").and_then(|row| row.get("content")).and_then(DslValue::as_str), Some(labels.empty_sheet.as_str()));
++        let state = found.iter().find_map(|record| record.get("emptyState")).expect("the empty state");
++        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_sheet.as_str()));
+     }
+     assert_ne!(BimLabels::NATIVE_EN.empty_sheet.as_str(), BimLabels::NATIVE_DE.empty_sheet.as_str());
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🧪️tests/🔬️unit/🦀️.rs
+@@ -26,7 +26,7 @@
+ #[allow(unused_imports)]
+ use semio_plugin::WindowOptions;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig;
+-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, highlights, render, pick, pixel_to_model, PlanPick};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, highlights, render, pick, pixel_to_model, empty_plan, static_layer, static_layer_over, PlanPick};
+ 
+ fn demo() -> (ModelSnapshot, ModelInference) {
+     let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+@@ -50,6 +50,28 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn a_model_without_storeys_states_its_empty_state_with_three_starts_in_both_languages() {
++    for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
++        let record = empty_plan(&ModelSnapshot::default(), labels);
++        let state = record.get("emptyState").expect("the empty state");
++        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_plan.as_str()));
++        let actions = state.get("actions").and_then(DslValue::as_array).expect("the starts");
++        let named: Vec<(&str, &str)> = actions.iter().filter_map(|row| Some((row.get("action")?.as_str()?, row.get("label")?.as_str()?))).collect();
++        assert_eq!(named, [("createEntity", labels.action_start_ground_floor.as_str()), ("loadExample", labels.action_load_example.as_str()), ("openArtifactFile", labels.action_open_file.as_str())]);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_kept_empty_layer_gives_way_as_soon_as_the_model_has_a_plan_view() {
++    let labels = &BimLabels::NATIVE_EN;
++    let empty = std::sync::Arc::new(static_layer(&ModelSnapshot::default(), &ModelInference::default(), &ground(), labels));
++    let (snapshot, inference) = demo();
++    let drawn = static_layer_over(Some(empty.clone()), &snapshot, &inference, &ground(), labels);
++    assert_ne!(drawn, empty);
++    assert_eq!(*drawn, static_layer(&snapshot, &inference, &ground(), labels), "nothing of the empty state is left");
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn the_plan_paints_the_linework_of_its_view() {
+     let (snapshot, inference) = demo();
+     let plan = &inference.view_linework["v-plan-st-ground"].lines;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -8,6 +8,7 @@
+     empty_library: "The library is empty", "Die Bibliothek ist leer";
+     empty_schedule: "No quantities yet", "Noch keine Mengen";
+     empty_plan: "No plan yet: draw with any tool, or press Start with a ground floor", "Noch kein Grundriss: mit einem Werkzeug zeichnen oder „Mit einem Erdgeschoss beginnen“ drücken";
++    empty_model: "No model yet: start with a ground floor, an example or a file", "Noch kein Modell: mit einem Erdgeschoss, einem Beispiel oder einer Datei beginnen";
+     empty_section: "No section or elevation yet: draw one in the plan with Draw section or Draw elevation", "Noch kein Schnitt und keine Fassade: im Grundriss mit „Schnitt zeichnen“ oder „Ansicht zeichnen“ anlegen";
+     sheet_pick_only: "Sheets select viewports and notes only", "Auf Plänen lassen sich nur Ansichtsfenster und Notizen wählen";
+     sheet_pick_reason: "Select elements in a plan, section, elevation or 3D window", "Bauteile in einem Grundriss-, Schnitt-, Fassaden- oder 3D-Fenster wählen";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
+@@ -15,7 +15,7 @@
+ #[path = "🌡️envelope/🦀️.rs"]
+ pub mod envelope;
+ 
+-use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown};
++use crate::editor::bim::kit::{empty_state, model_starts, element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+@@ -192,7 +192,7 @@
+ }
+ 
+ /// 🖱️ Arms the host's 3D pointer work on the floor of the storey the window draws on, the same height the preview floats over: while the utility draws (`armed`) every press and drag goes to the app; under the select utility only a press on an element of the selection does, everything else orbits.
+-fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool) {
++fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, empty: Option<&DslValue>) {
+     let storey = world_storey(snapshot, &config.isolated_storey);
+     let plane = semio_plugin::World3dWorkingPlane::horizontal(inference.storey_levels.get(&storey).map_or(0.0, |level| level.elevation));
+     scene.selection_json = if armed { semio_plugin::world3d_selection_json_engaged(&scene.selection_json, &plane, true) } else { semio_plugin::world3d_selection_json_engaged_on_selection(&scene.selection_json, &plane) };
+@@ -201,6 +201,14 @@
+             scene.selection_json = format!("{open},\"{key}\":true}}");
+         }
+     }
++    if let Some((open, empty)) = scene.selection_json.strip_suffix('}').zip(empty) {
++        scene.selection_json = format!("{open},\"emptyState\":{}}}", semio_framework_pack_json::to_json_string(empty));
++    }
++}
++
++/// 🈳️ The empty state of the 3D window: a model without storeys says so and offers its starts.
++pub fn empty_world(snapshot: &ModelSnapshot, labels: &BimLabels) -> Option<DslValue> {
++    snapshot.storeys.is_empty().then(|| empty_state(labels.empty_model.as_str(), model_starts(snapshot, labels)))
+ }
+ 
+ /// 🎬️ The world scene of the model: camera, meshes, instances, selection and the interaction domain the host dispatches picks into.
+@@ -282,18 +290,18 @@
+ 
+ /// 🧊️ Renders the world window.
+ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    render_over(snapshot, inference, config, selection, hover, revision, locale, &Preview::default(), false, false)
++    render_over(snapshot, inference, config, selection, hover, revision, locale, &Preview::default(), false, false, None)
+ }
+ 
+ /// 🧊️ [`render`] with the marks of the gesture in progress painted over the model and, while `armed`, the 3D pointer work of a drawing utility. Without window resources every mesh travels inline.
+-pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, armed: bool, cycles: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+     let mut scene = scene_over(snapshot, inference, config, selection, hover, revision, preview);
+-    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles);
++    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, empty);
+     semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
+ }
+ /// 🚚️ Renders the addressed world through bounded window resource pages.
+-pub fn render_over_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, armed: bool, cycles: bool, requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    render_pages(&pages_over(snapshot, inference, config, selection, hover, revision, preview, armed, cycles, None, &mut MeshCache::default(), requests.window_id)?, locale, requests)
++pub fn render_over_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>, requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++    render_pages(&pages_over(snapshot, inference, config, selection, hover, revision, preview, armed, cycles, empty, None, &mut MeshCache::default(), requests.window_id)?, locale, requests)
+ }
+ //#endregion 🔖️Scene
+ 
+@@ -397,11 +405,12 @@
+     framing: u32,
+     armed: bool,
+     cycles: bool,
++    empty: Option<DslValue>,
+ }
+ 
+ impl SceneKey {
+-    pub fn of(revision: [u8; 32], config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], framing: u32, preview: &Preview, armed: bool, cycles: bool) -> Self {
+-        Self { revision, config: config.clone(), selection: selection.to_vec(), hover: hover.to_vec(), preview: preview.clone(), framing, armed, cycles }
++    pub fn of(revision: [u8; 32], config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], framing: u32, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>) -> Self {
++        Self { revision, config: config.clone(), selection: selection.to_vec(), hover: hover.to_vec(), preview: preview.clone(), framing, armed, cycles, empty: empty.cloned() }
+     }
+ }
+ 
+@@ -410,9 +419,9 @@
+ 
+ /// 🧊️ Builds the scene of the window [`scene_cached`] describes and splits it, with the mesh content it names, into resource pages once.
+ #[allow(clippy::too_many_arguments)]
+-pub fn pages_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, preview: &Preview, armed: bool, cycles: bool, committed: Option<[u8; 32]>, cache: &mut MeshCache, window_id: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>> {
++pub fn pages_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>, committed: Option<[u8; 32]>, cache: &mut MeshCache, window_id: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>> {
+     let (mut scene, content) = scene_cached(snapshot, inference, config, selection, hover, revision, preview, committed, cache)?;
+-    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles);
++    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, empty);
+     semio_plugin::prepare_scene_pages_with_content(SURFACE_ID, scene, content, window_id)
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -163,14 +163,15 @@
+             let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&format!("{}{}", config.isolated_storey, config.projection.kind));
+             let armed = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility);
+             let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::tab_cycles(snapshot, elements, utility, preview);
++            let empty = world::empty_world(snapshot, labels);
+             let body = match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
+                 Some(requests) => {
+                     let committed = doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| operation.canonical_base_revision);
+-                    let key = committed.map(|committed| world::SceneKey::of(committed, &config, elements, hover, revision, preview, armed, cycles));
+-                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, committed, meshes, requests.window_id))?;
++                    let key = committed.map(|committed| world::SceneKey::of(committed, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref()));
++                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref(), committed, meshes, requests.window_id))?;
+                     world::render_pages(&pages, view_state.locale, &requests)
+                 }
+-                None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, armed, cycles),
++                None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, armed, cycles, empty.as_ref()),
+             }?;
+             semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::with_switcher(snapshot, inference, &config.selected_options, &config.workset_visibility, labels, &windows(), body)
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -161,14 +161,14 @@
+             let framing = if is("framing") { 2 } else { 1 };
+             let armed = is("armed");
+             let committed = [if is("revision") { 8 } else { 7 }; 32];
+-            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false);
++            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false, None);
+             let mut built = false;
+             let pages = world_pages(Some(&owner), "window", Some(key), |meshes| {
+                 built = true;
+-                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, Some(committed), meshes, "window")
++                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, None, Some(committed), meshes, "window")
+             }).expect("world pages");
+             let published = world::render_pages(&pages, Locale::En, &requests).expect("published");
+-            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, &requests).expect("uncached");
++            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, None, &requests).expect("uncached");
+             assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "world {input}");
+             built
+         };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🧪️tests/🔬️unit/🦀️.rs
+@@ -26,6 +26,7 @@
+ use protocol::Inference;
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene_cached, scene_over, MeshCache, MeshCensus};
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::empty_world;
+ use serde_json::Value;
+ 
+ fn demo() -> (ModelSnapshot, ModelInference) {
+@@ -195,3 +196,13 @@
+     assert_eq!(drawn("planned").len(), 4, "an unknown key filters nothing instead of hiding the model");
+     assert_eq!(view_phase(&BimWorldWindowConfig { view_phase: "Demolished".into(), ..BimWorldWindowConfig::default() }), ViewPhase::Demolished);
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn a_model_without_storeys_states_its_empty_state_in_the_3d_window_in_both_languages() {
++    for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
++        let state = empty_world(&ModelSnapshot::default(), labels).expect("the empty state");
++        assert_eq!(state.get("message").and_then(DslValue::as_str), Some(labels.empty_model.as_str()));
++        assert_eq!(state.get("actions").and_then(DslValue::as_array).map(|actions| actions.len()), Some(3));
++    }
++    assert!(empty_world(&demo().0, &BimLabels::NATIVE_EN).is_none());
++}

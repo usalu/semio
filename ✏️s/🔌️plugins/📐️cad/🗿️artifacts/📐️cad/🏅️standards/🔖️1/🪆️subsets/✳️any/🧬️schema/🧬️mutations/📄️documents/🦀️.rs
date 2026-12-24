@@ -1,4 +1,4 @@
-//! 📄️ CAD child-document collection mutations: create and delete drawing and brep children.
+//! 📄️ CAD child-document collection mutations: create and delete drawing and brep children, and the annotation and construction plane lists.
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -28,4 +28,14 @@ pub mod delete_drawing {
     #[path = "../🧹delete-drawing/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
+#[path = "../🗒️create-annotation/🦀️.rs"]
+pub mod create_annotation;
+#[path = "../🖍️replace-annotation/🦀️.rs"]
+pub mod replace_annotation;
+#[path = "../🚮delete-annotation/🦀️.rs"]
+pub mod delete_annotation;
+#[path = "../🛬create-construction-plane/🦀️.rs"]
+pub mod create_construction_plane;
+#[path = "../🛫delete-construction-plane/🦀️.rs"]
+pub mod delete_construction_plane;
 //#endregion 🧩️Modules

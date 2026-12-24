@@ -23,6 +23,9 @@ pub use hubs::{scene_frames_image, scene_from_hub_image, scene_from_hub_mesh, sc
 #[path="🔣️json/🦀️.rs"]
 pub mod remodeling_json;
 
+#[path = "🔀️exchange/🦀️.rs"]
+pub mod exchange;
+
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::durable_remodeling_asset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::image_asset_child_handle;
@@ -53,10 +56,10 @@ use semio_s_artifact_stdio_semio_image_import::deserializers::artifacts::png::v1
 use {semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba, SemioUv}, semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioImageFrame, SemioImageSnapshot}, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::las::v1_0::any::SemioMeshToLas, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::ply::v1_0::any::SemioMeshToPly, semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMaterial, SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTexture, SemioTopology}};
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]
+    semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::REMODELING_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]
+    semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::REMODELING_EXPORT_STDIO_KINDS
 }
 
 //#region 🔖️Exporters

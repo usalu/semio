@@ -1,7 +1,4 @@
-/** 🔎️ Trinity Rewriting editor — Jack window: typed twin of `build_text_editor_scene`'s boundary,
- * showing the compiled jack query for this rewrite rule. Read-only (no `on_change`/`commit`
- * wiring on the Rust side); `occurrencesJson` deliberately absent — the trinity-wide gap this
- * window's own doc comment documents (`ArtifactApp::render` has no `InteractionView` yet). */
+/** 🔎️ Trinity Rewriting editor — Jack window: typed twin of the read-only text surface showing the readable form of the rule. */
 
 export interface TrinityRewritingEditJackViewModel {
   windowKindId: "trinity-rewriting-edit-jack";

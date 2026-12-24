@@ -1737,12 +1737,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "One-way slab: click a corner (p corners, w curve, a surface)",
-                "de": "Einachsige Platte: Ecke anklicken (p Ecken, w Kurve, a Fläche)"
+                "en": "One-way slab: click a corner",
+                "de": "Einachsige Decke: Ecke anklicken"
               },
               "reuse": {
-                "en": "One-way slab: click a corner (p corners, w curve, a surface)",
-                "de": "Einachsige Platte: Ecke anklicken (p Ecken, w Kurve, a Fläche)"
+                "en": "One-way slab: click a corner",
+                "de": "Einachsige Decke: Ecke anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -1896,8 +1896,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Span direction: r turns it, e end condition, f continues", "de": "Spannrichtung: r dreht, e Lagerung, f weiter"},
-              "reuse": {"en": "Span direction: r turns it, e end condition, f continues", "de": "Spannrichtung: r dreht, e Lagerung, f weiter"}
+              "native": {"en": "Check the span direction, then press Enter", "de": "Spannrichtung prüfen, dann Enter drücken"},
+              "reuse": {"en": "Check the span direction, then press Enter", "de": "Spannrichtung prüfen, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "slabPromptAnchor"}
           },
@@ -2031,12 +2031,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Slab thickness: drag or type, s preset, e end condition, f continues",
-                "de": "Plattendicke: ziehen oder eingeben, s Vorgabe, e Lagerung, f weiter"
+                "en": "Drag or type the slab thickness",
+                "de": "Deckenstärke ziehen oder eingeben"
               },
               "reuse": {
-                "en": "Slab thickness: drag or type, s preset, e end condition, f continues",
-                "de": "Plattendicke: ziehen oder eingeben, s Vorgabe, e Lagerung, f weiter"
+                "en": "Drag or type the slab thickness",
+                "de": "Deckenstärke ziehen oder eingeben"
               }
             },
             "position": {"kind": "definition", "name": "slabPromptAnchor"}
@@ -2340,8 +2340,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Reinforcement: type the ratio in percent or p, f creates", "de": "Bewehrung: Grad in Prozent eingeben oder p, f erstellt"},
-              "reuse": {"en": "Reinforcement: type the ratio in percent or p, f creates", "de": "Bewehrung: Grad in Prozent eingeben oder p, f erstellt"}
+              "native": {"en": "Type the reinforcement ratio in percent", "de": "Bewehrungsgrad in Prozent eingeben"},
+              "reuse": {"en": "Type the reinforcement ratio in percent", "de": "Bewehrungsgrad in Prozent eingeben"}
             },
             "position": {"kind": "definition", "name": "slabPromptAnchor"}
           },

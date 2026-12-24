@@ -4,7 +4,10 @@ use super::*;
 use crate::editor::rewriting::modes::edit;
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::preview::run;
-use crate::editor::rewriting::retained_document_commands::REWRITING_DOCUMENT_TOOL_IDS;
+use crate::editor::rewriting::retained_document_commands::{REWRITING_DOCUMENT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS};
+use crate::editor::rewriting::commands::graph_files::{graph_file_extensions, REWRITING_GRAPH_FILE_RAW_BYTES};
+use semio_plugin::CommandDefinition;
+use semio_s_artifact_stdio_exchange_graph::{GraphFormat, Language};
 
 //#region 🔖️Manifest
 /// 🎯️ `create_rewriting_app` → `Editor::builder(TRINITY_REWRITING_DIALECT)…build_definition()` (contract
@@ -63,9 +66,13 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
             .action_destructive("reorganize")
             .action_with(semio_plugin::ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers").with_category("mode"))
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("addWorkingNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), ActionKind::Mutation).with_category("create"));
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("addWorkingNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), ActionKind::Mutation).with_category("create"))
+            .command(CommandDefinition::new("exportGraph", LocalizedLabel::native("Export Graph…", "Graph exportieren…"), "transfer", "download", ActionKind::Shell))
+            .command(CommandDefinition::new("importGraphRequest", LocalizedLabel::native("Import Graph…", "Graph importieren…"), "transfer", "upload", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .action_destructive("importGraph");
     let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category)));
-    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
+    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
     let editor = VERBS.iter().filter_map(|verb| verb.key.map(|key| (key, verb.id))).fold(editor, |editor, (key, id)| editor.keybinding(key, id));
     let editor = SHORTCUTS.iter().fold(editor, |editor, (key, action, name, value)| editor.keybinding_with_args(*key, *action, semio_framework_value::DslValue::object([((*name).to_owned(), semio_framework_value::DslValue::String((*value).to_owned()))])));
     editor
@@ -92,6 +99,13 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
             ])
+            .command_args("exportGraph", vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), GraphFormat::ALL.into_iter().map(|format| ActionArgOption::new(format.id(), LocalizedLabel::native(format.label(Language::En), format.label(Language::De)))).collect()).required().default_value(&"json"),
+            ])
+            .command_args("importGraph", ActionArgDef::file_drop(&graph_file_extensions().each_ref().map(String::as_str), REWRITING_GRAPH_FILE_RAW_BYTES))
+            .action_describe("exportGraph", LocalizedLabel::native("Writes the example graph as a file in the chosen format to a download; JSON, text and GraphML also hold the rule.", "Schreibt den Beispielgraphen als Datei im gewählten Format in einen Download; JSON, Text und GraphML enthalten auch die Regel."))
+            .action_describe("importGraphRequest", LocalizedLabel::native("Opens the host's file picker for a graph file whose graph then replaces the example graph.", "Öffnet die Dateiauswahl des Hosts für eine Graphdatei, deren Graph dann den Beispielgraphen ersetzt."))
+            .action_describe("importGraph", LocalizedLabel::native("Replaces the rule's example graph with the graph of an imported JSON, text or GraphML file, as one undoable edit.", "Ersetzt den Beispielgraphen der Regel durch den einer importierten JSON-, Text- oder GraphML-Datei, als eine rückgängig machbare Änderung."))
             .action_args("addRuleNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
             .action_args("addConnectedNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
             .action_args("renameVariable", vec![ActionArgDef::text("name", Message::Name.label()).required()])

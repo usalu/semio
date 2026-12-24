@@ -4,10 +4,11 @@ use std::sync::Arc;
 use std::task::Poll;
 
 use crate::diagnose::{diagnose, Diagnostic, DiagnosticCode, Severity};
-use crate::expression::{finite, Expression};
+use crate::expression::{finite, Elements, Expression};
 use crate::graph::PortGraph;
-use crate::model::{Dangling, Match, Node, PatternGraph, PatternNode, Properties, Rule, Value};
+use crate::model::{Dangling, Match, Node, PatternGraph, PatternNode, Port, PortDirection, Properties, Rule, Value};
 
+#[derive(Clone)]
 pub(crate) struct Link {
     pub var: String,
     pub kind: Option<String>,
@@ -17,7 +18,7 @@ pub(crate) struct Link {
     pub ensure: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Pattern {
     pub nodes: Vec<PatternNode>,
     pub edges: Vec<Link>,
@@ -57,9 +58,69 @@ impl Pattern {
 }
 
 struct Forbidden {
+    group: String,
+    condition: Option<Expression>,
     pattern: Pattern,
     nodes: Vec<(usize, usize)>,
     edges: Vec<(usize, usize)>,
+}
+
+/// 🧱️ A connected group of ensured elements, reused or created as a whole; `pattern` lists the ensured nodes first.
+pub(crate) struct Component {
+    pub pattern: Pattern,
+    pub nodes: Vec<usize>,
+}
+
+fn components(left: &Pattern, right: &Pattern) -> Vec<Component> {
+    let nodes: Vec<usize> = (0..right.nodes.len()).filter(|&index| right.nodes[index].ensure && left.node(&right.nodes[index].var).is_none()).collect();
+    let edges: Vec<usize> = (0..right.edges.len()).filter(|&index| right.edges[index].ensure && left.edge(&right.edges[index].var).is_none()).collect();
+    let mut label: Vec<usize> = (0..right.nodes.len()).collect();
+    for &edge in &edges {
+        let [from, to] = right.edges[edge].ends;
+        if nodes.contains(&from) && nodes.contains(&to) && label[from] != label[to] {
+            let (keep, drop) = (label[from].min(label[to]), label[from].max(label[to]));
+            label.iter_mut().filter(|other| **other == drop).for_each(|other| *other = keep);
+        }
+    }
+    let owner = |edge: usize| right.edges[edge].ends.iter().find(|end| nodes.contains(end)).map(|&end| label[end]);
+    let mut groups: Vec<(Vec<usize>, Vec<usize>)> = Vec::new();
+    for &node in nodes.iter().filter(|&&node| label[node] == node) {
+        groups.push((nodes.iter().copied().filter(|&other| label[other] == node).collect(), edges.iter().copied().filter(|&edge| owner(edge) == Some(node)).collect()));
+    }
+    groups.extend(edges.iter().copied().filter(|&edge| owner(edge).is_none()).map(|edge| (Vec::new(), vec![edge])));
+    groups
+        .into_iter()
+        .map(|(nodes, edges)| {
+            let mut pattern = Pattern { nodes: nodes.iter().map(|&node| right.nodes[node].clone()).collect(), edges: Vec::new() };
+            for &edge in &edges {
+                let mut link = right.edges[edge].clone();
+                for end in &mut link.ends {
+                    let var = &right.nodes[*end].var;
+                    *end = pattern.node(var).unwrap_or_else(|| {
+                        pattern.nodes.push(PatternNode { var: var.clone(), ..PatternNode::default() });
+                        pattern.nodes.len() - 1
+                    });
+                }
+                pattern.edges.push(link);
+            }
+            Component { pattern, nodes }
+        })
+        .collect()
+}
+
+/// 🧿️ The bit mask of node fields the rule reads or assigns.
+fn counted_fields(rule: &Rule) -> u8 {
+    let bit = |property: &str| ["name", "x", "y", "width", "height"].iter().position(|field| *field == property).map_or(0, |field| 1_u8 << field);
+    let mut mask = rule.assignments.iter().fold(0, |mask, assignment| mask | bit(&assignment.property));
+    let conditions = rule.condition.iter().chain(rule.forbidden.iter().filter_map(|forbidden| forbidden.condition.as_ref()));
+    for expression in conditions.chain(rule.assignments.iter().map(|assignment| &assignment.value)) {
+        expression.walk(&mut |part| {
+            if let Expression::Property { property, .. } = part {
+                mask |= bit(property);
+            }
+        });
+    }
+    mask
 }
 
 /// 🗜️ A validated rule with variables resolved to indices.
@@ -72,13 +133,17 @@ pub(crate) struct Program {
     pub deleted_nodes: Vec<usize>,
     pub deleted_edges: Vec<usize>,
     pub removed_ports: Vec<(usize, Vec<String>)>,
+    pub ensured: Vec<Component>,
+    pub counted: u8,
+    pub may_be_idle: bool,
 }
 
 impl Program {
     pub(crate) fn new(rule: Rule, bindings: Properties) -> Result<Arc<Self>, Vec<Diagnostic>> {
         let mut problems: Vec<_> = diagnose(&rule).into_iter().filter(|problem| problem.severity == Severity::Error).collect();
-        let parameters = rule.condition.iter().chain(rule.assignments.iter().map(|assignment| &assignment.value));
-        for expression in parameters {
+        let sound = problems.is_empty();
+        let parameters = rule.condition.iter().chain(rule.forbidden.iter().filter_map(|forbidden| forbidden.condition.as_ref()));
+        for expression in parameters.chain(rule.assignments.iter().map(|assignment| &assignment.value)).filter(|_| sound) {
             expression.walk(&mut |part| {
                 if let Expression::Parameter(name) = part {
                     let code = match bindings.get(name) {
@@ -86,7 +151,7 @@ impl Program {
                         Some(value) if !finite(value) => DiagnosticCode::NonFiniteNumber,
                         Some(_) => return,
                     };
-                    let problem = Diagnostic::error(code, Some(name.clone()));
+                    let problem = Diagnostic::error(code, None);
                     if !problems.contains(&problem) {
                         problems.push(problem);
                     }
@@ -101,15 +166,16 @@ impl Program {
         let forbidden = rule
             .forbidden
             .iter()
-            .map(|side| {
+            .map(|forbidden| {
+                let side = &forbidden.pattern;
                 let pattern = Pattern::new(side, &rule.left.nodes);
                 let nodes = pattern.nodes.iter().enumerate().filter_map(|(index, node)| left.node(&node.var).map(|other| (index, other))).collect();
                 let edges = pattern.edges.iter().enumerate().filter_map(|(index, edge)| left.edge(&edge.var).map(|other| (index, other))).collect();
-                Forbidden { pattern, nodes, edges }
+                Forbidden { group: forbidden.group.clone(), condition: forbidden.condition.clone(), pattern, nodes, edges }
             })
             .collect();
-        let deleted_nodes = (0..left.nodes.len()).filter(|&index| right.node(&left.nodes[index].var).is_none()).collect();
-        let deleted_edges = (0..left.edges.len()).filter(|&index| right.edge(&left.edges[index].var).is_none()).collect();
+        let deleted_nodes: Vec<usize> = (0..left.nodes.len()).filter(|&index| right.node(&left.nodes[index].var).is_none()).collect();
+        let deleted_edges: Vec<usize> = (0..left.edges.len()).filter(|&index| right.edge(&left.edges[index].var).is_none()).collect();
         let removed_ports = (0..left.nodes.len())
             .filter_map(|index| {
                 let after = &right.nodes[right.node(&left.nodes[index].var)?];
@@ -117,7 +183,11 @@ impl Program {
                 (!removed.is_empty()).then_some((index, removed))
             })
             .collect();
-        Ok(Arc::new(Self { rule, bindings, left, right, forbidden, deleted_nodes, deleted_edges, removed_ports }))
+        let creates = right.nodes.iter().any(|node| !node.ensure && left.node(&node.var).is_none()) || right.edges.iter().any(|edge| !edge.ensure && left.edge(&edge.var).is_none());
+        let may_be_idle = deleted_nodes.is_empty() && deleted_edges.is_empty() && !creates;
+        let ensured = components(&left, &right);
+        let counted = counted_fields(&rule);
+        Ok(Arc::new(Self { rule, bindings, left, right, forbidden, deleted_nodes, deleted_edges, removed_ports, ensured, counted, may_be_idle }))
     }
 }
 
@@ -132,6 +202,45 @@ pub(crate) fn node_property(node: &Node, property: &str) -> Option<Value> {
         "width" => Value::Number(node.width),
         "height" => Value::Number(node.height),
         _ => node.properties.get(property)?.clone(),
+    })
+}
+
+/// 🪟️ Elements addressed by variable, as expressions see them.
+pub(crate) struct View<'a> {
+    pub graph: &'a PortGraph,
+    pub node: &'a dyn Fn(&str) -> Option<String>,
+    pub edge: &'a dyn Fn(&str) -> Option<String>,
+}
+
+impl Elements for View<'_> {
+    fn property(&self, var: &str, property: &str) -> Value {
+        match (self.node)(var) {
+            Some(id) => self.graph.node(&id).and_then(|node| node_property(node, property)),
+            None => (self.edge)(var).and_then(|id| edge_property(self.graph, &id, property)),
+        }
+        .unwrap_or_default()
+    }
+
+    fn port_property(&self, var: &str, port: &str, property: &str) -> Value {
+        let found = (self.node)(var).and_then(|id| self.graph.node(&id)?.ports.iter().find(|other| other.id == port));
+        found.and_then(|port| port_property(port, property)).unwrap_or_default()
+    }
+
+    fn degree(&self, var: &str) -> Value {
+        (self.node)(var).map_or(Value::Null, |id| Value::Number(self.graph.degree(&id) as f64))
+    }
+}
+
+fn port_property(port: &Port, property: &str) -> Option<Value> {
+    Some(match property {
+        "id" => Value::String(port.id.clone()),
+        "kind" => Value::String(port.kind.clone()),
+        "direction" => Value::String(match port.direction {
+            PortDirection::In => "in".into(),
+            PortDirection::Out => "out".into(),
+            PortDirection::Undirected => "undirected".into(),
+        }),
+        _ => port.properties.get(property)?.clone(),
     })
 }
 
@@ -169,18 +278,20 @@ struct Frame {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Tick {
+pub(crate) enum Tick {
     Working,
     Found,
     Branch,
     Exhausted,
 }
 
-struct Matcher {
+pub(crate) struct Matcher {
     plan: Vec<Op>,
+    deepest: usize,
+    partial: (Vec<Option<String>>, Vec<Option<String>>),
     frames: Vec<Frame>,
-    nodes: Vec<Option<String>>,
-    edges: Vec<Option<String>>,
+    pub(crate) nodes: Vec<Option<String>>,
+    pub(crate) edges: Vec<Option<String>>,
     node_seeds: Vec<Option<String>>,
     edge_seeds: Vec<Option<String>>,
     node_exclusions: Vec<String>,
@@ -190,7 +301,7 @@ struct Matcher {
 }
 
 impl Matcher {
-    fn new(pattern: &Pattern, graph: &PortGraph, node_seeds: Vec<Option<String>>, edge_seeds: Vec<Option<String>>) -> Self {
+    pub(crate) fn new(pattern: &Pattern, graph: &PortGraph, node_seeds: Vec<Option<String>>, edge_seeds: Vec<Option<String>>) -> Self {
         let count = |index: usize| graph.kind_count(pattern.nodes[index].kind.as_deref());
         let mut bound: Vec<bool> = node_seeds.iter().map(Option::is_some).collect();
         let mut used = vec![false; pattern.edges.len()];
@@ -221,7 +332,7 @@ impl Matcher {
                 break;
             }
         }
-        Self { plan, frames: Vec::new(), nodes: vec![None; node_seeds.len()], edges: vec![None; edge_seeds.len()], node_seeds, edge_seeds, node_exclusions: Vec::new(), edge_exclusions: Vec::new(), started: false, announced: false }
+        Self { deepest: 0, partial: (Vec::new(), Vec::new()), plan, frames: Vec::new(), nodes: vec![None; node_seeds.len()], edges: vec![None; edge_seeds.len()], node_seeds, edge_seeds, node_exclusions: Vec::new(), edge_exclusions: Vec::new(), started: false, announced: false }
     }
 
     fn admit_node(&self, pattern: &Pattern, graph: &PortGraph, injective: bool, index: usize, id: &str) -> bool {
@@ -272,7 +383,7 @@ impl Matcher {
         None
     }
 
-    fn tick(&mut self, pattern: &Pattern, graph: &PortGraph, injective: bool, best: Option<&[String]>) -> Tick {
+    pub(crate) fn tick(&mut self, pattern: &Pattern, graph: &PortGraph, injective: bool, best: Option<&[String]>) -> Tick {
         if self.plan.is_empty() {
             return if std::mem::replace(&mut self.started, true) { Tick::Exhausted } else { Tick::Found };
         }
@@ -344,6 +455,10 @@ impl Matcher {
                 return Tick::Working;
             }
         }
+        if depth + 1 > self.deepest {
+            self.deepest = depth + 1;
+            self.partial = (self.nodes.clone(), self.edges.clone());
+        }
         if depth + 1 == self.plan.len() {
             Tick::Found
         } else {
@@ -354,10 +469,57 @@ impl Matcher {
 }
 
 enum Stage {
+    Forbidden { index: usize, matcher: Option<Matcher> },
     Condition,
     Identification,
     Dangling { entry: usize, port: usize, cursor: Option<(String, String)> },
-    Forbidden { index: usize, matcher: Option<Matcher> },
+}
+
+/// 🪦️ The latest filter that rejected a complete structural embedding, in check order.
+#[derive(Clone, PartialEq, PartialOrd)]
+enum Rejection {
+    Forbidden,
+    Condition,
+    Identification,
+    Dangling,
+}
+
+#[derive(Default)]
+struct Trace {
+    structural: bool,
+    rejection: Option<Rejection>,
+    rejected: (Vec<Option<String>>, Vec<Option<String>>),
+    group: String,
+}
+
+/// ❓️ Why a rule has no match.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MissReason {
+    NoCandidate,
+    KindMissing,
+    PortMissing,
+    NotConnected,
+    NotInjective,
+    ConditionFalse,
+    Forbidden { group: String },
+    Dangling,
+    Inadmissible,
+}
+
+/// 🧩️ The largest partial match, the variable that could not be bound and why.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Explanation {
+    pub partial: Match,
+    pub element: Option<String>,
+    pub reason: MissReason,
+}
+
+fn pairs<'a>(vars: impl Iterator<Item = &'a String>, ids: &[Option<String>]) -> BTreeMap<String, String> {
+    vars.zip(ids).filter_map(|(var, id)| Some((var.clone(), id.clone()?))).collect()
+}
+
+fn named(pattern: &Pattern, nodes: &[Option<String>], edges: &[Option<String>]) -> Match {
+    Match { nodes: pairs(pattern.nodes.iter().map(|node| &node.var), nodes), edges: pairs(pattern.edges.iter().map(|edge| &edge.var), edges), ports: BTreeMap::new() }
 }
 
 /// 🏁️ How a search ended.
@@ -385,6 +547,7 @@ pub(crate) struct Search {
     limit: usize,
     pub found: Vec<Match>,
     pub end: Option<SearchEnd>,
+    trace: Trace,
 }
 
 impl Search {
@@ -400,7 +563,7 @@ impl Search {
 
     fn new(program: &Program, first: bool, limit: usize) -> Self {
         let seeds = (vec![None; program.left.nodes.len()], vec![None; program.left.edges.len()]);
-        Self { matcher: None, seeds, check: None, pending: BTreeMap::new(), flush: None, first, limit, found: Vec::new(), end: None }
+        Self { matcher: None, seeds, check: None, pending: BTreeMap::new(), flush: None, first, limit, found: Vec::new(), end: None, trace: Trace::default() }
     }
 
     /// 📌️ Checks one given match; `None` when it does not name exactly the left variables.
@@ -437,7 +600,13 @@ impl Search {
         if let Some(stage) = self.check.take() {
             match check(program, graph, matcher, stage) {
                 Verdict::Continue(stage) => self.check = Some(stage),
-                Verdict::Reject => {}
+                Verdict::Reject(rejection, group) => {
+                    if self.trace.rejection.as_ref().is_none_or(|furthest| &rejection > furthest) {
+                        self.trace.rejection = Some(rejection);
+                        self.trace.rejected = (matcher.nodes.clone(), matcher.edges.clone());
+                        self.trace.group = group;
+                    }
+                }
                 Verdict::Accept => self.accept(program),
             }
             return;
@@ -445,7 +614,10 @@ impl Search {
         let best = self.first.then(|| self.pending.keys().next().map(|key| &key[..program.left.nodes.len()])).flatten();
         match matcher.tick(&program.left, graph, injective, best) {
             Tick::Working => {}
-            Tick::Found => self.check = Some(Stage::Condition),
+            Tick::Found => {
+                self.trace.structural = true;
+                self.check = Some(Stage::Forbidden { index: 0, matcher: None });
+            }
             Tick::Branch => self.flush = (!self.pending.is_empty()).then_some(Flush::Branch),
             Tick::Exhausted => self.flush = Some(Flush::Last),
         }
@@ -478,6 +650,7 @@ impl Search {
         let found = Match {
             nodes: program.left.nodes.iter().map(|node| node.var.clone()).zip(nodes.iter().cloned()).collect(),
             edges: program.left.edges.iter().map(|edge| edge.var.clone()).zip(edges.iter().cloned()).collect(),
+            ports: BTreeMap::new(),
         };
         let key: Vec<String> = nodes.into_iter().chain(edges).collect();
         if self.first {
@@ -497,22 +670,57 @@ impl Search {
 enum Verdict {
     Continue(Stage),
     Accept,
-    Reject,
+    Reject(Rejection, String),
 }
 
 fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) -> Verdict {
     let injective = program.rule.strategy.injective;
     let image = |ids: &[Option<String>], index: usize| ids[index].clone().unwrap_or_default();
+    let reject = |rejection| Verdict::Reject(rejection, String::new());
     match stage {
+        Stage::Forbidden { index, matcher: inner } => {
+            let Some(forbidden) = program.forbidden.get(index) else { return Verdict::Continue(Stage::Condition) };
+            let mut inner = inner.unwrap_or_else(|| {
+                let mut nodes = vec![None; forbidden.pattern.nodes.len()];
+                let mut edges = vec![None; forbidden.pattern.edges.len()];
+                forbidden.nodes.iter().for_each(|&(own, left)| nodes[own] = matcher.nodes[left].clone());
+                forbidden.edges.iter().for_each(|&(own, left)| edges[own] = matcher.edges[left].clone());
+                let mut inner = Matcher::new(&forbidden.pattern, graph, nodes, edges);
+                if injective {
+                    inner.excluded(forbidden, matcher);
+                }
+                inner
+            });
+            match inner.tick(&forbidden.pattern, graph, injective, None) {
+                Tick::Found => {
+                    let node = |var: &str| match forbidden.pattern.node(var) {
+                        Some(index) => inner.nodes[index].clone(),
+                        None => program.left.node(var).and_then(|index| matcher.nodes[index].clone()),
+                    };
+                    let edge = |var: &str| match forbidden.pattern.edge(var) {
+                        Some(index) => inner.edges[index].clone(),
+                        None => program.left.edge(var).and_then(|index| matcher.edges[index].clone()),
+                    };
+                    let view = View { graph, node: &node, edge: &edge };
+                    let holds = forbidden.condition.as_ref().is_none_or(|condition| condition.evaluate(&program.bindings, &view) == Value::Bool(true));
+                    if holds {
+                        Verdict::Reject(Rejection::Forbidden, forbidden.group.clone())
+                    } else {
+                        Verdict::Continue(Stage::Forbidden { index, matcher: Some(inner) })
+                    }
+                }
+                Tick::Exhausted => Verdict::Continue(Stage::Forbidden { index: index + 1, matcher: None }),
+                _ => Verdict::Continue(Stage::Forbidden { index, matcher: Some(inner) }),
+            }
+        }
         Stage::Condition => {
             let Some(condition) = &program.rule.condition else { return Verdict::Continue(Stage::Identification) };
-            let lookup = |var: &str, property: &str| match program.left.node(var) {
-                Some(index) => node_property(graph.node(&image(&matcher.nodes, index))?, property),
-                None => edge_property(graph, &image(&matcher.edges, program.left.edge(var)?), property),
-            };
-            match condition.evaluate(&program.bindings, &lookup) {
-                Ok(Value::Bool(true)) => Verdict::Continue(Stage::Identification),
-                _ => Verdict::Reject,
+            let node = |var: &str| program.left.node(var).and_then(|index| matcher.nodes[index].clone());
+            let edge = |var: &str| program.left.edge(var).and_then(|index| matcher.edges[index].clone());
+            if condition.evaluate(&program.bindings, &View { graph, node: &node, edge: &edge }) == Value::Bool(true) {
+                Verdict::Continue(Stage::Identification)
+            } else {
+                reject(Rejection::Condition)
             }
         }
         Stage::Identification => {
@@ -520,7 +728,7 @@ fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) 
                 deleted.iter().any(|&gone| ids.iter().enumerate().any(|(index, id)| !deleted.contains(&index) && id == &ids[gone]))
             };
             if !injective && (clash(&matcher.nodes, &program.deleted_nodes) || clash(&matcher.edges, &program.deleted_edges)) {
-                return Verdict::Reject;
+                return reject(Rejection::Identification);
             }
             Verdict::Continue(Stage::Dangling { entry: 0, port: 0, cursor: None })
         }
@@ -528,7 +736,7 @@ fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) 
             let refuses = program.rule.strategy.dangling == Dangling::Refuse;
             let deleted = program.deleted_nodes.len();
             if !refuses || entry >= deleted + program.removed_ports.len() {
-                return Verdict::Continue(Stage::Forbidden { index: 0, matcher: None });
+                return Verdict::Accept;
             }
             let (node, only) = match program.deleted_nodes.get(entry) {
                 Some(&node) => (node, None),
@@ -544,31 +752,12 @@ fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) 
             match graph.next_link(&image(&matcher.nodes, node), name.map(String::as_str), cursor.as_ref()) {
                 Some((other, edge)) => {
                     if !matcher.edges.iter().any(|id| id.as_deref() == Some(edge)) {
-                        return Verdict::Reject;
+                        return reject(Rejection::Dangling);
                     }
                     Verdict::Continue(Stage::Dangling { entry, port, cursor: Some((other.to_string(), edge.to_string())) })
                 }
                 None if only.is_some() => Verdict::Continue(Stage::Dangling { entry, port: port + 1, cursor: None }),
                 None => Verdict::Continue(Stage::Dangling { entry: entry + 1, port: 0, cursor: None }),
-            }
-        }
-        Stage::Forbidden { index, matcher: inner } => {
-            let Some(forbidden) = program.forbidden.get(index) else { return Verdict::Accept };
-            let mut inner = inner.unwrap_or_else(|| {
-                let mut nodes = vec![None; forbidden.pattern.nodes.len()];
-                let mut edges = vec![None; forbidden.pattern.edges.len()];
-                forbidden.nodes.iter().for_each(|&(own, left)| nodes[own] = matcher.nodes[left].clone());
-                forbidden.edges.iter().for_each(|&(own, left)| edges[own] = matcher.edges[left].clone());
-                let mut inner = Matcher::new(&forbidden.pattern, graph, nodes, edges);
-                if injective {
-                    inner.excluded(forbidden, matcher);
-                }
-                inner
-            });
-            match inner.tick(&forbidden.pattern, graph, injective, None) {
-                Tick::Found => Verdict::Reject,
-                Tick::Exhausted => Verdict::Continue(Stage::Forbidden { index: index + 1, matcher: None }),
-                _ => Verdict::Continue(Stage::Forbidden { index, matcher: Some(inner) }),
             }
         }
     }
@@ -580,15 +769,28 @@ impl Matcher {
         let others = |ids: &[Option<String>], shared: &[(usize, usize)]| {
             ids.iter().enumerate().filter(|(index, _)| !shared.iter().any(|&(_, left)| left == *index)).filter_map(|(_, id)| id.clone()).collect()
         };
-        self.node_exclusions = others(&outer.nodes, &forbidden.nodes);
-        self.edge_exclusions = others(&outer.edges, &forbidden.edges);
+        self.exclude(others(&outer.nodes, &forbidden.nodes), others(&outer.edges, &forbidden.edges));
     }
+
+    /// ⛔️ Ids no free variable may take.
+    pub(crate) fn exclude(&mut self, nodes: Vec<String>, edges: Vec<String>) {
+        self.node_exclusions = nodes;
+        self.edge_exclusions = edges;
+    }
+}
+
+enum Diagnosis {
+    Kinds,
+    Ports { index: usize, cursor: Option<String> },
+    Structure(Option<Matcher>),
 }
 
 /// 🔭️ A budgeted search for the applicable matches of a rule, in canonical order.
 pub struct MatchSearch {
     program: Arc<Program>,
     search: Search,
+    diagnosis: Diagnosis,
+    explanation: Option<Explanation>,
 }
 
 impl MatchSearch {
@@ -599,23 +801,95 @@ impl MatchSearch {
     pub fn new(rule: &Rule, bindings: &Properties) -> Result<Self, Vec<Diagnostic>> {
         let program = Program::new(rule.clone(), bindings.clone())?;
         let search = Search::all(&program, program.rule.strategy.limits.matches as usize);
-        Ok(Self { program, search })
+        Ok(Self { program, search, diagnosis: Diagnosis::Kinds, explanation: None })
     }
 
-    /// ⏩️ Works for at most `budget` units.
+    /// ⏩️ Works for at most `budget` units; a search without a match also explains why before it is ready.
     pub fn advance(&mut self, graph: &PortGraph, budget: u32) -> Poll<SearchEnd> {
         for _ in 0..budget {
-            if self.search.end.is_some() {
-                break;
+            match self.search.end {
+                None => self.search.tick(&self.program, graph),
+                Some(SearchEnd::Complete) if self.search.found.is_empty() && self.explanation.is_none() => self.diagnose(graph),
+                Some(_) => break,
             }
-            self.search.tick(&self.program, graph);
         }
-        self.search.end.map_or(Poll::Pending, Poll::Ready)
+        match self.search.end {
+            Some(end) if end == SearchEnd::Truncated || !self.search.found.is_empty() || self.explanation.is_some() => Poll::Ready(end),
+            _ => Poll::Pending,
+        }
     }
 
     /// 📇️ Matches found so far; always a canonical prefix while the search has not been truncated.
     #[must_use]
     pub fn matches(&self) -> &[Match] {
         &self.search.found
+    }
+
+    /// 🗣️ Why there is no match, once a search ended without one.
+    #[must_use]
+    pub fn explanation(&self) -> Option<Explanation> {
+        self.explanation.clone()
+    }
+
+    fn explain(&mut self, reason: MissReason, element: Option<String>) {
+        let (nodes, edges) = match &self.search.matcher {
+            Some(matcher) if element.is_some() => &matcher.partial,
+            _ => &self.search.trace.rejected,
+        };
+        self.explanation = Some(Explanation { partial: named(&self.program.left, nodes, edges), element, reason });
+    }
+
+    /// 🔬️ One unit of finding the reason of a miss.
+    fn diagnose(&mut self, graph: &PortGraph) {
+        let program = Arc::clone(&self.program);
+        let left = &program.left;
+        match &mut self.diagnosis {
+            Diagnosis::Kinds => {
+                let node = left.nodes.iter().find(|node| node.kind.as_ref().is_some_and(|kind| graph.kind_count(Some(kind)) == 0)).map(|node| node.var.clone());
+                let edge = || left.edges.iter().find(|edge| edge.kind.as_ref().is_some_and(|kind| graph.edge_kind_count(kind) == 0)).map(|edge| edge.var.clone());
+                match node.or_else(edge) {
+                    Some(var) => self.explain(MissReason::KindMissing, Some(var)),
+                    None => self.diagnosis = Diagnosis::Ports { index: 0, cursor: None },
+                }
+            }
+            Diagnosis::Ports { index, cursor } => {
+                let Some(pattern) = left.nodes.get(*index) else {
+                    self.diagnosis = Diagnosis::Structure(None);
+                    return;
+                };
+                match graph.next_node(pattern.kind.as_deref(), cursor.as_deref()).map(str::to_string) {
+                    Some(id) if graph.node(&id).is_some_and(|node| admits(pattern, node)) => self.diagnosis = Diagnosis::Ports { index: *index + 1, cursor: None },
+                    Some(id) => *cursor = Some(id),
+                    None => {
+                        let reason = if graph.node_count() == 0 { MissReason::NoCandidate } else { MissReason::PortMissing };
+                        self.explain(reason, Some(pattern.var.clone()));
+                    }
+                }
+            }
+            Diagnosis::Structure(relaxed) => {
+                let injective = program.rule.strategy.injective;
+                let stuck = self.search.matcher.as_ref().and_then(|matcher| matcher.plan.get(matcher.deepest)).map(|op| match *op {
+                    Op::Node(index) => left.nodes[index].var.clone(),
+                    Op::Edge(index, _) => left.edges[index].var.clone(),
+                });
+                if self.search.trace.structural {
+                    let reason = match self.search.trace.rejection {
+                        Some(Rejection::Forbidden) => MissReason::Forbidden { group: self.search.trace.group.clone() },
+                        Some(Rejection::Identification | Rejection::Dangling) => MissReason::Dangling,
+                        _ => MissReason::ConditionFalse,
+                    };
+                    self.explain(reason, None);
+                } else if !injective {
+                    self.explain(MissReason::NotConnected, stuck);
+                } else {
+                    let matcher = relaxed.get_or_insert_with(|| Matcher::new(left, graph, vec![None; left.nodes.len()], vec![None; left.edges.len()]));
+                    match matcher.tick(left, graph, false, None) {
+                        Tick::Found => self.explain(MissReason::NotInjective, stuck),
+                        Tick::Exhausted => self.explain(MissReason::NotConnected, stuck),
+                        _ => {}
+                    }
+                }
+            }
+        }
     }
 }

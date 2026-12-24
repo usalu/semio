@@ -43,3 +43,17 @@ async fn errors_past_256_distinct_colors() {
     let semio = SemioImageSnapshot { width: 257, height: 1, frames: vec![SemioImageFrame { delay_ms: 0, rgba8: rgba }], ..SemioImageSnapshot::default() };
     assert!(::semio_framework_async::poll::resolve_ready(SemioImageToGif::serialize(&semio)).is_err());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn opaque_black_stays_opaque_next_to_transparent_pixels() {
+    let rgba8 = vec![0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 255];
+    let semio = SemioImageSnapshot { width: 4, height: 1, frames: vec![SemioImageFrame { delay_ms: 0, rgba8: rgba8.clone() }], ..SemioImageSnapshot::default() };
+    let gif = ::semio_framework_async::poll::resolve_ready(SemioImageToGif::serialize(&semio)).expect("serialize");
+    let bytes = semio_s_artifact_stdio_gif::standards::v89a::subsets::any::io::encode_gif(&gif).expect("encode");
+    let ours = semio_s_artifact_stdio_gif::standards::v89a::subsets::any::io::decode_gif(&bytes).expect("decode");
+    assert_eq!(ours.frames[0].rgba(ours.gct.as_ref()), rgba8);
+    let oracle = image::load_from_memory_with_format(&bytes, image::ImageFormat::Gif).expect("gif oracle").to_rgba8();
+    assert_eq!(oracle.pixels().map(|pixel| pixel.0[3]).collect::<Vec<_>>(), [255, 0, 255, 255]);
+    assert_eq!(oracle.get_pixel(0, 0).0, [0, 0, 0, 255]);
+    assert_eq!(oracle.get_pixel(2, 0).0, [255, 255, 255, 255]);
+}

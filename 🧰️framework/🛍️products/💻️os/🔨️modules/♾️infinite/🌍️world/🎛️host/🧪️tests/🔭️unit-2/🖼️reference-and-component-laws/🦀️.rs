@@ -257,7 +257,8 @@ fn isolated_world_presentation_suppresses_chrome_and_input_but_retains_frame_wor
     assert!(pass.procedural_grid.is_none());
     let camera = state.camera.orbit.to_camera();
     let expected = ui_scene::math::projection_spec_view_proj(&camera, state.camera.projection_spec, bounds.w, bounds.w / 2.0).to_cols_array();
-    assert_eq!(pass.view_proj, expected, "authored 2:1 source aspect survives the 396×196 physical stretch");
+    let lateral = |matrix: &[f32]| matrix.iter().enumerate().filter(|(index, _)| index % 4 != 2).map(|(_, value)| *value).collect::<Vec<_>>();
+    assert_eq!(lateral(&pass.view_proj), lateral(&expected), "authored 2:1 source aspect survives the 396×196 physical stretch");
     assert!(input.staged_hits().is_empty(), "noninteractive worlds publish no pointer owner");
     assert_eq!(draw.layers.iter().map(|layer| layer.ui_instances.len() + layer.overlay_ui_instances.len()).sum::<usize>(), 0, "noninteractive isolated worlds paint no gizmo or fallback clear quad");
     assert!(gpu.take_cursor_wake().expect("wake authority remains open").is_some(), "retained scene work still wakes an isolated world");

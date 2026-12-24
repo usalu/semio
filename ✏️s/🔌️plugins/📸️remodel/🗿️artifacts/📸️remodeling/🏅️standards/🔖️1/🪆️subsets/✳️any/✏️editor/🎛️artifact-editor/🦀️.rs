@@ -136,7 +136,7 @@ impl ArtifactEditor for RemodelingPlayApp {
             "setIngestParams", "setFeatureParams", "setMatchParams", "setSfmParams", "setDenseParams", "setMeshParams", "setMotionParams", "setGeoParams",
             "resetPlaceholderMesh", "clearSparse", "clearDense", "clearMeshResult", "clearTracks", "clearGeoProducts", "clearResult",
             "setCamera", "setLayerVisibility", "setFrameCursor", "setReportTable", "importFrames", "importVideo", "exportQcReport",
-            "setActiveExample", "importAbort"
+            "setActiveExample", "importAbort", "importModel", "importModelFile", "exportModel"
         ]
     }
 

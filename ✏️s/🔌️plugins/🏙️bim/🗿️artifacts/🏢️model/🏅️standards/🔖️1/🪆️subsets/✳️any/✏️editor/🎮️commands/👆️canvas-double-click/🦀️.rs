@@ -25,7 +25,3 @@ pub fn handle(payload: &CanvasDoubleClick, doc: &ArtifactView<'_, ModelSnapshot>
     }
     run(ctx, doc, |pointer| ToolEvent::Double(*pointer), &payload.raw())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

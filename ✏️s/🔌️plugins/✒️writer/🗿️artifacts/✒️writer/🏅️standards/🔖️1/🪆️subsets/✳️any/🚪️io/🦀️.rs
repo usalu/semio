@@ -38,8 +38,16 @@ pub fn entries() -> &'static [IoEntry] {
                 serializer_entry::<WriterSnapshot, export::pdf::v1_7::any::WriterIntoPdf>(WRITER_DIALECT),
                 deserializer_entry::<WriterSnapshot, import::docx::v_ecma_376::any::DocxIntoWriter>(WRITER_DIALECT),
                 serializer_entry::<WriterSnapshot, export::docx::v_ecma_376::any::WriterIntoDocx>(WRITER_DIALECT),
+                deserializer_entry::<WriterSnapshot, import::semio::v1::document::SemioDocumentIntoWriter>(WRITER_DIALECT),
+                serializer_entry::<WriterSnapshot, export::semio::v1::document::WriterIntoSemioDocument>(WRITER_DIALECT),
+                deserializer_entry::<WriterSnapshot, import::semio::v1::text::SemioTextIntoWriter>(WRITER_DIALECT),
+                serializer_entry::<WriterSnapshot, export::semio::v1::text::WriterIntoSemioText>(WRITER_DIALECT),
                 deserializer_entry::<WriterSnapshot, import::html::v_5::any::HtmlIntoWriter>(WRITER_DIALECT),
                 serializer_entry::<WriterSnapshot, export::html::v_5::any::WriterIntoHtml>(WRITER_DIALECT),
+                deserializer_entry::<WriterSnapshot, import::semio::v1::document::SemioDocumentIntoWriter>(WRITER_DIALECT),
+                serializer_entry::<WriterSnapshot, export::semio::v1::document::WriterIntoSemioDocument>(WRITER_DIALECT),
+                deserializer_entry::<WriterSnapshot, import::semio::v1::text::SemioTextIntoWriter>(WRITER_DIALECT),
+                serializer_entry::<WriterSnapshot, export::semio::v1::text::WriterIntoSemioText>(WRITER_DIALECT),
             ]
         })
         .as_slice()

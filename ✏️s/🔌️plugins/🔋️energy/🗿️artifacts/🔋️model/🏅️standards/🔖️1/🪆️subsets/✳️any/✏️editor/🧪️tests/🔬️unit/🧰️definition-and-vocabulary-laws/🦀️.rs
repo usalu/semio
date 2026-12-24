@@ -66,13 +66,16 @@ async fn every_declared_action_is_classified_and_resolves_to_a_command() {
 async fn document_verbs_publish_to_the_artifact_lane_settings_to_the_config_lane_and_examples_to_the_host() {
     use semio_plugin::ArtifactOwnedToolJobFactory;
     for contract in <EnergyModelCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS {
-        let expected = match contract.tool_id {
-            id if crate::editor_commands::ENERGY_MODEL_DOCUMENT_TOOL_IDS.contains(&id) => ArtifactToolPublicationLane::Artifact,
-            simulation::SET_SETTINGS_ACTION_ID | simulation::SET_RESULT_FIELD_ACTION_ID => ArtifactToolPublicationLane::Config,
-            model_window::SET_CAMERA_ACTION_ID => ArtifactToolPublicationLane::WindowConfig,
-            _ => ArtifactToolPublicationLane::HostOnly,
+        use super::model_window::actions as gestures;
+        let expected: &[ArtifactToolPublicationLane] = match contract.tool_id {
+            id if crate::editor_commands::ENERGY_MODEL_DOCUMENT_TOOL_IDS.contains(&id) => &[ArtifactToolPublicationLane::Artifact],
+            simulation::SET_SETTINGS_ACTION_ID | simulation::SET_RESULT_FIELD_ACTION_ID => &[ArtifactToolPublicationLane::Config],
+            model_window::SET_CAMERA_ACTION_ID => &[ArtifactToolPublicationLane::WindowConfig],
+            gestures::POINTER_DOWN_ACTION_ID | gestures::POINTER_UP_ACTION_ID | gestures::GESTURE_COMMIT_ACTION_ID => &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient],
+            gestures::POINTER_MOVE_ACTION_ID | gestures::GESTURE_POINT_ACTION_ID | gestures::GESTURE_CANCEL_ACTION_ID | gestures::SET_DRAW_HEIGHT_ACTION_ID => &[ArtifactToolPublicationLane::WindowTransient],
+            _ => &[ArtifactToolPublicationLane::HostOnly],
         };
-        assert_eq!(contract.lanes, &[expected], "wrong publication lane for {}", contract.tool_id);
+        assert_eq!(contract.lanes, expected, "wrong publication lane for {}", contract.tool_id);
     }
     assert!(<EnergyModelEditor as ArtifactEditor>::build_artifact_store_one_item_preparation_factory().is_some(), "the artifact lane needs its one-item preparation factory");
     assert!(<EnergyModelEditor as ArtifactEditor>::build_config_store_one_item_preparation_factory().is_some(), "the config lane needs its one-item preparation factory");
@@ -113,6 +116,7 @@ async fn loading_an_example_swaps_the_document_through_an_effect_and_never_a_mut
         assert!(!pack.is_empty() && !spr.is_empty(), "example {id} emitted an empty document");
         let loaded = <EnergyModelSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("the emitted pack decodes");
         assert_eq!(model_value(&loaded), plain_value(&model), "example {id} loaded a different model than its own leaf declares");
+        assert_eq!(loaded.weather_link.get().clone(), Some(example_weather()), "example {id} must run on real weather");
     }
     let fault = reduce(&EnergyModelEditorCommand::SetActiveExample { example_id: "nonsense".into() }, &doc).err().expect("an unknown example id is refused");
     assert_eq!(fault.code.0.as_str(), "mutation.target-missing");

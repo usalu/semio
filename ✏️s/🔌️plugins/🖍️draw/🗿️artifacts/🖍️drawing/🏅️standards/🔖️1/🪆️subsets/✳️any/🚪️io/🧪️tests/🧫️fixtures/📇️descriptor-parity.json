@@ -125,6 +125,62 @@
       },
       "fidelity": "Lossy",
       "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.dwg",
+        "standard": "ac1018",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.dxf",
+        "standard": "r12",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.pdf",
+        "standard": "1.4",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.txt",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Semantic",
+      "sniffs": true
     }
   ],
   "invalidEntries": [
@@ -209,44 +265,8 @@
   "unsupportedPairs": [
     {
       "from": {
-        "artifactKind": "s.stdio.pdf",
-        "standard": "1.4",
-        "subset": "*"
-      },
-      "into": {
-        "artifactKind": "s.draw.drawing",
-        "standard": "1",
-        "subset": "*"
-      }
-    },
-    {
-      "from": {
         "artifactKind": "s.stdio.png",
         "standard": "1.2",
-        "subset": "*"
-      },
-      "into": {
-        "artifactKind": "s.draw.drawing",
-        "standard": "1",
-        "subset": "*"
-      }
-    },
-    {
-      "from": {
-        "artifactKind": "s.stdio.dwg",
-        "standard": "ac1018",
-        "subset": "*"
-      },
-      "into": {
-        "artifactKind": "s.draw.drawing",
-        "standard": "1",
-        "subset": "*"
-      }
-    },
-    {
-      "from": {
-        "artifactKind": "s.stdio.dxf",
-        "standard": "r12",
         "subset": "*"
       },
       "into": {

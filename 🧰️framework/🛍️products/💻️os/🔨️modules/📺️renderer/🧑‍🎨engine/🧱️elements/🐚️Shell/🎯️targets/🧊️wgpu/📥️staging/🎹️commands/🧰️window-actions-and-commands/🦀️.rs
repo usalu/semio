@@ -25,6 +25,49 @@ pub fn filter_search_possibles<'a>(query: &str, possibles: &'a [semio_ui_declara
     semio_ui_declaration::layout::engagement_keys::filter_engagement_options(query, possibles)
 }
 
+/// 🆔️ The control id of a window's action line: the engagement input's own, or React's fallback for an unnamed or internal one.
+pub fn window_search_line_control_id(input: &semio_ui_declaration::layout::WindowEngagementInput) -> &str {
+    input.id.as_deref().filter(|id| !id.is_empty() && *id != "search-input").unwrap_or(WINDOW_SEARCH_ACTION_CONTROL_ID)
+}
+
+/// ✏️ React's `windowEngagementToSpec` press rule: pressing an option that carries an action moves the keyboard into the window's action line when the engagement is a keyed tool.
+pub fn engagement_option_focuses_line(engagement: &semio_ui_declaration::layout::WindowEngagement, option_id: &str) -> bool {
+    engagement.input.as_ref().is_some_and(|input| !input.disabled.unwrap_or(false))
+        && semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[]))
+        && engagement.options.iter().flatten().any(|option| option.id == option_id && option.action.is_some() && !option.disabled.unwrap_or(false))
+}
+
+/// ␣️ React's `searchSpaceConfirmsLine`: Space confirms an empty line, and a session's line unless a keyed tool is being given a value by name.
+pub fn search_space_confirms_line(draft: &str, session_active: bool, keyed: bool) -> bool {
+    draft.trim().is_empty() || (session_active && (!keyed || semio_ui_declaration::layout::engagement_keys::engagement_number(draft).is_some()))
+}
+
+/// ✅️ React's `shouldActivateSearchPossibleOnConfirm`: whether confirming picks the highlighted suggestion instead of the raw line.
+pub fn search_activates_possible(draft: &str, list_open: bool, matches: usize) -> bool {
+    matches > 0 && (list_open || !draft.trim().is_empty())
+}
+
+/// ⏮️ React's `searchActiveInlineCompletion`: the whole name Tab writes, taken from the highlighted match and else the first that extends the line.
+pub fn search_inline_completion(query: &str, matches: &[&semio_ui_declaration::layout::WindowEngagementPossible], highlighted: usize) -> Option<String> {
+    if query.trim().is_empty() || matches.is_empty() {
+        return None;
+    }
+    let typed = query.to_lowercase();
+    std::iter::once(matches[highlighted.min(matches.len() - 1)]).chain(matches.iter().copied()).find_map(|possible| {
+        let label = normalize_engagement_action_text(&possible.label);
+        (label.to_lowercase().starts_with(&typed) && label.chars().count() > query.chars().count()).then_some(label)
+    })
+}
+
+/// 🏷️ The inline text of one engagement option, as React writes it: an option without an icon is its label verbatim (else its
+/// id), one beside an icon carries the normalized action name.
+pub fn engagement_option_text(option: &semio_ui_declaration::layout::WindowEngagementOption) -> Option<String> {
+    match (&option.icon_id, &option.label) {
+        (None, label) => Some(label.clone().unwrap_or_else(|| option.id.clone())),
+        (Some(_), label) => label.as_deref().map(normalize_engagement_action_text),
+    }
+}
+
 impl CommandState {
     /// 🔎️ ONE window's Search pane body — React's top-middle `Pane` content: the typed action line,
     /// the possibles chevron, and (while the chevron is open) the ranked suggestion rows
@@ -50,7 +93,7 @@ impl CommandState {
         let is_de = prefs.locale_id == "de";
         let draft = windows.engagement_inputs.get(window_id).cloned().or_else(|| input.value.clone()).unwrap_or_default();
         let placeholder = input.placeholder.clone().unwrap_or_else(|| shell_chrome_string(if engagement.session_active.unwrap_or(false) { "windowSearch.actionActive" } else { "windowSearch.action" }, is_de).to_string());
-        let control_id = input.id.clone().filter(|id| !id.is_empty() && id != "search-input").unwrap_or_else(|| WINDOW_SEARCH_ACTION_CONTROL_ID.to_string());
+        let control_id = window_search_line_control_id(input).to_string();
         let session_active = engagement.session_active.unwrap_or(false);
         let mut children: Vec<UiNode> = vec![UiNode::Input(UiInputNode {
             id: control_id,
@@ -90,7 +133,8 @@ impl CommandState {
                 if matches.is_empty() {
                     children.push(UiNode::Text(UiTextNode { presence: UiPresence::default(), value: Label::data(shell_chrome_string("windowSearch.noMatches", is_de)), emphasize: Some(false), data_attributes: None, menu: None }));
                 }
-                for possible in matches {
+                let highlighted = self.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
+                for (index, possible) in matches.into_iter().enumerate() {
                     let Some(action) = possible.action.clone() else { continue };
                     children.push(UiNode::Button(UiButtonNode {
                         id: Some(possible.id.clone()),
@@ -101,7 +145,7 @@ impl CommandState {
                         }),
                         action,
                         style: None,
-                        presence: UiPresence::default(),
+                        presence: UiPresence { selected: index == highlighted, ..UiPresence::default() },
                         menu: None,
                     }));
                 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: check-raster-crates.sh <check|test> <log-name> <crate> [<crate>...] [-- <test filter>]
 # RASTER_SOURCES=<folder> builds the frozen copy made by freeze-sources.py instead of the live tree.
+# RASTER_TARGETS=lib checks the libraries only, without the test targets that ask for several GB.
 # RASTER_FLEET=on lets compiler steps run on free fleet machines and reads their cache. The capacity grant allows cargo one job (-j 1), whatever --parallelism says.
 # `all` instead of crates takes the whole raster workspace. Crate names may drop the prefix `semio-s-artifact-raster-`. Waits in the machine-wide capacity queue.
 cd "$(dirname "$0")/../../../../../../.." || exit 2
@@ -14,7 +15,7 @@ done
 manifest="✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml"
 [ ${#crates[@]} -eq 0 ] || manifest=$(python3 "$ticket/workspace-of-crates.py" "${crates[@]}") || exit 2
 [ -z "${RASTER_SOURCES:-}" ] || manifest="$RASTER_SOURCES/$manifest"
-flags=(); [ "$verb" = check ] && flags=(--all-targets --keep-going) || flags=(--no-fail-fast --lib)
+flags=(); [ "$verb" = check ] && flags=("$([ "${RASTER_TARGETS:-all}" = lib ] && echo --lib || echo --all-targets)" --keep-going) || flags=(--no-fail-fast --lib)
 [ "${RASTER_FLEET:-off}" = on ] && export SEMIO_OFFLOAD=distribute || export SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off
 export RUST_MIN_STACK=67108864
 repo capacity run --memory=${RASTER_MEMORY:-1280} --cpu=2 -- repo cargo --store=shared --configuration=prototype --parallelism=2 -- "$verb" "${flags[@]}" --manifest-path "$manifest" "${packages[@]}" ${filter[@]+"${filter[@]}"} > "$log" 2>&1

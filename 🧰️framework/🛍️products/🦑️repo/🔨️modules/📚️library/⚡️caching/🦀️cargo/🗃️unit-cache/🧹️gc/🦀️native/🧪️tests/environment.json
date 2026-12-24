@@ -3,6 +3,8 @@
   {"name": "no language and no workspace gets the language", "environment": {"PATH": "/bin"}, "workspace": null, "expected": {"PATH": "/bin", "SEMIO_LANGUAGE": "en"}},
   {"name": "an empty language is replaced", "environment": {"SEMIO_LANGUAGE": ""}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "en"}},
   {"name": "a set language is kept", "environment": {"SEMIO_LANGUAGE": "de"}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "de"}},
-  {"name": "the workspace is named for a worker service whose directory is no checkout", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/old"}, "workspace": "/checkout", "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/checkout"}}
+  {"name": "the workspace is named for a worker service whose directory is no checkout", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/old"}, "workspace": "/checkout", "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/checkout"}},
+  {"name": "a promoting caller does not hand its mode on, or the native area would not answer", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_REPO_SEAL": "Promote"}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_REPO_SEAL": "sealed"}},
+  {"name": "another mode of the caller is kept", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_REPO_SEAL": "live"}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_REPO_SEAL": "live"}}
  ]
 }

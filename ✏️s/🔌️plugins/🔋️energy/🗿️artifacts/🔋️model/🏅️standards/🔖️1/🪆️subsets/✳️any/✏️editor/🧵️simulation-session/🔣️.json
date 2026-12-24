@@ -28,7 +28,7 @@
     },
     "windows": [
       "energy.model.3d",
-      "energy.simulation"
+      "energy.simulation", "energy.results"
     ],
     "stages": [
       {
@@ -191,6 +191,339 @@
         ],
         "en": "The simulation failed after {0} timesteps",
         "de": "Die Simulation ist nach {0} Zeitschritten fehlgeschlagen"
+      },
+      {
+        "code": 8,
+        "id": "weatherLinked",
+        "verdict": "success",
+        "args": [
+          "weatherHours",
+          "latitudeDeg",
+          "longitudeDeg",
+          "elevationM"
+        ],
+        "en": "Weather from the linked EPW artifact: {0} hours, latitude {1}°, longitude {2}°, elevation {3} m",
+        "de": "Wetter aus dem verknüpften EPW-Artefakt: {0} Stunden, Breite {1}°, Länge {2}°, Höhe {3} m"
+      },
+      {
+        "code": 9,
+        "id": "weatherDenver",
+        "verdict": "success",
+        "args": [
+          "weatherHours",
+          "latitudeDeg",
+          "longitudeDeg",
+          "elevationM"
+        ],
+        "en": "Weather from Denver TMY3 (built in): {0} hours, latitude {1}°, longitude {2}°, elevation {3} m",
+        "de": "Wetter aus Denver TMY3 (mitgeliefert): {0} Stunden, Breite {1}°, Länge {2}°, Höhe {3} m"
+      },
+      {
+        "code": 10,
+        "id": "weatherSynthetic",
+        "verdict": "success",
+        "args": [],
+        "en": "Synthetic test climate, not real weather",
+        "de": "Synthetisches Testklima, kein echtes Wetter"
+      },
+      {
+        "code": 11,
+        "id": "weatherHeatingDesign",
+        "verdict": "success",
+        "args": [],
+        "en": "Heating design condition: constant -10 °C outdoor air without sun, not real weather",
+        "de": "Heizauslegung: konstant -10 °C Außenluft ohne Sonne, kein echtes Wetter"
+      },
+      {
+        "code": 12,
+        "id": "weatherCoolingDesign",
+        "verdict": "success",
+        "args": [],
+        "en": "Cooling design condition: constant 35 °C outdoor air with sun from 08 to 17 h, not real weather",
+        "de": "Kühlauslegung: konstant 35 °C Außenluft mit Sonne von 08 bis 17 Uhr, kein echtes Wetter"
+      },
+      {
+        "code": 13,
+        "id": "weatherStatistics",
+        "verdict": "success",
+        "args": [
+          "meanC",
+          "minimumC",
+          "maximumC",
+          "directNormalKwhM2"
+        ],
+        "en": "Outdoor air mean {0} °C, minimum {1} °C, maximum {2} °C; direct normal radiation {3} kWh/m²",
+        "de": "Außenluft Mittel {0} °C, Minimum {1} °C, Maximum {2} °C; direkte Normalstrahlung {3} kWh/m²"
+      },
+      {
+        "code": 14,
+        "id": "runSettings",
+        "verdict": "success",
+        "args": [
+          "zoneTimestepMinutes",
+          "systemTimestepMinutes",
+          "warmupDays"
+        ],
+        "en": "Run settings: zone step {0} min, system step {1} min, {2} warmup days",
+        "de": "Laufeinstellungen: Zonenschritt {0} min, Anlagenschritt {1} min, {2} Einschwingtage"
+      },
+      {
+        "code": 15,
+        "id": "weatherUnresolved",
+        "verdict": "danger",
+        "args": [],
+        "en": "The linked weather artifact could not be resolved",
+        "de": "Das verknüpfte Wetterartefakt konnte nicht aufgelöst werden"
+      },
+      {
+        "code": 16,
+        "id": "weatherUnreadable",
+        "verdict": "danger",
+        "args": [],
+        "en": "The linked EPW file is not readable simulation weather: check its location, calendar and hourly values",
+        "de": "Die verknüpfte EPW-Datei ist kein lesbares Simulationswetter: Standort, Kalender und Stundenwerte prüfen"
+      },
+      {
+        "code": 17,
+        "id": "weatherChronology",
+        "verdict": "danger",
+        "args": [],
+        "en": "The hourly records of the weather file are not in chronological order",
+        "de": "Die Stundenwerte der Wetterdatei sind nicht chronologisch geordnet"
+      },
+      {
+        "code": 18,
+        "id": "weatherRunHourMissing",
+        "verdict": "danger",
+        "args": [],
+        "en": "The weather file does not cover every hour of the run period",
+        "de": "Die Wetterdatei deckt nicht jede Stunde des Simulationszeitraums ab"
+      },
+      {
+        "code": 19,
+        "id": "modelCapacityExceeded",
+        "verdict": "danger",
+        "args": [],
+        "en": "The model is too large to validate",
+        "de": "Das Modell ist zu groß für die Prüfung"
+      },
+      {
+        "code": 20,
+        "id": "modelDuplicateZone",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Two zones share the id {0}",
+        "de": "Zwei Zonen haben dieselbe Kennung {0}"
+      },
+      {
+        "code": 21,
+        "id": "modelNoZones",
+        "verdict": "danger",
+        "args": [],
+        "en": "The model has no zone",
+        "de": "Das Modell hat keine Zone"
+      },
+      {
+        "code": 22,
+        "id": "modelDuplicateMaterial",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Two materials share the id {0}",
+        "de": "Zwei Materialien haben dieselbe Kennung {0}"
+      },
+      {
+        "code": 23,
+        "id": "modelDuplicateConstruction",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Two constructions share the id {0}",
+        "de": "Zwei Konstruktionen haben dieselbe Kennung {0}"
+      },
+      {
+        "code": 24,
+        "id": "modelDuplicateSurface",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Two surfaces share the id {0}",
+        "de": "Zwei Flächen haben dieselbe Kennung {0}"
+      },
+      {
+        "code": 25,
+        "id": "modelZoneVolume",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Zone {0} needs a positive volume",
+        "de": "Zone {0} braucht ein positives Volumen"
+      },
+      {
+        "code": 26,
+        "id": "modelMaterialProperties",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Material {0} needs a positive thickness and conductivity and no negative density or specific heat",
+        "de": "Material {0} braucht eine positive Dicke und Wärmeleitfähigkeit und keine negative Dichte oder Wärmekapazität"
+      },
+      {
+        "code": 27,
+        "id": "modelConstructionEmpty",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Construction {0} has no layers",
+        "de": "Konstruktion {0} hat keine Schichten"
+      },
+      {
+        "code": 28,
+        "id": "modelConstructionUnknownLayer",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Construction {0} uses a material the model does not have",
+        "de": "Konstruktion {0} verwendet ein Material, das das Modell nicht enthält"
+      },
+      {
+        "code": 29,
+        "id": "modelSurfaceInvalid",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Surface {0} needs a known zone and construction and an outline that encloses an area",
+        "de": "Fläche {0} braucht eine bekannte Zone und Konstruktion und einen Umriss mit Flächeninhalt"
+      },
+      {
+        "code": 30,
+        "id": "modelInterzoneMissing",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Surface {0} adjoins a surface the model does not have",
+        "de": "Fläche {0} grenzt an eine Fläche, die das Modell nicht enthält"
+      },
+      {
+        "code": 31,
+        "id": "modelFenestrationHost",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Window {0} sits in a surface the model does not have",
+        "de": "Fenster {0} liegt in einer Fläche, die das Modell nicht enthält"
+      },
+      {
+        "code": 32,
+        "id": "modelZoneReference",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Object {0} refers to a zone the model does not have",
+        "de": "Objekt {0} verweist auf eine Zone, die das Modell nicht enthält"
+      },
+      {
+        "code": 33,
+        "id": "modelPvThermal",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Photovoltaic system {0} has invalid thermal parameters",
+        "de": "Photovoltaikanlage {0} hat ungültige thermische Kennwerte"
+      },
+      {
+        "code": 34,
+        "id": "modelGlazingProperties",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Glazing material {0} has invalid thermal or optical properties",
+        "de": "Verglasungsmaterial {0} hat ungültige thermische oder optische Kennwerte"
+      },
+      {
+        "code": 35,
+        "id": "modelGasProperties",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Gas gap {0} needs a positive thickness",
+        "de": "Gasschicht {0} braucht eine positive Dicke"
+      },
+      {
+        "code": 36,
+        "id": "modelFenestrationProperties",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Window {0} needs a positive area, height and U-value and an SHGC from 0 to 1",
+        "de": "Fenster {0} braucht eine positive Fläche, Höhe und einen positiven U-Wert sowie einen g-Wert von 0 bis 1"
+      },
+      {
+        "code": 37,
+        "id": "modelFenestrationGlazing",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Window {0} uses a glazing construction the model does not have",
+        "de": "Fenster {0} verwendet einen Verglasungsaufbau, den das Modell nicht enthält"
+      },
+      {
+        "code": 38,
+        "id": "modelScheduleReference",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Object {0} uses a schedule the model does not define",
+        "de": "Objekt {0} verwendet einen Zeitplan, den das Modell nicht definiert"
+      },
+      {
+        "code": 39,
+        "id": "modelGlazingStack",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Glazing construction {0} must alternate one to four panes with gas gaps",
+        "de": "Verglasungsaufbau {0} muss ein bis vier Scheiben mit Gasschichten abwechseln"
+      },
+      {
+        "code": 40,
+        "id": "modelDuplicateZoneName",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Zone {0} has the same name as another zone",
+        "de": "Zone {0} heißt wie eine andere Zone"
+      },
+      {
+        "code": 41,
+        "id": "modelFenestrationPolygon",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "The outline of window {0} is not a polygon in the plane of its surface",
+        "de": "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"
       }
     ],
     "receiving": {

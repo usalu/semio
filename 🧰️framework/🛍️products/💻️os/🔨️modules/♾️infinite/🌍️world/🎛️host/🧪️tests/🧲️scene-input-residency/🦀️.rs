@@ -3,7 +3,8 @@
 use semio_os_infinite_world_components::{World3dRelocatePlane, World3dRelocateSession};
 use semio_os_infinite_world_scene::{reserve_world3d_asset_request, retire_cancelled_world3d_asset_step, return_world3d_asset, take_next_world3d_asset, world3d_asset_cancellation_requested, WorldAssetRequestKind};
 use semio_os_infinite_world_bridge::sync_world3d_scene_document_lanes;
-use semio_os_infinite_world_interaction::{apply_reference_image_bytes, world3d_begin_relocate_drag, world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_end_relocate_drag, world3d_update_catalogue_drop_preview, world3d_update_relocate_drag};
+use semio_os_infinite_world_interaction::{apply_reference_image_bytes};
+use semio_os_infinite_world_bridge::{world3d_begin_relocate_drag, world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_end_relocate_drag, world3d_update_catalogue_drop_preview, world3d_update_relocate_drag};
 use semio_os_infinite_world_host::World3dState;
 use semio_framework_test_fixtures::fixture_text;
 use ui_scene::math::{Camera3d, CameraProjection3d, Instance3d, Mat4, OrbitController, SceneDraw3d, Vec3};

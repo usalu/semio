@@ -20,6 +20,9 @@ fn read(result:Result<Noticed<Snapshot>,semio_framework_diagnostic::TextError>)-
 fn bytes(payload:&IoPayload)->&[u8]{match payload{IoPayload::Binary(bytes)=>bytes,IoPayload::Text(text)=>text.as_bytes()}}
 
 const DWG:Dialect=Dialect{artifact_kind:"s.stdio.dwg",standard:StandardId("ac1024"),subset:SubsetId::ANY};
+#[path="🔀️hubs/🦀️.rs"]
+pub mod hubs;
+
 pub struct DwgFormat;
 impl Serializer<Snapshot> for DwgFormat{
  const INTO:Dialect=DWG;
@@ -117,7 +120,7 @@ pub fn rows()->Vec<IoEntry>{
   serializer_entry::<Snapshot,PngFormat>(NATIVE),
   serializer_entry::<Snapshot,SvgFormat>(NATIVE),
   serializer_entry::<Snapshot,TxtFormat>(NATIVE),
- ]
+ ].into_iter().chain(hubs::rows()).collect()
 }
 
 /// 🧾️ The routes this subset owns, built once.

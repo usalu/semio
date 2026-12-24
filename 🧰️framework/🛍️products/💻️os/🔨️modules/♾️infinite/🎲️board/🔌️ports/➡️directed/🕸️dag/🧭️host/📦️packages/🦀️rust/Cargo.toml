@@ -74,6 +74,11 @@ path = "../../🧪️tests/🔬️dag-unit/🦀️.rs"
 required-features = ["testkit"]
 
 [[test]]
+name = "board_dag_host_marks"
+path = "../../🧪️tests/🏷️marks/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
 name = "board_dag_host_edit_rows"
 path = "../../🧪️tests/🛠️edit-rows/🦀️.rs"
 required-features = ["testkit"]

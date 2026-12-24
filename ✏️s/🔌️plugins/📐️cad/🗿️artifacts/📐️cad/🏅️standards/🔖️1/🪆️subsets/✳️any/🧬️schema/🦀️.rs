@@ -46,7 +46,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use crate::{snapshot::CadBrepChild, snapshot::CadDrawingChild, snapshot::CadModelChild, snapshot::CadSnapshot};
+use crate::{snapshot::CadBrepChild, snapshot::CadDrawingChild, snapshot::CadModelChild, snapshot::CadSnapshot, snapshot::CadLayer};
 use framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 #[path = "📎️references/🦀️.rs"]
@@ -99,6 +99,15 @@ pub struct CadArtifact {
     #[state(artifact)]
     #[value(default)]
     pub nodes: Vec<CadNode>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub annotations: Vec<CadAnnotation>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub construction_planes: Vec<CadConstructionPlane>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<CadLayer>,
 }
 //#endregion 🔖️Artifact
 
@@ -123,6 +132,9 @@ impl CadArtifact {
             breps: self.breps.clone(),
             references_by_model_definition_id: self.references_by_model_definition_id.clone(),
             nodes: self.nodes.clone(),
+            layers: self.layers.clone(),
+            annotations: self.annotations.clone(),
+            construction_planes: self.construction_planes.clone(),
         }
     }
 
@@ -139,6 +151,9 @@ impl CadArtifact {
             breps: snapshot.breps,
             references_by_model_definition_id: snapshot.references_by_model_definition_id,
             nodes: snapshot.nodes,
+            layers: snapshot.layers,
+            annotations: snapshot.annotations,
+            construction_planes: snapshot.construction_planes,
         }
     }
 
@@ -154,6 +169,9 @@ impl CadArtifact {
         self.breps = snapshot.breps;
         self.references_by_model_definition_id = snapshot.references_by_model_definition_id;
         self.nodes = snapshot.nodes;
+        self.layers = snapshot.layers;
+        self.annotations = snapshot.annotations;
+        self.construction_planes = snapshot.construction_planes;
     }
 }
 //#endregion 🔖️Conversions
@@ -177,6 +195,7 @@ impl CadArtifact {
 pub use crate::snapshot::CadCamera;
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
 pub use crate::snapshot::CadNode;
+pub use crate::snapshot::{CadAnnotation, CadAnnotationAnchor, CadConstructionPlane};
 pub use crate::snapshot::CadReferenceList;
 //#endregion 🔁️Re-exports
 

@@ -46,7 +46,7 @@ step() {
 # heavy <name> <cmd...>: same, admitted by resource-guard.sh (one job, disk >= 30 GiB, memory >= 30% free)
 heavy() {
   local name=$1; shift
-  step "$name" env SLOTS=${GUARD_SLOTS:-2} MIN_DISK_GIB=${MIN_DISK_GIB:-30} MIN_MEM_PCT=30 ABORT_DISK_GIB=12 "$T/resource-guard.sh" "$@"
+  step "$name" env SLOTS=${GUARD_SLOTS:-2} MIN_DISK_GIB=${MIN_DISK_GIB:-30} MIN_MEM_PCT=30 ABORT_DISK_GIB=7 "$T/resource-guard.sh" "$@"
 }
 
 preflight() {
@@ -85,7 +85,7 @@ stage_root() {
   SKIP_STDIO=1
   SKIP_OFFICE=1
   say "stage: serving $SERVE_ROOT"
-  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "stage: kept catalog copied into the overlay's generated catalog"; } || return 1
+  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || [ "$XLSX_PANE_CATALOG" -ef "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "stage: kept catalog copied into the overlay's generated catalog"; } || return 1
 }
 
 # frozen_root: OVERLAY without STAGE is served as it is (a frozen copy), with both components named and no build
@@ -95,7 +95,7 @@ frozen_root() {
   [ -d "$SERVE_ROOT" ] || { say "frozen copy: none at $SERVE_ROOT"; return 1; }
   SKIP_STDIO=1
   SKIP_OFFICE=1
-  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "frozen copy: kept catalog copied into its generated catalog"; } || return 1
+  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || [ "$XLSX_PANE_CATALOG" -ef "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "frozen copy: kept catalog copied into its generated catalog"; } || return 1
   say "frozen copy: serving $SERVE_ROOT"
 }
 

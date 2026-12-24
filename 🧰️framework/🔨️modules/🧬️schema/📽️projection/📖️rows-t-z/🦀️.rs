@@ -481,7 +481,11 @@ label: unknown, iconId: IconName,
 /**
  * 🧺️ Visual ribbon collection this utility groups into; `None` = a flat top-level ribbon entry.
  */
-group?: string, keys?: string,
+group?: string,
+/**
+ * 🏷️ What people read for `group`; one utility of a group declaring it is enough.
+ */
+groupLabel?: unknown, keys?: string,
 /**
  * 🖱️ CSS/winit cursor name applied to the window body while this utility is active.
  */

@@ -3,6 +3,7 @@ import {mkdir,readFile,rename,stat,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {requireSlotShapeV1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1} from "../../../🪢️slots/🟦️.ts";
 import {RemoteCacheIndexV1} from "../../🗂️index/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ One stored entry as the staleness judge sees it: its key, when it was stored (server clock), the blobs it references and what it declared it was built from (`undefined` for entries that declared nothing). */
 export type StalenessEntryV1=Readonly<{key:string;storedAt:number;refs:readonly string[];declaration:DeclarationV1|undefined}>;
@@ -139,22 +140,25 @@ export function declareV1(input:Readonly<{kind:DeclarationV1["kind"];toolchain:s
  requireSlotShapeV1("Declaration",declaration,"declaration");return declaration;
 }
 
-/** 🌳️ The digests of the files of the synchronized tree: a regular file below the root is read once and remembered by its size, modification time and inode, so an unchanged file costs one `stat`; the memory is persisted beside the store. */
+/** 🌳️ The digests of the files of the synchronized tree: a regular file below the root is read once and remembered by its size, modification time and inode, so an unchanged file costs one `stat`; the memory is persisted beside the store, keeps at most its bound of paths (the least recently asked leave first) and drops a path whose file is gone. @see ./🧬️schema/🔣️.json */
 export interface TreeDigestsV1{digest(path:string):Promise<string|null>;flush():Promise<void>;readonly hashed:number}
 
 /** 🌳️ Opens the digests of a tree. A path that leaves the root, a directory or an unreadable file has no digest (`null`). */
-export async function openTreeDigestsV1(root:string,memoPath?:string):Promise<TreeDigestsV1>{
+export async function openTreeDigestsV1(root:string,memoPath?:string,rows:number=schema.definitions.TreeDigestMemo.const.rows):Promise<TreeDigestsV1>{
  const memo=new Map<string,Readonly<{size:number;mtimeMs:number;ino:number;sha256:string}>>();let dirty=false,hashed=0;
- if(memoPath!==undefined){try{for(const line of (await readFile(memoPath,"utf8")).split("\n")){if(line==="")continue;const [path,size,mtimeMs,ino,sha256]=JSON.parse(line) as [string,number,number,number,string];memo.set(path,{size,mtimeMs,ino,sha256});}}catch{}}
+ type Row=Readonly<{size:number;mtimeMs:number;ino:number;sha256:string}>;
+ const keep=(path:string,row:Row):void=>{memo.delete(path);memo.set(path,row);while(memo.size>rows){memo.delete(memo.keys().next().value!);dirty=true;}};
+ const gone=(path:string):null=>{if(memo.delete(path))dirty=true;return null;};
+ if(memoPath!==undefined){try{for(const line of (await readFile(memoPath,"utf8")).split("\n")){if(line==="")continue;const [path,size,mtimeMs,ino,sha256]=JSON.parse(line) as [string,number,number,number,string];keep(path,{size,mtimeMs,ino,sha256});}}catch{}}
  const absolute=resolve(root),running=new Map<string,Promise<string|null>>();
  const compute=async(path:string):Promise<string|null>=>{
   const full=resolve(absolute,...path.split("/"));if(relative(absolute,full).startsWith("..")||isAbsolute(path))return null;
-  let info;try{info=await stat(full);}catch{return null;}
-  if(!info.isFile())return null;
-  const known=memo.get(path);if(known&&known.size===info.size&&known.mtimeMs===info.mtimeMs&&known.ino===info.ino)return known.sha256;
+  let info;try{info=await stat(full);}catch{return gone(path);}
+  if(!info.isFile())return gone(path);
+  const known=memo.get(path);if(known&&known.size===info.size&&known.mtimeMs===info.mtimeMs&&known.ino===info.ino){keep(path,known);return known.sha256;}
   let bytes;try{bytes=await readFile(full);}catch{return null;}
   const sha256=createHash("sha256").update(bytes).digest("hex");hashed++;
-  memo.set(path,{size:info.size,mtimeMs:info.mtimeMs,ino:info.ino,sha256});dirty=true;return sha256;
+  dirty=true;keep(path,{size:info.size,mtimeMs:info.mtimeMs,ino:info.ino,sha256});return sha256;
  };
  return {
   get hashed(){return hashed;},

@@ -144,21 +144,25 @@ export type GcAppliedV1={lanes:number;incremental:number;sessions:number;nativeB
 /** 🔮️ What `reclaimUnitStorageNativeV1` would free for `needBytes`, without removing, claiming or pruning anything: the same stages in the same order (the native Cargo collection, incremental sessions), each as a dry run asked for what the stages before it left over, the bytes they would free added up. An estimate, not a promise: a unit that becomes held or a session that goes live meanwhile stays.
  * @see ./🦀️native/🟦️.ts */
 export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;workspace?:string;native?:NativeCargoRunV1}>={}):Promise<number>{
+ const native=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace}});
+ return collectUnitStagesV1(store,needBytes,native,true,options.signal);
+}
+
+/** 🪜️ The stages of the unit storage this side owns, after `taken` bytes of the native collection: the stale aside directories of an interrupted re-layout, then the idle incremental sessions, each asked only for what is still missing of `needBytes`. Answers `taken` plus what they freed (in a dry run, would free). */
+export async function collectUnitStagesV1(store:string,needBytes:number,taken:number,dryRun:boolean,signal?:AbortSignal):Promise<number>{
  const before=measureVolumeV1(store,1);
- let total=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace}});const left=()=>Math.max(0,needBytes-total);
- if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:true,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
- if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ let total=taken;const left=()=>Math.max(0,needBytes-total);
+ if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun,satisfied:()=>left()===0,signal})).freedBytes;
+ if(left()>0)total+=(await collectIncrementalV1(store,{dryRun,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal})).freedBytes;
  return total;
 }
 
 /** 🧹️ Frees `needBytes` of the unit storage of `store`: the native Cargo collection (it never stops the stages behind it), the stale aside directories of an interrupted re-layout, then the idle incremental sessions, each asked only for what the stages before it left over; every stage is lock-aware and never takes what a live process or a lease holds. Answers the bytes freed.
  * @see {@link estimateUnitStorageV1} the same stages as a dry run */
 export async function reclaimUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;workspace?:string;native?:NativeCargoRunV1;write?:(line:string)=>void}>={}):Promise<number>{
- const before=measureVolumeV1(store,1),write=options.write===undefined?{}:{write:options.write};
- let total=await collectNativeCargoOrZeroV1(store,{dryRun:false,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace},...write});const left=()=>Math.max(0,needBytes-total);
- if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:false,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
- if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:false,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
- return total;
+ const write=options.write===undefined?{}:{write:options.write};
+ const native=await collectNativeCargoOrZeroV1(store,{dryRun:false,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace},...write});
+ return collectUnitStagesV1(store,needBytes,native,false,options.signal);
 }
 
 function pruneEvents(root:string):void{

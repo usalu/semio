@@ -6,7 +6,7 @@ use semio_os_store_sync::fixtures::*;
 use semio_os_store_sync::is_repository_root;
 use semio_os_store_sync::now_ms;
 #[cfg(not(target_arch = "wasm32"))]
-use semio_os_store_sync::folder_record::{extend_folder_checksum, readback as archive_readback, BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT, DOCUMENT_PUT_EVENT, MAX_FOLDER_EVENT_BYTES};
+use semio_os_store_sync::folder_record::{extend_folder_checksum, readback as archive_readback, BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_APPEND_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT, DOCUMENT_PUT_EVENT, MAX_FOLDER_EVENT_BYTES};
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_os_store_sync::folder_record::FOLDER_EVENT_MAGIC;
 #[cfg(not(target_arch = "wasm32"))]
@@ -151,7 +151,7 @@ impl FolderEventLogStorage {
     fn decode_event(bytes: &[u8]) -> Result<FolderEvent, semio_os_vcs::VcsError> {
         let mut reader = FolderEventReader { bytes, cursor: 0 };
         let event = FolderEvent { kind: reader.u8()?, updated_at_ms: reader.u64()?, key: reader.text()?, metadata: reader.text()?, primary: reader.data()?, secondary: reader.data()? };
-        if !matches!(event.kind, DOCUMENT_PUT_EVENT | BLOB_PUT_EVENT | BLOB_DELETE_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) {
+        if !matches!(event.kind, DOCUMENT_PUT_EVENT | BLOB_PUT_EVENT | BLOB_DELETE_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT | DOCUMENT_APPEND_EVENT) {
             return Err(semio_os_vcs::VcsError::Backbone(format!("unknown folder event kind {}", event.kind)));
         }
         if reader.cursor != bytes.len() {
@@ -169,11 +169,72 @@ impl FolderEventLogStorage {
     pub fn append(&self, event: &FolderEvent) -> Result<(), semio_os_vcs::VcsError> {
         self.append_checked(event, None, None).map(|_| ())
     }
-    fn append_checked(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
-        self.append_checked_with_sync(event, expected, archive, std::fs::File::sync_data)
+    /// 🧵️ The logical records of a raw log: each appended tail is joined onto the history log of the full record it follows, so no reader sees an append record.
+    fn resolved(events: Vec<FolderEvent>) -> Result<Vec<FolderEvent>, semio_os_vcs::VcsError> {
+        let mut records: Vec<(FolderEvent, Vec<u8>)> = Vec::with_capacity(events.len());
+        for event in events {
+            if event.kind != DOCUMENT_APPEND_EVENT {
+                records.push((event, Vec::new()));
+                continue;
+            }
+            let (base, tail) = records.iter_mut().rev().find(|(base, _)| matches!(base.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && base.key == event.key).ok_or_else(|| semio_os_vcs::VcsError::Backbone(format!("folder log appends to {}, which it does not hold", event.key)))?;
+            base.updated_at_ms = event.updated_at_ms;
+            tail.extend_from_slice(&event.primary);
+        }
+        records.into_iter().map(|(mut record, tail)| {
+            if tail.is_empty() { return Ok(record) }
+            if record.kind == DOCUMENT_PUT_EVENT {
+                record.secondary.extend_from_slice(&tail);
+                return Ok(record);
+            }
+            let mut carrier = Self::carrier(&record.primary)?;
+            carrier.parent_spr.extend_from_slice(&tail);
+            record.primary = semio_os_spr::encode_document_archive_bytes(&carrier).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
+            Ok(record)
+        }).collect()
     }
-    fn append_checked_with_sync(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>, sync: impl Fn(&std::fs::File) -> std::io::Result<()>) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
-        use std::io::{Seek, Write};
+    fn carrier(bytes: &[u8]) -> Result<semio_os_spr::DocumentArchivePack, semio_os_vcs::VcsError> {
+        semio_framework_async::block_on(semio_os_spr::decode_document_archive_bytes(bytes)).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))
+    }
+    /// 🧮️ Whether two history logs hold the same history, whatever their bytes: an appended log and a freshly printed one differ only in layout.
+    fn same_history(stored: &[u8], expected: &[u8]) -> bool {
+        stored == expected || semio_framework_async::block_on(semio_os_spr::history_tail(stored, expected)).is_ok_and(|tail| tail.is_some_and(|tail| tail.is_empty()))
+    }
+    fn holds(prior: &FolderEvent, pack: &[u8], spr: &[u8], archive: Option<&[u8]>) -> Result<bool, semio_os_vcs::VcsError> {
+        let (stored_pack, stored_spr) = Self::event_pair(prior)?;
+        if stored_pack != pack || !Self::same_history(&stored_spr, spr) { return Ok(false) }
+        match archive {
+            None => Ok(prior.kind == DOCUMENT_PUT_EVENT),
+            Some(expected) if prior.kind == DOCUMENT_ARCHIVE_PUT_EVENT => Ok(prior.primary == expected || Self::carrier(&prior.primary)?.members == Self::carrier(expected)?.members),
+            Some(_) => Ok(false),
+        }
+    }
+    /// ➕️ The append record that turns `prior` into `next`: only when the schema, the pack and every member stay and the history only grew. `None` asks for a full record.
+    fn appended(prior: &FolderEvent, next: &FolderEvent) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
+        if prior.kind != next.kind || prior.metadata != next.metadata { return Ok(None) }
+        if prior.kind == DOCUMENT_ARCHIVE_PUT_EVENT && Self::carrier(&prior.primary)?.members != Self::carrier(&next.primary)?.members { return Ok(None) }
+        let ((stored_pack, stored_spr), (pack, spr)) = (Self::event_pair(prior)?, Self::event_pair(next)?);
+        if stored_pack != pack { return Ok(None) }
+        let Ok(Some(tail)) = semio_framework_async::block_on(semio_os_spr::history_tail(&stored_spr, &spr)) else { return Ok(None) };
+        Ok(Some(FolderEvent { kind: DOCUMENT_APPEND_EVENT, updated_at_ms: next.updated_at_ms, key: next.key.clone(), metadata: next.metadata.clone(), primary: tail, secondary: Vec::new() }))
+    }
+    /// 🗜️ Writes the newest document as one full record when appended records follow its last one, for the readers that lend one record's bytes.
+    pub fn fold(&self, document_id: &str) -> Result<(), semio_os_vcs::VcsError> {
+        let _guard = self.writer.lock().map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
+        let last_is_append = |raw: &[FolderEvent]| raw.iter().rev().find(|event| event.key == document_id && !matches!(event.kind, BLOB_PUT_EVENT | BLOB_DELETE_EVENT)).is_some_and(|event| event.kind == DOCUMENT_APPEND_EVENT);
+        if !last_is_append(&self.raw_events_unlocked()?) { return Ok(()) }
+        let mut file = compaction::lock_current(&self.event_path()).map_err(|error| semio_os_vcs::VcsError::Backbone(format!("folder event writer busy: {error}")))?;
+        let raw = Self::events_from(&mut file)?;
+        if !last_is_append(&raw) { return Ok(()) }
+        match Self::resolved(raw)?.into_iter().rev().find(|event| event.key == document_id && matches!(event.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT)) {
+            Some(event) => self.commit_record(file, &event, false, std::fs::File::sync_data),
+            None => Ok(()),
+        }
+    }
+    fn append_checked(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
+        self.append_checked_with_sync(event, expected, archive, false, std::fs::File::sync_data)
+    }
+    fn append_checked_with_sync(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>, append_only: bool, sync: impl Fn(&std::fs::File) -> std::io::Result<()>) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
         self.refuse_repository_root()?;
         let mut event = event.clone();
         let _guard = self.writer.lock().map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
@@ -181,36 +242,85 @@ impl FolderEventLogStorage {
         let created = !semio_dir.exists();
         std::fs::create_dir_all(&semio_dir).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
         let mut file = compaction::lock_current(&self.event_path()).map_err(|error| semio_os_vcs::VcsError::Backbone(format!("folder event writer busy: {error}")))?;
+        let current = if expected.is_some() || append_only { Self::resolved(Self::events_from(&mut file)?)?.into_iter().rev().find(|prior| matches!(prior.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && prior.key == event.key) } else { None };
         if let Some(expected) = expected {
-            let current = Self::events_from(&mut file)?.into_iter().rev().find(|prior| matches!(prior.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && prior.key == event.key);
             let matches = match (current.as_ref(), expected) {
                 (None, None) => true,
-                (Some(prior), Some((pack, spr))) if prior.metadata == event.metadata => {
-                    let pair = Self::event_pair(prior)?;
-                    pair.0 == pack && pair.1 == spr && match archive { Some(expected) => prior.kind == DOCUMENT_ARCHIVE_PUT_EVENT && prior.primary == expected, None => prior.kind == DOCUMENT_PUT_EVENT }
-                },
+                (Some(prior), Some((pack, spr))) if prior.metadata == event.metadata => Self::holds(prior, pack, spr, archive)?,
                 _ => false,
             };
             if !matches { return Ok(None); }
-            if let Some(prior) = current.filter(|prior| prior.kind == DOCUMENT_ARCHIVE_PUT_EVENT) {
-                let mut carrier = semio_framework_async::block_on(semio_os_spr::decode_document_archive_bytes(&prior.primary)).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
+            if let Some(prior) = current.as_ref().filter(|prior| prior.kind == DOCUMENT_ARCHIVE_PUT_EVENT) {
+                let mut carrier = Self::carrier(&prior.primary)?;
                 carrier.parent_pack = event.primary; carrier.parent_spr = event.secondary;
                 event.primary = semio_os_spr::encode_document_archive_bytes(&carrier).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
                 event.secondary = Vec::new(); event.kind = DOCUMENT_ARCHIVE_PUT_EVENT;
             }
         }
-        let payload = Self::encode_event(&event)?;
+        let appended = match current.as_ref().filter(|_| append_only) { Some(prior) => Self::appended(prior, &event)?, None => None };
+        let Some((prior, record)) = current.zip(appended) else {
+            self.commit_record(file, &event, created, sync)?;
+            return Ok(Some(event));
+        };
+        let empty = record.primary.is_empty();
+        if !empty { self.commit_record(file, &record, created, sync)?; }
+        else { drop(file); }
+        let next = Self::event_pair(&event)?.1;
+        if matches!(semio_framework_async::block_on(semio_os_spr::history_head(&next)), Ok(semio_os_spr::HistoryHead::Current { .. })) {
+            let (storage, document) = (self.clone(), event.key.clone());
+            std::thread::spawn(move || storage.append_history_head(&document, &next));
+        }
+        Ok(Self::resolved(if empty { vec![prior] } else { vec![prior, record] })?.pop())
+    }
+    /// 🧱️ One record as the log holds it: magic, length, checksum, payload.
+    fn frame(payload: &[u8]) -> Vec<u8> {
+        let mut record = Vec::with_capacity(payload.len() + 24);
+        record.extend_from_slice(FOLDER_EVENT_MAGIC);
+        record.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+        record.extend_from_slice(&Self::checksum(payload).to_le_bytes());
+        record.extend_from_slice(payload);
+        record
+    }
+    /// 📇️ Appends the head `next` is sealed with onto the stored history, when the stored log holds `next`'s whole history and its own head covers
+    /// less. A save never waits for it: it follows an acknowledged append, and a lost or refused one only makes the next open replay more.
+    pub fn append_history_head(&self, document_id: &str, next: &[u8]) -> Result<bool, semio_os_vcs::VcsError> {
+        let backbone = |error: String| semio_os_vcs::VcsError::Backbone(error);
+        let _guard = self.writer.lock().map_err(|error| backbone(error.to_string()))?;
+        let mut file = compaction::lock_current(&self.event_path()).map_err(|error| backbone(format!("folder event writer busy: {error}")))?;
+        let current = Self::resolved(Self::events_from(&mut file)?)?.into_iter().rev().find(|event| matches!(event.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && event.key == document_id);
+        let Some(current) = current else { return Ok(false) };
+        let (_, stored) = Self::event_pair(&current)?;
+        if !semio_framework_async::block_on(semio_os_spr::history_tail(next, &stored)).is_ok_and(|extension| extension.is_some()) { return Ok(false) }
+        let Some(tail) = semio_framework_async::block_on(semio_os_spr::history_head_tail(&stored, next)).map_err(|error| backbone(error.to_string()))? else { return Ok(false) };
+        self.commit_record(file, &FolderEvent { kind: DOCUMENT_APPEND_EVENT, updated_at_ms: current.updated_at_ms, key: current.key, metadata: current.metadata, primary: tail, secondary: Vec::new() }, false, std::fs::File::sync_data)?;
+        Ok(true)
+    }
+    /// 📇️ Appends the head `state` of the first `edits` edits and `transitions` transitions, read from the guest after a save, while the stored log
+    /// is still due one.
+    pub fn append_history_head_state(&self, document_id: &str, state: &[u8], edits: u64, transitions: u64) -> Result<bool, semio_os_vcs::VcsError> {
+        let backbone = |error: String| semio_os_vcs::VcsError::Backbone(error);
+        let _guard = self.writer.lock().map_err(|error| backbone(error.to_string()))?;
+        let mut file = compaction::lock_current(&self.event_path()).map_err(|error| backbone(format!("folder event writer busy: {error}")))?;
+        let current = Self::resolved(Self::events_from(&mut file)?)?.into_iter().rev().find(|event| matches!(event.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && event.key == document_id);
+        let Some(current) = current else { return Ok(false) };
+        let (_, stored) = Self::event_pair(&current)?;
+        if semio_framework_async::block_on(semio_os_spr::history_head_due(&stored)).map_err(|error| backbone(error.to_string()))?.is_none() { return Ok(false) }
+        let Some(tail) = semio_framework_async::block_on(semio_os_spr::history_head_record(&stored, state, edits, transitions)).map_err(|error| backbone(error.to_string()))? else { return Ok(false) };
+        self.commit_record(file, &FolderEvent { kind: DOCUMENT_APPEND_EVENT, updated_at_ms: current.updated_at_ms, key: current.key, metadata: current.metadata, primary: tail, secondary: Vec::new() }, false, std::fs::File::sync_data)?;
+        Ok(true)
+    }
+    /// 🖊️ Appends one record to the locked log after cutting a torn tail, makes it durable and compacts; a failed write leaves the log as it was.
+    fn commit_record(&self, mut file: std::fs::File, event: &FolderEvent, created: bool, sync: impl Fn(&std::fs::File) -> std::io::Result<()>) -> Result<(), semio_os_vcs::VcsError> {
+        use std::io::{Seek, Write};
+        let semio_dir = self.folder.join(".semio");
+        let payload = Self::encode_event(event)?;
         if payload.len() as u64 > MAX_FOLDER_EVENT_BYTES { return Err(semio_os_vcs::VcsError::Backbone("folder event exceeds the 16 GiB record boundary".into())); }
         let (valid, torn) = Self::scan_tail(&mut file)?;
         if torn > 0 {
             file.set_len(valid).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
         }
         file.seek(std::io::SeekFrom::Start(valid)).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
-        let mut record = Vec::with_capacity(payload.len() + 24);
-        record.extend_from_slice(FOLDER_EVENT_MAGIC);
-        record.extend_from_slice(&(payload.len() as u64).to_le_bytes());
-        record.extend_from_slice(&Self::checksum(&payload).to_le_bytes());
-        record.extend_from_slice(&payload);
+        let record = Self::frame(&payload);
         let written = (|| {
             file.write_all(&record).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
             sync(&file).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
@@ -222,7 +332,7 @@ impl FolderEventLogStorage {
             return Err(error);
         }
         let _ = compaction::compact(file, &self.event_path());
-        Ok(Some(event))
+        Ok(())
     }
     #[cfg(unix)]
     pub(crate) fn sync_directory(path: &std::path::Path) -> Result<(), semio_os_vcs::VcsError> {
@@ -285,6 +395,9 @@ impl FolderEventLogStorage {
         self.events_unlocked()
     }
     fn events_unlocked(&self) -> Result<Vec<FolderEvent>, semio_os_vcs::VcsError> {
+        Self::resolved(self.raw_events_unlocked()?)
+    }
+    fn raw_events_unlocked(&self) -> Result<Vec<FolderEvent>, semio_os_vcs::VcsError> {
         let mut file = match std::fs::File::open(self.event_path()) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -372,6 +485,7 @@ impl FolderEventLogStorage {
     pub fn archive_matches(
         &self, document_id: &str, expected: &[u8], cancelled: impl Fn() -> bool,
     ) -> Result<bool, semio_os_vcs::VcsError> {
+        self.fold(document_id)?;
         let _guard = self.writer.lock().map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
         let mut file = match std::fs::File::open(self.event_path()) {
             Ok(file) => file,
@@ -387,7 +501,7 @@ impl FolderEventLogStorage {
     /// 🪪️ Updates an exact pair/archive baseline while retaining every recursive member.
     pub async fn write_snapshot_if_current(&self, document_id: &str, schema: &str, expected: (&[u8], &[u8]), archive: Option<&[u8]>, pack: &[u8], spr: &[u8]) -> Result<Option<Option<Vec<u8>>>, semio_os_vcs::VcsError> {
         Self::refuse_dropped_history(expected.1, spr).await?;
-        self.append_checked(&FolderEvent { kind: DOCUMENT_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: pack.into(), secondary: spr.into() }, Some(Some(expected)), archive).map(|event| event.map(|event| (event.kind == DOCUMENT_ARCHIVE_PUT_EVENT).then_some(event.primary)))
+        self.append_checked_with_sync(&FolderEvent { kind: DOCUMENT_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: pack.into(), secondary: spr.into() }, Some(Some(expected)), archive, true, std::fs::File::sync_data).map(|event| event.map(|event| (event.kind == DOCUMENT_ARCHIVE_PUT_EVENT).then_some(event.primary)))
     }
     /// 🧷️ A conditional save never drops history: every edit and transition of the stored log stays in the saved one. Bytes that hold no history log constrain nothing.
     async fn refuse_dropped_history(stored: &[u8], next: &[u8]) -> Result<(), semio_os_vcs::VcsError> {
@@ -402,6 +516,12 @@ impl FolderEventLogStorage {
     /// 🗃️ Appends one indivisible recursive-document archive event.
     pub async fn write_archive(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<(), semio_os_vcs::VcsError> {
         self.append_archive(document_id, schema, archive, false).await.map(|_| ())
+    }
+    /// ➕️ Saves `archive` as an appended record when only its parent history grew, and as a full record otherwise; answers the archive the log
+    /// now reads, which is what a later read is compared with.
+    pub async fn append_archive_history(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<Vec<u8>, semio_os_vcs::VcsError> {
+        semio_os_spr::decode_document_archive_bytes(archive).await.map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
+        self.append_checked_with_sync(&FolderEvent { kind: DOCUMENT_ARCHIVE_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: archive.into(), secondary: Vec::new() }, None, None, true, std::fs::File::sync_data).map(|stored| stored.map_or_else(|| archive.into(), |stored| stored.primary))
     }
     /// 🆕️ Appends the first archive only if the document has no persisted snapshot.
     pub async fn create_archive_if_absent(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<bool, semio_os_vcs::VcsError> {

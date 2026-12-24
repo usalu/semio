@@ -20,6 +20,16 @@
     ]
   },
   "targets": {
+    "verify-language-oracles": {
+      "executor": "repo:script",
+      "cache": true,
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts verify language-oracles",
+        "forwardAllArgs": true
+      }
+    },
     "verify-reference-owner-syntax": {
       "executor": "repo:script",
       "cache": true,

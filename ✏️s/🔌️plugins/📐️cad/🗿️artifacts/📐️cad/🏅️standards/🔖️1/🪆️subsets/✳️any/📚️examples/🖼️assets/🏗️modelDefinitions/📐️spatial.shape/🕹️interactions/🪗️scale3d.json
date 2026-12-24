@@ -3,7 +3,7 @@
   "id": "transform.scale3d",
   "version": "1.0.0",
   "label": {"native": {"en": "Scale3D", "de": "Skalieren 3D"}, "reuse": {"en": "Scale3D", "de": "Skalieren 3D"}},
-  "key": "3",
+  "key": "sc",
   "produces": {"typology": "spatial.shape.transform.scale3d"},
   "definitions": [
     {"name": "scaleFactor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "factor"}]}},
@@ -721,12 +721,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the objects to scale, then press Enter or right-click",
-                "de": "Objekte zum Skalieren auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to scale, then press Enter",
+                "de": "Zu skalierende Objekte wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the objects to scale, then press Enter or right-click",
-                "de": "Objekte zum Skalieren auswählen, dann Enter oder Rechtsklick"
+                "en": "Select the objects to scale, then press Enter",
+                "de": "Zu skalierende Objekte wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -781,12 +781,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the point that stays fixed while scaling uniformly, or press Enter for the selection centre",
-                "de": "Fixpunkt für das Skalieren gleichmässig anklicken oder Enter für die Auswahlmitte"
+                "en": "Click the fixed point, or press Enter for the centre",
+                "de": "Festpunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               },
               "reuse": {
-                "en": "Click the point that stays fixed while scaling uniformly, or press Enter for the selection centre",
-                "de": "Fixpunkt für das Skalieren gleichmässig anklicken oder Enter für die Auswahlmitte"
+                "en": "Click the fixed point, or press Enter for the centre",
+                "de": "Festpunkt anklicken oder mit Enter den Mittelpunkt nehmen"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -840,12 +840,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the end of the reference length or type the factor. u back",
-                "de": "Ende der Bezugslänge anklicken oder Faktor eingeben. u zurück"
+                "en": "Click the end of the reference length or type the factor",
+                "de": "Ende der Bezugslänge anklicken oder Faktor eingeben"
               },
               "reuse": {
-                "en": "Click the end of the reference length or type the factor. u back",
-                "de": "Ende der Bezugslänge anklicken oder Faktor eingeben. u zurück"
+                "en": "Click the end of the reference length or type the factor",
+                "de": "Ende der Bezugslänge anklicken oder Faktor eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
@@ -928,12 +928,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the target length, or type the factor (n) or the target length (d). u back",
-                "de": "Zielpunkt anklicken oder Faktor (n) bzw. Ziellänge (d) eingeben. u zurück"
+                "en": "Click the target length or type the factor",
+                "de": "Ziellänge anklicken oder Faktor eingeben"
               },
               "reuse": {
-                "en": "Click the target length, or type the factor (n) or the target length (d). u back",
-                "de": "Zielpunkt anklicken oder Faktor (n) bzw. Ziellänge (d) eingeben. u zurück"
+                "en": "Click the target length or type the factor",
+                "de": "Ziellänge anklicken oder Faktor eingeben"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

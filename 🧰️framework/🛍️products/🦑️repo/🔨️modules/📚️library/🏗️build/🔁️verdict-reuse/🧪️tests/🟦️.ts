@@ -32,8 +32,8 @@ const grow=(root:string)=>{
 };
 const ports={...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:undefined};
 const toolchain={runtime:"bun",runtimeVersion:"1.3.14",lockfile:"abc"},envelope={platform:"darwin",arch:"arm64",runner:"bun-test"};
-const keyOf=(root:string,options:{fixtures?:string[];toolchain?:Record<string,string>;envelope?:Record<string,string>}={})=>{
- const found=verdictReuseKeyV1({file:join(root,"m/🧪️tests/🟦️.ts"),root,fixtures:options.fixtures??[],toolchain:options.toolchain??toolchain,envelope:options.envelope??envelope,ports});
+const keyOf=(root:string,options:{fixtures?:string[];toolchain?:Record<string,string>;envelope?:Record<string,string>;home?:string}={})=>{
+ const found=verdictReuseKeyV1({file:join(root,"m/🧪️tests/🟦️.ts"),root,fixtures:options.fixtures??[],toolchain:options.toolchain??toolchain,envelope:options.envelope??envelope,ports,home:options.home??join(root,"no-home")});
  if(found.kind!=="key")throw Error(JSON.stringify(found));return found;
 };
 
@@ -50,7 +50,7 @@ test("policy, inputs and record satisfy the closed schema under both validators 
 
 test("canonical JSON digests and the full key equal the independent Python model",()=>{
  expect(python,"python3 is required for the independent model").toBeTruthy();
- const root=world();grow(root);
+ const root=world();grow(root);configure(root);put(root,".env.test","A=1");
  const directory=world();
  for(const item of corpus.documents){
   const path=join(directory,"doc.json");writeFileSync(path,JSON.stringify(item.document));
@@ -59,7 +59,7 @@ test("canonical JSON digests and the full key equal the independent Python model
  }
  const extra=join(directory,"extra.json");
  for(const fixtures of[[],["fixtures"]]){
-  writeFileSync(extra,JSON.stringify({fixtures,toolchain,envelope}));
+  writeFileSync(extra,JSON.stringify({fixtures,toolchain,envelope,home:join(root,"no-home")}));
   const model=JSON.parse(Bun.spawnSync([python!,"-I",join(here,"🐍️.py"),"key",schemaPath,root,join(root,"m/🧪️tests/🟦️.ts"),extra]).stdout.toString()) as {key:string;address:string};
   const found=keyOf(root,{fixtures});
   expect(found.key,JSON.stringify(fixtures)).toBe(model.key);expect(verdictReuseAddressV1(found.key)).toBe(model.address);
@@ -78,6 +78,26 @@ test("the import scan equals the TypeScript compiler's on a literal corpus and o
  expect(closure.externals).toEqual(["ajv"]);expect(closure.unresolved).toEqual([]);
 });
 
+const SETUP:readonly(readonly[string,string])[]=[
+ ["bunfig.toml",'preload = ["./setup/first.ts"]\n[test]\npreload = [\n  "./setup/second.ts",\n]\n'],
+ ["setup/first.ts",'import {x} from "./shared-setup.ts";\n'],["setup/second.ts","export const second=1;\n"],["setup/shared-setup.ts","export const x=1;\n"],
+ ["tsconfig.json",'{"extends":"./base.json"}'],["base.json",'{"compilerOptions":{}}'],["package.json",'{"type":"module"}'],["shared/tsconfig.json",'{"compilerOptions":{}}']];
+const configure=(root:string)=>{for(const [path,text] of SETUP)put(root,path,text);};
+
+test("the setup of the run is part of the key: bunfig, the preloads and what they import, environment files and the configuration files above every source",()=>{
+ const root=world();grow(root);configure(root);const base=keyOf(root);
+ const changed=(path:string,text:string)=>{const copy=world();cpSync(root,copy,{recursive:true});put(copy,path,text);return keyOf(copy).key!==base.key;};
+ expect(base.inputs.setup.map(entry=>entry.path)).toEqual([...SETUP.map(([path])=>path),"~/.bunfig.toml"].sort());
+ expect(base.inputs.setup.find(entry=>entry.path.startsWith("~/"))!.digest).toBe("0".repeat(64));
+ const home=world();put(home,".bunfig.toml","telemetry = false\n");
+ expect(keyOf(root,{home}).key,"a user bunfig that appears").not.toBe(base.key);
+ for(const [path,text] of SETUP)expect(changed(path,text+" "),path).toBe(true);
+ for(const path of[".env",".env.test",".env.local","m/tsconfig.json","m/🧪️tests/package.json"])expect(changed(path,"{}"),"new "+path).toBe(true);
+ expect(changed("other/tsconfig.json","{}"),"a configuration file beside no source").toBe(false);
+ expect(changed(".env.example","A=1"),"a file bun does not load").toBe(false);
+ expect(changed("setup/unused.ts","export const u=1;\n"),"a file no preload reaches").toBe(false);
+});
+
 test("the key changes with every input it must depend on and with nothing else, and is the same on another checkout location",()=>{
  const root=world();grow(root);const base=keyOf(root).key;
  const changed=(mutate:(root:string)=>void,options?:Parameters<typeof keyOf>[1])=>{const copy=world();cpSync(root,copy,{recursive:true});mutate(copy);return keyOf(copy,options).key!==base;};
@@ -94,7 +114,7 @@ test("the key changes with every input it must depend on and with nothing else, 
  expect(changed(copy=>put(copy,"other/new.ts","x")),"unrelated new file").toBe(false);
  expect(changed(()=>undefined),"another location").toBe(false);
  expect(changed(copy=>put(copy,"m/🧪️tests/🟦️.ts","import {a} from \"../🟦️.ts\";\nimport {h} from \"./🧫️helper.ts\";\nimport Ajv from \"ajv\";\nimport fs from \"node:fs\";\nimport \"./missing\";\n")),"unresolved import").toBe(true);
- expect(()=>verdictReuseEnvelopeV1({HOME:"/x"})).toThrow(/not allowed .* \/ .* nicht erlaubt/u);
+ expect(()=>verdictReuseEnvelopeV1({HOME:"/x"})).toThrow(/verdict-reuse\.envelope-key-is-not-allowed[\s\S]*HOME/u);
 });
 
 test("bounds make a test ineligible instead of keying it wrongly",()=>{

@@ -11,7 +11,7 @@
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_computed;
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::projection::{apply, project, rebuild_diagnostics, retract};
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
-use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::{touched_between, ModelDiff};
 use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use protocol::{ColdMutationDiff, DiffRegions, FieldChange, FieldDelta, FieldUpdate, InferenceCache, InferenceCacheConfig, InferenceError, InferenceFault, InferenceSession, InferenceWorkFailure, InferredField, TouchedPaths};
@@ -67,7 +67,7 @@ impl DiffRegions for Touches {
 /// ⏩️ Graph nodes one funded step may finish.
 pub const FUNDED_STEP_NODES: usize = 256;
 
-/// ⏲️ Node computes one background slice may spend.
+/// ⏲️ Node computes a background slice spends at least; a later slice spends a quarter of what the run holds, at most [`FUNDED_STEP_NODES`], so walking the held nodes again never outweighs computing and their number stays small.
 pub const BACKGROUND_STEP_NODES: usize = 32;
 
 /// 🎯️ What a consumer shows now: whole kinds (a mask of [`kinds`]) and single nodes (the drawing of the one view a window shows).
@@ -81,6 +81,11 @@ impl Demand {
     /// 🧩️ Every node of the kinds in `kinds`.
     pub fn of(kinds: u64) -> Self {
         Self { kinds, nodes: BTreeSet::new() }
+    }
+
+    /// 🚨️ What the checks and counts read: everything but the drawings, sheets and tables, which are brought up when a window shows them or a file needs them.
+    pub fn checks() -> Self {
+        Self::of(kinds::ALL & !(kinds::PLANS | kinds::VIEWS | kinds::SHEETS | kinds::SCHEDULES))
     }
 
     /// ♾️ Everything: what a file or an acceptance check waits for.
@@ -233,6 +238,9 @@ pub struct ModelInferenceSession {
     hidden: BTreeSet<ModelNode>,
     background: Option<[u8; 32]>,
     first: Demand,
+    panels: Demand,
+    unanswered: Option<[u8; 32]>,
+    computed_total: usize,
 }
 
 impl Default for ModelInferenceSession {
@@ -259,7 +267,7 @@ impl ModelInferenceSession {
     pub fn with_cache_budget(bytes: usize) -> Self {
         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default() }
+        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default(), panels: Demand::default(), unanswered: None, computed_total: 0 }
     }
 
     /// 💡️ What the last complete run produced (the default inference before the first).
@@ -272,12 +280,14 @@ impl ModelInferenceSession {
         &self.report
     }
 
-    pub(super) fn record_rendered_revision(&mut self, revision: [u8; 32]) {
+    /// 🖋️ Names the revision a mounted view rendered the held values for, which the jobs that lend them by revision require.
+    pub fn record_rendered_revision(&mut self, revision: [u8; 32]) {
         self.rendered_revision = Some(revision);
     }
 
-    pub(super) fn has_rendered_revision(&self, revision: [u8; 32]) -> bool {
-        !self.stale && self.rendered_revision == Some(revision)
+    /// 🔏️ Whether the held values of `revision` can be lent: a view rendered it, and no edit changed the snapshot an open run would be finished over.
+    pub fn has_rendered_revision(&self, revision: [u8; 32]) -> bool {
+        !self.stale && (self.open.is_none() || self.pending.is_none()) && self.rendered_revision == Some(revision)
     }
 
     /// ⏳️ How far the open run is: `None` once every value belongs to the snapshot of the last run.
@@ -295,9 +305,45 @@ impl ModelInferenceSession {
         self.first.add(demand);
     }
 
-    /// 🎟️ Whether a background job is due for `revision`: answers `true` once for each revision with an open run.
+    /// 🥈️ What an open panel shows without having waited for it: brought up after what the windows show, together with the findings the status line counts.
+    pub fn prefer_panel(&mut self, demand: &Demand) {
+        self.panels.add(demand);
+    }
+
+    /// 🚨️ How far the checks are: `None` once everything that findings and counts read is current, whatever drawing nobody shows is still open.
+    pub fn check_progress(&self) -> Option<RunProgress> {
+        self.open.filter(|_| !self.ready.covers(&Demand::checks()))
+    }
+
+    /// 🚦️ How far the checks of revision `revision` are, computing nothing: `None` once the held findings are those of that revision. A question left unanswered makes a background job due.
+    pub fn answer_checks(&mut self, revision: [u8; 32]) -> Option<RunProgress> {
+        let reached = !self.stale && self.nodes > 0 && self.settled == Some(SnapshotStamp(revision));
+        let missing = if reached { self.check_progress() } else { Some(RunProgress::default()) };
+        self.unanswered = missing.map(|_| revision);
+        missing
+    }
+
+    /// 🗂️ Everything demanded of this session that is current since the last change.
+    pub fn ready(&self) -> &Demand {
+        &self.ready
+    }
+
+    /// 🧮️ The nodes this session has computed since it was created.
+    pub fn computed_total(&self) -> usize {
+        self.computed_total
+    }
+
+    /// 🪜️ What the background job brings up, in its order.
+    fn stages(&self) -> [Demand; 3] {
+        let mut panels = self.panels.clone();
+        panels.add(&Demand::of(kinds::DIAGNOSTIC_INDEX));
+        [self.first.clone(), panels, Demand::checks()]
+    }
+
+    /// 🎟️ Whether a background job is due for `revision`: answers `true` once while something of its stages is missing or a question is unanswered; a job that ran to its end can be claimed again, for a window opened afterwards.
     pub fn claim_background(&mut self, revision: [u8; 32]) -> bool {
-        let due = self.open.is_some() && self.settled == Some(SnapshotStamp(revision)) && self.background != Some(revision);
+        let open = self.settled == Some(SnapshotStamp(revision)) && self.stages().iter().any(|stage| !self.is_current(stage));
+        let due = (open || self.unanswered == Some(revision)) && self.background != Some(revision);
         if due {
             self.background = Some(revision);
         }
@@ -350,18 +396,29 @@ impl ModelInferenceSession {
         self.report = UpdateReport { cancelled: true, fault: Some(InferenceError::Cancelled), nodes: self.nodes, ..UpdateReport::default() };
     }
 
-    /// 🌒️ One background slice for the job of `revision`: `None` once nothing is open for it, because it finished or because an edit superseded it (`first` marks the job's first slice, which may itself bring the session to the revision).
+    /// 🌒️ One background slice for the job of `revision`, in this order: what open windows wait for, then what open panels wait for and the findings, then the other checks. `None` once nothing of that is open for it, because it finished or because an edit superseded it (`first` marks the job's first slice, which may itself bring the session to the revision).
     pub fn step_background(&mut self, revision: [u8; 32], snapshot: &ModelSnapshot, first: bool) -> Result<Option<RunProgress>, InferenceError> {
         let stamp = Some(SnapshotStamp(revision));
         if !first && (stamp != self.settled || self.pending.is_some()) {
+            self.background = self.background.filter(|claimed| *claimed != revision);
             return Ok(None);
         }
-        let next = if self.ready.covers(&self.first) { Demand::all() } else { self.first.clone() };
-        self.try_toward(stamp, snapshot, &next, BACKGROUND_STEP_NODES)?;
-        if self.open.is_none() && !self.stale {
-            self.rendered_revision = Some(revision);
+        let current = !self.stale && stamp == self.settled && self.pending.is_none();
+        let stages = self.stages();
+        let Some(next) = stages.iter().find(|stage| !current || !self.is_current(stage)) else {
+            (self.background, self.unanswered) = (None, None);
+            return Ok(None);
+        };
+        let fuel = self.open.map_or(0, |run| run.completed / 4).clamp(BACKGROUND_STEP_NODES, FUNDED_STEP_NODES);
+        self.try_toward(stamp, snapshot, next, fuel)?;
+        let left = self.open.filter(|_| !stages.iter().all(|stage| self.ready.covers(stage)));
+        if left.is_none() {
+            (self.background, self.unanswered) = (None, None);
+            if !self.stale {
+                self.rendered_revision = Some(revision);
+            }
         }
-        Ok(self.open)
+        Ok(left)
     }
 
     /// 📝️ Adds the concrete diff of mutations emitted since the last run to the pending sum that [`sync`](Self::sync) trusts, and carries the held snapshot to what the diff leads to in place (the cost of the diff, never a clone), so the next sync verifies against it.
@@ -392,7 +449,7 @@ impl ModelInferenceSession {
     }
 
     /// 🚪️ Opens the run that brings the session to `snapshot` from the diffs [`record`](Self::record)ed since the last run, for a snapshot nobody can name a revision of: the held snapshot (which already carries the recorded diffs) is compared once, equal
-    /// means gated or the recorded diff, any other change (undo, a peer's edit, a load, a cancelled run) walks the plan.
+    /// means gated or the recorded diff, any other change (undo, a peer's edit, a load, a cancelled run) is walked by the rows it differs in.
     pub fn begin_sync(&mut self, snapshot: &ModelSnapshot) -> SessionRun {
         self.begin_sync_at(None, snapshot)
     }
@@ -412,7 +469,11 @@ impl ModelInferenceSession {
                 let changed = pending.is_some();
                 (self.begin(&pending.unwrap_or_default()), 1, true, changed)
             }
-            Some(_) if !self.stale => (self.begin_full(), 1, false, true),
+            Some(previous) if !self.stale => {
+                let mut paths = touched_between(previous, snapshot);
+                paths.extend(pending.iter().flat_map(|diff| diff.touches().paths));
+                (self.begin(&Touches(TouchedPaths::new(paths))), 1, false, true)
+            }
             _ => (self.begin_full(), 0, false, true),
         };
         run.stamp = stamp;
@@ -497,6 +558,7 @@ impl ModelInferenceSession {
     pub fn finish_cold(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
         let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, demand, .. } = run;
         let computed: usize = computed_by_kind.values().sum();
+        self.computed_total += computed;
         if epoch != self.epoch {
             return Ok(&self.inference);
         }

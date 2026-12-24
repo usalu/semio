@@ -41,6 +41,7 @@ describe("✂️ a panel header lies inside the clipping stack", () => {
     const tablist = view.getByRole("tablist");
     expect(stack.contains(tablist)).toBe(true);
     expect(cap.contains(tablist)).toBe(true);
+    expect(tablist.parentElement!.className).toContain("max-w-full");
     const tab = view.getAllByRole("tab").find((candidate) => candidate.textContent?.includes("transform"))!;
     fireEvent.click(tab);
     expect(onActiveTabPathChange).toHaveBeenCalledWith(["tool", "transform"]);

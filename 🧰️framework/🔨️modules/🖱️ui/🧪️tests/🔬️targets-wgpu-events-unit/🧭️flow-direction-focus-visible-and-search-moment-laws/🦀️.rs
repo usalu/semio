@@ -154,6 +154,35 @@ fn a_search_line_fires_change_while_typing_and_submit_on_enter() {
     assert_eq!(submitted, DslValue::Object(vec![("value".into(), DslValue::String("box".into()))]), "⏎️ React submits `draft.trim()`");
 }
 
+/// 🧹️ **LAW: a submitted line belongs to its program again.** It shows the published value (React's `releaseDraft`), follows
+/// what the program publishes next, and keeps the person's text from the first new keystroke on.
+#[test]
+fn a_submitted_search_line_shows_what_the_program_publishes() {
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let line = leaf(&mut tree, Some(root), 1, search_line_ui("puzzle3d-engagement", "", false), (0.0, 0.0, 100.0, 20.0));
+    let mut router = EventRouter::new("main");
+    router.dispatch(&mut tree, root, &UiEvent::PointerDown { x: 10.0, y: 10.0, button: PointerButton::Primary, modifiers: Default::default() });
+    let shown = |tree: &UiTree| tree.node(line).unwrap().state.edit.as_ref().map(|edit| edit.text.clone()).unwrap_or_default();
+    let publish = |tree: &mut UiTree, value: &str| {
+        let node = tree.node_mut(line).unwrap();
+        let before = node.spec.clone();
+        if let UiNode::Input(input) = &mut node.spec.0 {
+            input.value = value.into();
+        }
+        node.follow_published_line(&before);
+    };
+
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "30".into() });
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "Enter".into(), modifiers: EventModifiers::default() });
+    assert_eq!(shown(&tree), "", "⏎️ the submitted text leaves the line");
+    publish(&mut tree, "height");
+    assert_eq!(shown(&tree), "height", "🪞️ a line the program keeps is shown");
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: " 4".into() });
+    publish(&mut tree, "");
+    assert_eq!(shown(&tree), "height 4", "✍️ new typing leads again");
+}
+
 /// ⎋️🔁️ **LAW: Escape aborts and Space repeats — and only where React routes them.** Escape
 /// dispatches `onAbort` when no overlay is open (React's `Search` closes its possibles popover first);
 /// Space over an EMPTY line dispatches `onRepeatLast`, falls back to the submit the program did bind,

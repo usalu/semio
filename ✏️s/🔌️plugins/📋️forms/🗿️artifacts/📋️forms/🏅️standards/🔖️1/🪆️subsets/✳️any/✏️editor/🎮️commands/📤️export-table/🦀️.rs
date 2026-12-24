@@ -32,7 +32,7 @@ pub fn download(file: TableFile, issues: &[TableIssue], view: Option<&ViewModel>
     let notice = notice(&file.name, issues, view);
     let (data, encoding) = match String::from_utf8(file.bytes) {
         Ok(text) => (text, None),
-        Err(error) => (base64_codec::base64_standard_encode(error.as_bytes()), Some("base64".to_string())),
+        Err(error) => (semio_framework_io_base64::base64_standard_encode(error.as_bytes()), Some("base64".to_string())),
     };
     let mut emit = Emit::effect(Effect::DownloadMediaExport { filename: file.name, mime_type: file.mime.into(), data, encoding });
     emit.effects.extend(notice);

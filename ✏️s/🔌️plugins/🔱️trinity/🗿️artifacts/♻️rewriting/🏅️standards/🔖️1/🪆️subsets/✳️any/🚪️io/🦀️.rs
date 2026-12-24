@@ -1,10 +1,13 @@
 //! 🚪️ IO s.rewriting (1/✳️any) — registration now flows through this module's own `io_registry::entries()`,
 //! wired into `.composers(…)` by the artifact root's `declaration()`, not per-leaf register().
+#[path = "🔀️exchange/🦀️.rs"]
+pub mod exchange;
+
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    exchange::REWRITING_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    exchange::REWRITING_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {

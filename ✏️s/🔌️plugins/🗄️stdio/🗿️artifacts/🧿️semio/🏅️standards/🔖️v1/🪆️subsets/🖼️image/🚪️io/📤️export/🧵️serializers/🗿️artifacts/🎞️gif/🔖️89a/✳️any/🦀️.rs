@@ -27,19 +27,19 @@ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.gif", standard: 
 
 //#region 🔖️Quantize
 /// 🎨️ Real 1:1 RGBA→indexed quantization over ALL frames at once (shared GCT): every distinct
-/// opaque `(r,g,b)` (and one canonical `(0,0,0)` slot for any transparent pixel) becomes exactly
-/// one palette entry, in first-seen order. Errors — never silently drops colors — once a 257th
+/// opaque `(r,g,b)`, and one slot of its own for all transparent pixels, becomes exactly one
+/// palette entry, in first-seen order. The transparent slot is painted black but never shared with
+/// opaque black. Errors — never silently drops colors — once a 257th
 /// distinct entry would be needed (GIF's real `2..=256` palette-size ceiling).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn quantize(frames: &[&[u8]]) -> Result<QuantizedFrames, store::PackError> {
-    let mut colors: Vec<(u8, u8, u8)> = Vec::new();
+    let mut colors: Vec<Option<(u8, u8, u8)>> = Vec::new();
     let mut transparent_index: Option<u8> = None;
     let mut indexed_frames = Vec::with_capacity(frames.len());
     for rgba in frames {
         let mut indices = Vec::with_capacity(rgba.len() / 4);
         for px in rgba.as_chunks::<4>().0 {
-            let is_transparent = px[3] == 0;
-            let rgb = if is_transparent { (0u8, 0u8, 0u8) } else { (px[0], px[1], px[2]) };
+            let rgb = (px[3] != 0).then(|| (px[0], px[1], px[2]));
             let idx = match colors.iter().position(|&c| c == rgb) {
                 Some(pos) => pos,
                 None => {
@@ -50,14 +50,14 @@ fn quantize(frames: &[&[u8]]) -> Result<QuantizedFrames, store::PackError> {
                     colors.len() - 1
                 }
             };
-            if is_transparent {
+            if rgb.is_none() {
                 transparent_index = Some(idx as u8);
             }
             indices.push(idx as u8);
         }
         indexed_frames.push(indices);
     }
-    let mut padded = colors.clone();
+    let mut padded: Vec<(u8, u8, u8)> = colors.into_iter().map(Option::unwrap_or_default).collect();
     let target = padded.len().max(2).next_power_of_two().min(256);
     padded.resize(target, (0, 0, 0));
     let table = GifColorTable { sorted: false, colors: padded.into_iter().map(|(r, g, b)| GifRgb { r, g, b }).collect() };

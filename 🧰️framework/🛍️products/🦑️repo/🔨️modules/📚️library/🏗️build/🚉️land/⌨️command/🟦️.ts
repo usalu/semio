@@ -25,7 +25,7 @@ export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:
  return baseline?{remote,journal,baseline:landBaselineV1({root,remote,tests:landTestsV1,scope:()=>landBaselineScopeV1(root,policy.gates.suiteLaw)}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote,journal};
 };
 
-const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline"]);
+const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline","change"]);
 
 /** 🔁️ Whether a failed landing only lacks verification: some gate is unverified (no worker had room, the budget expired), none found an error. Nothing was applied and the landing is to be retried later, which the command reports as exit code 3 like a queued one. */
 export const landRetryLaterV1=(result:Pick<LandResultV1,"status"|"gates">):boolean=>result.status==="failed"&&result.gates.some(row=>row.status==="unverified")&&!result.gates.some(row=>row.status==="failed");
@@ -56,6 +56,12 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
  try{
   const options=landArgumentsV1(args),shown=options.language??language,policy=ports.policy??readLandPolicyV1(),cwd=ports.directory??process.cwd(),text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(shown,key,values);
   const keyword=modes.has(options.words[0]!)?options.words[0]!:"apply",rest=modes.has(options.words[0]!)?options.words.slice(1):options.words,lane=options.lane??environment.SEMIO_LAND_LANE??"agent";
+  if(keyword==="change"){
+   const {runChangeV1}=await import("../../../../🤝️shared-worktree/🧩️change-group/✍️change/🟦️.ts");
+   const outcome=runChangeV1({root,cwd,words:rest,language:shown,environment});
+   write(options.json?JSON.stringify({version:1,code:outcome.code,lines:outcome.lines},null,2):outcome.lines.join("\n"));
+   return outcome.code;
+  }
   if(keyword==="checkout"||keyword==="delete"){
    const directory=resolve(cwd,rest[0]??"");
    if(rest.length<2)throw refuseLandV1("usage","usage");

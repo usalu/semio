@@ -2,7 +2,7 @@
 //! written. Pure, total and read-only: a refusal names the field below the record and carries the message.
 //! 📎 https://en.wikipedia.org/wiki/ISO_216
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Paper, Point2, ViewCrop, ViewKind};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Paper, Point2, TableFrame, ViewCrop, ViewKind};
 use crate::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use crate::standards::v1::subsets::any::schema::snapshot::entities::{Sheet, SheetRevision, Viewport};
 
@@ -99,17 +99,55 @@ fn crop_problem(crop: &ViewCrop) -> Option<SheetProblem> {
     (!(crop.min.x < crop.max.x && crop.min.y < crop.max.y)).then(|| SheetProblem { missing: false, field: "crop", message: "A crop rectangle needs its minimum corner below and left of its maximum corner.".into() })
 }
 
+/// 🚫️ Why the table frame of the viewport `id` showing `schedule` cannot be written, none when it can. A predecessor that is gone is allowed: the table then starts at its first row.
+fn table_problem(base: &ModelSnapshot, id: &str, schedule: &str, table: &TableFrame) -> Option<SheetProblem> {
+    if !(20.0..=2000.0).contains(&table.width) || !(table.height == 0.0 || (10.0..=2000.0).contains(&table.height)) {
+        return invariant("table", "A table is 20 to 2000 mm wide and 10 to 2000 mm high, or 0 high to grow with its rows.");
+    }
+    if !(1..=12).contains(&table.columns) || !(1.0..=20.0).contains(&table.text_size) {
+        return invariant("table", "A table has 1 to 12 column blocks and text of 1 to 20 mm.");
+    }
+    let mut seen = std::collections::BTreeSet::from([id]);
+    let mut next = table.continues.as_deref();
+    while let Some(previous) = next {
+        if !seen.insert(previous) {
+            return invariant("table", "A table cannot continue itself.");
+        }
+        let Some(viewport) = base.viewports.get(previous) else { return None };
+        if viewport.view != schedule || viewport.table.is_none() {
+            return invariant("table", format!("Viewport \"{previous}\" does not show the same schedule."));
+        }
+        next = viewport.table.as_ref().and_then(|table| table.continues.as_deref());
+    }
+    None
+}
+
 /// 🚫️ Why `viewport` (to be stored under `id`) cannot be written, none when it can: its sheet exists, its view exists and draws on paper, the scale is a whole number from 1 to 1000, the position is finite, the crop has a size and the label,
 /// when given, is filled.
-pub fn viewport_problem(base: &ModelSnapshot, _id: &str, viewport: &Viewport) -> Option<SheetProblem> {
+pub fn viewport_problem(base: &ModelSnapshot, id: &str, viewport: &Viewport) -> Option<SheetProblem> {
     if !base.sheets.contains_key(&viewport.sheet) {
         return missing("sheet", format!("Sheet \"{}\" does not exist.", viewport.sheet));
     }
-    let Some(view) = base.views.get(&viewport.view) else {
-        return missing("view", format!("View \"{}\" does not exist.", viewport.view));
-    };
-    if !view_is_drawn(view.kind) {
-        return invariant("view", format!("View \"{}\" is a camera and draws nothing on paper.", viewport.view));
+    match &viewport.table {
+        Some(table) => {
+            if !base.schedules.contains_key(&viewport.view) {
+                return missing("view", format!("Schedule \"{}\" does not exist.", viewport.view));
+            }
+            if viewport.crop.is_some() {
+                return invariant("crop", "A schedule on a sheet is not cropped.");
+            }
+            if let Some(problem) = table_problem(base, id, &viewport.view, table) {
+                return Some(problem);
+            }
+        }
+        None => {
+            let Some(view) = base.views.get(&viewport.view) else {
+                return missing("view", format!("View \"{}\" does not exist.", viewport.view));
+            };
+            if !view_is_drawn(view.kind) {
+                return invariant("view", format!("View \"{}\" is a camera and draws nothing on paper.", viewport.view));
+            }
+        }
     }
     if !(MIN_VIEWPORT_SCALE..=MAX_VIEWPORT_SCALE).contains(&viewport.scale) {
         return invariant("scale", format!("A viewport scale must be between {MIN_VIEWPORT_SCALE} and {MAX_VIEWPORT_SCALE}."));

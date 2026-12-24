@@ -1,0 +1,1 @@
+The `engineering` session changed nothing under `✏️s/🔌️plugins/🔋️energy` or its composition (read-only inspection only); all of the brief for energy is unfinished, current edges as in `audit-graphs.md`.

@@ -36,7 +36,7 @@ fn drawings(model: &ModelSnapshot) -> BTreeMap<String, ViewLinework> {
 
 fn layout(model: &ModelSnapshot, id: &str) -> SheetLayout {
     let all = drawings(model);
-    layout_of(model, id, &all.iter().map(|(view, drawing)| (view.as_str(), drawing)).collect())
+    layout_of(model, id, &all.iter().map(|(view, drawing)| (view.as_str(), drawing)).collect(), &Default::default())
 }
 
 fn issues(layout: &SheetLayout) -> Vec<(SheetIssue, Vec<&str>)> {
@@ -118,7 +118,7 @@ fn the_revision_table_is_covered_too_and_touching_windows_are_fine() {
 fn a_view_without_a_drawing_is_an_empty_viewport() {
     let model = model();
     let none: BTreeMap<&str, &ViewLinework> = BTreeMap::new();
-    let layout = layout_of(&model, "sh-1", &none);
+    let layout = layout_of(&model, "sh-1", &none, &Default::default());
     assert!(layout.viewports[0].empty);
     assert_eq!(issues(&layout), [(SheetIssue::ViewportEmpty, vec!["vp-1"])]);
 }

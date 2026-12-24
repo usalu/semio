@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "root": "/repo",
+ "home": "/Users/w",
+ "cases": [
+  {
+   "name": "refused seal",
+   "code": 1,
+   "expired": false,
+   "output": "[implementation] sealed proof not-exact (since start: 1 exact) \nsealed refused: the tree is blocked at /repo/a/⌨️command/🩺️preflight/🟦️.ts:12 / Versiegelung verweigert\nRun 1-a ended with exit code 1: output and log in /repo/.cache/f/runs/1-a",
+   "fault": {
+    "kind": "seal",
+    "kernel": "🩺️preflight",
+    "at": "a/⌨️command/🩺️preflight/🟦️.ts:12",
+    "file": null,
+    "error": "sealed refused: the tree is blocked at a/⌨️command/🩺️preflight/🟦️.ts:12"
+   }
+  },
+  {
+   "name": "failed bundle",
+   "code": 1,
+   "expired": false,
+   "output": "Bun v1.4.2 (macOS arm64)\nSyntaxError: Export named 'readBootSessionV1' not found in module '/repo/🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'.\nRun 1-b ended with exit code 1: output and log in x",
+   "fault": {
+    "kind": "bundle",
+    "kernel": null,
+    "at": null,
+    "file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+    "error": "SyntaxError: Export named 'readBootSessionV1' not found in module '🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'."
+   }
+  },
+  {
+   "name": "no disk space",
+   "code": 1,
+   "expired": false,
+   "output": "error: ENOSPC: no space left on device, write '/Users/w/x/y.json'\n    at writeFileSync (node:fs:1:1)",
+   "fault": {
+    "kind": "disk",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "error: ENOSPC: no space left on device, write '~/x/y.json'"
+   }
+  },
+  {
+   "name": "killed process",
+   "code": 137,
+   "expired": false,
+   "output": "[capacity] waiting\ncollecting inputs",
+   "fault": {
+    "kind": "killed",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "collecting inputs"
+   }
+  },
+  {
+   "name": "time limit",
+   "code": null,
+   "expired": true,
+   "output": "",
+   "fault": {
+    "kind": "timeout",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": ""
+   }
+  },
+  {
+   "name": "secrets are redacted",
+   "code": 1,
+   "expired": false,
+   "output": "error: push failed Bearer abc.def SEMIO_REMOTE_CACHE_TOKEN=hunter2 https://me:pw@host/x PATH=/bin 0123456789abcdef0123456789abcdef",
+   "fault": {
+    "kind": "error",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "error: push failed Bearer <redacted> SEMIO_REMOTE_CACHE_TOKEN=<redacted> https://<redacted>@host/x PATH=<redacted> <redacted>"
+   }
+  }
+ ],
+ "texts": [
+  {
+   "cause": {
+    "kind": "disk",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "e",
+    "sinceMs": 0,
+    "attempts": 3
+   },
+   "en": "no disk space: e; failing since 1970-01-01T00:00:00Z, 3 attempt(s)",
+   "de": "kein Speicherplatz: e; fehlgeschlagen seit 1970-01-01T00:00:00Z, 3 Versuch(e)"
+  },
+  {
+   "cause": {
+    "kind": "waiting",
+    "kernel": null,
+    "at": null,
+    "file": "a.ts",
+    "error": "e",
+    "sinceMs": 0,
+    "attempts": 1
+   },
+   "en": "waiting for the rest of a change to a.ts: e; since 1970-01-01T00:00:00Z",
+   "de": "wartet auf den Rest einer Änderung an a.ts: e; seit 1970-01-01T00:00:00Z"
+  }
+ ]
+}

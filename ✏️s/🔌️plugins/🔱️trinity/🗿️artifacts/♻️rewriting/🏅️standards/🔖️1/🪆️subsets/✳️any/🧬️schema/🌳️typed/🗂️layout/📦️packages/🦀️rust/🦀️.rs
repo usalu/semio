@@ -37,6 +37,24 @@ pub mod standards {
 #[path = "."]
 pub mod examples {
     #[path = "."]
+    pub mod prune_stubs {
+        #[path = "../../../../../📚️examples/✂️prune-stubs/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
+    pub mod cap_open_ports {
+        #[path = "../../../../../📚️examples/🧢️cap-open-ports/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
+    pub mod grow_chain {
+        #[path = "../../../../../📚️examples/🌱️grow-chain/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
     pub mod demo {
         #[path = "../../../../../📚️examples/🎬️demo/🦀️.rs"]
         mod component;

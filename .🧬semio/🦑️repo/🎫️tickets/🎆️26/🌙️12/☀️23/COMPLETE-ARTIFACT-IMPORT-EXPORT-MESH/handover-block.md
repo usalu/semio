@@ -1,0 +1,1 @@
+puzzle-block changed nothing under `✏️s/🔌️plugins/🧱️block` or `🌎️hub/🧩️compositions/🧱️block` (read-only exploration only); all block edges are unstarted, and the direct puzzle <-> block edges stay with puzzle.

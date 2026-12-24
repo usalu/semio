@@ -30,7 +30,7 @@ fn layer(material: &str, thickness: f64) -> Layer {
 
 /// 🏠️ Storeys `st-ground` (3 m) and `st-first` (2.8 m), wall type `wt-300`, and a type of every other family; no element yet.
 pub fn model() -> ModelSnapshot {
-    let mut snapshot = <BimModelApp as semio_plugin::ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births");
+    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     snapshot.walls.cold_clear();
     let color = Rgb { r: 0.5, g: 0.5, b: 0.5 };
     for (id, category) in [("m-glass", MaterialCategory::Glass), ("m-steel", MaterialCategory::Metal), ("m-concrete", MaterialCategory::Concrete)] {
@@ -40,16 +40,16 @@ pub fn model() -> ModelSnapshot {
     snapshot.roof_types.cold_insert("rf-200".into(), RoofType { name: "Roof".into(), layers: vec![layer("m-concrete", 0.2)] });
     snapshot.column_types.cold_insert("col-30".into(), ColumnType { name: "Column".into(), profile: Profile::Rectangle { width: 0.3, depth: 0.3 }, material: "m-concrete".into() });
     snapshot.beam_types.cold_insert("bm-20".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::BeamType { name: "Beam".into(), profile: Profile::Rectangle { width: 0.2, depth: 0.4 }, material: "m-concrete".into() });
-    snapshot.window_types.cold_insert("win-12".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material: "m-steel".into(), u_value: None, g_value: None, frame_fraction: None });
+    snapshot.window_types.cold_insert("win-12".into(), WindowType { name: "Window".into(), width: 1.2, height: 1.2, sill: 0.9, frame_width: 0.06, frame_depth: 0.08, panes: 2, material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
     snapshot.curtain_wall_types.cold_clear();
-    snapshot.curtain_wall_types.cold_insert("cw-fa".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CurtainWallType { name: "Facade".into(), u_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, v_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, interior_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, border_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, panel: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainPanel::Glass, panel_material: "m-glass".into(), mullion_material: "m-steel".into(), u_value: None, g_value: None, frame_fraction: None });
+    snapshot.curtain_wall_types.cold_insert("cw-fa".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CurtainWallType { name: "Facade".into(), u_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, v_grid: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainGrid::Spacing { spacing: 1.5 }, interior_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, border_mullion: Profile::Rectangle { width: 0.05, depth: 0.1 }, panel: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainPanel::Glass, panel_material: "m-glass".into(), mullion_material: "m-steel".into(), u_value: None, g_value: None, visible_transmittance: None, frame_fraction: None });
     snapshot.door_types.cold_insert("door-09".into(), DoorType { name: "Door".into(), width: 0.9, height: 2.1, frame_width: 0.06, frame_depth: 0.08, leaves: DoorLeaves::Single, swing: Swing::Left, material: "m-steel".into(), u_value: None });
     snapshot
 }
 
 /// 🧱️ [`model`] with the four walls of the demo room (8 by 6 metres) on the ground storey.
 pub fn room() -> ModelSnapshot {
-    let mut snapshot = <BimModelApp as semio_plugin::ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births");
+    let mut snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     let extras = model();
     snapshot.materials = extras.materials;
     snapshot.slab_types = extras.slab_types;
@@ -303,6 +303,15 @@ pub mod context {
         BimApp(app, scope)
     }
 
+    /// 🏡️ [`bim_app`] with the demo model loaded as the host opens a document: the whole document through the archive load.
+    pub async fn bim_app_with_demo() -> BimApp {
+        let mut app = bim_app().await;
+        let booted = semio_plugin::PluginApp::document_text(&app.0).await.expect("booted document text");
+        let files = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl: semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::BIM_EXAMPLE_TEXT.into(), ops: booted.ops };
+        semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the demo loads");
+        app
+    }
+
     /// 🔁️ Dispatches `command` as the host does (no window addressed), drives its retained publication home and applies any `LoadDocument` effect.
     pub async fn dispatch(app: &mut BimApp, command: BimCommand) -> Dispatched {
         let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
@@ -396,7 +405,7 @@ pub mod support {
     use semio_plugin::HistoryView;
 
     pub fn demo() -> ModelSnapshot {
-        <BimModelApp as semio_plugin::ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births")
+        semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot()
     }
 
     const INSTANCE_STOCK: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };

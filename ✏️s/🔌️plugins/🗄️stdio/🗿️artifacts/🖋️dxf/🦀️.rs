@@ -78,8 +78,48 @@ pub fn contribution() -> semio_s_artifact_stdio_contract::ArtifactContribution {
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("dxf", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("dxf", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("dxf", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ An ASCII `.dxf` file; every section and the end marker must be present.
+pub struct DxfCarrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for DxfCarrier {
+    type Snapshot = DxfSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::DXF;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<DxfSnapshot>, String> {
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let lines: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+        let tag = |wanted: &str| text.lines().collect::<Vec<_>>().chunks_exact(2).filter(|pair| pair[0].trim() == "0" && pair[1].trim() == wanted).count();
+        if lines.last() != Some(&"EOF") || tag("SECTION") != tag("ENDSEC") {
+            return Err("dxf: the file ends before its end marker".into());
+        }
+        let snapshot = crate::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text)?;
+        let rows: Vec<&str> = text.lines().map(str::trim).collect();
+        let mut diagnostics = Vec::new();
+        for pair in rows.windows(4).filter(|rows| rows[0] == "0" && rows[1] == "SECTION" && rows[2] == "2") {
+            if !["HEADER", "TABLES", "BLOCKS", "ENTITIES"].contains(&pair[3]) {
+                diagnostics.push(semio_s_artifact_stdio_contract::carrier::loss("stdio.dxf.section", format!("section {} is not part of R12 and is dropped", pair[3])));
+            }
+        }
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: snapshot, diagnostics })
+    }
+    fn encode(snapshot: &DxfSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(crate::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(snapshot).into_bytes()))
+    }
+}
+
+/// 🛤️ The edges between `.dxf` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(DxfCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
@@ -274,3 +314,7 @@ mod original_owner_tests;
 #[cfg(test)]
 #[path = "🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
 mod hoisted_snapshot_0;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

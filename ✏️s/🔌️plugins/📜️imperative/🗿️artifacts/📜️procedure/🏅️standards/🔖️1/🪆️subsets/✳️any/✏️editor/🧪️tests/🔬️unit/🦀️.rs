@@ -11,11 +11,12 @@ use semio_plugin::Editor;
 use semio_plugin::HierarchyProvider;
 use semio_framework_test_fixtures::fixture_text;
 use store::snapshot::ArtifactPack;
+use crate::editor::procedure::commands::media::{export_document::ExportDocument, import_document_file::ImportDocumentFile, load_document_request::LoadDocumentRequest};
 use crate::editor::procedure::commands::run;
 use crate::editor::procedure::commands::set_active_example;
 use crate::editor::procedure::commands::set_contributions;
 use crate::{editor::procedure::commands::add_step, editor::procedure::commands::add_step_at, editor::procedure::commands::move_step, editor::procedure::commands::move_step_at, editor::procedure::commands::remove_step, editor::procedure::commands::remove_step_at, editor::procedure::commands::set_step_params, editor::procedure::commands::set_step_params_at};
-use crate::editor::procedure::{imperative_steps_topology, IMPERATIVE_RETAINED_TOOL_IDS, IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS};
+use crate::editor::procedure::{imperative_steps_topology, IMPERATIVE_RETAINED_TOOL_IDS, IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS, IMPERATIVE_FILE_TOOL_IDS};
 pub(crate) mod context {
     use crate::editor::procedure::*;
     use semio_plugin::app::App;
@@ -152,7 +153,7 @@ fn retained_route_fixture_matches_the_exact_factory_and_fail_closed_census() {
     for route in routes {
         let id = route.get("id").and_then(serde_json::Value::as_str).expect("route id");
         assert!(proofs.iter().any(|proof| proof.tool_id() == id), "{id} is a retained route with no first-step proof");
-        assert!(IMPERATIVE_RETAINED_TOOL_IDS.contains(&id), "{id} is a retained route outside the roster");
+        assert!(IMPERATIVE_RETAINED_TOOL_IDS.contains(&id) || IMPERATIVE_FILE_TOOL_IDS.contains(&id), "{id} is a retained route outside the roster");
     }
 }
 
@@ -267,6 +268,9 @@ pub(crate) fn every_command() -> Vec<ImperativeCommand> {
         ImperativeCommand::Run(run::Run {}),
         ImperativeCommand::SetContributions(set_contributions::SetContributions { json: "[]".into() }),
         ImperativeCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: crate::examples::demo::ID.into() }),
+        ImperativeCommand::ExportDocument(ExportDocument { format: "md".into() }),
+        ImperativeCommand::LoadDocumentRequest(LoadDocumentRequest {}),
+        ImperativeCommand::ImportDocumentFile(ImportDocumentFile { name: "procedure.md".into(), payload: "1. log.print\n".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface

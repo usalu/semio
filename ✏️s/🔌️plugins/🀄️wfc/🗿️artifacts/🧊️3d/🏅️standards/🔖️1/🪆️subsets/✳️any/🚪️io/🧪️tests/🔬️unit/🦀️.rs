@@ -15,9 +15,9 @@ fn documents() -> [Wfc3dSnapshot; 3] {
 }
 
 #[test]
-fn io_declares_stdio_txt_and_a_native_codec() {
-    assert_eq!(import_stdio_kinds(), &["stdio.txt"]);
-    assert_eq!(export_stdio_kinds(), &["stdio.txt"]);
+fn io_declares_its_stdio_kinds_and_a_native_codec() {
+    assert_eq!(import_stdio_kinds(), &["stdio.json", "stdio.txt"]);
+    assert_eq!(export_stdio_kinds(), &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]);
     let declaration = io();
     assert!(declaration.entries.is_empty(), "foreign hops ride the composer registry, not IoDeclaration.entries");
     assert!(declaration.native.snapshot.text.is_some());

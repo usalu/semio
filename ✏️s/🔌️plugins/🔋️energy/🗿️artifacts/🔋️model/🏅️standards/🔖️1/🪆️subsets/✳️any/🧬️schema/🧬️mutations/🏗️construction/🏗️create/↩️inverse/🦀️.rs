@@ -10,7 +10,7 @@ where
     Op: From<super::CreateConstruction> + From<crate::DeleteConstruction>,
 {
     Ok((|| {
-    if base.model.constructions.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.constructions.len() || payload.layer_material_ids.iter().any(|id| !base.model.materials.iter().any(|material| material.id == *id)) {
+    if base.model.constructions.iter().any(|item| item.id == payload.id) || payload.index as usize > base.model.constructions.len() || payload.layer_material_ids.iter().any(|id| !crate::construction_layer_exists(base, *id)) {
         return Vec::new();
     }
     vec![vocabulary::delete_construction(payload.id)]

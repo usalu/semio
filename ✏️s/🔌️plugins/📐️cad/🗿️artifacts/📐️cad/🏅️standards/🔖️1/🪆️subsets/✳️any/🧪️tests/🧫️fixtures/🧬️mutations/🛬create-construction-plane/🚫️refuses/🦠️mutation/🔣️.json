@@ -1,0 +1,22 @@
+{
+  "mutation": "createConstructionPlane",
+  "plane": {
+    "id": "plane-1",
+    "label": "P1",
+    "origin": [
+      0.0,
+      0.0,
+      3.0
+    ],
+    "xAxis": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yAxis": [
+      0.0,
+      1.0,
+      0.0
+    ]
+  }
+}

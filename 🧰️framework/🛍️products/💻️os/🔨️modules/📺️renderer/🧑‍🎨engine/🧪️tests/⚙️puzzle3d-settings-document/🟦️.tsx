@@ -88,7 +88,7 @@ describe("Puzzle3D Settings Component document", () => {
     expect(field.hasAttribute("data-shared-border-cells")).toBe(true);
     expect([...field.classList].some((name) => name.startsWith("gap-"))).toBe(false);
     expect(field.querySelector('[data-slot="field-control"]')?.hasAttribute("data-shared-border-cells")).toBe(true);
-    expect(field.querySelector('[data-slot="field-label"]')?.classList.contains("truncate")).toBe(true);
+    expect(field.querySelector('[data-slot="field-label"]')?.classList.contains("break-words")).toBe(true);
     expect(field.querySelector('[data-slot="field-label"]')?.classList.contains("font-medium")).toBe(true);
     expect(sectionFieldFixture.section.titleHeight).toBeCloseTo(sectionFieldFixture.section.titleLines * sectionFieldFixture.density.sectionTitleLineHeight, 6);
     expect(sectionFieldFixture.section.contentTop).toBeCloseTo(sectionFieldFixture.section.titleHeight + sectionFieldFixture.density.sectionTitleBodyGap, 6);

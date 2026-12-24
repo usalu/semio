@@ -251,7 +251,7 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
    const session=currentAgentSessionV1({environment}),startedMs=schedule.now();
    let deadlineMs=startedMs+ask.waitMilliseconds;const remaining=()=>deadlineMs-schedule.now();
    let releaseParent: (()=>void)|undefined, handedOff=false;
-   const parentEnvironment={...(input.environment??process.env),...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}};
+   const parentEnvironment:NodeJS.ProcessEnv={...(input.environment??process.env),...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}};
    const parentRow=parentGrant===undefined?undefined:readLiveHostGrantV1(parentEnvironment,parentGrant,policy),unscoped=parentRow!==undefined&&parentRow.rebuildScope===undefined;
    if(parentGrant!==undefined&&parentRow?.rebuildScopeMode==="fixed-retained"){
     if(!fixedRetainedGrowthParentV1(parentRow,parentEnvironment.SEMIO_HOST_CAPACITY_PLAN,systemAncestryV1().map(row=>row.pid))||!readLiveHostCapacityReservationV1(parentEnvironment,policy))return Object.freeze({granted:false as const,reason:"authentication" as const});

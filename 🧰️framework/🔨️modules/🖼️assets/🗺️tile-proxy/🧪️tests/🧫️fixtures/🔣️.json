@@ -197,6 +197,150 @@
         "userAgent": "Fixture/1"
       },
       "accepted": false
+    },
+    {
+      "id": "max-zoom",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": 19
+      },
+      "accepted": true
+    },
+    {
+      "id": "max-zoom-zero",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": 0
+      },
+      "accepted": true
+    },
+    {
+      "id": "max-zoom-negative",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": -1
+      },
+      "accepted": false
+    },
+    {
+      "id": "max-zoom-fraction",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": 1.5
+      },
+      "accepted": false
+    },
+    {
+      "id": "max-zoom-text",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": "19"
+      },
+      "accepted": false
+    },
+    {
+      "id": "max-zoom-beyond-ceiling",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "maxZoom": 31
+      },
+      "accepted": false
+    },
+    {
+      "id": "static-copy",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "copy"
+      },
+      "accepted": true
+    },
+    {
+      "id": "static-direct",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "direct"
+      },
+      "accepted": true
+    },
+    {
+      "id": "static-unknown",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "proxy"
+      },
+      "accepted": false
+    },
+    {
+      "id": "direct-tilejson",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/planet",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "direct"
+      },
+      "accepted": false
+    },
+    {
+      "id": "direct-insecure",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "http://fixture.example/{z}/{x}/{y}.bin",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "direct"
+      },
+      "accepted": false
+    },
+    {
+      "id": "copy-tilejson",
+      "value": {
+        "kind": "tile-proxy",
+        "route": "/fixture",
+        "upstream": "https://fixture.example/planet",
+        "cache": ".cache/fixture",
+        "userAgent": "Fixture/1",
+        "staticDelivery": "copy"
+      },
+      "accepted": true
     }
   ],
   "transport": {

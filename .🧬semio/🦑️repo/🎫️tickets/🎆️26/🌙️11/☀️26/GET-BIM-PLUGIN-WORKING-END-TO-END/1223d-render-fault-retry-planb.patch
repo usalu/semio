@@ -1,0 +1,303 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+index f78b480..a4a50a8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -1,5 +1,7 @@
+ import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
+ import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
++import { askSurfaceAnewV1, FRAMEWORK_SURFACE_CONTROLLER_ID } from "../../../🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts";
++import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
+ import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
+ import { appOwnsCommand, invocationPluginIdV1 } from "../../📨️window-invocation/🟦️.ts";
+ import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+@@ -259,6 +261,18 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
+ 
+     completeIntroductionInteraction((interaction) => interaction.on.kind === "action" && interaction.on.id === action.action);
+ 
++    if (action.controllerId === FRAMEWORK_SURFACE_CONTROLLER_ID) {
++      const body = (action.args as { readonly body?: unknown } | undefined)?.body;
++      if (action.action === "reload") window.location.reload();
++      else if (action.action === "retry" && typeof body === "string" && session) {
++        askSurfaceAnewV1(body);
++        core.uiRefreshCacheRef.current.delete(`window:${body}`);
++        core.uiRefreshCacheRef.current.delete(`panel:${body}`);
++        void core.refreshUiRef.current?.(session, { kind: "full" })?.catch(logUnlessRetiredV1("[os-shell] retrying the view failed"));
++      } else return refuse("undeclared-action", `surface: ${action.action}`);
++      return applied();
++    }
++
+     if (action.controllerId === FRAMEWORK_CHECKIN_CONTROLLER_ID) {
+       if (action.action !== "submit") return refuse("undeclared-action", `check-in: ${action.action}`);
+       dispatchCheckpointRef.current(checkinSubmitMessageV1(action.args));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+index 98359fb..d49e733 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+@@ -349,6 +349,14 @@ export function effectsRequestOperationProgressV1(effects: readonly WireVariant[
+  * waiting on instead of only counting the round trips it spent. A settle waiting on named surfaces
+  * reports the ones that never published; a drain reports the surfaces it DID publish, because those
+  * are the owners whose retirement is holding the guest in `MoreWork`. */
++/** 🚫️ Surfaces the program did not publish and said why: `reason` is its first fault, `surfaces` the ones still missing. */
++export class SurfaceRenderRefusedError extends Error {
++  constructor(message: string, readonly reason: string, readonly surfaces: readonly string[]) {
++    super(message);
++    this.name = "SurfaceRenderRefusedError";
++  }
++}
++
+ /** 🧯️ The guest-side `Error` shell frames a settle collected (`shell_fault_effect` in
+  * `🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs` — a dirty surface whose render faulted, a refused commit), decoded to
+  * their display messages. A settle that throws because a requested surface never published would
+@@ -458,7 +466,9 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
+   if (!cancelled() && !sliced && requiredSurfaceIds?.size && !hasRequiredUiPatches(results, requiredSurfaceIds)) {
+     const published = new Set(results.flatMap((result) => result.uiPatches.map(wirePatchSurfaceId).filter((surface): surface is string => surface !== null)));
+     const missing = [...requiredSurfaceIds].filter((surface) => !published.has(surface));
+-    throw new Error(`PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(settleShellFaultMessages(actorId, results))}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`);
++    const faults = settleShellFaultMessages(actorId, results);
++    const message = `PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(faults)}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`;
++    throw faults.length ? new SurfaceRenderRefusedError(message, faults[0]!, missing) : new Error(message);
+   }
+   activation?.assertActive();
+   if(cancelled())throw cancellation!.signal.reason??new Error("staging.cancelled");
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+index 9562351..9cef5bf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -62,7 +62,7 @@ import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBy
+ import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
+ import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
+ import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+-import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
++import { SurfaceRenderRefusedError, effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+ import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
+ import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
+ import { adaptPluginHandle, currentPluginRuntimeActor } from "../🔗️channel-adapter/🟦️.ts";
+@@ -278,6 +278,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
+       }));
+     };
+     const closeTurn = hopTrace.open("refresh.turn", { instanceId, events: events.length, requested: requestedSurfaceIds.size });
++    let turnFault: { readonly reason: string; readonly surfaces?: readonly string[] } | undefined;
+     const { effects, unfinished } = await (async () => {
+       try {
+         return await withTypedOperationCall(actorId, `refresh-ui#${instanceId}`, async (call) => {
+@@ -329,7 +330,12 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
+           }
+         }, false);
+       } catch (error) {
+-        throw explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
++        const explained = explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
++        if (explained instanceof SurfaceRenderRefusedError) turnFault = explained;
++        else if (explained instanceof SemioFaultError) turnFault = { reason: explained.message };
++        else throw explained;
++        console.error(`refreshUi of instance ${instanceId} was refused by the program`, explained);
++        return { effects: [] as WireVariant[], unfinished: false };
+       } finally {
+         closeTurn();
+       }
+@@ -337,7 +343,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
+     requireActorId(instanceId);
+     activation.assertActive();
+     const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
+-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation)),
++      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation), turnFault),
+     );
+     if (unfinished) void drainTypedOperations(instanceId);
+     return response;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
+index 82e4e38..5f3c55d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault-cases.json
+@@ -13,11 +13,15 @@
+   "notices": [
+     {
+       "locale": "en",
+-      "title": "This view could not be drawn"
++      "title": "This view could not be drawn",
++      "retry": "Try again",
++      "reload": "Reload"
+     },
+     {
+       "locale": "de-CH",
+-      "title": "Diese Ansicht konnte nicht gezeichnet werden"
++      "title": "Diese Ansicht konnte nicht gezeichnet werden",
++      "retry": "Erneut versuchen",
++      "reload": "Neu laden"
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.test.ts
+index e21c111..00fcbee 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { renderFaultNodeV1, renderFaultOfV1 } from "./render-fault.ts";
++import { askSurfaceAnewV1, FRAMEWORK_SURFACE_CONTROLLER_ID, renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
+ import cases from "./render-fault-cases.json" with { type: "json" };
+ 
+ test("a render fault names its surface and reason", () => {
+@@ -12,10 +12,22 @@ test("a render fault names its surface and reason", () => {
+ 
+ test("the notice says so in the language of the window, with the reason and how to try again", () => {
+   for (const row of cases.notices) {
+-    const node = renderFaultNodeV1(row.locale, "Credits");
+-    const lines = node.children.map((child) => (child.component as { value: string }).value);
+-    expect(lines[0]).toBe(row.title);
+-    expect(lines[1]).toBe("Credits");
+-    expect(lines).toHaveLength(3);
++    const node = renderFaultNodeV1(row.locale, "Credits", "bim-edit-world");
++    expect(node.children.slice(0, 2).map((child) => (child.component as { value: string }).value)).toEqual([row.title, "Credits"]);
++    expect(node.children.slice(2).map((child) => (child.component as { label: string }).label)).toEqual([row.retry]);
++    expect(node.children[2]!.bindings).toEqual([{ trigger: "activate", action: { scope: FRAMEWORK_SURFACE_CONTROLLER_ID, name: "retry", version: 1 }, args: { body: "bim-edit-world" }, capability: null }]);
+   }
+ });
++
++test("after two failures in a row the notice also offers to reload", () => {
++  for (const row of cases.notices) {
++    const node = renderFaultNodeV1(row.locale, "Credits", "bim-edit-world", 2);
++    expect(node.children.slice(2).map((child) => (child.component as { label: string }).label)).toEqual([row.retry, row.reload]);
++  }
++});
++
++test("a surface asked anew is answered once", () => {
++  askSurfaceAnewV1("bim-edit-plan");
++  expect(takeSurfaceAnewV1("bim-edit-plan")).toBe(true);
++  expect(takeSurfaceAnewV1("bim-edit-plan")).toBe(false);
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
+index 90d28af..1bafe14 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts
+@@ -2,20 +2,37 @@
+ import { pendingWindowUiNode, type BuiltNode } from "@semio-tech/framework";
+ 
+ const TEXTS = Object.freeze({
+-  en: { title: "This view could not be drawn", retry: "Try again: change the view or reload the page" },
+-  de: { title: "Diese Ansicht konnte nicht gezeichnet werden", retry: "Erneut versuchen: Ansicht ändern oder Seite neu laden" },
++  en: { title: "This view could not be drawn", retry: "Try again", reload: "Reload" },
++  de: { title: "Diese Ansicht konnte nicht gezeichnet werden", retry: "Erneut versuchen", reload: "Neu laden" },
+ });
+ 
++/** 🎛️ The controller of the notice's own actions: the shell answers them itself, no program sees them. */
++export const FRAMEWORK_SURFACE_CONTROLLER_ID = "framework.surface";
++
++const askedAnew = new Set<string>();
++
++/** 🔁️ Asks for the surface of `body` anew: its next refresh forgets the fault it holds and shows what the program answers then. */
++export function askSurfaceAnewV1(body: string): void {
++  askedAnew.add(body);
++}
++
++/** 🎟️ Whether `body` was asked anew since its last refresh, answered once. */
++export function takeSurfaceAnewV1(body: string): boolean {
++  return askedAnew.delete(body);
++}
++
+ /** 🪪️ The surface and reason of a render fault message `<instance>:<surface>: <fault>`. */
+ export function renderFaultOfV1(message: string): { readonly surfaceId: string; readonly reason: string } | null {
+   const match = /^(\d+:\S+): ([\s\S]+)$/.exec(message);
+   return match ? { surfaceId: match[1]!, reason: match[2]! } : null;
+ }
+ 
+-/** 🪧️ The notice body in the language of `locale`, English for a language without texts here. */
+-export function renderFaultNodeV1(locale: string, reason: string): BuiltNode {
++/** 🪧️ The notice body of the window or panel `body` in the language of `locale`, English for a language without texts here:
++ * the reason, "Try again", and after two failures in a row "Reload" as a way out. */
++export function renderFaultNodeV1(locale: string, reason: string, body: string, failures = 1): BuiltNode {
+   const texts = locale.toLowerCase().startsWith("de") ? TEXTS.de : TEXTS.en;
+   const base: BuiltNode = { ...pendingWindowUiNode(), activity: "idle" };
+   const line = (key: string, value: string, emphasize: boolean): BuiltNode => ({ ...base, key, component: { type: "text", value, emphasize, dataAttributes: null }, children: [] });
+-  return { ...base, key: "framework.surface.render-fault", accessibility: { ...base.accessibility, live: "assertive" }, children: [line("title", texts.title, true), line("reason", reason, false), line("retry", texts.retry, false)] };
++  const button = (name: "retry" | "reload", icon: string): BuiltNode => ({ ...base, key: name, component: { type: "button", icon, label: texts[name] }, bindings: [{ trigger: "activate", action: { scope: FRAMEWORK_SURFACE_CONTROLLER_ID, name, version: 1 }, args: { body }, capability: null }], children: [] });
++  return { ...base, key: "framework.surface.render-fault", accessibility: { ...base.accessibility, live: "assertive" }, children: [line("title", texts.title, true), line("reason", reason, false), button("retry", "rotate-ccw"), ...(failures < 2 ? [] : [button("reload", "refresh")])] };
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
+index 0ab1611..64e3c2c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
+@@ -5,6 +5,7 @@
+ 
+ import { type PluginUiRefreshRequest, type PluginUiRefreshResponse, type PluginUiRefreshSectionResponse, type UiRefreshSectionKey } from "@semio-tech/framework";
+ import { type BuiltNode } from "@semio-tech/framework";
++import { SemioFaultError } from "@semio-tech/framework";
+ import { DEFAULT_UI_DOCUMENT_LIMITS } from "../../📃️UiDocumentStore/🟦️.tsx";
+ import { OwnedUiPatchIntake } from "../../📃️UiDocumentStore/📥️intake/🟦️.ts";
+ import { type OwnedUiPatchAcknowledgementEntry } from "@semio-tech/framework/actor/shard-client/ui-patch";
+@@ -22,7 +23,7 @@ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.t
+ import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTargets, uiRefreshSectionUnchanged } from "../🖼️surface-refresh/🟦️.ts";
+ import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
+ import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
+-import { renderFaultNodeV1, renderFaultOfV1 } from "./render-fault.ts";
++import { renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
+ import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+ import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
+ 
+@@ -244,12 +245,27 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
+     if (surface.view !== view) throw new Error("plugin-ui.read-stale");
+     return { hash: view.hash, value };
+   };
+-  const faulted = new Map<string, { readonly view: OwnedUiInstanceSurface["view"] | undefined; readonly reason: string }>();
+-  const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[]): Promise<PluginUiRefreshResponse> => {
++  const faulted = new Map<string, { readonly view: OwnedUiInstanceSurface["view"] | undefined; readonly reason: string; readonly turn: boolean }>();
++  const failures = new Map<string, number>();
++  const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[], turnFault?: { readonly reason: string; readonly surfaces?: readonly string[] }): Promise<PluginUiRefreshResponse> => {
+     const lease = lifecycleByInstance.get(instanceId);
+     const owner = uiOwnerByInstance.get(instanceId);
+     const surfaces = uiSurfaceByInstance.get(instanceId);
+     if (!lease || !owner || !surfaces) throw new Error("plugin-ui.native-owner-required");
++    const bodies = [...(request.windows ?? []), ...(request.panels ?? [])].map((target) => ({ key: target.key, surfaceId: retainedSurfaceId(instanceId, target.key) }));
++    for (const { key, surfaceId } of bodies) {
++      const anew = takeSurfaceAnewV1(key);
++      if (anew) admission.rejections.clear(instanceId, surfaceId);
++      if (anew || faulted.get(surfaceId)?.turn) faulted.delete(surfaceId);
++    }
++    const mark = (surfaceId: string, reason: string, turn: boolean): void => {
++      if (!faulted.has(surfaceId)) failures.set(surfaceId, (failures.get(surfaceId) ?? 0) + 1);
++      faulted.set(surfaceId, { view: surfaces.get(surfaceId)?.view, reason, turn });
++    };
++    const markTurn = (reason: string, surfaceIds?: readonly string[]): void => {
++      for (const { surfaceId } of bodies) if (surfaceIds?.includes(surfaceId) !== false) mark(surfaceId, reason, true);
++    };
++    if (turnFault) markTurn(turnFault.reason, turnFault.surfaces);
+     const notePaint = (surfaceId: string, key: string): void => {
+       const installedAtMs = uiSurfaceInstalledAtMs.get(`${instanceId}:${surfaceId}`);
+       if (installedAtMs === undefined) return;
+@@ -294,19 +310,29 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
+     inflight.add(read); uiReadsByInstance.set(instanceId, inflight);
+     try {
+       const projected = await read;
+-      const requestedEffects = retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames }), (message) => {
+-        const fault = renderFaultOfV1(message);
+-        if (fault) faulted.set(fault.surfaceId, { view: surfaces.get(fault.surfaceId)?.view, reason: fault.reason });
+-      });
++      let requestedEffects: ReturnType<typeof retainedUiRefreshEffects> = [];
++      try {
++        requestedEffects = retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames }), (message) => {
++          const fault = renderFaultOfV1(message);
++          if (fault) mark(fault.surfaceId, fault.reason, false);
++        });
++      } catch (error) {
++        if (!(error instanceof SemioFaultError)) throw error;
++        markTurn(error.message);
++      }
+       const locale = request.viewState.locale;
+       const noticed = (targets: PluginUiRefreshRequest["windows"], responses: PluginUiRefreshSectionResponse[]): PluginUiRefreshSectionResponse[] =>
+         (targets ?? []).flatMap((target) => {
+           const surfaceId = retainedSurfaceId(instanceId, target.key), fault = faulted.get(surfaceId);
+           if (fault && surfaces.get(surfaceId)?.view !== fault.view) faulted.delete(surfaceId);
+           const current = faulted.get(surfaceId);
+-          if (!current) return responses.filter((response) => response.key === target.key);
+-          const hash = `render-fault:${locale}:${current.reason}`;
+-          return [target.hash === hash ? { key: target.key, hash } : { key: target.key, hash, value: renderFaultNodeV1(locale, current.reason) }];
++          if (!current) {
++            failures.delete(surfaceId);
++            return responses.filter((response) => response.key === target.key);
++          }
++          const count = failures.get(surfaceId) ?? 1;
++          const hash = `render-fault:${locale}:${count < 2 ? 1 : 2}:${current.reason}`;
++          return [target.hash === hash ? { key: target.key, hash } : { key: target.key, hash, value: renderFaultNodeV1(locale, current.reason, target.key, count) }];
+         });
+       return { ...projected, windows: noticed(request.windows, projected.windows), panels: noticed(request.panels, projected.panels), requestedEffects };
+     } finally {

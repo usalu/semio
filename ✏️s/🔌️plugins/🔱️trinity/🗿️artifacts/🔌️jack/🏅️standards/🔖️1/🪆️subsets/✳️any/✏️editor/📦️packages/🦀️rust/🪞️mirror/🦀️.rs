@@ -16,6 +16,8 @@ pub mod standards {
                 pub use component::*;
                 #[path = "."]
                 pub mod io {
+                    #[path = "../../../../🚪️io/🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
                     #[path = "."]
                     pub mod text {
                         pub use semio_s_artifact_trinity_jack_inferences::standards::v1::subsets::any::io::text::snapshot;
@@ -114,6 +116,12 @@ pub mod editor {
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::set_viewport;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::text_edit;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::set_lod_mode;
+            #[path = "."]
+            pub mod graph_files {
+                #[path = "../../../🎮️commands/📤️graph/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
         }
         #[path = "."]
         pub mod modes {

@@ -9,6 +9,13 @@ message BimPlanWindowConfig {
   repeated string hidden_elements = 5;
   repeated OptionSelection selected_options = 6;
   repeated WorksetVisibility workset_visibility = 7;
+  repeated ViewPose cameras = 8;
+}
+message ViewPose {
+  string view = 1;
+  double x = 2;
+  double y = 3;
+  double zoom = 4;
 }
 message OptionSelection {
   string group = 1;

@@ -1,6 +1,7 @@
 //! 🏗️ Complete CAD relational ownership under the actual caller ledger.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
-pub use crate::{snapshot::CadSnapshot, snapshot::CadReference, snapshot::CadNode, snapshot::CadModelChild};
+pub use crate::{snapshot::CadSnapshot, snapshot::CadReference, snapshot::CadNode, snapshot::CadLayer, snapshot::CadModelChild};
+use crate::snapshot::{CadAnnotation, CadAnnotationAnchor, CadConstructionPlane};
 use crate::CadReferenceIndex;
 use crate::{references::close, references::invalid};
 use crate::references::frontiers as semantic_frontiers;
@@ -28,9 +29,13 @@ fn child_cells<S>(value: &store::os_store::artifact_child::ArtifactChild<S>) -> 
 }
 fn forecast(value: &CadSnapshot, mut checkpoint: impl FnMut(usize) -> Result<(), ValueError>) -> Result<usize, ValueError> {
     let mut count = 1usize;
-    for size in [value.drawings.len(), value.breps.len(), value.nodes.len(), slots(value).iter().filter(|(_, child)| child.is_some()).count(), value.references_by_model_definition_id.len()] {
+    for size in [value.drawings.len(), value.breps.len(), value.nodes.len(), value.layers.len(), slots(value).iter().filter(|(_, child)| child.is_some()).count(), value.references_by_model_definition_id.len()] {
         count = count.checked_add(size).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, "CAD semantic row count overflow"))?;
     }
+    for annotation in &value.annotations {
+        count = count.checked_add(1 + annotation.anchors.len()).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, "CAD annotation row count overflow"))?;
+    }
+    count = count.checked_add(value.construction_planes.len()).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, "CAD construction plane row count overflow"))?;
     checkpoint(count)?;
     for rows in value.references_by_model_definition_id.values() {
         count = count.checked_add(rows.len()).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, "CAD reference row count overflow"))?;
@@ -106,6 +111,25 @@ fn write_rows(value:&CadSnapshot,output:&mut impl Rows)->Result<(),ValueError>{
         output.insert("cad_node", &[Cell::Integer(1), ordinal(index)?, Cell::Text(&row.id), Cell::Text(&row.label), Cell::Text(&row.kind)])?;
         output.checkpoint_total(total)?;
     }
+    for (index, row) in value.annotations.iter().enumerate() {
+        let (offset, axis) = (row.offset.map(Cell::Real), row.axis.map(Cell::Real));
+        let annotation = output.insert("cad_annotation", &[Cell::Integer(1), ordinal(index)?, Cell::Text(&row.id), Cell::Text(&row.model_definition_id), Cell::Text(&row.kind), offset[0], offset[1], offset[2], axis[0], axis[1], axis[2], Cell::Text(&row.text), Cell::Text(&row.layer)])?;
+        output.checkpoint_total(total)?;
+        for (position, anchor) in row.anchors.iter().enumerate() {
+            let (fraction, point) = (anchor.fraction.map(Cell::Real), anchor.point.map(Cell::Real));
+            output.insert("cad_annotation_anchor", &[Cell::Integer(annotation), ordinal(position)?, Cell::Text(&anchor.object_id), fraction[0], fraction[1], fraction[2], point[0], point[1], point[2]])?;
+            output.checkpoint_total(total)?;
+        }
+    }
+    for (index, row) in value.construction_planes.iter().enumerate() {
+        let (origin, x_axis, y_axis) = (row.origin.map(Cell::Real), row.x_axis.map(Cell::Real), row.y_axis.map(Cell::Real));
+        output.insert("cad_construction_plane", &[Cell::Integer(1), ordinal(index)?, Cell::Text(&row.id), Cell::Text(&row.label), origin[0], origin[1], origin[2], x_axis[0], x_axis[1], x_axis[2], y_axis[0], y_axis[1], y_axis[2], Cell::Text(&row.layer)])?;
+        output.checkpoint_total(total)?;
+    }
+    for (index, row) in value.layers.iter().enumerate() {
+        output.insert("cad_layer", &[Cell::Integer(1), ordinal(index)?, Cell::Text(&row.id), Cell::Text(&row.name), Cell::Text(row.color.as_deref().unwrap_or("")), Cell::Text(row.material.as_deref().unwrap_or("")), Cell::Integer(i64::from(row.hidden)), Cell::Integer(i64::from(row.locked))])?;
+        output.checkpoint_total(total)?;
+    }
     Ok(())
 }
 fn project(value:&CadSnapshot,control:&mut SqliteSnapshotControl<'_>)->Result<SqliteDatabase,ValueError>{
@@ -113,6 +137,9 @@ fn project(value:&CadSnapshot,control:&mut SqliteSnapshotControl<'_>)->Result<Sq
 }
 fn flag(row: &SqliteRow, index: usize) -> Result<bool, ValueError> {
     match row.integer(index)? { 0 => Ok(false), 1 => Ok(true), _ => Err(invalid("CAD boolean is undeclared")) }
+}
+fn vector(row: &SqliteRow, start: usize) -> Result<[f64; 3], ValueError> {
+    Ok([row.real(start)?, row.real(start + 1)?, row.real(start + 2)?])
 }
 fn optional_number(row: &SqliteRow, index: usize) -> Result<Option<f64>, ValueError> {
     if ieee754_is_null(row, index, NUMBERS)? { Ok(None) } else { read_binary64(row, index, NUMBERS).map(Some) }
@@ -155,10 +182,14 @@ fn reconstruct(database: &SqliteDatabase, control: &mut NativeDecodeControl<'_>)
     let groups = frontiers::keyed(&database.table("cad_reference_group")?.rows, 3, Some(1), control)?;
     let references = frontiers::keyed(&database.table("cad_reference")?.rows, 39, None, control)?;
     let nodes = frontiers::keyed(&database.table("cad_node")?.rows, 6, Some(1), control)?;
+    let layers = frontiers::keyed(&database.table("cad_layer")?.rows, 9, Some(1), control)?;
+    let annotations = frontiers::keyed(&database.table("cad_annotation")?.rows, 14, Some(1), control)?;
+    let anchors = frontiers::keyed(&database.table("cad_annotation_anchor")?.rows, 10, None, control)?;
+    let planes = frontiers::keyed(&database.table("cad_construction_plane")?.rows, 15, Some(1), control)?;
     let mut value = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(CadSnapshot {
         schema: String::new(), id: String::new(),
         shape_model: None, building_model: None, energy_model: None, structure_classic_model: None,
-        drawings: Vec::new(), breps: Vec::new(), references_by_model_definition_id: CadReferenceIndex::new(), nodes: Vec::new(),
+        drawings: Vec::new(), breps: Vec::new(), references_by_model_definition_id: CadReferenceIndex::new(), nodes: Vec::new(), annotations: Vec::new(), construction_planes: Vec::new(), layers: Vec::new(),
     }, close::<CadSnapshot>);
     value.as_mut().schema = control.copy_text(documents[0].text(1)?)?;
     value.as_mut().id = control.copy_text(documents[0].text(2)?)?;
@@ -198,6 +229,47 @@ fn reconstruct(database: &SqliteDatabase, control: &mut NativeDecodeControl<'_>)
         node.as_mut().kind = control.copy_text(row.text(5)?)?;
         Ok(node.take())
     })?;
+    let annotations = frontiers::dense(&annotations, control)?;
+    let mut consumed = 0;
+    value.as_mut().annotations = semantic_frontiers::collect(annotations.len(), control, |index, control| {
+        let row = annotations[index];
+        let owned: Vec<&SqliteRow> = anchors.iter().copied().filter(|anchor| anchor.integer(1).ok() == Some(row.rowid)).collect();
+        if owned.iter().enumerate().any(|(position, anchor)| anchor.integer(2).ok() != i64::try_from(position).ok()) { return Err(invalid("CAD annotation anchors must be densely ordered")); }
+        consumed += owned.len();
+        let mut annotation = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(CadAnnotation { id: String::new(), model_definition_id: String::new(), kind: String::new(), anchors: Vec::new(), offset: vector(row, 6)?, axis: vector(row, 9)?, text: String::new(), layer: String::new() }, close::<CadAnnotation>);
+        annotation.as_mut().id = control.copy_text(row.text(3)?)?;
+        annotation.as_mut().model_definition_id = control.copy_text(row.text(4)?)?;
+        annotation.as_mut().kind = control.copy_text(row.text(5)?)?;
+        annotation.as_mut().text = control.copy_text(row.text(12)?)?;
+        annotation.as_mut().layer = control.copy_text(row.text(13)?)?;
+        annotation.as_mut().anchors = semantic_frontiers::collect(owned.len(), control, |position, control| {
+            let anchor = owned[position];
+            let mut value = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(CadAnnotationAnchor { object_id: String::new(), fraction: vector(anchor, 4)?, point: vector(anchor, 7)? }, close::<CadAnnotationAnchor>);
+            value.as_mut().object_id = control.copy_text(anchor.text(3)?)?;
+            Ok(value.take())
+        })?;
+        Ok(annotation.take())
+    })?;
+    if consumed != anchors.len() { return Err(invalid("CAD has unconsumed annotation anchors")); }
+    let planes = frontiers::dense(&planes, control)?;
+    value.as_mut().construction_planes = semantic_frontiers::collect(planes.len(), control, |index, control| {
+        let row = planes[index];
+        let mut plane = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(CadConstructionPlane { id: String::new(), label: String::new(), origin: vector(row, 5)?, x_axis: vector(row, 8)?, y_axis: vector(row, 11)?, layer: String::new() }, close::<CadConstructionPlane>);
+        plane.as_mut().id = control.copy_text(row.text(3)?)?;
+        plane.as_mut().label = control.copy_text(row.text(4)?)?;
+        plane.as_mut().layer = control.copy_text(row.text(14)?)?;
+        Ok(plane.take())
+    })?;
+    let layers = frontiers::dense(&layers, control)?;
+    value.as_mut().layers = semantic_frontiers::collect(layers.len(), control, |index, control| {
+        let row = layers[index];
+        let mut layer = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(CadLayer { id: String::new(), name: String::new(), color: None, material: None, hidden: flag(row, 7)?, locked: flag(row, 8)? }, close::<CadLayer>);
+        layer.as_mut().id = control.copy_text(row.text(3)?)?;
+        layer.as_mut().name = control.copy_text(row.text(4)?)?;
+        layer.as_mut().color = Some(control.copy_text(row.text(5)?)?).filter(|color| !color.is_empty());
+        layer.as_mut().material = Some(control.copy_text(row.text(6)?)?).filter(|material| !material.is_empty());
+        Ok(layer.take())
+    })?;
     Ok(value.take())
 }
 fn restore(database: &SqliteDatabase, control: &mut SqliteSnapshotControl<'_>) -> Result<CadSnapshot, ValueError> {
@@ -223,6 +295,7 @@ fn native_rows(record: &semio_framework_dsl_record::RecordValue, native: &mut Na
     add(native_list(record.fields.get(&6))?.len())?;
     add(native_list(record.fields.get(&7))?.len())?;
     add(native_list(record.fields.get(&9))?.len())?;
+    for id in [10, 11, 12] { add(native_list(record.fields.get(&id))?.len())?; }
     let groups = match record.fields.get(&8) { None | Some(semio_framework_dsl_record::FieldValue::Absent) => &[][..], Some(semio_framework_dsl_record::FieldValue::Map(groups)) => groups.as_slice(), _ => return Err(invalid("CAD requires its literal native reference map")) };
     add(groups.len())?;
     native.scoped_stage(|native| {
@@ -271,8 +344,12 @@ fn to_sqlite_database(&self, control: &mut SqliteSnapshotControl<'_>) -> Result<
 fn from_sqlite_database(database: &SqliteDatabase, control: &mut SqliteSnapshotControl<'_>) -> Result<Self, ValueError> { restore(database, control) }
 }
 semio_framework_value::artifact_retire_struct!(CadNode { id, label, kind });
-semio_framework_value::artifact_retire_struct!(CadSnapshot { schema, id, shape_model, building_model, energy_model, structure_classic_model, drawings, breps, references_by_model_definition_id, nodes });
-semio_framework_value::artifact_retire_struct!(crate::CadArtifact { schema, id, shape_model, building_model, energy_model, structure_classic_model, drawings, breps, references_by_model_definition_id, nodes });
+semio_framework_value::artifact_retire_struct!(CadAnnotationAnchor { object_id, fraction, point });
+semio_framework_value::artifact_retire_struct!(CadAnnotation { id, model_definition_id, kind, anchors, offset, axis, text, layer });
+semio_framework_value::artifact_retire_struct!(CadConstructionPlane { id, label, origin, x_axis, y_axis, layer });
+semio_framework_value::artifact_retire_struct!(crate::snapshot::CadLayer { id, name, color, material, hidden, locked });
+semio_framework_value::artifact_retire_struct!(CadSnapshot { schema, id, shape_model, building_model, energy_model, structure_classic_model, drawings, breps, references_by_model_definition_id, nodes, annotations, construction_planes, layers });
+semio_framework_value::artifact_retire_struct!(crate::CadArtifact { schema, id, shape_model, building_model, energy_model, structure_classic_model, drawings, breps, references_by_model_definition_id, nodes, annotations, construction_planes, layers });
 
 
 

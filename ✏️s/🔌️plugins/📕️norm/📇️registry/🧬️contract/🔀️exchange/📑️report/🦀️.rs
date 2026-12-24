@@ -72,7 +72,9 @@ pub fn status_text(status: CheckStatus, locale: Locale) -> String {
 
 /// 👑️ The check that governs the design: the highest utilisation among the failed checks, else among all checks that carry a verdict.
 pub fn governing(report: &CheckReport) -> Option<&CheckResult> {
-    let highest = |checks: Vec<&'_ CheckResult>| checks.into_iter().fold(None::<&CheckResult>, |best, check| if best.map_or(true, |best| check.utilization > best.utilization) { Some(check) } else { best });
+    fn highest(checks: Vec<&CheckResult>) -> Option<&CheckResult> {
+        checks.into_iter().reduce(|best, check| if check.utilization > best.utilization { check } else { best })
+    }
     let rated: Vec<&CheckResult> = report.checks.iter().filter(|check| !matches!(check.status, CheckStatus::NotApplicable | CheckStatus::Info)).collect();
     let failed: Vec<&CheckResult> = rated.iter().copied().filter(|check| check.status == CheckStatus::Fail).collect();
     highest(if failed.is_empty() { rated } else { failed })

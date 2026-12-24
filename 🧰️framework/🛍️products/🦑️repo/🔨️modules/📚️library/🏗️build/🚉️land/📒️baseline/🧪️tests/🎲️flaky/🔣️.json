@@ -1,0 +1,57 @@
+{
+ "cases": [
+  {
+   "name": "green on the first rerun",
+   "live": "passed",
+   "reruns": [
+    true
+   ],
+   "asked": 1,
+   "flaky": true,
+   "refused": false
+  },
+  {
+   "name": "green on the second rerun",
+   "live": "passed",
+   "reruns": [
+    false,
+    true
+   ],
+   "asked": 2,
+   "flaky": true,
+   "refused": false
+  },
+  {
+   "name": "red three times",
+   "live": "passed",
+   "reruns": [
+    false,
+    false,
+    true
+   ],
+   "asked": 2,
+   "flaky": false,
+   "refused": true
+  },
+  {
+   "name": "red on the live tree too",
+   "live": "failed",
+   "reruns": [
+    true
+   ],
+   "asked": 0,
+   "flaky": false,
+   "refused": false
+  },
+  {
+   "name": "new on this stage",
+   "live": "unknown",
+   "reruns": [
+    true
+   ],
+   "asked": 0,
+   "flaky": false,
+   "refused": true
+  }
+ ]
+}

@@ -51,7 +51,7 @@ pub enum HandleKind {
 #[derive(Clone, Debug, PartialEq)]
 enum Mode {
     Idle,
-    Marquee { start: P, current: P, merge: &'static str },
+    Marquee { start: P, current: P, merge: &'static str, under: Option<String> },
     Drag { ids: Vec<String>, origin: P, base: P, current: P, copy: bool, dragging: bool, free: bool, release: Option<Pick> },
     Handle { wall: String, kind: HandleKind, current: P },
     Vertex { id: String, index: usize, origin: P, current: P },
@@ -486,6 +486,24 @@ fn crosses(rect: [f64; 4], (points, closed): &(Vec<P>, bool)) -> bool {
     points.windows(2).any(|pair| meets_rect(rect, pair[0], pair[1])) || points.iter().any(|at| inside_rect(rect, *at)) || (*closed && surrounds(points, [rect[0], rect[1]]))
 }
 
+/// ⬛️ What a click on an area picks at `at`: the smallest element whose area holds the point, or the one beneath it where that one is the selection already, so a repeated click goes down through the stack and round again. With a modifier it never goes down: adding takes the topmost, removing or inverting the selected one of the stack.
+fn under(ctx: &ToolContext<'_>, at: P, merge: &str) -> Option<String> {
+    let mut stack: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    for id in ctx.pick_areas(at).into_iter().filter(|id| target_of(ctx, id).is_some()) {
+        let targets = expanded(ctx, &id);
+        if !stack.iter().any(|(_, listed)| *listed == targets) {
+            stack.push((id, targets));
+        }
+    }
+    let selected = |targets: &[(String, String)]| targets.iter().all(|(_, id)| ctx.selected.contains(id));
+    let next = match merge {
+        "replace" => stack.iter().position(|(_, targets)| targets.len() == ctx.selected.len() && selected(targets)).map_or(0, |index| (index + 1) % stack.len()),
+        "additive" => 0,
+        _ => stack.iter().position(|(_, targets)| selected(targets)).unwrap_or(0),
+    };
+    stack.into_iter().nth(next).map(|(id, _)| id)
+}
+
 fn marquee_targets(ctx: &ToolContext<'_>, start: P, end: P) -> Vec<(String, String)> {
     let section = ctx.section_pick();
     let paths = match &ctx.surface {
@@ -590,7 +608,7 @@ impl Select {
     /// 🔲️ A press on nothing: a selection box starts, and without a held modifier the selection is dropped.
     fn marquee(&mut self, ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
         let merge = pointer.modifiers.merge();
-        self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge };
+        self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge, under: under(ctx, pointer.at, merge) };
         let step = if merge == "replace" { Step::select(Vec::new(), "replace") } else { Step::default() };
         Step { enter: leaving(ctx, None), ..step }
     }
@@ -665,9 +683,9 @@ impl Select {
         let mode = std::mem::replace(&mut self.mode, Mode::Idle);
         match mode {
             Mode::Idle => Step::default(),
-            Mode::Marquee { start, merge, .. } => {
+            Mode::Marquee { start, merge, under, .. } => {
                 if dist(start, pointer.at) <= DRAG_PIXELS * pointer.tolerance {
-                    return Step::default();
+                    return under.map_or_else(Step::default, |id| Step { enter: leaving(ctx, Some(&id)), ..Step::select(expanded(ctx, &id), merge) });
                 }
                 Step::select(marquee_targets(ctx, start, pointer.at), merge)
             }
@@ -765,7 +783,7 @@ impl Tool for Select {
                     Mode::ColumnEnd { id, value, .. } => *value = level_of(ctx, id, pointer.at).unwrap_or(*value),
                     Mode::Route { current, .. } => *current = ctx.snapped(pointer, None, &[], &[]).point,
                     Mode::Height { value, .. } => *value = pointer.at[1],
-                    Mode::Idle => self.hover = matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. }).then(|| ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS)).flatten(),
+                    Mode::Idle => self.hover = matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. }).then(|| ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS).or_else(|| under(ctx, pointer.at, pointer.modifiers.merge()))).flatten(),
                 }
                 Step::default()
             }

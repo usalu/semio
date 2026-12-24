@@ -1283,6 +1283,7 @@
       },
       {
         "name": "second_bearing",
+        "release": "click",
         "on": [
           {
             "event": "set.length",
@@ -1737,8 +1738,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Beam: click the first bearing, column tops snap", "de": "Träger: erstes Auflager anklicken, Stützenköpfe fangen"},
-              "reuse": {"en": "Beam: click the first bearing, column tops snap", "de": "Träger: erstes Auflager anklicken, Stützenköpfe fangen"}
+              "native": {
+                "en": "Beam: click the first bearing",
+                "de": "Träger: erstes Auflager anklicken"
+              },
+              "reuse": {
+                "en": "Beam: click the first bearing",
+                "de": "Träger: erstes Auflager anklicken"
+              }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
@@ -1856,8 +1863,14 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Beam: click the second bearing or type the span", "de": "Träger: zweites Auflager anklicken oder Spannweite eingeben"},
-              "reuse": {"en": "Beam: click the second bearing or type the span", "de": "Träger: zweites Auflager anklicken oder Spannweite eingeben"}
+              "native": {
+                "en": "Beam: click the second bearing or type the span",
+                "de": "Träger: zweites Auflager anklicken oder Spannweite eingeben"
+              },
+              "reuse": {
+                "en": "Beam: click the second bearing or type the span",
+                "de": "Träger: zweites Auflager anklicken oder Spannweite eingeben"
+              }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },

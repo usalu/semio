@@ -18,6 +18,7 @@ mod tests {
             extent: Some([2.0, 2.0, 3.0]),
             solid_handle: Some(solid.0.clone()),
             primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
+            styling: Default::default(),
         }];
         let derived = run_derive_from_geometry(&mut kernel, &source, "energy");
         let typos: Vec<_> = derived.iter().map(|o| o.typology.as_str()).collect();

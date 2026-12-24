@@ -5,7 +5,7 @@
 //!
 //! @see ../../../🚪️io/📤️export/📄️sheets — the writers this command speaks.
 
-use crate::editor::bim::commands::export_model::{close_export_writer, stem, Output, INFER_PREVIEW, NODES_PER_STEP};
+use crate::editor::bim::commands::export_model::{close_export_writer, outdated, stem, Output, INFER_PREVIEW, NODES_PER_STEP};
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::title_labels;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
@@ -171,7 +171,7 @@ impl SheetPages {
             let labels=self.labels.as_ref().unwrap();
             let document = sheets::sheet_svg(snapshot, inferred, id, labels).ok_or_else(|| fault("bim.export.sheet-missing", format!("the sheet '{id}' has no layout")))?.map_err(|message| failed("svg", message))?;
             let number = snapshot.sheets.get(id).map_or("sheet", |row| row.number.as_str());
-            return Ok(Advance::Done(Output { filename: format!("{name}-{}.svg", sheets::file_stem(number)), mime_type: "image/svg+xml", data: document, encoding: None }));
+            return Ok(Advance::Done(Output { filename: format!("{name}-{}.svg", sheets::file_stem(number)), mime_type: "image/svg+xml", data: document, encoding: None, notes: Vec::new() }));
         }
         if self.writer.is_none() {
             let title = if snapshot.project.name.is_empty() { "BIM model" } else { snapshot.project.name.as_str() };
@@ -194,7 +194,7 @@ impl SheetPages {
             Some(_) => format!("{name}-{}.pdf", sheets::file_stem(snapshot.sheets.get(&targets[0]).map_or("sheet", |row| row.number.as_str()))),
             None => format!("{name}-sheets.pdf"),
         };
-        Ok(Advance::Done(Output { filename, mime_type: "application/pdf", data, encoding }))
+        Ok(Advance::Done(Output { filename, mime_type: "application/pdf", data, encoding, notes: Vec::new() }))
     }
 }
 //#endregion 🔖️Job
@@ -255,7 +255,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for SheetsExportWork {
                 labels: None, targets: None, writer: None, written: 0,
             }));
             writer.original_mut().expect("active sheet exporter retains its pages").write(input.snapshot, inferred)
-        })?;
+        }).map_err(outdated)?;
         match page.transpose()? {
             Some(Advance::Done(output)) => {
                 self.complete = true;

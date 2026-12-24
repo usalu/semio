@@ -30,4 +30,6 @@ type BimWindowTransient {
   preview: BimPreview!
   gesture: BimGestureStage!
   enteredGroup: String!
+  stepGeneration: Long!
+  entryGeneration: Long!
 }

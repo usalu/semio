@@ -1,0 +1,10 @@
+{
+  "description": "Autofill-Token je Eingabeart",
+  "cases": [
+    { "kind": "email", "token": "email" },
+    { "kind": "url", "token": "url" },
+    { "kind": "tel", "token": "tel" },
+    { "kind": "text", "token": "off" },
+    { "kind": "number", "token": "off" }
+  ]
+}

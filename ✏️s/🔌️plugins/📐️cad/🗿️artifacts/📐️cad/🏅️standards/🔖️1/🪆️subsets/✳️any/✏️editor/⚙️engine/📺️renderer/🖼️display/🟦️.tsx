@@ -5,7 +5,7 @@
 
 import { parseLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { useCadLabelAxes } from "../🗣️labels/🟦️.ts";
-import { AngleItem, AnnotationLabel, DimensionItem, PartsItem, PolylineItem, SnapItem, MarkersItem } from "./📐️annotations/🟦️.tsx";
+import { AngleItem, AnnotationLabel, DimensionItem, PartsItem, PolylineItem, SnapItem, MarkersItem, BlendOutlineItem } from "./📐️annotations/🟦️.tsx";
 import { reactHostPort, type ReactNode } from "@semio-tech/ui-react";
 import { ephemeralMap } from "@semio-tech/framework";
 import { type MeshTransfer, type Vec3 } from "@semio-tech/cad-engine-ts/registry";
@@ -400,6 +400,9 @@ function defaultDisplayItemNode(item: DisplayItem, geometry?: SpatialPickGeometr
       return <SnapItem item={item} />;
     case "markers":
       return <MarkersItem item={item} />;
+    case "blend-outline":
+    case "result":
+      return <BlendOutlineItem item={item} />;
     default:
       return null;
   }

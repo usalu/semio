@@ -121,3 +121,23 @@ The 14 failures, sorted by reading (no baseline run yet; `/private/tmp/op0` is a
 - **Other silent exit 1:** `📜️local.ts` / `🏁️local.ts` without `SEMIO_UNIT_CACHE_REMOTE=off`.
 - **Why a `check` wanted more memory:** installed `repo` (built 12-22 11:21) predates commit fc3819f4fcdd (12-23 04:03), which separates the `metadata` unit key. 0 of 20278 recorded rows have it, so a check of `editor-session` takes 1.15 × p95 of its build/test rows (1564 MB → 1799 MB). Fixed in source; needs the tool rebuild of the stage 2 rollout.
 - Checks: refused-unit and beyond-host TS tests pass on the copy (35 tests in all), core/script/local load; `git apply --check` on the live tree passes. No type check run.
+
+## Rebuilding the installed `repo` (read only, nothing started; 12-23 late)
+
+- Installed: generation `071845ab…` (12-22 11:21) below `~/.local/share/semio/repo/g/`, entry `~/.local/bin/repo` is a frozen dispatcher; `current.json` names the generation. Three generations are kept (`0244132f`, `b2386310`).
+- Evidence that it lacks the check key: 0 of 20278 rows in `build-telemetry/units-darwin-arm64.jsonl` end in `|metadata`.
+- Command: `repo run repo-mcp:install` (depends on `build`, release mode, queued in one machine-wide flight). `SEMIO_REPO_INSTALL_SOURCE=live|green|green-only|adopt|heal`; `green-only` takes a fleet release or refuses, never compiles.
+- Published: store `/Volumes/semio-store/v1/fleet/green/darwin-arm64` newest 12-22 08:13 (g1-server), older than the installed one; `v1/native/darwin-aarch64` has a promoted record of 12-22 18:49 (`…fb1d489bee6b1ff4`), contents to be checked.
+- A failed night of installs is in `~/.local/share/semio/repo/reinstall-run.log`: exit 75 (memory), five retries.
+
+### Result (supersedes the open points above)
+
+- **No takeover.** All published releases are older than the installed one: newest green 12-22 08:13 (and withdrawn as native), promoted native `fb1d489…` built 12-21 06:32. The installed one was built here (its receipt has no `adopted`).
+- **Command:** `SEMIO_REPO_INSTALL_SOURCE=live repo run repo-mcp:install`. Do not leave the source to a green one (`green`, `heal`, `adopt`): that may take an older release.
+- **What it builds:** release build of the native `repo` and its dispatcher from a frozen capture of the live tree (waits for 20 s quiet), with everyone's unfinished edits; no released state. A compile error installs nothing. A worker publishes nothing and stages no daemon.
+- **Cost:** admission 2048 MB per step (2 jobs, 2204 MB seen in `reinstall.log`). Duration and real peak: not measured.
+- **Running builds:** they keep their generation (held by a lock); later `repo` calls through PATH get the new one, so one long build can mix both. Run it between raster builds.
+- **Way back:** no rollback command found, and retirement removes an unreferenced, unused generation older than 600 s. So copy `g/071845ab…` aside first; go back by running that `repo` by path with `SEMIO_REPO_SELF_REINSTALL=off`. Making it the installed one again would mean editing installation records by hand (not supported).
+- **Check afterwards:** a `check` records a key ending in `|metadata`, and its reservation is no longer the build's.
+- Trial-link tool build from the copy (my queued background task) stopped by me, nothing running.
+- `unit-cache-remote-relay.patch` regenerated: an unknown `SEMIO_OFFLOAD` value is now refused with the valid ones (EN/DE). Offload tests on the copy: 63 pass, 1 fails on the live tree too (`/deadline/wasmLinkedFloorMilliseconds is not allowed`).

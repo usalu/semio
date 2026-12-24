@@ -26,6 +26,8 @@ pub struct ShellInputState {
     pub accessibility_focused_control_id: Option<String>,
     /// ✏️ The cell a `focusRowControl` verb chose and the pointer context focuses with the input state in hand (the action context has none): addressed the way an accessibility focus event addresses it.
     pub pending_row_control_focus: Option<PendingRowControlFocus>,
+    /// 🙋️ The record key of an action line whose folded Search pane was just unfolded, with the time the wait is given up.
+    pub pending_action_line_focus: Option<(String, f64)>,
     /// ⚓️ ⋯ The window-body-local anchor a table row's menu trigger asked a context menu at: the pointer context opens the menu with the press position in hand (the action context has none), as a right-click on the row would.
     pub pending_row_menu: Option<(f32, f32)>,
     /// ⌨️ Set while a menu is opened from the keyboard, when no canvas layer counts as pointed at.

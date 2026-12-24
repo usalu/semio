@@ -5,10 +5,39 @@ use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
 use semio_s_artifact_cad_cad_kit::cad_io;
 use semio_s_artifact_cad_cad_kit::reset_document_effect;
-use semio_s_artifact_cad_cad_kit::collect_modelspace_solids;
+use semio_s_artifact_cad_cad_kit::export_solid_modelspace;
 use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+use semio_s_artifact_cad_cad_kit::clipboard::{cad_clipboard_cut_leaves, cad_clipboard_fragment, cad_clipboard_media_type, cad_clipboard_paste};
+use semio_s_artifact_cad_cad_transform::{cad_child_leaves_emit, cad_pane_models, cad_tool_entries_emit};
+use semio_plugin::kernel::{ClipboardError, ClipboardFragment, PastePlacement};
+use semio_s_artifact_cad_cad_commands::view::{CAD_DISPLAY_MODE_WORDS, CAD_PICK_FILTER_WORDS, CAD_SECTION_WORDS, CAD_STANDARD_VIEW_WORDS};
 
 //#region 🔖️PlayApp
+/// 🖱️ The context menu rows that need a selected object.
+const CAD_SELECTION_MENU_ROWS: [&str; 13] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
+
+/// 🚫️ `item` and its submenu rows, each selection-scoped one disabled because of `reason`.
+fn cad_selection_gated(mut item: ContextMenuItemSpec, reason: &str) -> ContextMenuItemSpec {
+    if let Some(children) = item.children.take() {
+        item.children = Some(children.into_iter().map(|child| cad_selection_gated(child, reason)).collect());
+    }
+    if CAD_SELECTION_MENU_ROWS.contains(&item.id.as_str()) { item.disabled_because(reason.to_string()) } else { item }
+}
+
+/// 🎛️ One row per value of a one-argument command, each named in the viewer's words.
+fn cad_menu_choices<'a>(menu: Menu<'a>, action: &str, argument: &str, icon: &str, rows: &[(&str, &str, &str)], words: &dyn Fn(&str, &str) -> String) -> Menu<'a> {
+    rows.iter().fold(menu, |menu, (value, english, german)| {
+        menu.item(ContextMenuItemSpec {
+            id: format!("{action}-{value}"),
+            label: Some(words(english, german)),
+            icon: Some(icon.to_string()),
+            action: Some(action.to_string()),
+            args: Some(semio_framework_value::DslValue::object([(argument.to_string(), semio_framework_value::DslValue::String((*value).to_string()))])),
+            ..Default::default()
+        })
+    })
+}
+
 /// 🎯️ The four world bodies the `cad` interaction domain paints into.
 pub const CAD_WORLD_BODY_KEYS: [&str; 4] = [shape::BODY_KEY, building::BODY_KEY, energy::BODY_KEY, structure_classic::BODY_KEY];
 
@@ -65,7 +94,7 @@ impl ArtifactEditor for CadPlayApp {
     }
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_cad_cad_examples::source()]
+        vec![semio_s_artifact_cad_cad_examples::house::source(), semio_s_artifact_cad_cad_examples::source()]
     }
     type Snapshot = CadSnapshot;
     type Mutation = CadMutation;
@@ -183,8 +212,22 @@ impl ArtifactEditor for CadPlayApp {
         factory_type: CadRetainedCommandJobFactory,
         contract: cad_retained_contract(),
         tools: [
+            "dragAnnotation",
+            "patchAnnotation",
+            "deleteAnnotation",
+            "renameConstructionPlane",
+            "deleteConstructionPlane",
+            "setConstructionPlane",
             "addNode",
             "renameNode",
+            "addLayer",
+            "renameLayer",
+            "setLayerColor",
+            "setLayerMaterial",
+            "setLayerHidden",
+            "setLayerLocked",
+            "moveLayer",
+            "deleteLayer",
             "patchCadPlayReference",
             "setReferenceHidden",
             "setReferenceLocked",
@@ -198,6 +241,7 @@ impl ArtifactEditor for CadPlayApp {
             "scaleSelection",
             "engagementSubmit",
             "worldPointerDown",
+            "worldPointerUp",
             "worldToolPick",
             "setCamera",
             "setProjection",
@@ -211,6 +255,7 @@ impl ArtifactEditor for CadPlayApp {
             "engagementRepeatLast",
             "engagementAbort",
             "worldPointerMove",
+            "previewResult",
             "toggleSun",
             "setSunAzimuth",
             "setSunElevation",
@@ -222,7 +267,24 @@ impl ArtifactEditor for CadPlayApp {
             "importCadFile",
             "saveSelected",
             "saveInPlay",
-            "saveCurrent"
+            "saveCurrent",
+            "startTool",
+            "setStandardView",
+            "zoomExtents",
+            "zoomSelection",
+            "setDisplayMode",
+            "setPickFilter",
+            "setSectionPlane",
+            "setSnap",
+            "setGridStep",
+            "isolateSelection",
+            "endIsolation",
+            "hideSelection",
+            "hideOthers",
+            "showAll",
+            "lockSelection",
+            "unlockSelection",
+            "unlockAll"
         ]
     }
 
@@ -246,6 +308,9 @@ impl ArtifactEditor for CadPlayApp {
         if tool_id == "importCadFile" {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadImportFileWork::new());
         }
+        if tool_id == "saveCurrent" || tool_id == "saveInPlay" {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadExportWork::new(tool_id));
+        }
         if tool_id == "loadRawRequest" {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadImportPickerWork);
         }
@@ -256,6 +321,7 @@ impl ArtifactEditor for CadPlayApp {
     }
 
     fn build_reserved_tool_job(request:&mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if let Some(admitted)=semio_plugin::app::admit_editor_clipboard::<Self>(request,body,construction,cx)?{return Ok(admitted)}
         if body.is_none()&&!request.as_ref().is_some_and(|request|request.tool_id=="import-media"){return Ok(false)}
         semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,CadMediaWork>(request,body,construction,cx)
     }
@@ -311,13 +377,8 @@ impl ArtifactEditor for CadPlayApp {
             return Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } });
         }
         let view = CadPlayView::of(doc.snapshot, &doc.children, CadPlayRuntime::default(), CadInteractionSnapshot::default());
-        let mut kernel = cad_brep_kernel();
-        let solids = collect_modelspace_solids(&mut kernel, &view);
-        if solids.is_empty() {
+        let Some(export) = export_solid_modelspace(&view, "step") else {
             return Err(MediaError::Payload(port.to_string(), "no solids to export".into()));
-        }
-        let Some(export) = export_solids_as(&mut kernel, &solids, "step", "cad.modelspace") else {
-            return Err(MediaError::Payload(port.to_string(), "brep export failed".into()));
         };
         let text = match export.data {
             semio_framework_value::DslValue::String(text) => text,
@@ -341,6 +402,45 @@ impl ArtifactEditor for CadPlayApp {
     }
 
 
+    /// 📏️ A dropped CAD file arrives as a data URL in chunks: the import ceiling in base64 plus the URL head.
+    fn import_maximum_bytes(action: &str) -> usize {
+        match action {
+            "importCadFile" => semio_s_artifact_cad_cad_io::import_admission::CAD_IMPORT_MAXIMUM_BYTES.div_ceil(3) * 4 + 256,
+            _ => semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES,
+        }
+    }
+
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(cad_clipboard_media_type())
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, false)
+    }
+
+    /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
+    fn cut_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, true)
+    }
+
+    fn cut_emit(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Emit<CadMutation, CadConfigMutation, Self::DraftMutation> {
+        let models = cad_pane_models(doc.snapshot, &doc.children);
+        let leaves = cad_clipboard_cut_leaves(&models, &doc.snapshot.layers, &interaction.selection(CAD_INTERACTION_DOMAIN).ids);
+        cad_child_leaves_emit(&models, None, leaves)
+    }
+
+    fn paste_emit(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<CadMutation, CadConfigMutation, Self::DraftMutation>, ClipboardError> {
+        let target = cfg.window.and_then(|window| {
+            let kind = window.window_kind_id();
+            [(shape::WINDOW_KIND_ID, CadPaneId::Shape), (building::WINDOW_KIND_ID, CadPaneId::Building), (energy::WINDOW_KIND_ID, CadPaneId::Energy), (structure_classic::WINDOW_KIND_ID, CadPaneId::StructureClassic)].into_iter().find(|(id, _)| *id == kind).map(|(_, pane)| pane)
+        });
+        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+        let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target, seed)?;
+        let mut emit = cad_tool_entries_emit(doc, "paste", paste.entries).map_err(ClipboardError::Refused)?;
+        emit.interaction_writes.push(semio_plugin::InteractionWrite::replace(CAD_INTERACTION_DOMAIN, "object", paste.ids));
+        Ok(emit)
+    }
+
     fn handle(
         command: &CadCommand,
         doc: &ArtifactView<'_, CadSnapshot>,
@@ -351,7 +451,8 @@ impl ArtifactEditor for CadPlayApp {
         _engines: &EngineHandles,
     ) -> Result<Emit<CadMutation, CadConfigMutation, Self::DraftMutation>, Fault> {
         let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::from_interaction(interaction), view_state.cloned(), CadWorldWindowTransient::default());
-        command.dispatch(doc, cfg, &mut ctx)
+        let emit = command.dispatch(doc, cfg, &mut ctx)?;
+        semio_s_artifact_cad_cad_kit::cad_admit_emit(doc.snapshot, &doc.children, emit)
     }
 
     /// 🕹️ Interaction-less twin of [`Self::render_with_request_context`] (exports, tests, the
@@ -384,21 +485,21 @@ impl ArtifactEditor for CadPlayApp {
 
     /// 🕹️ Interaction-less twin of [`Self::window_engagements_with_request_context`] — the HUD's
     /// selected count reads `0` here, which is correct for an empty `"cad"` domain.
-    fn window_engagements(_doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(cfg, view_state, &CadWorldWindowTransient::default(), 0)
+    fn window_engagements(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+        Self::window_engagements_body(doc, cfg, view_state, &CadWorldWindowTransient::default(), 0)
     }
 
     /// 🕹️ The engagement HUD's `"N selected"` status reads the live framework-owned `"cad"` selection —
     /// the same one [`Self::render_with_request_context`] paints the world scenes from, so the HUD and
     /// the viewport can never disagree about what is picked.
     fn window_engagements_with_request_context(
-        _doc: &ArtifactView<'_, CadSnapshot>,
+        doc: &ArtifactView<'_, CadSnapshot>,
         cfg: &ConfigView<'_, CadConfig>,
         view_state: &ViewModel,
         transient: &semio_plugin::TransientView<'_, semio_plugin::NoTransient>,
         interaction: &semio_plugin::app::InteractionView<'_>,
     ) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(cfg, view_state, &window_transient::current(transient), interaction.selection(CAD_INTERACTION_DOMAIN).ids.len())
+        Self::window_engagements_body(doc, cfg, view_state, &window_transient::current(transient), interaction.selection(CAD_INTERACTION_DOMAIN).ids.len())
     }
 
     /// 🪟️ Resolves measures for the exact addressed world-window instance.
@@ -417,13 +518,42 @@ impl ArtifactEditor for CadPlayApp {
         HashMap::from([(window_id.to_string(), measures)])
     }
 
-    /// 🖱️ Transform/duplicate/delete section for the World3d context menu. Deliberately NOT gated on
-    /// "is anything selected": every row already no-ops on an empty `"cad"` selection at dispatch
-    /// time, and the section is what makes the menu discoverable before the first pick. The
-    /// `InteractionView` is available here now (via `context_menu_with_request_context`), so gating is
-    /// a UX decision this app can revisit — it is no longer an SDK limitation.
+    /// 🖱️ Transform/duplicate/delete section for the World3d context menu, shown with or without a selection so that it can
+    /// be discovered; [`Self::context_menu_with_request_context`] says why a row cannot run yet.
     fn context_menu(_request: &ContextMenuRequest, _doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
-        Menu::of(registry, view_state).command("translateSelection").command("rotateSelection").command("scaleSelection").command("duplicateObject").destructive_command("deleteObject").build()
+        let words = |english: &str, german: &str| LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
+        Menu::of(registry, view_state)
+            .command("translateSelection")
+            .command("rotateSelection")
+            .command("scaleSelection")
+            .command("duplicateObject")
+            .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
+            .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
+                menu.command("hideSelection").command("hideOthers").command("showAll").command("isolateSelection").command("endIsolation").separator().command("lockSelection").command("unlockSelection").command("unlockAll")
+            })
+            .submenu("cad-view", words("View", "Ansicht"), "camera", |menu| {
+                let menu = menu.command("zoomSelection").command("zoomExtents").separator();
+                let menu = cad_menu_choices(menu, "setStandardView", "view", "camera", &CAD_STANDARD_VIEW_WORDS, &words).separator();
+                let menu = cad_menu_choices(menu, "setDisplayMode", "mode", "box", &CAD_DISPLAY_MODE_WORDS, &words).separator();
+                let menu = cad_menu_choices(menu, "setSectionPlane", "mode", "scissors", &CAD_SECTION_WORDS, &words).separator();
+                cad_menu_choices(menu, "setPickFilter", "filter", "mouse-pointer", &CAD_PICK_FILTER_WORDS, &words)
+            })
+            .destructive_command("deleteObject")
+            .destructive_command("deleteAnnotation")
+            .build()
+    }
+
+    /// 🚫️ The rows that act on the selection stay visible and are disabled, with the reason, while nothing is selected.
+    fn context_menu_with_request_context(request: &ContextMenuRequest, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
+        let items = Self::context_menu(request, doc, cfg, view_state, registry);
+        if !interaction.selection(CAD_INTERACTION_DOMAIN).ids.is_empty() {
+            return items;
+        }
+        let reason = LocalizedLabel::native("Select an object first", "Zuerst ein Objekt auswählen").resolve(view_state.terminology, view_state.locale).to_string();
+        items
+            .into_iter()
+            .map(|item| cad_selection_gated(item, &reason))
+            .collect()
     }
 }
 //#endregion 🔖️PlayApp

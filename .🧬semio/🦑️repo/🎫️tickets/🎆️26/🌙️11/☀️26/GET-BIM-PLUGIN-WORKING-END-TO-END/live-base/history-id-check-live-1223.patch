@@ -1,0 +1,1869 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/seek-tests.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/seek-tests.rs
+new file mode 100644
+index 0000000..362ac04
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/seek-tests.rs
+@@ -0,0 +1,23 @@
++use super::*;
++/// 🧹️ Returns every entry and every emptied page of a test ledger.
++fn close(mut ledger:ArtifactHistoryLedger<i32>){
++ while ledger.pop().is_some(){}
++ while ledger.retained_terminal_slot_count()>0{ledger.retire_terminal_slot(semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}).unwrap();}
++ while !ledger.backing_is_empty(){let bytes=ledger.next_empty_page_release_byte_demand().unwrap();ledger.release_empty_page(semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_release_bytes:bytes,maximum_depth:1,..Default::default()}).unwrap();}
++ assert!(ledger.terminal_is_empty());
++}
++/// 🌁️ Positions read forwards, backwards, by leaps and after changes always name the entry the visible order holds there.
++#[test]
++fn positional_reads_follow_the_visible_order_in_both_directions(){
++ let mut ledger=ArtifactHistoryLedger::<i32>::new();for value in 0..300{ledger.try_push(value).unwrap();}let mut expected=(0..300).collect::<Vec<i32>>();
++ let read=|ledger:&ArtifactHistoryLedger<i32>,expected:&[i32]|{
++  let count=expected.len();let leaps=(0..count).map(|step|step*197%count);
++  for position in (0..count).chain((0..count).rev()).chain(leaps).chain([count-1,0,count-1,count/2,count/2-1,count/2]){assert_eq!(ledger.get(position),expected.get(position),"position {position}")}
++  assert_eq!(ledger.get(count),None);
++ };
++ read(&ledger,&expected);
++ for position in [299usize,150,0]{assert_eq!(ledger.get(position),expected.get(position));let key=ledger.key_at(position).unwrap();assert_eq!(ledger.remove_key(key).ok(),Some(expected.remove(position)));read(&ledger,&expected)}
++ let next=ledger.key_at(120).unwrap();ledger.try_insert_before(next,-1).unwrap();expected.insert(120,-1);read(&ledger,&expected);
++ for position in (0..expected.len()).rev(){*ledger.get_mut(position).unwrap()+=1000;expected[position]+=1000}
++ read(&ledger,&expected);close(ledger);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs
+index 7573616..fc01ad9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🗃️history-ledger/🦀️.rs
+@@ -709,21 +709,25 @@ impl<T> ArtifactHistoryLedger<T> {
+         None
+     }
+ 
+-    /// 🌁️ The slot at `position` of the visible order, walking forward from the remembered seek when it lies at or
+-    /// before `position`, else from the front; remembers where it landed.
++    /// 🌁️ The slot at `position` of the visible order, walking from the remembered seek in either direction, or from the front
++    /// when that is nearer; remembers where it landed. Reads that walk backwards cost one link each, like those that walk on.
+     fn seek_slot(&self, position: usize) -> Option<u32> {
+         let (front, _, remaining) = self.visible_bounds();
+         if position >= remaining {
+             return None;
+         }
+         let (mut at, mut index) = match self.remembered_seek() {
+-            Some((known, index)) if known <= position => (known, index),
++            Some((known, index)) if known.saturating_sub(position) <= position => (known, index),
+             _ => (0, front?),
+         };
+         while at < position {
+             index = self.slot(index).next?;
+             at += 1;
+         }
++        while at > position {
++            index = self.slot(index).previous?;
++            at -= 1;
++        }
+         self.remember_seek(position, index);
+         Some(index)
+     }
+@@ -1058,6 +1062,9 @@ mod edit_selection;
+ pub use edit_selection::OriginalHistoryEditSelection;
+ 
+ 
++#[cfg(test)]
++#[path="seek-tests.rs"]
++mod seek_tests;
+ #[path="replacements.rs"]
+ mod replacements;
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs
+index 40c25af..1d03e66 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🛂️ Member History retains one original decoding ledger and reborrows each actual caller turn.
+ use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
+-use semio_os_spr::history::{HistoryLog, RetainedHistorySourceDecode, RetainedHistorySourcePartial, RetainedHistorySourceStep, RetainedHistoryOpMetaFault};
++use semio_os_spr::history::{HistoryLog, retained_history_receiving_ceiling, RetainedHistorySourceDecode, RetainedHistorySourcePartial, RetainedHistorySourceStep, RetainedHistoryOpMetaFault};
+ use protocol::codec::{HistoryReadLimits,RetainedWireByteSource};
+ use semio_framework_job::{StepContext,OriginalTurnFailure};
+ use semio_framework_value::{ErasedSnapshotRetirement, OriginalRetirementControl, OriginalRetirementOutcome, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
+@@ -166,7 +166,7 @@ fn receive<T,E>(cx:&mut StepContext<'_>,grant:RetainedCloneGrant,fuel:u64,turn:R
+ fn metadata<T>(value:T,copied_bytes:usize)->(RetainedWorkOutcome<T,RetainedHistoryOpMetaFault>,RetainedCloneProgress){(RetainedWorkOutcome{result:Ok(value),work:1},RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()})}
+ 
+ impl MemberHistoryReceiving {
+- pub fn new(range:(usize,usize),limits:HistoryReadLimits,maximum:usize)->Self{Self{allocation:MemberHistoryAllocation::default(),receipt:None,recipient:NativeDecodeRetirementRecipient::new(),decoder:ManuallyDrop::new(None),partial:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),inner_fault:ManuallyDrop::new(None),active:ManuallyDrop::new(None),birth:ManuallyDrop::new(Default::default()),birth_demand:Default::default(),demand:RetirementDemand{depth:2,..Default::default()},maximum,range,limits,admitted:false,closing:false,closed:false}}
++ pub fn new(range:(usize,usize),limits:HistoryReadLimits,maximum:usize)->Self{Self{allocation:MemberHistoryAllocation::default(),receipt:None,recipient:NativeDecodeRetirementRecipient::new(),decoder:ManuallyDrop::new(None),partial:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),inner_fault:ManuallyDrop::new(None),active:ManuallyDrop::new(None),birth:ManuallyDrop::new(Default::default()),birth_demand:Default::default(),demand:RetirementDemand{depth:2,..Default::default()},maximum:retained_history_receiving_ceiling(maximum,range.1.saturating_sub(range.0)),range,limits,admitted:false,closing:false,closed:false}}
+  pub fn terminal_is_empty(&self)->bool{self.closed&&!self.allocation.has_source()&&!self.allocation.work.0.has_live_actions()&&!self.allocation.construction.0.has_live_actions()&&!self.allocation.has_pending_allocation()&&self.decoder.is_none()&&self.partial.is_none()&&self.fault.is_none()&&self.inner_fault.is_none()&&self.active.is_none()&&self.birth_is_empty()&&self.recipient.terminal_is_empty()&&self.receipt.is_none()}
+  fn birth_is_empty(&self)->bool{self.birth.phase()==NativeReceivingEffectPhase::Empty}
+  fn failure_storage_needed(&self)->bool{self.birth_is_empty()&&!self.recipient.has_failure_storage()&&(self.active.is_some()||self.decoder.as_ref().is_some_and(|owner|!owner.terminal_is_empty())||self.recipient.has_owner())}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/🦀️.rs
+index a57d155..2cc5e1a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/🦀️.rs
+@@ -17,6 +17,9 @@ pub use retained_history_records::{RetainedHistoryRecords,RetainedHistoryRecords
+ #[path="../📋️records/📦️paged/🦀️.rs"]
+ mod retained_history_paged_records;
+ pub use retained_history_paged_records::RetainedHistoryPagedRecords;
++#[path="../📋️records/🌳️identity/🦀️.rs"]
++mod retained_history_identity_index;
++pub use retained_history_identity_index::{RetainedHistoryIdentityIndex,RetainedHistoryIdentityIndexStep};
+ #[path="../🧾️operation/🦀️.rs"]
+ mod retained_history_operation;
+ pub use retained_history_operation::{RetainedHistoryOpDecode,RetainedHistoryOpDecodeStep};
+@@ -58,6 +61,9 @@ pub mod testkit {
+     pub mod retained_history_paged_records {
+         pub use crate::retained_history_paged_records::*;
+     }
++    pub mod retained_history_identity_index {
++        pub use crate::retained_history_identity_index::*;
++    }
+     pub mod retained_history_operation {
+         pub use crate::retained_history_operation::*;
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🦀️.rs
+new file mode 100644
+index 0000000..2aaa7e5
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🦀️.rs
+@@ -0,0 +1,149 @@
++//! 🌳️ Original record identities rest in hashed buckets sized by their source; every bucket is a balanced tree of record ordinals, ordered by length and then by all bytes, in separately paid first-party pages.
++//! 🛡️ The hash only selects a bucket and never decides equality; identities chosen to share one bucket cost that tree's height, so no input restores a scan over every earlier record.
++use semio_framework_value::{RetainedAllocationEffect,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress};
++use semio_framework_value_persistent::{list::PagedList, list::PagedListError, list::PagedListRefusalKind, list::PagedListReservationOutcome, list::PagedListReservationFailure, list::PagedListReleaseOutcome, list::PagedListReleaseFailure};
++use std::{cmp::Ordering,mem::{ManuallyDrop,size_of}};
++/// 🧱️ Entries of one block, the unit in which nodes and bucket roots enter and leave their pages.
++pub const IDENTITY_BLOCK_ENTRIES:usize=32;
++/// 📄️ Node blocks of one payload page: 1,536 bytes.
++pub const IDENTITY_NODE_PAGE_BLOCKS:usize=4;
++/// 🗂️ Bucket blocks of one payload page: 1,024 bytes.
++pub const IDENTITY_BUCKET_PAGE_BLOCKS:usize=8;
++/// ⚖️ Source bytes that justify one block of 32 buckets, so a record of ordinary size meets about one other.
++pub const IDENTITY_BUCKET_BLOCK_SOURCE_BYTES:usize=16_384;
++#[derive(Clone,Copy,Default)]
++struct IdentityNode{branches:[u32;2],lean:i8}
++type NodeBlock=[IdentityNode;IDENTITY_BLOCK_ENTRIES];
++type BucketBlock=[u32;IDENTITY_BLOCK_ENTRIES];
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++enum Frontier{Raise,Digest,Seek,Place,Lean,Turn,Settled}
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++pub enum RetainedHistoryIdentityIndexStep{Blocked,Progress,Repeated,Settled}
++/// 🌳️ Links count from one, so zero names an absent branch and link n names the record of ordinal n-1.
++pub struct RetainedHistoryIdentityIndex{nodes:ManuallyDrop<PagedList<NodeBlock,{usize::MAX}>>,buckets:ManuallyDrop<PagedList<BucketBlock,{usize::MAX}>>,bucket_blocks:usize,length:u32,bucket:usize,digest:u64,byte:usize,at:u32,parent:u32,crown:u32,over:u32,path:u64,depth:u8,frontier:Frontier,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)>}
++fn refusal(error:PagedListError)->ValueError{ValueError::literal(match error.kind{PagedListRefusalKind::OwnershipLimit=>ValueRefusalKind::OwnershipLimit,PagedListRefusalKind::AllocationFailed=>ValueRefusalKind::AllocationFailed,PagedListRefusalKind::InvariantViolated=>ValueRefusalKind::InvariantViolated},error.reason)}
++fn invariant(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
++fn permits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_depth>=d.depth&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes}
++fn metadata()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,..Default::default()}}
++/// 📐️ Quotes the next page of a block list, or the placement of one block into its reserved slot.
++fn growth_demands<T>(list:&PagedList<T,{usize::MAX}>)->Result<RetirementDemand,ValueError>{
++ if list.has_reserved_slot(){return Ok(RetirementDemand{copy_bytes:size_of::<T>(),depth:list.next_push_depth_demand().map_err(refusal)?,..Default::default()})}
++ Ok(RetirementDemand{copy_bytes:list.next_reserve_copy_byte_demand().map_err(refusal)?,capacity_bytes:list.next_allocation_bytes().map_err(refusal)?,depth:list.next_reserve_depth_demand().map_err(refusal)?,..Default::default()})
++}
++/// 🧾️ Reserves one page or places one vacant block; a refused allocation keeps what it obtained and its receipt.
++fn grow<T>(list:&mut PagedList<T,{usize::MAX}>,vacant:T,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,(ValueError,RetainedCloneProgress)>{
++ if list.has_reserved_slot(){return if list.push_reserved(vacant).is_ok(){Ok(Some(RetainedCloneProgress{copied_bytes:size_of::<T>(),..metadata()}))}else{Err((invariant("original History identity block lost its reserved slot"),metadata()))}}
++ match list.reserve_one_funded(effect).result{
++  Ok(PagedListReservationOutcome::Denied)=>Ok(None),
++  Ok(PagedListReservationOutcome::Ready(progress))=>Ok(Some(progress)),
++  Err(PagedListReservationFailure::Allocation{error,copied_bytes})=>Err((refusal(error.refusal()),RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0||copied_bytes!=0),copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()})),
++  Err(PagedListReservationFailure::Work(error))=>Err((error,Default::default())),
++ }
++}
++fn release_demands<T>(list:&PagedList<T,{usize::MAX}>)->Result<RetirementDemand,ValueError>{if list.is_empty(){list.next_release_demand().map_err(refusal)}else{Ok(RetirementDemand{depth:list.next_pop_depth_demand().map_err(refusal)?,..Default::default()})}}
++/// 🍂️ Drops one plain block, or gives back one empty page.
++fn release<T>(list:&mut PagedList<T,{usize::MAX}>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
++ if !list.is_empty(){list.truncate_retired_last().map_err(refusal)?;return Ok(Some(metadata()))}
++ match list.release_empty_page(effect).result{
++  Ok(PagedListReleaseOutcome::Denied)=>Ok(None),
++  Ok(PagedListReleaseOutcome::Ready(page))=>Ok(Some(RetainedCloneProgress{copied_bytes:page.placed_bytes,released_bytes:page.released_allocation_bytes,..metadata()})),
++  Err(PagedListReleaseFailure::Work(error))=>Err(error),
++  Err(PagedListReleaseFailure::Release(error))=>Err(refusal(error)),
++ }
++}
++/// 🧮️ Bounds the pages of a block list: every payload page has one header page, and sixteen pages share one branch per level.
++fn list_ceiling<T>(list:&PagedList<T,{usize::MAX}>,page_blocks:usize,entries:usize)->usize{
++ let pages=entries.div_ceil(IDENTITY_BLOCK_ENTRIES).div_ceil(page_blocks);let header=list.next_allocation_bytes().unwrap_or(0);
++ pages.saturating_mul(page_blocks*size_of::<T>()).saturating_add((pages+pages/15+usize::BITS as usize/4).saturating_mul(header))
++}
++impl Default for RetainedHistoryIdentityIndex{fn default()->Self{Self{nodes:ManuallyDrop::new(PagedList::with_page_items(IDENTITY_NODE_PAGE_BLOCKS)),buckets:ManuallyDrop::new(PagedList::with_page_items(IDENTITY_BUCKET_PAGE_BLOCKS)),bucket_blocks:0,length:0,bucket:0,digest:0,byte:0,at:0,parent:0,crown:0,over:0,path:0,depth:0,frontier:Frontier::Settled,receipt:None}}}
++impl RetainedHistoryIdentityIndex{
++ /// ⚖️ Blocks of 32 buckets that a source of `extent` bytes justifies.
++ pub fn bucket_blocks_for(extent:usize)->usize{extent/IDENTITY_BUCKET_BLOCK_SOURCE_BYTES+1}
++ /// 🧮️ Bounds every byte the index can request for `records` identities of a source of `extent` bytes, so a cumulative ceiling can admit it beside the records.
++ pub fn allocation_ceiling(records:usize,extent:usize)->usize{let vacant=Self::default();list_ceiling(&vacant.nodes,IDENTITY_NODE_PAGE_BLOCKS,records).saturating_add(list_ceiling(&vacant.buckets,IDENTITY_BUCKET_PAGE_BLOCKS,Self::bucket_blocks_for(extent).saturating_mul(IDENTITY_BLOCK_ENTRIES)))}
++ pub fn len(&self)->usize{self.length as usize}
++ pub fn is_empty(&self)->bool{self.length==0}
++ pub fn receipt(&self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.receipt}
++ pub fn take_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.receipt.take()}
++ /// 🏁️ The candidate is known to be new and holds its place.
++ pub fn is_settled(&self)->bool{self.frontier==Frontier::Settled&&self.receipt.is_none()}
++ /// 🎬️ Starts the search for the next identity of a source of `extent` bytes; the first one raises the buckets.
++ pub fn begin(&mut self,extent:usize){self.bucket_blocks=Self::bucket_blocks_for(extent);self.digest=0xcbf2_9ce4_8422_2325;self.byte=0;self.frontier=if self.buckets.len()<self.bucket_blocks{Frontier::Raise}else{Frontier::Digest}}
++ /// 🔎️ The ordinal of the one earlier record the next step compares.
++ pub fn probe(&self)->Option<usize>{if self.frontier==Frontier::Seek{Some(self.at as usize-1)}else{None}}
++ fn vacant_place(&self)->bool{self.length as usize==self.nodes.len()*IDENTITY_BLOCK_ENTRIES}
++ fn path_depth(&self)->Result<usize,ValueError>{Ok(self.nodes.next_get_depth_demand(0).map_err(refusal)?.max(self.buckets.next_get_depth_demand(0).map_err(refusal)?).max(1))}
++ /// 📐️ Quotes the one next action for a candidate of `candidate` bytes against the probed record of `prior` bytes.
++ pub fn demands(&self,candidate:usize,prior:Option<usize>,body:usize)->Result<RetirementDemand,ValueError>{
++  if self.receipt.is_some(){return Ok(Default::default())}
++  let remaining=match self.frontier{
++   Frontier::Raise=>return growth_demands(&self.buckets),
++   Frontier::Place if self.vacant_place()=>return growth_demands(&self.nodes),
++   Frontier::Settled=>return Ok(RetirementDemand{depth:1,..Default::default()}),
++   Frontier::Digest=>candidate.saturating_sub(self.byte),
++   Frontier::Seek if prior==Some(candidate)=>candidate.saturating_sub(self.byte),
++   Frontier::Seek|Frontier::Place|Frontier::Lean|Frontier::Turn=>0,
++  };
++  Ok(RetirementDemand{copy_bytes:body.min(remaining).max(usize::from(remaining>0)),depth:self.path_depth()?,..Default::default()})
++ }
++ fn node(&self,link:u32)->Result<IdentityNode,ValueError>{let entry=(link as usize).checked_sub(1).ok_or_else(||invariant("original History identity link is absent"))?;self.nodes.get(entry/IDENTITY_BLOCK_ENTRIES).map(|block|block[entry%IDENTITY_BLOCK_ENTRIES]).ok_or_else(||invariant("original History identity node is absent"))}
++ fn place_node(&mut self,link:u32,node:IdentityNode)->Result<(),ValueError>{let entry=(link as usize).checked_sub(1).ok_or_else(||invariant("original History identity link is absent"))?;self.nodes.get_mut(entry/IDENTITY_BLOCK_ENTRIES).ok_or_else(||invariant("original History identity node is absent"))?[entry%IDENTITY_BLOCK_ENTRIES]=node;Ok(())}
++ fn root(&self)->Result<u32,ValueError>{self.buckets.get(self.bucket/IDENTITY_BLOCK_ENTRIES).map(|block|block[self.bucket%IDENTITY_BLOCK_ENTRIES]).ok_or_else(||invariant("original History identity bucket is absent"))}
++ fn place_root(&mut self,link:u32)->Result<(),ValueError>{self.buckets.get_mut(self.bucket/IDENTITY_BLOCK_ENTRIES).ok_or_else(||invariant("original History identity bucket is absent"))?[self.bucket%IDENTITY_BLOCK_ENTRIES]=link;Ok(())}
++ fn publish(&mut self,g:RetainedCloneGrant,p:RetainedCloneProgress)->Result<(),ValueError>{self.receipt=Some((g,p));if !p.fits(g){return Err(invariant("original History identity index receipt exceeded caller grant").with_retained_progress(p))}Ok(())}
++ /// 🪜️ Performs one bounded action: one block or page, one piece of the digest, one comparison with one earlier record, or one change of at most four nodes.
++ pub fn step(&mut self,candidate:&[u8],prior:Option<&[u8]>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistoryIdentityIndexStep,ValueError>{
++  let g=effect.grant();if self.receipt.is_some()||self.frontier==Frontier::Settled||!permits(g,self.demands(candidate.len(),prior.map(<[u8]>::len),g.maximum_copy_bytes)?){return Ok(RetainedHistoryIdentityIndexStep::Blocked)}
++  let mut progress=metadata();let mut repeated=false;
++  match self.frontier{
++   Frontier::Raise=>{match grow(&mut self.buckets,[0;IDENTITY_BLOCK_ENTRIES],effect){Ok(Some(grown))=>progress=grown,Ok(None)=>return Ok(RetainedHistoryIdentityIndexStep::Blocked),Err((error,spent))=>{self.publish(g,spent)?;return Err(error.with_retained_progress(spent))}}if self.buckets.len()>=self.bucket_blocks{self.frontier=Frontier::Digest}},
++   Frontier::Digest=>{
++    let end=self.byte.saturating_add(g.maximum_copy_bytes).min(candidate.len());for byte in &candidate[self.byte..end]{self.digest=(self.digest^u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3)}self.byte=end;
++    if end==candidate.len(){self.bucket=((self.digest^(self.digest>>32))%(self.buckets.len()*IDENTITY_BLOCK_ENTRIES)as u64)as usize;self.at=self.root()?;self.parent=0;self.crown=self.at;self.over=0;self.path=0;self.depth=0;self.byte=0;self.frontier=if self.at==0{Frontier::Place}else{Frontier::Seek}}
++   },
++   Frontier::Seek=>{
++    let prior=prior.ok_or_else(||invariant("original History identity probe lost its record"))?;let mut order=candidate.len().cmp(&prior.len());
++    if order==Ordering::Equal{let end=self.byte.saturating_add(g.maximum_copy_bytes).min(candidate.len());order=candidate[self.byte..end].cmp(&prior[self.byte..end]);if order==Ordering::Equal{repeated=end==candidate.len();self.byte=end}}
++    if order!=Ordering::Equal{self.descend(order==Ordering::Greater)?}
++   },
++   Frontier::Place if self.vacant_place()=>match grow(&mut self.nodes,[IdentityNode::default();IDENTITY_BLOCK_ENTRIES],effect){Ok(Some(grown))=>progress=grown,Ok(None)=>return Ok(RetainedHistoryIdentityIndexStep::Blocked),Err((error,spent))=>{self.publish(g,spent)?;return Err(error.with_retained_progress(spent))}},
++   Frontier::Place=>self.place()?,
++   Frontier::Lean=>{let side=((self.path>>self.depth)&1)as usize;let mut node=self.node(self.at)?;node.lean=if side==1{1}else{-1};self.place_node(self.at,node)?;self.at=node.branches[side];self.depth+=1;if self.at==self.length{self.frontier=Frontier::Turn}},
++   Frontier::Turn=>self.turn()?,
++   Frontier::Settled=>{},
++  }
++  self.publish(g,progress)?;Ok(if repeated{RetainedHistoryIdentityIndexStep::Repeated}else if self.frontier==Frontier::Settled{RetainedHistoryIdentityIndexStep::Settled}else{RetainedHistoryIdentityIndexStep::Progress})
++ }
++ /// 🧭️ Follows one branch and remembers the lowest leaning node on the path, the only one an insertion can overbalance.
++ fn descend(&mut self,greater:bool)->Result<(),ValueError>{let node=self.node(self.at)?;if node.lean!=0{self.crown=self.at;self.over=self.parent;self.path=0;self.depth=0}self.path|=u64::from(greater)<<self.depth;self.depth+=1;self.parent=self.at;self.at=node.branches[usize::from(greater)];self.byte=0;if self.at==0{self.frontier=Frontier::Place}Ok(())}
++ fn place(&mut self)->Result<(),ValueError>{
++  let link=self.length.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original History identity index exceeds its ordinal space"))?;
++  if self.parent==0{self.place_root(link)?;self.length=link;self.frontier=Frontier::Settled;return Ok(())}
++  let side=((self.path>>(self.depth-1))&1)as usize;let mut parent=self.node(self.parent)?;parent.branches[side]=link;self.place_node(self.parent,parent)?;self.length=link;
++  self.at=self.node(self.crown)?.branches[(self.path&1)as usize];self.depth=1;self.frontier=if self.at==link{Frontier::Turn}else{Frontier::Lean};Ok(())
++ }
++ /// 🔄️ Settles the crown: it leans, stands level again, or one single or double rotation restores its height.
++ fn turn(&mut self)->Result<(),ValueError>{
++  let side=(self.path&1)as usize;let lean:i8=if side==1{1}else{-1};let link=self.crown;let mut crown=self.node(link)?;
++  if crown.lean!=lean{crown.lean+=lean;self.place_node(link,crown)?;self.frontier=Frontier::Settled;return Ok(())}
++  let heavy=crown.branches[side];let mut child=self.node(heavy)?;
++  let top=if child.lean==lean{crown.branches[side]=child.branches[1-side];child.branches[1-side]=link;crown.lean=0;child.lean=0;heavy}else{
++   let bridge=child.branches[1-side];let mut middle=self.node(bridge)?;child.branches[1-side]=middle.branches[side];crown.branches[side]=middle.branches[1-side];middle.branches[side]=heavy;middle.branches[1-side]=link;
++   crown.lean=if middle.lean==lean{-lean}else{0};child.lean=if middle.lean==-lean{lean}else{0};middle.lean=0;self.place_node(bridge,middle)?;bridge
++  };
++  self.place_node(link,crown)?;self.place_node(heavy,child)?;
++  if self.over==0{self.place_root(top)?}else{let mut over=self.node(self.over)?;over.branches[usize::from(over.branches[1]==link)]=top;self.place_node(self.over,over)?}
++  self.frontier=Frontier::Settled;Ok(())
++ }
++ /// 📉️ Quotes the next block or page that leaves the index.
++ pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{if self.receipt.is_some(){return Ok(Default::default())}let mut demand=if !self.nodes.terminal_is_empty(){release_demands(&self.nodes)?}else if !self.buckets.terminal_is_empty(){release_demands(&self.buckets)?}else{Default::default()};demand.depth=demand.depth.max(1);Ok(demand)}
++ /// ♻️ Releases one block or page; the index admits no further identity from here on.
++ pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistoryIdentityIndexStep,ValueError>{
++  let g=effect.grant();if self.receipt.is_some()||self.terminal_is_empty()||!permits(g,self.close_demands()?){return Ok(RetainedHistoryIdentityIndexStep::Blocked)}
++  self.frontier=Frontier::Settled;let released=if !self.nodes.terminal_is_empty(){release(&mut self.nodes,effect)?}else{release(&mut self.buckets,effect)?};
++  let Some(progress)=released else{return Ok(RetainedHistoryIdentityIndexStep::Blocked)};self.publish(g,progress)?;Ok(RetainedHistoryIdentityIndexStep::Progress)
++ }
++ pub fn terminal_is_empty(&self)->bool{self.receipt.is_none()&&self.nodes.terminal_is_empty()&&self.buckets.terminal_is_empty()}
++}
++impl Drop for RetainedHistoryIdentityIndex{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original History identity index abandoned native pages");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.nodes);ManuallyDrop::drop(&mut self.buckets)}}}}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🐍️.py b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000..5c8b970
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🐍️.py
+@@ -0,0 +1,172 @@
++"""🐍️ Independent reference of the identity index: a textbook height-balanced tree per bucket and the page arithmetic of both block lists.
++
++It shares no code and no representation with the Rust producer: nodes carry heights instead of leans, insertion recurses
++instead of remembering a crown, and pages are counted from their numbers instead of being allocated. Run it with
++`python3 -I <this file>`; it recomputes every expectation of the fixture, and the positions of repeated identities also by
++plain comparison with all earlier ones, and exits with 1 on the first difference. `--print` shows what it computes.
++"""
++import json
++import sys
++from pathlib import Path
++
++MASK = (1 << 64) - 1
++
++
++def load(folder, *names):
++    bare = lambda name: name.replace("\ufe0f", "")
++    for name in names:
++        folder = next(entry for entry in folder.iterdir() if bare(entry.name) == bare(name))
++    return json.loads(folder.read_text("utf8"))
++
++
++def digest(identity):
++    value = 0xCBF29CE484222325
++    for byte in identity:
++        value = ((value ^ byte) * 0x100000001B3) & MASK
++    return value
++
++
++def bucket(identity, buckets):
++    value = digest(identity)
++    return (value ^ (value >> 32)) % buckets
++
++
++def identities(rule):
++    if "list" in rule:
++        return [text.encode("utf8") for text in rule["list"]]
++    count, digits = rule["count"], "0123456789abcdef" if rule["radix"] == 16 else "0123456789"
++
++    def number(value):
++        text = ""
++        while True:
++            value, digit = divmod(value, rule["radix"])
++            text = digits[digit] + text
++            if value == 0:
++                return text.rjust(rule["width"], "0")
++
++    return [(rule["prefix"] * rule["prefixTimes"] + number((position * rule["multiplier"] + rule["offset"]) % count)).encode("utf8") for position in range(count)]
++
++
++class Tree:
++    def __init__(self):
++        self.root = None
++
++    @staticmethod
++    def height(node):
++        return node[3] if node else 0
++
++    @classmethod
++    def fix(cls, node):
++        node[3] = 1 + max(cls.height(node[1]), cls.height(node[2]))
++        return node
++
++    @classmethod
++    def rotate(cls, node, side):
++        child = node[side]
++        node[side], child[3 - side] = child[3 - side], node
++        cls.fix(node)
++        return cls.fix(child)
++
++    def insert(self, key):
++        path = []
++        node = self.root
++        while node:
++            path.append((node, self.height(node[2]) - self.height(node[1])))
++            if key == node[0]:
++                return len(path), None
++            node = node[1] if key < node[0] else node[2]
++        self.root = self.grow(self.root, key)
++        below = 0
++        for _, lean in reversed(path):
++            below += 1
++            if lean:
++                break
++        return len(path), 1 if not path else 1 + (below - 1) + 1
++
++    def grow(self, node, key):
++        if node is None:
++            return [key, None, None, 1]
++        side = 1 if key < node[0] else 2
++        node[side] = self.grow(node[side], key)
++        other = 3 - side
++        if self.height(node[side]) - self.height(node[other]) == 2:
++            child = node[side]
++            if self.height(child[other]) > self.height(child[side]):
++                node[side] = self.rotate(child, other)
++            return self.rotate(node, side)
++        return self.fix(node)
++
++
++def pages(entries, entries_per_block, blocks_per_page):
++    """One header per payload page, one branch per sixteen pages and level, one placement per block."""
++    blocks = -(-entries // entries_per_block)
++    payload = -(-blocks // blocks_per_page)
++    headers, last = payload, payload - 1
++    level = 16
++    while last > 0:
++        headers += -(-payload // level)
++        level *= 16
++        last //= 16
++    return {"blocks": blocks, "pages": payload, "headers": headers}
++
++
++def expected(law, case):
++    shape = law["shape"]
++    rows = identities(case["identities"])
++    blocks = case["extent"] // shape["bucketBlockSourceBytes"] + 1
++    forest = [Tree() for _ in range(blocks * shape["blockEntries"])]
++    comparisons, widest, settling = 0, 0, 0
++    for row in rows:
++        met, settled = forest[bucket(row, len(forest))].insert((len(row), row))
++        assert settled is not None, "a case lists each identity once"
++        comparisons += met
++        widest = max(widest, met)
++        settling += settled
++    nodes = pages(len(rows), shape["blockEntries"], shape["nodePageBlocks"])
++    buckets = pages(blocks * shape["blockEntries"], shape["blockEntries"], shape["bucketPageBlocks"])
++    growth = sum(part[name] for part in (nodes, buckets) for name in ("blocks", "pages", "headers"))
++    places = [0, len(rows) // 2, len(rows) - 1]
++    repeated = []
++    for place in places:
++        met, settled = forest[bucket(rows[place], len(forest))].insert((len(rows[place]), rows[place]))
++        assert settled is None and (len(rows) > 5000 or rows.index(rows[place]) == place), "every repeated identity is found where plain comparison finds it"
++        repeated.append({"ordinal": place, "comparisons": met})
++    return {
++        "comparisons": comparisons,
++        "widest": widest,
++        "actions": growth + len(rows) + comparisons + settling,
++        "nodePages": nodes["pages"],
++        "bucketPages": buckets["pages"],
++        "headers": nodes["headers"] + buckets["headers"],
++        "payloadBytes": nodes["pages"] * shape["nodePageBlocks"] * shape["blockEntries"] * shape["nodeBytes"] + buckets["pages"] * shape["bucketPageBlocks"] * shape["blockEntries"] * shape["bucketBytes"],
++        "repeated": repeated,
++    }
++
++
++def main():
++    law = load(Path(__file__).resolve().parent, "🧫️fixtures", "🔣️.json")
++    computed = {case["id"]: expected(law, case) for case in law["cases"]}
++    if "--print" in sys.argv:
++        print(json.dumps(computed, indent=1))
++        return 0
++    pair = [text.encode("utf8") for text in law["equalDigests"]]
++    if pair[0] == pair[1] or digest(pair[0]) != digest(pair[1]):
++        print("the pair of equal digests is not one")
++        return 1
++    for case in law["cases"]:
++        if computed[case["id"]] != case["expected"]:
++            print(case["id"], "differs:", computed[case["id"]], "expected", case["expected"])
++            return 1
++        rows, limit = identities(case["identities"]), case["widestAllowed"]
++        if computed[case["id"]]["widest"] > limit or computed[case["id"]]["actions"] > case["actionsPerIdentity"] * len(rows) + 64:
++            print(case["id"], "leaves its declared bound")
++            return 1
++        if case.get("oneBucket") and len({bucket(row, 32) for row in rows}) != 1:
++            print(case["id"], "does not share one bucket")
++            return 1
++    print(len(computed), "cases agree")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..c6f9f8d
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🦀️.rs
+@@ -0,0 +1,84 @@
++use super::*;
++use crate::test_retirement::{funded,funded_exact};
++type Step=RetainedHistoryIdentityIndexStep;
++fn law()->serde_json::Value{serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()}
++fn observe<T>(operation:impl FnOnce()->T)->(T,usize,usize){semio_os_history_testing_retirement::observe_backing(operation)}
++fn number(row:&serde_json::Value,key:&str)->usize{row[key].as_u64().unwrap()as usize}
++fn authored_grant(law:&serde_json::Value)->RetainedCloneGrant{let axes=&law["grant"];RetainedCloneGrant{maximum_items:number(axes,"items"),maximum_copy_bytes:number(axes,"copyBytes"),maximum_capacity_bytes:number(axes,"capacityBytes"),maximum_release_bytes:number(axes,"releaseBytes"),maximum_depth:number(axes,"depth")}}
++fn identity(rule:&serde_json::Value,position:usize,count:usize)->Vec<u8>{
++ let value=(position*number(rule,"multiplier")+number(rule,"offset"))%count;let width=number(rule,"width");let digits=if number(rule,"radix")==16{format!("{value:0width$x}")}else{format!("{value:0width$}")};
++ format!("{}{digits}",rule["prefix"].as_str().unwrap().repeat(number(rule,"prefixTimes"))).into_bytes()
++}
++fn identities(rule:&serde_json::Value)->Vec<Vec<u8>>{match rule["list"].as_array(){Some(list)=>list.iter().map(|text|text.as_str().unwrap().as_bytes().to_vec()).collect(),None=>{let count=number(rule,"count");(0..count).map(|position|identity(rule,position,count)).collect()}}}
++#[derive(Debug,Default,PartialEq,Eq)]
++struct Tally{actions:usize,comparisons:usize,node_pages:usize,bucket_pages:usize,headers:usize,born:usize,released:usize}
++/// 🧾️ Takes one receipt and compares it with the bytes this thread really requested and returned.
++fn settle(index:&mut RetainedHistoryIdentityIndex,grant:RetainedCloneGrant,born:usize,released:usize,tally:&mut Tally){
++ let(issued,paid)=index.take_receipt().unwrap();assert_eq!(issued,grant);assert!(paid.fits(grant));assert_eq!((born,released),(paid.retained_capacity_bytes,paid.released_bytes));
++ tally.actions+=1;tally.born+=born;tally.released+=released;match born{0=>{},1536=>tally.node_pages+=1,1024=>tally.bucket_pages+=1,_=>tally.headers+=1}
++}
++/// 🚫️ Every axis one unit below the quote is refused without work, allocation or a receipt.
++fn refuse(index:&mut RetainedHistoryIdentityIndex,candidate:&[u8],prior:Option<&[u8]>,grant:RetainedCloneGrant,demand:RetirementDemand){
++ for denied in [RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_depth:demand.depth-1,..grant}]{assert_eq!(funded_exact(denied,|effect|index.step(candidate,prior,effect)).unwrap(),Step::Blocked)}
++ if demand.copy_bytes>0{assert_eq!(funded_exact(RetainedCloneGrant{maximum_copy_bytes:0,..grant},|effect|index.step(candidate,prior,effect)).unwrap(),Step::Blocked)}
++ if demand.capacity_bytes>0{assert_eq!(funded_exact(RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..grant},|effect|index.step(candidate,prior,effect)).unwrap(),Step::Blocked)}
++ assert!(index.receipt().is_none());
++}
++/// 🪜️ Drives one candidate until it is settled, repeated, or `limit` actions are spent.
++fn drive(index:&mut RetainedHistoryIdentityIndex,candidate:&[u8],records:&[Vec<u8>],grant:RetainedCloneGrant,strict:bool,limit:usize,tally:&mut Tally)->(Step,Option<usize>){
++ let mut met=None;
++ while !index.is_settled(){
++  if tally.actions>=limit{return(Step::Progress,met)}
++  met=index.probe();let prior=met.map(|ordinal|records[ordinal].as_slice());let demand=index.demands(candidate.len(),prior.map(<[u8]>::len),grant.maximum_copy_bytes).unwrap();assert!(demand.capacity_bytes<=4096&&demand.depth>0);
++  if strict{refuse(index,candidate,prior,grant,demand)}tally.comparisons+=usize::from(met.is_some());
++  let(step,born,released)=observe(||funded(grant,|effect|index.step(candidate,prior,effect)).unwrap());assert_eq!(born,demand.capacity_bytes);assert_ne!(step,Step::Blocked);settle(index,grant,born,released,tally);
++  if step==Step::Repeated{return(step,met)}
++ }
++ (Step::Settled,met)
++}
++fn close(index:&mut RetainedHistoryIdentityIndex,grant:RetainedCloneGrant,tally:&mut Tally)->usize{
++ let before=tally.actions;while !index.terminal_is_empty(){let demand=index.close_demands().unwrap();assert_eq!(funded_exact(RetainedCloneGrant{maximum_depth:demand.depth-1,..grant},|effect|index.close_step(effect)).unwrap(),Step::Blocked);let(step,born,released)=observe(||funded(grant,|effect|index.close_step(effect)).unwrap());assert_eq!((step,released),(Step::Progress,demand.release_bytes));settle(index,grant,born,released,tally)}
++ assert_eq!(tally.born,tally.released);tally.actions-before
++}
++#[test]fn identity_index_settles_new_identities_and_refuses_repeated_ones_like_the_independent_reference(){
++ let law=law();let grant=authored_grant(&law);
++ for case in law["cases"].as_array().unwrap(){
++  let id=case["id"].as_str().unwrap();let records=identities(&case["identities"]);let extent=number(case,"extent");let expected=&case["expected"];let mut index=RetainedHistoryIdentityIndex::default();let mut tally=Tally::default();
++  for(position,candidate)in records.iter().enumerate(){index.begin(extent);assert_eq!(drive(&mut index,candidate,&records[..position],grant,position<40,usize::MAX,&mut tally).0,Step::Settled,"{id} {position}");assert_eq!(index.len(),position+1)}
++  assert_eq!(tally,Tally{actions:number(expected,"actions"),comparisons:number(expected,"comparisons"),node_pages:number(expected,"nodePages"),bucket_pages:number(expected,"bucketPages"),headers:number(expected,"headers"),born:tally.born,released:0},"{id}");
++  assert!(tally.born>=number(expected,"payloadBytes")&&tally.born<=RetainedHistoryIdentityIndex::allocation_ceiling(records.len(),extent),"{id} requested {} bytes",tally.born);
++  for row in expected["repeated"].as_array().unwrap(){let ordinal=number(row,"ordinal");let before=tally.comparisons;index.begin(extent);assert_eq!(drive(&mut index,&records[ordinal],&records,grant,false,usize::MAX,&mut tally),(Step::Repeated,Some(ordinal)),"{id}");assert_eq!(tally.comparisons-before,number(row,"comparisons"));assert_eq!(index.len(),records.len())}
++  assert!(close(&mut index,grant,&mut tally)<=records.len()/32+extent/16384+2+number(expected,"nodePages")+number(expected,"bucketPages")+number(expected,"headers"));
++ }
++}
++#[test]fn identity_index_compares_every_byte_in_pieces_when_the_grant_is_narrow(){
++ let law=law();let grant=RetainedCloneGrant{maximum_copy_bytes:number(&law,"narrowCopyBytes"),..authored_grant(&law)};
++ for case in law["cases"].as_array().unwrap().iter().filter(|case|case["identities"]["count"].as_u64().unwrap_or(0)<=4000){
++  let records=identities(&case["identities"]);let extent=number(case,"extent");let mut index=RetainedHistoryIdentityIndex::default();let mut tally=Tally::default();
++  for(position,candidate)in records.iter().enumerate(){index.begin(extent);assert_eq!(drive(&mut index,candidate,&records[..position],grant,false,usize::MAX,&mut tally).0,Step::Settled)}
++  let last=records.len()-1;index.begin(extent);assert_eq!(drive(&mut index,&records[last],&records,grant,false,usize::MAX,&mut tally),(Step::Repeated,Some(last)));
++  close(&mut index,grant,&mut tally);
++ }
++}
++#[test]fn identity_index_owns_nothing_after_it_is_closed_at_any_action(){
++ let law=law();let grant=authored_grant(&law);let case=law["cases"].as_array().unwrap().iter().find(|case|case["id"]=="crowded").unwrap();let records=identities(&case["identities"]);
++ for cut in law["cancelAt"].as_array().unwrap(){
++  let cut=cut.as_u64().unwrap()as usize;let mut index=RetainedHistoryIdentityIndex::default();let mut tally=Tally::default();
++  for(position,candidate)in records.iter().enumerate(){if tally.actions>=cut{break}index.begin(number(case,"extent"));drive(&mut index,candidate,&records[..position],grant,false,cut,&mut tally);}
++  assert_eq!(tally.actions,cut);close(&mut index,grant,&mut tally);assert_eq!(funded(grant,|effect|index.close_step(effect)).unwrap(),Step::Blocked);let(_,born,released)=observe(||drop(index));assert_eq!((born,released),(0,0));
++ }
++}
++/// 🐘️ Drives `count` identities of eleven-byte records, the most a source can hold, without the per-step denials.
++fn crowd(count:usize)->(Tally,usize){
++ let law=law();let grant=authored_grant(&law);let rule=law["cases"].as_array().unwrap().iter().find(|case|case["id"]=="tiny-records").unwrap()["identities"].clone();let extent=count*11;let records=(0..count).map(|position|identity(&rule,position,count)).collect::<Vec<_>>();
++ let mut index=RetainedHistoryIdentityIndex::default();let mut tally=Tally::default();for(position,candidate)in records.iter().enumerate(){index.begin(extent);drive(&mut index,candidate,&records[..position],grant,false,usize::MAX,&mut tally);}
++ assert!(tally.born<=RetainedHistoryIdentityIndex::allocation_ceiling(count,extent));let born=tally.born;let inserted=Tally{actions:tally.actions,comparisons:tally.comparisons,..Default::default()};close(&mut index,grant,&mut tally);(inserted,born)
++}
++#[test]fn identity_index_stays_linear_for_as_many_tiny_records_as_a_source_can_hold(){
++ let mut previous:Option<(usize,Tally,usize)>=None;
++ for count in [12_500,25_000,50_000,100_000]{let(tally,born)=crowd(count);assert!(tally.actions<=12*count&&tally.comparisons<=7*count,"{count} records took {tally:?}");assert!(born<=18*count+8192,"{count} records took {born} bytes");if let Some((_,before,bytes))=previous{assert!(tally.actions*10<=before.actions*21&&born*10<=bytes*21)}previous=Some((count,tally,born))}
++}
++/// 🐘️ The record limit of an archive is its bytes over eleven: about 760,000 for 8 MiB and 3,050,000 for 32 MiB.
++#[test]#[ignore="measures the largest number of records an archive of 8 and 32 MiB can hold"]fn identity_index_measures_the_largest_hostile_sources(){
++ for count in [8usize<<20,32<<20].map(|bytes|bytes/11){let started=std::time::Instant::now();let(tally,born)=crowd(count);assert!(tally.actions<=12*count&&born<=18*count);eprintln!("{count} records: {} actions, {} comparisons, {born} bytes, {:?}",tally.actions,tally.comparisons,started.elapsed())}
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..1cf42f0
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🌳️identity/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,616 @@
++{
++  "contract": "semio.history.original-identity-index.v1",
++  "shape": {
++    "blockEntries": 32,
++    "nodePageBlocks": 4,
++    "bucketPageBlocks": 8,
++    "bucketBlockSourceBytes": 16384,
++    "nodeBytes": 12,
++    "bucketBytes": 4
++  },
++  "grant": {
++    "items": 1,
++    "copyBytes": 8192,
++    "capacityBytes": 4096,
++    "releaseBytes": 4096,
++    "depth": 16
++  },
++  "narrowCopyBytes": 1024,
++  "cancelAt": [
++    0,
++    1,
++    2,
++    3,
++    4,
++    5,
++    9,
++    33,
++    34,
++    120,
++    501
++  ],
++  "equalDigests": [
++    "8yn0iYCKYHlIj4-BwPqk",
++    "GReLUrM4wMqfg9yzV3KQ"
++  ],
++  "cases": [
++    {
++      "id": "one",
++      "extent": 100,
++      "identities": {
++        "list": [
++          "e"
++        ]
++      },
++      "widestAllowed": 0,
++      "actionsPerIdentity": 12,
++      "expected": {
++        "comparisons": 0,
++        "widest": 0,
++        "actions": 8,
++        "nodePages": 1,
++        "bucketPages": 1,
++        "headers": 2,
++        "payloadBytes": 2560,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          }
++        ]
++      }
++    },
++    {
++      "id": "equal-digests",
++      "extent": 100,
++      "identities": {
++        "list": [
++          "8yn0iYCKYHlIj4-BwPqk",
++          "GReLUrM4wMqfg9yzV3KQ",
++          "8yn0iYCKYHlIj4-BwPqK",
++          "8yn0iYCKYHlIj4-BwPq"
++        ]
++      },
++      "widestAllowed": 3,
++      "actionsPerIdentity": 12,
++      "expected": {
++        "comparisons": 2,
++        "widest": 1,
++        "actions": 18,
++        "nodePages": 1,
++        "bucketPages": 1,
++        "headers": 2,
++        "payloadBytes": 2560,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 2,
++            "comparisons": 2
++          },
++          {
++            "ordinal": 3,
++            "comparisons": 1
++          }
++        ]
++      }
++    },
++    {
++      "id": "unicode-and-prefixes",
++      "extent": 100,
++      "identities": {
++        "list": [
++          "a",
++          "aa",
++          "aaa",
++          "ä",
++          "ää",
++          "a ",
++          " a",
++          "編集",
++          "編",
++          "aab",
++          "aba",
++          "baa"
++        ]
++      },
++      "widestAllowed": 5,
++      "actionsPerIdentity": 12,
++      "expected": {
++        "comparisons": 0,
++        "widest": 0,
++        "actions": 30,
++        "nodePages": 1,
++        "bucketPages": 1,
++        "headers": 2,
++        "payloadBytes": 2560,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 6,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 11,
++            "comparisons": 1
++          }
++        ]
++      }
++    },
++    {
++      "id": "one-bucket",
++      "extent": 100,
++      "oneBucket": true,
++      "identities": {
++        "list": [
++          "edit-000009",
++          "edit-000030",
++          "edit-000045",
++          "edit-000063",
++          "edit-000081",
++          "edit-000117",
++          "edit-000166",
++          "edit-000188",
++          "edit-000261",
++          "edit-000283",
++          "edit-000302",
++          "edit-000328",
++          "edit-000364",
++          "edit-000434",
++          "edit-000452",
++          "edit-000478",
++          "edit-000496",
++          "edit-000571",
++          "edit-000593",
++          "edit-000618",
++          "edit-000632",
++          "edit-000654",
++          "edit-000687",
++          "edit-000706",
++          "edit-000777",
++          "edit-000801",
++          "edit-000889",
++          "edit-000908",
++          "edit-000922",
++          "edit-000944",
++          "edit-000997",
++          "edit-001016",
++          "edit-001038",
++          "edit-001049",
++          "edit-001113",
++          "edit-001175",
++          "edit-001207",
++          "edit-001254",
++          "edit-001272",
++          "edit-001298",
++          "edit-001320",
++          "edit-001351",
++          "edit-001395",
++          "edit-001412",
++          "edit-001434",
++          "edit-001467",
++          "edit-001489",
++          "edit-001508",
++          "edit-001526",
++          "edit-001579",
++          "edit-001597",
++          "edit-001603",
++          "edit-001665",
++          "edit-001719",
++          "edit-001746",
++          "edit-001768",
++          "edit-001782",
++          "edit-001830",
++          "edit-001841",
++          "edit-001885",
++          "edit-001904",
++          "edit-001922",
++          "edit-001957",
++          "edit-002026",
++          "edit-002080",
++          "edit-002112",
++          "edit-002134",
++          "edit-002167",
++          "edit-002189",
++          "edit-002246",
++          "edit-002291",
++          "edit-002303",
++          "edit-002329",
++          "edit-002358",
++          "edit-002365",
++          "edit-002394",
++          "edit-002413",
++          "edit-002439",
++          "edit-002448",
++          "edit-002475",
++          "edit-002484",
++          "edit-002516",
++          "edit-002620",
++          "edit-002651",
++          "edit-002686",
++          "edit-002707",
++          "edit-002754",
++          "edit-002772",
++          "edit-002798",
++          "edit-002812",
++          "edit-002838",
++          "edit-002841",
++          "edit-002867",
++          "edit-002926",
++          "edit-002940",
++          "edit-002997",
++          "edit-003033",
++          "edit-003082",
++          "edit-003110",
++          "edit-003169",
++          "edit-003176",
++          "edit-003198",
++          "edit-003208",
++          "edit-003235",
++          "edit-003244",
++          "edit-003280",
++          "edit-003301",
++          "edit-003327",
++          "edit-003352",
++          "edit-003411",
++          "edit-003437",
++          "edit-003442",
++          "edit-003514",
++          "edit-003558",
++          "edit-003565",
++          "edit-003653",
++          "edit-003697",
++          "edit-003705",
++          "edit-003738",
++          "edit-003774",
++          "edit-003802",
++          "edit-003851",
++          "edit-003877",
++          "edit-003918",
++          "edit-003925",
++          "edit-003954",
++          "edit-003990",
++          "edit-004013",
++          "edit-004039",
++          "edit-004062",
++          "edit-004088",
++          "edit-004116",
++          "edit-004130",
++          "edit-004145",
++          "edit-004202",
++          "edit-004259",
++          "edit-004273",
++          "edit-004354",
++          "edit-004390",
++          "edit-004417",
++          "edit-004448",
++          "edit-004471",
++          "edit-004534",
++          "edit-004585",
++          "edit-004606",
++          "edit-004620",
++          "edit-004655",
++          "edit-004732",
++          "edit-004743",
++          "edit-004769",
++          "edit-004787",
++          "edit-004844",
++          "edit-004880",
++          "edit-004901",
++          "edit-004938",
++          "edit-004967",
++          "edit-004989",
++          "edit-005015",
++          "edit-005033",
++          "edit-005060",
++          "edit-005118",
++          "edit-005121",
++          "edit-005187",
++          "edit-005204",
++          "edit-005262",
++          "edit-005293",
++          "edit-005341",
++          "edit-005378",
++          "edit-005396",
++          "edit-005411",
++          "edit-005428",
++          "edit-005499",
++          "edit-005514",
++          "edit-005572",
++          "edit-005583",
++          "edit-005600",
++          "edit-005653",
++          "edit-005675",
++          "edit-005709",
++          "edit-005727",
++          "edit-005756",
++          "edit-005781",
++          "edit-005824",
++          "edit-005842",
++          "edit-005895",
++          "edit-005910",
++          "edit-005943",
++          "edit-005965",
++          "edit-006066",
++          "edit-006105",
++          "edit-006138",
++          "edit-006149",
++          "edit-006163",
++          "edit-006237",
++          "edit-006242",
++          "edit-006264",
++          "edit-006295",
++          "edit-006310",
++          "edit-006361",
++          "edit-006408"
++        ]
++      },
++      "widestAllowed": 11,
++      "actionsPerIdentity": 14,
++      "expected": {
++        "comparisons": 1345,
++        "widest": 8,
++        "actions": 2341,
++        "nodePages": 2,
++        "bucketPages": 1,
++        "headers": 4,
++        "payloadBytes": 4096,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 8
++          },
++          {
++            "ordinal": 100,
++            "comparisons": 8
++          },
++          {
++            "ordinal": 199,
++            "comparisons": 8
++          }
++        ]
++      }
++    },
++    {
++      "id": "ordered",
++      "extent": 2000000,
++      "identities": {
++        "prefix": "edit-",
++        "prefixTimes": 1,
++        "count": 4000,
++        "multiplier": 1,
++        "offset": 0,
++        "width": 8,
++        "radix": 10
++      },
++      "widestAllowed": 6,
++      "actionsPerIdentity": 6,
++      "expected": {
++        "comparisons": 1931,
++        "widest": 3,
++        "actions": 12198,
++        "nodePages": 32,
++        "bucketPages": 16,
++        "headers": 52,
++        "payloadBytes": 65536,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 2
++          },
++          {
++            "ordinal": 2000,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 3999,
++            "comparisons": 1
++          }
++        ]
++      }
++    },
++    {
++      "id": "reversed",
++      "extent": 2000000,
++      "identities": {
++        "prefix": "edit-",
++        "prefixTimes": 1,
++        "count": 4000,
++        "multiplier": 3999,
++        "offset": 3999,
++        "width": 8,
++        "radix": 10
++      },
++      "widestAllowed": 6,
++      "actionsPerIdentity": 6,
++      "expected": {
++        "comparisons": 1931,
++        "widest": 3,
++        "actions": 12198,
++        "nodePages": 32,
++        "bucketPages": 16,
++        "headers": 52,
++        "payloadBytes": 65536,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 2000,
++            "comparisons": 2
++          },
++          {
++            "ordinal": 3999,
++            "comparisons": 3
++          }
++        ]
++      }
++    },
++    {
++      "id": "scattered",
++      "extent": 2000000,
++      "identities": {
++        "prefix": "edit-",
++        "prefixTimes": 1,
++        "count": 4000,
++        "multiplier": 1237,
++        "offset": 11,
++        "width": 8,
++        "radix": 10
++      },
++      "widestAllowed": 6,
++      "actionsPerIdentity": 6,
++      "expected": {
++        "comparisons": 1809,
++        "widest": 3,
++        "actions": 11956,
++        "nodePages": 32,
++        "bucketPages": 16,
++        "headers": 52,
++        "payloadBytes": 65536,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 2000,
++            "comparisons": 1
++          },
++          {
++            "ordinal": 3999,
++            "comparisons": 1
++          }
++        ]
++      }
++    },
++    {
++      "id": "crowded",
++      "extent": 100,
++      "identities": {
++        "prefix": "edit-",
++        "prefixTimes": 1,
++        "count": 4000,
++        "multiplier": 1237,
++        "offset": 11,
++        "width": 8,
++        "radix": 10
++      },
++      "widestAllowed": 12,
++      "actionsPerIdentity": 16,
++      "expected": {
++        "comparisons": 22883,
++        "widest": 9,
++        "actions": 41664,
++        "nodePages": 32,
++        "bucketPages": 1,
++        "headers": 36,
++        "payloadBytes": 50176,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 7
++          },
++          {
++            "ordinal": 2000,
++            "comparisons": 6
++          },
++          {
++            "ordinal": 3999,
++            "comparisons": 8
++          }
++        ]
++      }
++    },
++    {
++      "id": "long-equal-prefixes",
++      "extent": 100,
++      "identities": {
++        "prefix": "semio",
++        "prefixTimes": 600,
++        "count": 300,
++        "multiplier": 1,
++        "offset": 0,
++        "width": 8,
++        "radix": 10
++      },
++      "widestAllowed": 8,
++      "actionsPerIdentity": 14,
++      "expected": {
++        "comparisons": 728,
++        "widest": 4,
++        "actions": 1936,
++        "nodePages": 3,
++        "bucketPages": 1,
++        "headers": 5,
++        "payloadBytes": 5632,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 3
++          },
++          {
++            "ordinal": 150,
++            "comparisons": 2
++          },
++          {
++            "ordinal": 299,
++            "comparisons": 4
++          }
++        ]
++      }
++    },
++    {
++      "id": "tiny-records",
++      "extent": 2090000,
++      "identities": {
++        "prefix": "",
++        "prefixTimes": 1,
++        "count": 190000,
++        "multiplier": 1,
++        "offset": 0,
++        "width": 1,
++        "radix": 16
++      },
++      "widestAllowed": 12,
++      "actionsPerIdentity": 12,
++      "expected": {
++        "comparisons": 882115,
++        "widest": 7,
++        "actions": 1778075,
++        "nodePages": 1485,
++        "bucketPages": 16,
++        "headers": 1602,
++        "payloadBytes": 2297344,
++        "repeated": [
++          {
++            "ordinal": 0,
++            "comparisons": 6
++          },
++          {
++            "ordinal": 95000,
++            "comparisons": 6
++          },
++          {
++            "ordinal": 189999,
++            "comparisons": 6
++          }
++        ]
++      }
++    }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🧪️tests/fields.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🧪️tests/fields.json
+index 6638b43..8b77541 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🧪️tests/fields.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🧪️tests/fields.json
+@@ -1 +1 @@
+-{"metadata":["last_work","phase","kind","saw_conflicts","conflict_position","conflicts_remaining","dict_position","dict_remaining","validation_field","validation_byte","validation_nonwhite","validation_index","closing","closed","frame","edits","transitions","conflicts","validated","retiring","fault","receipt"],"staged":["child","validation","partial","dictionary"],"publication":["source","control_identity","range","limits","persisted_document","frames"]}
++{"metadata":["last_work","phase","kind","saw_conflicts","conflict_position","conflicts_remaining","dict_position","dict_remaining","validation_field","validation_byte","validation_nonwhite","identities","closing","closed","frame","edits","transitions","conflicts","validated","retiring","fault","receipt"],"staged":["child","validation","partial","dictionary"],"publication":["source","control_identity","range","limits","persisted_document","frames"]}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs
+index 0583fae..3e4f5f9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs
+@@ -1,20 +1,26 @@
+ //! 🗂️ Original verified History frames hydrate through paid typed receivers and the actual original edit index.
+ use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
+ use super::{HistoryEdits,OriginalHistoryEdits,RetainedHistoryPagedRecords};
+-use super::{HistoryLog,HistoryEdit,HistoryTransitionRecord,HistoryConflict,HistoryComposition,RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistoryEditDecode,RetainedHistoryEditPartial,RetainedHistoryTransitionDecode,RetainedHistoryTransitionPartial,RetainedHistoryConflictDecode,RetainedHistoryConflictPartial,RetainedHistoryIdentityRecordDecode,RetainedHistoryIdentityRecord,RetainedHistoryIdentityRecordKind,RetainedHistoryIdentityRecordPartial,RetainedHistoryOpMetaFault,RetainedHistoryRecords,RetainedHistoryRecordsStep,RetainedHistoryTransitionPayloadValidation,RetainedHistoryTransitionPayloadValidationReceipt};
++use super::{HistoryLog,HistoryEdit,HistoryTransitionRecord,HistoryConflict,HistoryComposition,RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistoryEditDecode,RetainedHistoryEditPartial,RetainedHistoryTransitionDecode,RetainedHistoryTransitionPartial,RetainedHistoryConflictDecode,RetainedHistoryConflictPartial,RetainedHistoryIdentityRecordDecode,RetainedHistoryIdentityRecord,RetainedHistoryIdentityRecordKind,RetainedHistoryIdentityRecordPartial,RetainedHistoryOpMetaFault,RetainedHistoryRecords,RetainedHistoryRecordsStep,RetainedHistoryIdentityIndex,RetainedHistoryIdentityIndexStep,RetainedHistoryTransitionPayloadValidation,RetainedHistoryTransitionPayloadValidationReceipt};
+ use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits},dictionary::RetainedSourceDictionary};
+ use semio_framework_value::{ValueError, ValueRefusalKind, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ErasedSnapshotRetirement, admit_owned_retirement, owned_retirement_birth_bytes};
+ use semio_framework_value::retained_clone::NativeAllocationIdentity;
+ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+-use std::mem::{ManuallyDrop,size_of_val};
++use std::mem::{ManuallyDrop,size_of,size_of_val};
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct RetainedHistorySourcePartial{pub doc_id:Option<String>,pub schema:Option<String>,pub edits:Option<HistoryEdits>,pub transitions:Option<Vec<HistoryTransitionRecord>>,pub conflicts:Option<Vec<HistoryConflict>>,pub composition:Option<HistoryComposition>,pub viewer_line:Option<String>,pub viewer_checkpoint:Option<String>,pub pending_edit:Option<HistoryEdit>,pub pending_transition:Option<HistoryTransitionRecord>,pub pending_conflict:Option<HistoryConflict>,pub pending_identity:Option<RetainedHistoryIdentityRecord>,pub old_identity:Option<RetainedHistoryIdentityRecord>,pub edit_partial:Option<RetainedHistoryEditPartial>,pub transition_partial:Option<RetainedHistoryTransitionPartial>,pub conflict_partial:Option<RetainedHistoryConflictPartial>,pub identity_partial:Option<RetainedHistoryIdentityRecordPartial>,pub child_fault:Option<ValueError>}
+ enum Child{Edit(RetainedHistoryEditDecode),Transition(RetainedHistoryTransitionDecode),Conflict(RetainedHistoryConflictDecode),Identity(RetainedHistoryIdentityRecordDecode)}
+ impl Child{fn terminal_is_empty(&self)->bool{match self{Self::Edit(c)=>c.terminal_is_empty(),Self::Transition(c)=>c.terminal_is_empty(),Self::Conflict(c)=>c.terminal_is_empty(),Self::Identity(c)=>c.terminal_is_empty()}}fn take_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{match self{Self::Edit(c)=>c.take_receipt(),Self::Transition(c)=>c.take_receipt(),Self::Conflict(c)=>c.take_receipt(),Self::Identity(c)=>c.take_receipt()}}fn cancel(&mut self){match self{Self::Edit(c)=>c.cancel(),Self::Transition(c)=>c.cancel(),Self::Conflict(c)=>c.cancel(),Self::Identity(c)=>c.cancel()}}}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub enum RetainedHistorySourceStep{Blocked,Progress,Ready,Fault,Closed}
+-pub struct RetainedHistorySourceDecode{last_work:u128,source:OriginalWireSourceIdentity,control_identity:(NativeAllocationIdentity,Option<u64>),limits:HistoryReadLimits,range:(usize,usize),persisted_document:bool,phase:u8,kind:u8,saw_conflicts:bool,conflict_position:usize,conflicts_remaining:usize,dict_position:usize,dict_remaining:usize,validation_field:u8,validation_byte:usize,validation_nonwhite:bool,validation_index:usize,closing:bool,closed:bool,frames:ManuallyDrop<Option<RetainedHistorySourceFrames>>,frame:Option<RetainedHistorySourceFrame>,dictionary:ManuallyDrop<Option<RetainedSourceDictionary>>,partial:ManuallyDrop<Option<RetainedHistorySourcePartial>>,edits:ManuallyDrop<Option<RetainedHistoryPagedRecords<HistoryEdit>>>,transitions:ManuallyDrop<Option<RetainedHistoryRecords<HistoryTransitionRecord>>>,conflicts:ManuallyDrop<Option<RetainedHistoryRecords<HistoryConflict>>>,child:ManuallyDrop<Option<Child>>,validation:ManuallyDrop<Option<RetainedHistoryTransitionPayloadValidation>>,validated:Option<RetainedHistoryTransitionPayloadValidationReceipt>,retiring:ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,fault:ManuallyDrop<Option<RetainedHistoryOpMetaFault>>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)>}
++pub struct RetainedHistorySourceDecode{last_work:u128,source:OriginalWireSourceIdentity,control_identity:(NativeAllocationIdentity,Option<u64>),limits:HistoryReadLimits,range:(usize,usize),persisted_document:bool,phase:u8,kind:u8,saw_conflicts:bool,conflict_position:usize,conflicts_remaining:usize,dict_position:usize,dict_remaining:usize,validation_field:u8,validation_byte:usize,validation_nonwhite:bool,identities:[RetainedHistoryIdentityIndex;3],closing:bool,closed:bool,frames:ManuallyDrop<Option<RetainedHistorySourceFrames>>,frame:Option<RetainedHistorySourceFrame>,dictionary:ManuallyDrop<Option<RetainedSourceDictionary>>,partial:ManuallyDrop<Option<RetainedHistorySourcePartial>>,edits:ManuallyDrop<Option<RetainedHistoryPagedRecords<HistoryEdit>>>,transitions:ManuallyDrop<Option<RetainedHistoryRecords<HistoryTransitionRecord>>>,conflicts:ManuallyDrop<Option<RetainedHistoryRecords<HistoryConflict>>>,child:ManuallyDrop<Option<Child>>,validation:ManuallyDrop<Option<RetainedHistoryTransitionPayloadValidation>>,validated:Option<RetainedHistoryTransitionPayloadValidationReceipt>,retiring:ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,fault:ManuallyDrop<Option<RetainedHistoryOpMetaFault>>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)>}
+ fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
++/// 🪶️ No edit frame and no conflict is written in fewer bytes than this.
++const SMALLEST_RECORD_BYTES:usize=8;
++/// 🧮️ Widens a caller's cumulative receiving ceiling by all that the identity indexes of `extent` source bytes can request, so checking identities never takes room from the records themselves.
++pub fn retained_history_receiving_ceiling(maximum:usize,extent:usize)->usize{let smallest=size_of::<HistoryEdit>().min(size_of::<HistoryTransitionRecord>()).min(size_of::<HistoryConflict>());let records=(extent/SMALLEST_RECORD_BYTES).min(maximum/smallest).saturating_add(1);maximum.saturating_add(RetainedHistoryIdentityIndex::allocation_ceiling(records,extent).saturating_mul(3))}
++fn candidate_identity(partial:&Option<RetainedHistorySourcePartial>,kind:u8)->&str{let p=partial.as_ref().unwrap();match kind{1=>&p.pending_edit.as_ref().unwrap().id,2=>&p.pending_transition.as_ref().unwrap().id,3=>&p.pending_conflict.as_ref().unwrap().id,_=>""}}
++fn prior_identity<'a>(edits:&'a Option<RetainedHistoryPagedRecords<HistoryEdit>>,transitions:&'a Option<RetainedHistoryRecords<HistoryTransitionRecord>>,conflicts:&'a Option<RetainedHistoryRecords<HistoryConflict>>,kind:u8,ordinal:usize)->Result<&'a str,ValueError>{match kind{1=>edits.as_ref().unwrap().records().get(ordinal).map(|v|v.id.as_str()),2=>transitions.as_ref().unwrap().records().get(ordinal).map(|v|v.id.as_str()),3=>conflicts.as_ref().unwrap().records().get(ordinal).map(|v|v.id.as_str()),_=>None}.ok_or_else(||fault("original History identity index lost its record"))}
+ fn metadata()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,..Default::default()}}
+ fn nested(mut d:RetirementDemand)->Result<RetirementDemand,RetainedHistoryOpMetaFault>{d.depth=d.depth.checked_add(1).ok_or_else(||fault("original History receiving depth overflows"))?;Ok(d)}
+ fn permits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_depth>=d.depth&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes}
+@@ -25,13 +31,13 @@ impl RetainedHistorySourceDecode{
+  pub fn diagnostic(&self)->String{format!("phase{}/kind{}/ready={}/receipt={}/child={}/validation={}/retiring={}/frames={}/closing={}/closed={}",self.phase,self.kind,self.is_ready(),self.receipt.is_some(),self.child.is_some(),self.validation.is_some(),self.retiring.is_some(),self.frames.is_some(),self.closing,self.closed)}
+  semio_framework_value::initialization::original_empty_fields!(EMPTY_METADATA_FIELDS,empty_metadata_demand,initialize_empty_metadata;
+   last_work=0,phase=0,kind=0,saw_conflicts=false,conflict_position=0,conflicts_remaining=0,dict_position=0,dict_remaining=0,
+-  validation_field=0,validation_byte=0,validation_nonwhite=false,validation_index=0,closing=false,closed=false,frame=None,
++  validation_field=0,validation_byte=0,validation_nonwhite=false,identities=Default::default(),closing=false,closed=false,frame=None,
+   edits=ManuallyDrop::new(None),transitions=ManuallyDrop::new(None),conflicts=ManuallyDrop::new(None),validated=None,
+   retiring=ManuallyDrop::new(None),fault=ManuallyDrop::new(None),receipt=None
+  );
+  /// 🧮️ Bounds the performed work of one decoder turn by the nesting depth its grant admits.
+  pub fn work_demand(g:RetainedCloneGrant)->u64{u64::try_from(g.maximum_depth).unwrap_or(u64::MAX).saturating_mul(4).saturating_add(8)}
+- pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),limits:HistoryReadLimits,persisted_document:bool,control:&NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Self>,RetainedHistoryOpMetaFault>{let g=effect.grant();limits.validate()?;if g.maximum_items==0||g.maximum_depth<2{return Ok(None)}let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};let Some(mut frames)=RetainedHistorySourceFrames::admit(source,range,limits,control,child)?else{return Ok(None)};let(_,progress)=frames.take_receipt().unwrap();let paid=effect.performed(1);if !matches!(paid,Ok(true))||!progress.fits(g){frames.cancel();frames.close_step(source,control,child)?;frames.take_receipt();return Err(match paid{Err(error)=>error,Ok(false)=>ValueError::literal(ValueRefusalKind::WorkLimit,"original History admission exceeded its work ceiling"),Ok(true)=>fault("original History admission exceeded caller grant")}.into())}Ok(Some(Self{last_work:0,source:source.original_source_identity(),control_identity:(control.ledger_identity(),control.retirement_recipient_identity()),limits,range,persisted_document,phase:0,kind:0,saw_conflicts:false,conflict_position:0,conflicts_remaining:0,dict_position:0,dict_remaining:0,validation_field:0,validation_byte:0,validation_nonwhite:false,validation_index:0,closing:false,closed:false,frames:ManuallyDrop::new(Some(frames)),frame:None,dictionary:ManuallyDrop::new(Some(RetainedSourceDictionary::new(source))),partial:ManuallyDrop::new(Some(RetainedHistorySourcePartial{doc_id:None,schema:None,edits:None,transitions:None,conflicts:None,composition:None,viewer_line:None,viewer_checkpoint:None,pending_edit:None,pending_transition:None,pending_conflict:None,pending_identity:None,old_identity:None,edit_partial:None,transition_partial:None,conflict_partial:None,identity_partial:None,child_fault:None})),edits:ManuallyDrop::new(None),transitions:ManuallyDrop::new(None),conflicts:ManuallyDrop::new(None),child:ManuallyDrop::new(None),validation:ManuallyDrop::new(None),validated:None,retiring:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),receipt:Some((g,progress))}))}
++ pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),limits:HistoryReadLimits,persisted_document:bool,control:&NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Self>,RetainedHistoryOpMetaFault>{let g=effect.grant();limits.validate()?;if g.maximum_items==0||g.maximum_depth<2{return Ok(None)}let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};let Some(mut frames)=RetainedHistorySourceFrames::admit(source,range,limits,control,child)?else{return Ok(None)};let(_,progress)=frames.take_receipt().unwrap();let paid=effect.performed(1);if !matches!(paid,Ok(true))||!progress.fits(g){frames.cancel();frames.close_step(source,control,child)?;frames.take_receipt();return Err(match paid{Err(error)=>error,Ok(false)=>ValueError::literal(ValueRefusalKind::WorkLimit,"original History admission exceeded its work ceiling"),Ok(true)=>fault("original History admission exceeded caller grant")}.into())}Ok(Some(Self{last_work:0,source:source.original_source_identity(),control_identity:(control.ledger_identity(),control.retirement_recipient_identity()),limits,range,persisted_document,phase:0,kind:0,saw_conflicts:false,conflict_position:0,conflicts_remaining:0,dict_position:0,dict_remaining:0,validation_field:0,validation_byte:0,validation_nonwhite:false,identities:Default::default(),closing:false,closed:false,frames:ManuallyDrop::new(Some(frames)),frame:None,dictionary:ManuallyDrop::new(Some(RetainedSourceDictionary::new(source))),partial:ManuallyDrop::new(Some(RetainedHistorySourcePartial{doc_id:None,schema:None,edits:None,transitions:None,conflicts:None,composition:None,viewer_line:None,viewer_checkpoint:None,pending_edit:None,pending_transition:None,pending_conflict:None,pending_identity:None,old_identity:None,edit_partial:None,transition_partial:None,conflict_partial:None,identity_partial:None,child_fault:None})),edits:ManuallyDrop::new(None),transitions:ManuallyDrop::new(None),conflicts:ManuallyDrop::new(None),child:ManuallyDrop::new(None),validation:ManuallyDrop::new(None),validated:None,retiring:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),receipt:Some((g,progress))}))}
+  fn validate<S:RetainedWireByteSource+?Sized>(&self,source:&S,control:&dyn NativeDecodeCloseControl)->Result<(),RetainedHistoryOpMetaFault>{if self.source!=source.original_source_identity()||self.control_identity!=(control.ledger_identity(),control.retirement_recipient_identity()){return Err(fault("original History changed source or receiving owner").into())}Ok(())}
+  fn pay(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(),RetainedHistoryOpMetaFault>{self.last_work=1;if effect.performed(1)?{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original History step exceeded its work ceiling").into())}}
+  pub fn last_turn_work(&self)->u128{self.last_work}
+@@ -43,18 +49,23 @@ impl RetainedHistorySourceDecode{
+  pub fn original_range(&self)->(usize,usize){self.range}
+  pub fn consumed_end(&self)->usize{self.frames.as_ref().map_or(self.range.1,RetainedHistorySourceFrames::consumed_end)}
+  pub fn fault(&self)->Option<&RetainedHistoryOpMetaFault>{self.fault.as_ref()}
+- fn children_empty(&self)->bool{self.frames.is_none()&&self.dictionary.is_none()&&self.edits.is_none()&&self.transitions.is_none()&&self.conflicts.is_none()&&self.child.is_none()&&self.validation.is_none()&&self.validated.is_none()&&self.retiring.is_none()&&self.frame.is_none()}
++ fn children_empty(&self)->bool{self.frames.is_none()&&self.dictionary.is_none()&&self.edits.is_none()&&self.transitions.is_none()&&self.conflicts.is_none()&&self.child.is_none()&&self.validation.is_none()&&self.validated.is_none()&&self.retiring.is_none()&&self.frame.is_none()&&self.occupied_identities().is_none()}
+  pub fn is_ready(&self)->bool{self.phase==15&&!self.closing&&!self.closed&&self.fault.is_none()&&self.receipt.is_none()&&self.children_empty()}
+  fn prior(&self)->&dyn OriginalHistoryEdits{if let Some(edits)=self.edits.as_ref(){edits.records()}else if let Some(edits)=self.partial.as_ref().and_then(|p|p.edits.as_ref()){edits}else{&[]}}
+  fn retirement_demands(&self,body:usize)->Result<RetirementDemand,RetainedHistoryOpMetaFault>{let owner=self.retiring.as_ref().unwrap();if owner.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of_val(owner.as_ref()),depth:2,..Default::default()})}Ok(RetirementDemand{copy_bytes:owner.next_copy_byte_demand()?,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?.checked_add(2).ok_or_else(||fault("original History retirement depth overflows"))?})}
+- pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,control:&dyn NativeDecodeCloseControl,body:usize)->Result<RetirementDemand,RetainedHistoryOpMetaFault>{self.validate(source,control)?;if self.receipt.is_some()||self.closed{return Ok(Default::default())}if self.retiring.is_some(){return self.retirement_demands(body)}if self.partial.as_ref().is_some_and(|p|p.old_identity.is_some()){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<RetainedHistoryIdentityRecord>(),depth:2,..Default::default()})}if let Some(validation)=self.validation.as_ref(){return nested(validation.demands(&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload,control,body)?)}if let Some(child)=self.child.as_ref(){return nested(match child{Child::Edit(c)=>c.demands(source,self.prior(),control,body)?,Child::Transition(c)=>c.demands(source,control,body)?,Child::Conflict(c)=>c.demands(source,self.prior(),control,body)?,Child::Identity(c)=>c.demands(source,control,body)?})}if self.closing{return Ok(RetirementDemand{depth:2,..Default::default()})}match self.phase{0=>nested(self.frames.as_ref().unwrap().demands(source,control,body)?),5=>Ok(RetirementDemand{depth:if self.dict_remaining==0{2}else{1},..Default::default()}),6|14=>nested(self.dictionary.as_ref().unwrap().demands(source)?),8=>{let candidate=self.candidate_id();let prior=self.prior_id(self.validation_index);let remaining=prior.filter(|prior|prior.len()==candidate.len()).map_or(0,|_|candidate.len()-self.validation_byte);Ok(RetirementDemand{copy_bytes:body.min(remaining).max(usize::from(remaining>0)),depth:if prior.is_none()&&self.kind==2{2}else{1},..Default::default()})},9=>nested(match self.kind{1=>self.edits.as_ref().unwrap().demands()?,2=>self.transitions.as_ref().unwrap().demands()?,3=>self.conflicts.as_ref().unwrap().demands()?,_=>return Err(fault("original History record lane is invalid").into())}),_=>Ok(RetirementDemand{depth:if matches!(self.phase,1|2|3|4|10|11|12|13){3}else{1},..Default::default()})}}
++ pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,control:&dyn NativeDecodeCloseControl,body:usize)->Result<RetirementDemand,RetainedHistoryOpMetaFault>{self.validate(source,control)?;if self.receipt.is_some()||self.closed{return Ok(Default::default())}if self.retiring.is_some(){return self.retirement_demands(body)}if self.partial.as_ref().is_some_and(|p|p.old_identity.is_some()){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<RetainedHistoryIdentityRecord>(),depth:2,..Default::default()})}if let Some(validation)=self.validation.as_ref(){return nested(validation.demands(&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload,control,body)?)}if let Some(child)=self.child.as_ref(){return nested(match child{Child::Edit(c)=>c.demands(source,self.prior(),control,body)?,Child::Transition(c)=>c.demands(source,control,body)?,Child::Conflict(c)=>c.demands(source,self.prior(),control,body)?,Child::Identity(c)=>c.demands(source,control,body)?})}if self.closing||self.phase==10{if let Some(index)=self.occupied_identities(){return nested(index.close_demands()?)}}if self.closing{return Ok(RetirementDemand{depth:2,..Default::default()})}match self.phase{0=>nested(self.frames.as_ref().unwrap().demands(source,control,body)?),5=>Ok(RetirementDemand{depth:if self.dict_remaining==0{2}else{1},..Default::default()}),6|14=>nested(self.dictionary.as_ref().unwrap().demands(source)?),8=>self.identity_demands(body),9=>nested(match self.kind{1=>self.edits.as_ref().unwrap().demands()?,2=>self.transitions.as_ref().unwrap().demands()?,3=>self.conflicts.as_ref().unwrap().demands()?,_=>return Err(fault("original History record lane is invalid").into())}),_=>Ok(RetirementDemand{depth:if matches!(self.phase,1|2|3|4|10|11|12|13){3}else{1},..Default::default()})}}
+  /// 🪙️ Reports the selected semantic frontier independently of its physical receipt.
+  pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let start=effect.performed_work();let outcome=self.step_result(source,control,effect);match crate::settle_since(effect,start,self.last_work){Ok(work)=>{self.last_work=work;outcome},Err(error)=>if outcome.is_ok(){Err(error.into())}else{outcome}}}
+  fn step_result<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let g=effect.grant();self.last_work=0;self.validate(source,control)?;if self.receipt.is_some()||self.closed||self.closing{return Ok(RetainedHistorySourceStep::Blocked)}if self.fault.is_some(){return Ok(RetainedHistorySourceStep::Fault)}if self.is_ready(){return Ok(RetainedHistorySourceStep::Ready)}if !permits(g,self.demands(source,control,g.maximum_copy_bytes)?){return Ok(RetainedHistorySourceStep::Blocked)}control.checkpoint()?;match self.step_inner(source,control,effect){Ok(step)=>Ok(step),Err(error)=>{if self.fault.is_some(){return Err(error)}*self.fault=Some(error);if self.receipt.is_none(){self.publish(g,metadata())?}Ok(RetainedHistorySourceStep::Fault)}}}
+  fn auxiliary_step(&mut self,control:&mut dyn NativeDecodeCloseControl,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedHistorySourceStep>,RetainedHistoryOpMetaFault>{let g=effect.grant();if self.retiring.is_some(){let d=self.retirement_demands(g.maximum_copy_bytes)?;if !permits(g,d){return Ok(Some(RetainedHistorySourceStep::Blocked))}let owner=self.retiring.as_mut().unwrap();if owner.terminal_is_empty(){self.last_work=1;drop(self.retiring.take());self.publish(g,RetainedCloneProgress{released_bytes:d.release_bytes,..metadata()})?;return Ok(Some(RetainedHistorySourceStep::Progress))}self.last_work=1;let result=match owner.close_step(g.maximum_copy_bytes,&mut effect.nested(RetainedCloneGrant{maximum_depth:g.maximum_depth.saturating_sub(2),..g})){semio_framework_value::RetainedWorkPoll::Pending{..}=>return Ok(Some(RetainedHistorySourceStep::Blocked)),semio_framework_value::RetainedWorkPoll::Complete(turn)=>{self.last_work=turn.work;turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error)}};let progress=match &result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};self.publish(g,progress)?;result?;return Ok(Some(RetainedHistorySourceStep::Progress))}if self.partial.as_ref().is_some_and(|partial|partial.old_identity.is_some()){self.last_work=1;let mut original=self.partial.as_mut().unwrap().old_identity.take();let turn=admit_owned_retirement(&mut original,&mut effect.nested(RetainedCloneGrant{maximum_depth:g.maximum_depth.saturating_sub(1),..g}));self.last_work=turn.work;if original.is_some(){self.partial.as_mut().unwrap().old_identity=original}match turn.result{Ok(Some((owner,p)))=>{*self.retiring=Some(owner);self.publish(g,p)?;return Ok(Some(RetainedHistorySourceStep::Progress))},Ok(None)=>return Ok(Some(RetainedHistorySourceStep::Blocked)),Err(error)=>return Err(error.into())}}Ok(None)}
+- fn candidate_id(&self)->&str{let p=self.partial.as_ref().unwrap();match self.kind{1=>&p.pending_edit.as_ref().unwrap().id,2=>&p.pending_transition.as_ref().unwrap().id,3=>&p.pending_conflict.as_ref().unwrap().id,_=>""}}
+- fn prior_id(&self,index:usize)->Option<&str>{match self.kind{1=>self.edits.as_ref().unwrap().records().get(index).map(|v|v.id.as_str()),2=>self.transitions.as_ref().unwrap().records().get(index).map(|v|v.id.as_str()),3=>self.conflicts.as_ref().unwrap().records().get(index).map(|v|v.id.as_str()),_=>None}}
+- fn reset_validation(&mut self){self.validation_field=0;self.validation_byte=0;self.validation_nonwhite=false;self.validation_index=0;self.phase=7;}
++ fn candidate_id(&self)->&str{candidate_identity(&self.partial,self.kind)}
++ fn lane(&self)->usize{usize::from(self.kind.clamp(1,3))-1}
++ fn occupied_identities(&self)->Option<&RetainedHistoryIdentityIndex>{self.identities.iter().find(|index|!index.terminal_is_empty())}
++ /// 🔎️ Quotes the next action of this record kind's identity index, or the admission that follows a settled identity.
++ fn identity_demands(&self,body:usize)->Result<RetirementDemand,RetainedHistoryOpMetaFault>{let index=&self.identities[self.lane()];if index.is_settled(){return Ok(RetirementDemand{depth:if self.kind==2{2}else{1},..Default::default()})}let mut depth=1;let mut prior=None;if let Some(ordinal)=index.probe(){prior=Some(prior_identity(&self.edits,&self.transitions,&self.conflicts,self.kind,ordinal)?.len());if self.kind==1{depth=self.edits.as_ref().unwrap().records().original_depth(ordinal)?}}let mut demand=nested(index.demands(self.candidate_id().len(),prior,body)?)?;demand.depth=demand.depth.max(depth);Ok(demand)}
++ /// 🍂️ Returns one block or page of the identity indexes once no further record of any kind can arrive.
++ fn release_identities(&mut self,g:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{self.last_work=1;let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};let index=self.identities.iter_mut().find(|index|!index.terminal_is_empty()).ok_or_else(||fault("original History identity indexes are already released"))?;let result=index.close_step(&mut effect.nested(child));let receipt=index.take_receipt();let step=self.accept(g,child,receipt)?;result?;Ok(step)}
++ fn reset_validation(&mut self){self.validation_field=0;self.validation_byte=0;self.validation_nonwhite=false;let lane=self.lane();self.identities[lane].begin(self.range.1-self.range.0);self.phase=7;}
+  fn step_inner<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let g=effect.grant();if let Some(step)=self.auxiliary_step(control,effect)?{return Ok(step)}let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};if self.partial.as_ref().unwrap().child_fault.is_some(){self.last_work=1;*self.fault=Some(self.partial.as_mut().unwrap().child_fault.take().unwrap().into());self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Fault)}if self.child.is_some(){return self.child_step(source,control,effect)}if self.partial.as_ref().unwrap().pending_identity.is_some(){return self.install_identity(g)}if self.validation.is_some(){self.last_work=1;let validation=self.validation.as_mut().unwrap();if validation.terminal_is_empty(){drop(self.validation.take());let original=self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap();if !self.validated.take().unwrap().validates_original(&original.payload,control){return Err(fault("original transition validation receipt changed owner").into())}self.phase=9;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}let bytes=&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload;let result=if validation.is_ready(){validation.take_validated_into(bytes,control,&mut self.validated,child).map(|_|())}else{validation.step(bytes,control,&mut effect.nested(child)).map(|_|())};let receipt=validation.take_receipt();let step=self.accept(g,child,receipt)?;result?;return Ok(step)}
+   self.last_work=1;match self.phase{
+    0=>{let frames=self.frames.as_mut().unwrap();let result=frames.step(source,control,child);let receipt=frames.take_receipt();if receipt.is_some(){let step=self.accept(g,child,receipt)?;result?;return Ok(step)}if frames.frame_is_receivable()||frames.is_ready(){self.phase=1}else{return Err(fault("original History verification lost its receipt").into())}},
+@@ -65,8 +76,9 @@ impl RetainedHistorySourceDecode{
+    5=>{if self.dict_remaining>0{let mut position=self.dict_position;let bytes=scalar(source,&mut position,self.frame.as_ref().unwrap().payload_range().1)?;if bytes>self.limits.maximum_text_bytes as usize{return Err(fault("original dictionary field exceeds History text policy").into())}self.dict_position=position.checked_add(bytes).filter(|end|*end<=self.frame.as_ref().unwrap().payload_range().1).ok_or_else(||fault("original dictionary text is truncated"))?;self.dict_remaining-=1}else{if self.dict_position!=self.frame.as_ref().unwrap().payload_range().1{return Err(fault("original dictionary has trailing bytes").into())}let range=self.frame.as_ref().unwrap().payload_range();self.dictionary.as_mut().unwrap().begin_record(source,range.0,range.1,child)?;let receipt=self.dictionary.as_mut().unwrap().take_receipt();self.phase=6;return self.accept(g,child,receipt)}},
+    6=>{let dictionary=self.dictionary.as_mut().unwrap();if dictionary.is_ready(){self.frame=None;self.phase=4}else{self.last_work=1;let result=dictionary.advance(source,child);let receipt=dictionary.take_receipt();let step=self.accept(g,child,receipt)?;result?;return Ok(step)}},
+    7=>{let text=if self.validation_field==1{self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().actor.as_str()}else{self.candidate_id()};if self.validation_byte<text.len(){let value=text[self.validation_byte..].chars().next().unwrap();self.validation_byte+=value.len_utf8();self.validation_nonwhite|=!value.is_whitespace()}else{if !self.validation_nonwhite{return Err(fault("original History authoritative identity is blank").into())}if self.kind==1{let edit=self.partial.as_ref().unwrap().pending_edit.as_ref().unwrap();if self.persisted_document&&edit.meta.is_none()||edit.meta.as_ref().is_some_and(|meta|meta.len()!=edit.ops.len()){return Err(fault("original History edit lacks matching authoritative metadata").into())}}if self.kind==2&&self.validation_field==0{self.validation_field=1;self.validation_byte=0;self.validation_nonwhite=false}else{self.validation_byte=0;self.phase=8}}},
+-   8=>{let candidate=self.candidate_id();let candidate_len=candidate.len();if let Some(prior)=self.prior_id(self.validation_index){if prior.len()!=candidate.len(){self.validation_index+=1;self.validation_byte=0}else{let end=self.validation_byte.saturating_add(g.maximum_copy_bytes).min(candidate.len());let equal=prior.as_bytes()[self.validation_byte..end]==candidate.as_bytes()[self.validation_byte..end];if !equal{self.validation_index+=1;self.validation_byte=0}else if end==candidate_len{return Err(fault("original History repeats authoritative identity").into())}else{self.validation_byte=end}}}else if self.kind==2{let bytes=&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload;let Some(mut validation)=RetainedHistoryTransitionPayloadValidation::admit(bytes,self.limits,control,child)?else{return Ok(RetainedHistorySourceStep::Blocked)};let receipt=validation.take_receipt();*self.validation=Some(validation);return self.accept(g,child,receipt)}else{self.phase=9}},
++   8=>{let lane=self.lane();if !self.identities[lane].is_settled(){let prior=match self.identities[lane].probe(){Some(ordinal)=>Some(prior_identity(&self.edits,&self.transitions,&self.conflicts,self.kind,ordinal)?.as_bytes()),None=>None};let result=self.identities[lane].step(candidate_identity(&self.partial,self.kind).as_bytes(),prior,&mut effect.nested(child));let receipt=self.identities[lane].take_receipt();let step=self.accept(g,child,receipt)?;if result?==RetainedHistoryIdentityIndexStep::Repeated{return Err(fault("original History repeats authoritative identity").into())}return Ok(step)}if self.kind==2{let bytes=&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload;let Some(mut validation)=RetainedHistoryTransitionPayloadValidation::admit(bytes,self.limits,control,child)?else{return Ok(RetainedHistorySourceStep::Blocked)};let receipt=validation.take_receipt();*self.validation=Some(validation);return self.accept(g,child,receipt)}else{self.phase=9}},
+    9=>{let p=self.partial.as_mut().unwrap();let(result,receipt)=match self.kind{1=>{let index=self.edits.as_mut().unwrap();self.last_work=1;let result=index.append_original(&mut p.pending_edit,&mut effect.nested(child));(result,index.take_receipt())},2=>{let index=self.transitions.as_mut().unwrap();self.last_work=1;let result=index.append_original(&mut p.pending_transition,child);(result,index.take_receipt())},3=>{let index=self.conflicts.as_mut().unwrap();self.last_work=1;let result=index.append_original(&mut p.pending_conflict,child);(result,index.take_receipt())},_=>return Err(fault("original History typed publication lane is invalid").into())};let step=self.accept(g,child,receipt)?;if result?==RetainedHistoryRecordsStep::Published{if self.kind==3{self.conflicts_remaining-=1;if self.conflicts_remaining>0{self.phase=4;return Ok(step)}if self.conflict_position!=self.frame.as_ref().unwrap().payload_range().1{return Err(fault("original History conflict frame has trailing bytes").into())}}self.frame=None;self.phase=4}return Ok(step)},
++   10 if self.occupied_identities().is_some()=>return self.release_identities(g,effect),
+    10|11|12=>{macro_rules! drain{($field:ident)=>{{let index=self.$field.as_mut().unwrap();if index.terminal_is_empty(){drop(self.$field.take());self.phase+=1;}else{let result=index.take_ready_into(&mut self.partial.as_mut().unwrap().$field,child);let receipt=index.take_receipt();let step=self.accept(g,child,receipt)?;result?;return Ok(step)}}}}match self.phase{10=>drain!(edits),11=>drain!(transitions),_=>drain!(conflicts)}},
+    13=>{let frames=self.frames.as_mut().unwrap();if frames.terminal_is_empty(){drop(self.frames.take());self.phase=14;self.dictionary.as_mut().unwrap().cancel()}else{frames.cancel();let result=frames.close_step(source,control,child);let receipt=frames.take_receipt();let step=self.accept(g,child,receipt)?;result?;return Ok(step)}},
+    14=>{let dictionary=self.dictionary.as_mut().unwrap();if dictionary.terminal_is_empty(){drop(self.dictionary.take());if self.partial.as_ref().unwrap().doc_id.is_none(){return Err(fault("original History has no authoritative document").into())}self.phase=15}else{let d=dictionary.demands(source)?;self.last_work=1;let result=dictionary.close_step(source,&mut effect.nested(child));let receipt=dictionary.take_receipt();let step=self.accept(g,child,receipt)?;result?;return Ok(step)}},
+@@ -97,7 +109,7 @@ impl RetainedHistorySourceDecode{
+  pub fn take_partial_into(&mut self,recipient:&mut Option<RetainedHistorySourcePartial>,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,RetainedHistoryOpMetaFault>{let g=effect.grant();self.last_work=0;if !self.partial_is_receivable()||recipient.is_some()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}self.pay(effect)?;*recipient=self.partial.take();self.publish(g,metadata())?;Ok(true)}
+  /// 🧹️ Closes one admitted frontier and forwards a delegated retirement owner's actual work.
+  pub fn close_step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut dyn NativeDecodeCloseControl,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let start=effect.performed_work();let outcome=self.close_result(source,control,effect);match crate::settle_since(effect,start,self.last_work){Ok(work)=>{self.last_work=work;outcome},Err(error)=>if outcome.is_ok(){Err(error.into())}else{outcome}}}
+- fn close_result<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut dyn NativeDecodeCloseControl,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let g=effect.grant();self.last_work=0;self.validate(source,control)?;if !self.closing||self.closed||self.fault.is_some()||self.receipt.is_some(){return Ok(RetainedHistorySourceStep::Blocked)}if !permits(g,self.demands(source,control,g.maximum_copy_bytes)?){return Ok(RetainedHistorySourceStep::Blocked)}if let Some(step)=self.auxiliary_step(control,effect)?{return Ok(step)}if self.partial.is_some()&&self.children_empty(){return Ok(RetainedHistorySourceStep::Blocked)}self.last_work=1;let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};if self.child.is_some(){return self.child_close_step(source,control,effect)}if let Some(validation)=self.validation.as_mut(){if validation.terminal_is_empty(){drop(self.validation.take());self.validated=None;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}let bytes=&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload;validation.close_step(bytes,control,&mut effect.nested(child))?;let receipt=validation.take_receipt();return self.accept(g,child,receipt)}if self.validated.is_some(){self.validated=None;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}
++ fn close_result<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut dyn NativeDecodeCloseControl,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedHistorySourceStep,RetainedHistoryOpMetaFault>{let g=effect.grant();self.last_work=0;self.validate(source,control)?;if !self.closing||self.closed||self.fault.is_some()||self.receipt.is_some(){return Ok(RetainedHistorySourceStep::Blocked)}if !permits(g,self.demands(source,control,g.maximum_copy_bytes)?){return Ok(RetainedHistorySourceStep::Blocked)}if let Some(step)=self.auxiliary_step(control,effect)?{return Ok(step)}if self.partial.is_some()&&self.children_empty(){return Ok(RetainedHistorySourceStep::Blocked)}self.last_work=1;let child=RetainedCloneGrant{maximum_depth:g.maximum_depth-1,..g};if self.child.is_some(){return self.child_close_step(source,control,effect)}if let Some(validation)=self.validation.as_mut(){if validation.terminal_is_empty(){drop(self.validation.take());self.validated=None;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}let bytes=&self.partial.as_ref().unwrap().pending_transition.as_ref().unwrap().payload;validation.close_step(bytes,control,&mut effect.nested(child))?;let receipt=validation.take_receipt();return self.accept(g,child,receipt)}if self.occupied_identities().is_some(){return self.release_identities(g,effect)}if self.validated.is_some(){self.validated=None;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}
+   macro_rules! receive_index{($field:ident)=>{if let Some(index)=self.$field.as_mut(){if index.terminal_is_empty(){drop(self.$field.take());self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}index.take_ready_into(&mut self.partial.as_mut().unwrap().$field,child)?;let receipt=index.take_receipt();return self.accept(g,child,receipt)}}}
+   receive_index!(edits);receive_index!(transitions);receive_index!(conflicts);
+   if let Some(dictionary)=self.dictionary.as_mut(){if dictionary.terminal_is_empty(){drop(self.dictionary.take());self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}let d=dictionary.demands(source)?;self.last_work=1;dictionary.close_step(source,&mut effect.nested(child))?;let receipt=dictionary.take_receipt();return self.accept(g,child,receipt)}if let Some(frames)=self.frames.as_mut(){if frames.terminal_is_empty(){drop(self.frames.take());self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}frames.close_step(source,control,child)?;let receipt=frames.take_receipt();return self.accept(g,child,receipt)}if self.frame.is_some(){self.frame=None;self.publish(g,metadata())?;return Ok(RetainedHistorySourceStep::Progress)}if self.partial.is_some(){return Ok(RetainedHistorySourceStep::Blocked)}self.closed=true;self.publish(g,metadata())?;Ok(RetainedHistorySourceStep::Closed)
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/🦀️.rs
+index cc0dca5..9c85562 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/🦀️.rs
+@@ -26,6 +26,15 @@ pub mod retained_history_paged_records {
+     mod tests;
+ }
+ 
++#[path = "../../📋️records/🌳️identity/🧪️tests"]
++pub mod retained_history_identity_index {
++    pub use semio_os_history_record_decode::testkit::retained_history_identity_index::*;
++    use semio_framework_value::{RetirementDemand, RetainedCloneGrant};
++
++    #[path = "🦀️.rs"]
++    mod tests;
++}
++
+ #[path = "../../🧾️operation/🧪️tests"]
+ pub mod retained_history_operation {
+     pub use semio_os_history_record_decode::testkit::retained_history_operation::*;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+index edcb1a0..b15d03a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+@@ -9,7 +9,7 @@ mod retained_history_source_frames;
+ pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep};
+ #[path="🛬️decode/🗂️file/🦀️.rs"]
+ mod retained_history_source;
+-pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};
++pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep,retained_history_receiving_ceiling};
+ #[path="🛬️decode/🗂️file/🗜️deflate/🦀️.rs"]
+ mod retained_history_deflate;
+ pub use retained_history_deflate::{RetainedHistoryDeflateDecode,RetainedHistoryDeflatePayload,RetainedHistoryDeflateStep};
+@@ -304,7 +304,7 @@ impl RetainedHistoryDecode {
+             active: ManuallyDrop::new(None),
+             demand: RetirementDemand { depth: 2, ..Default::default() },
+             issued: None,
+-            maximum: maximum_allocation_bytes,
++            maximum: retained_history_receiving_ceiling(maximum_allocation_bytes, range.1 - range.0),
+             range,
+             limits,
+             persisted_document,
+@@ -836,10 +836,12 @@ pub enum HistoryHead {
+     Current { state: Vec<u8>, edits: usize, transitions: usize, later_edits: usize, later_transitions: usize },
+ }
+ 
+-/// 📇️ What the records of a log bind a head to: the chain hash after each edit, the covered digests and the head bytes.
++/// 📇️ What the records of a log bind a head to: every link of its chain, the links an edit follows, the covered digests and the head bytes.
++/// One prefix is hashed when a head asks for it; hashing each while scanning would hash the whole chain again per edit.
+ #[derive(Default)]
+ struct HeadScan {
+-    prefixes: Vec<[u8; 32]>,
++    links: Vec<[u8; 32]>,
++    prefixes: Vec<std::ops::Range<usize>>,
+     transitions: Vec<[u8; 32]>,
+     others: Vec<[u8; 32]>,
+     others_before_head: usize,
+@@ -856,24 +858,25 @@ impl HeadScan {
+         if bytes.len() < HEADER_SIZE {
+             return Ok(scan);
+         }
+-        let mut chain = hasher.hash(&bytes[..HEADER_SIZE]);
+-        let mut pending = chain.to_vec();
++        scan.links.push(hasher.hash(&bytes[..HEADER_SIZE]));
++        let mut start = 0;
+         let mut cursor = FrameCursor::new(bytes, HEADER_SIZE as u64).await;
+         while let Some(frame) = cursor.next_frame().await? {
+             if frame.kind == protocol::REC_COMMIT {
+-                chain = hasher.hash(&pending);
+-                pending = chain.to_vec();
++                let chain = scan.chain_hash(start..scan.links.len());
++                start = scan.links.len();
++                scan.links.push(chain);
+                 continue;
+             }
+             let length = frame.frame_len().await;
+-            pending.extend_from_slice(&hasher.hash(&bytes[frame.offset as usize..(frame.offset + length) as usize]));
++            scan.links.push(hasher.hash(&bytes[frame.offset as usize..(frame.offset + length) as usize]));
+             match frame.kind {
+-                protocol::REC_DOC => scan.prefixes = vec![hasher.hash(&pending)],
++                protocol::REC_DOC => scan.prefixes = std::iter::once(start..scan.links.len()).collect(),
+                 protocol::REC_EDIT => {
+                     scan.edits += 1;
+                     scan.edit_bytes += length;
+                     if !scan.prefixes.is_empty() {
+-                        scan.prefixes.push(hasher.hash(&pending));
++                        scan.prefixes.push(start..scan.links.len());
+                     }
+                 }
+                 REC_TRANSITION => scan.transitions.push(hasher.hash(frame.payload().await)),
+@@ -889,8 +892,13 @@ impl HeadScan {
+         Ok(scan)
+     }
+ 
++    /// 🔗️ The hash of the consecutive links `links`: a commit's chain hash, or what one written there would carry.
++    fn chain_hash(&self, links: std::ops::Range<usize>) -> [u8; 32] {
++        Blake3Hasher.hash(self.links[links].as_flattened())
++    }
++
+     fn binding(&self, edits: usize, transitions: usize) -> Option<[u8; 32]> {
+-        Some(head_binding(self.prefixes.get(edits)?, self.transitions.get(..transitions)?, &self.others))
++        Some(head_binding(&self.chain_hash(self.prefixes.get(edits)?.clone()), self.transitions.get(..transitions)?, &self.others))
+     }
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/🦀️.rs
+index 2419c29..a94dd52 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/🦀️.rs
+@@ -4,6 +4,10 @@ use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,Or
+ use std::mem::size_of_val;
+ /// 🔬️ Measures the actual requested and released backing bytes of one operation through the shared trace allocator observation.
+ pub fn observe_backing<T>(operation:impl FnOnce()->T)->(T,usize,usize){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(operation);assert!(!heap.overflowed,"requested allocation observation overflow");(value,heap.requested_bytes,heap.released_bytes)}
++/// 🧵️ Heap bytes this thread holds right now, for a measurement that differences them.
++pub fn thread_heap_bytes()->isize{semio_framework_trace::retained_heap_bytes_on_this_thread()}
++/// 🧮️ The `memory.size` of a wasm guest, and nothing on a native host.
++pub fn guest_memory_bytes()->Option<usize>{semio_framework_trace::guest_linear_memory_bytes()}
+ fn observe<T>(operation:impl FnOnce()->T)->(T,usize,usize){observe_backing(operation)}
+ fn permits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_depth>=d.depth&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes}
+ pub fn close_original<T:semio_framework_value::retirement::RetireOwned>(original:T,control:&mut NativeDecodeControl<'_>,g:RetainedCloneGrant)->(usize,usize){close_original_bounded(original,control,g,100000)}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🌳️identity-index/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🌳️identity-index/🦀️.rs
+new file mode 100644
+index 0000000..a00f2f2
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🌳️identity-index/🦀️.rs
+@@ -0,0 +1,244 @@
++/// 🌳️ The identity index inside the retained history decode: steps grow with the records, a repeated identity is refused wherever it stands, an abandoned decode owns nothing, and the phases of long histories are measured.
++
++//#region 🌳️Identity index
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum IdentityLane {
++    Edits,
++    Transitions,
++    Conflicts,
++}
++
++const IDENTITY_LANES: [IdentityLane; 3] = [IdentityLane::Edits, IdentityLane::Transitions, IdentityLane::Conflicts];
++
++fn identity_edit(id: String, payload: usize) -> HistoryEdit {
++    HistoryEdit { line: None, id, actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: None, ops: vec![OpPayload { text: None, binary: Some(vec![0x5a; payload]) }], inverse: Vec::new(), meta: None, lane: None }
++}
++
++fn identity_log() -> HistoryLog {
++    HistoryLog { doc_id: "doc-1".to_string(), schema: "org.semio.demo.v1".to_string(), ..Default::default() }
++}
++
++/// 🏗️ Adds one valid record of `lane` under `id`.
++fn push_identity(log: &mut HistoryLog, lane: IdentityLane, id: String) {
++    match lane {
++        IdentityLane::Edits => log.edits.try_push(identity_edit(id, 8)).expect("admit a synthetic edit"),
++        IdentityLane::Transitions => {
++            let transition = protocol::HistoryTransition::Branch { alternative_id: "alt-1".to_string(), name: "main".to_string(), checkpoint_id: "ck-1".to_string() };
++            log.transitions.push(HistoryTransitionRecord { id, ..transition_record("doc-1", "alice", transition, (1, 1_700_000_001_000, 0)) });
++        }
++        IdentityLane::Conflicts => log.conflicts.push(HistoryConflict { id, kind: 0, status: 0, actors: vec!["alice".into()], hlt: (1, 1_700_000_000_000, 4), edit_ids: Vec::new(), envelopes: vec![vec![1, 2, 3]], messages: Vec::new() }),
++    }
++}
++
++fn identity_history(lane: IdentityLane, count: usize) -> HistoryLog {
++    let mut log = identity_log();
++    for index in 0..count {
++        push_identity(&mut log, lane, format!("record-{index:08}"));
++    }
++    log
++}
++
++/// 🎟️ A grant whose capacity and release cover the contiguous transition and conflict lists, and the policy of an archive of any of these sizes.
++fn identity_decode(bytes: &[u8]) -> (RetainedHistoryDecode, RetainedCloneGrant) {
++    let (_, limits, _, _) = retained_corpus();
++    let limits = protocol::codec::HistoryReadLimits { records: 1 << 24, frame_body_bytes: 1 << 26, maximum_binary_bytes: 1 << 26, ..limits };
++    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 64 };
++    (RetainedHistoryDecode::new((0, bytes.len()), limits, false, 1 << 30).expect("admit an identity decode"), grant)
++}
++
++/// 🪜️ Counts the granted steps until the history is ready or refused.
++async fn identity_steps(log: &HistoryLog) -> (usize, RetainedHistorySourceStep, Option<HistoryLog>, String) {
++    let bytes = encode_history(log, &EncodeOptions::default()).await.expect("encode a synthetic history");
++    let (mut decode, grant) = identity_decode(&bytes);
++    let turn = FlaggedTurn::new();
++    let mut history = None;
++    let (mut steps, mut idle) = (0usize, 0usize);
++    let step = loop {
++        steps += 1;
++        turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++        match paid_turn(&mut decode, &bytes, &turn, grant, &mut history) {
++            step @ (RetainedHistorySourceStep::Ready | RetainedHistorySourceStep::Fault) => break step,
++            RetainedHistorySourceStep::Progress => idle = 0,
++            step => {
++                idle += 1;
++                assert!(idle < 16 && step == RetainedHistorySourceStep::Blocked, "a fully granted identity decode answered {step:?}: {}", decode.diagnostic(grant.maximum_copy_bytes));
++            }
++        }
++    };
++    let fault = format!("{:?}", decode.fault());
++    if step == RetainedHistorySourceStep::Fault {
++        turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++        close_all(&mut decode, &bytes, grant, &turn);
++    }
++    assert!(decode.terminal_is_empty());
++    (steps, step, history, fault)
++}
++
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_steps_grow_with_the_records_of_every_kind() {
++    for lane in IDENTITY_LANES {
++        let mut previous: Option<usize> = None;
++        for count in [500, 1_000, 2_000, 4_000] {
++            let log = identity_history(lane, count);
++            let (steps, step, history, fault) = identity_steps(&log).await;
++            assert_eq!(step, RetainedHistorySourceStep::Ready, "{lane:?} {count}: {fault}");
++            assert!(history.as_ref() == Some(&log), "{lane:?} {count}: the decoded history differs from the encoded one");
++            if let Some(previous) = previous {
++                assert!(steps * 10 <= previous * 21, "{lane:?}: {count} records took {steps} steps after {previous} for half of them");
++            }
++            previous = Some(steps);
++        }
++    }
++}
++
++/// 🐘️ The smallest edits the format can write: the most identities a source of its size can hold.
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_stays_linear_for_as_many_tiny_edits_as_the_source_can_hold() {
++    let mut previous: Option<usize> = None;
++    for count in [4_000, 16_000] {
++        let mut log = identity_log();
++        for index in 0..count {
++            log.edits.try_push(HistoryEdit { actor: None, started_at: String::new(), ops: Vec::new(), ..identity_edit(format!("{index:x}"), 0) }).expect("admit a tiny edit");
++        }
++        let (steps, step, history, fault) = identity_steps(&log).await;
++        assert_eq!(step, RetainedHistorySourceStep::Ready, "{count}: {fault}");
++        assert_eq!(history.map(|history| history.edits.len()), Some(count));
++        if let Some(previous) = previous {
++            assert!(steps * 10 <= previous * 44, "{count} tiny edits took {steps} steps after {previous} for a quarter of them");
++        }
++        previous = Some(steps);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_refuses_a_repeated_identity_at_the_first_a_middle_and_the_last_place() {
++    for lane in IDENTITY_LANES {
++        for place in [0usize, 128, 256] {
++            let mut log = identity_history(lane, 257);
++            push_identity(&mut log, lane, format!("record-{place:08}"));
++            push_identity(&mut log, lane, "record-after-the-repeated-one".to_string());
++            let (_, step, history, fault) = identity_steps(&log).await;
++            assert_eq!(step, RetainedHistorySourceStep::Fault, "{lane:?} {place}");
++            assert!(history.is_none() && fault.contains("original History repeats authoritative identity"), "{lane:?} {place}: {fault}");
++        }
++    }
++}
++
++/// 🔑️ Two different identities of equal FNV-1a digest are both accepted, the second one twice is not, and a malformed payload never hides a repeated transition.
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_decides_equality_on_all_bytes_and_keeps_the_order_of_its_refusals() {
++    let equal_digests = ["8yn0iYCKYHlIj4-BwPqk", "GReLUrM4wMqfg9yzV3KQ"];
++    for lane in IDENTITY_LANES {
++        let mut log = identity_log();
++        for id in equal_digests {
++            push_identity(&mut log, lane, id.to_string());
++        }
++        let (_, step, history, fault) = identity_steps(&log).await;
++        assert_eq!((step, history.as_ref() == Some(&log)), (RetainedHistorySourceStep::Ready, true), "{lane:?}: {fault}");
++        push_identity(&mut log, lane, equal_digests[1].to_string());
++        let (_, step, _, fault) = identity_steps(&log).await;
++        assert!(step == RetainedHistorySourceStep::Fault && fault.contains("original History repeats authoritative identity"), "{lane:?}: {fault}");
++    }
++    let mut log = identity_history(IdentityLane::Transitions, 3);
++    let malformed = semio_framework_value::paged::PagedBytes::<{ isize::MAX as usize }>::try_from_slice(&[0xff]).unwrap();
++    log.transitions.push(HistoryTransitionRecord { payload: malformed, ..log.transitions[1].clone() });
++    let (_, _, _, fault) = identity_steps(&log).await;
++    assert!(fault.contains("original History repeats authoritative identity"), "{fault}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_keeps_the_identities_of_different_kinds_apart() {
++    let mut log = identity_log();
++    for index in 0..40 {
++        for lane in IDENTITY_LANES {
++            push_identity(&mut log, lane, format!("shared-{index}"));
++        }
++    }
++    let (_, step, history, fault) = identity_steps(&log).await;
++    assert_eq!((step, history.as_ref() == Some(&log)), (RetainedHistorySourceStep::Ready, true), "{fault}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn retained_history_decode_owns_nothing_after_it_is_abandoned_between_two_identity_steps() {
++    let mut log = identity_log();
++    for index in 0..200 {
++        for lane in IDENTITY_LANES {
++            push_identity(&mut log, lane, format!("record-{index:08}"));
++        }
++    }
++    let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode a synthetic history");
++    let abandon = |cut: usize| {
++        let (mut decode, grant) = identity_decode(&bytes);
++        let turn = FlaggedTurn::new();
++        let mut history = None;
++        for _ in 0..cut {
++            turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++            if paid_turn(&mut decode, &bytes, &turn, grant, &mut history) == RetainedHistorySourceStep::Ready {
++                break;
++            }
++        }
++        turn.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
++        turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++        close_all(&mut decode, &bytes, grant, &turn);
++        assert!(decode.terminal_is_empty(), "cut {cut}");
++    };
++    abandon(3_000);
++    for cut in (0..40).map(|index| 97 + index * 331) {
++        let ((), born, released) = semio_os_history_testing_retirement::observe_backing(|| abandon(cut));
++        assert_eq!(born, released, "cut {cut}");
++    }
++}
++
++/// ⏱️ Prints steps, time and the thread's heap per phase of the retained decode of 2,000, 10,000 and 20,000 edits of about 500 bytes.
++#[semio_framework_async_macros::async_test]
++#[ignore = "measures long synthetic histories"]
++async fn retained_history_decode_measures_its_phases_for_long_histories() {
++    for count in [2_000usize, 10_000, 20_000] {
++        let mut log = identity_log();
++        for index in 0..count {
++            log.edits.try_push(identity_edit(format!("edit-01j0000000000000000{index:08}"), 420)).expect("admit a synthetic edit");
++            if index % 100 == 0 {
++                push_identity(&mut log, IdentityLane::Transitions, format!("transition-01j0000000000{index:08}"));
++            }
++        }
++        let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode a synthetic history");
++        drop(log);
++        let (mut decode, grant) = identity_decode(&bytes);
++        let turn = FlaggedTurn::new();
++        let mut history = None;
++        let mut rows = std::collections::BTreeMap::<&'static str, (usize, std::time::Duration, isize)>::new();
++        let base = semio_os_history_testing_retirement::thread_heap_bytes();
++        let step = loop {
++            let owner = decode.decoder.as_ref().map_or_else(String::new, |owner| owner.diagnostic());
++            let phase = match owner.split('/').next().unwrap_or_default() {
++                _ if owner.contains("child=true") && owner.contains("/kind1/") => "edit decode",
++                _ if owner.contains("child=true") => "transition decode",
++                "phase0" => "frames and digests",
++                "phase7" => "id text",
++                "phase8" if owner.contains("validation=true") => "transition payload",
++                "phase8" => "id check",
++                "phase9" => "publication",
++                "phase10" => "id index release",
++                _ => "frames, dictionary, hand-over",
++            };
++            turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
++            let started = std::time::Instant::now();
++            let step = paid_turn(&mut decode, &bytes, &turn, grant, &mut history);
++            let spent = started.elapsed();
++            let row = rows.entry(phase).or_default();
++            *row = (row.0 + 1, row.1 + spent, row.2.max(semio_os_history_testing_retirement::thread_heap_bytes() - base));
++            if matches!(step, RetainedHistorySourceStep::Ready | RetainedHistorySourceStep::Fault) {
++                break step;
++            }
++        };
++        assert_eq!(step, RetainedHistorySourceStep::Ready, "{:?}", decode.fault());
++        eprintln!("{count} edits, {} history bytes", bytes.len());
++        for (phase, (steps, time, heap)) in rows {
++            eprintln!("  {phase:<32} {steps:>9} steps {:>10.1} ms, heap at most {heap:>11} B = {:.2} B per history byte", time.as_secs_f64() * 1e3, heap as f64 / bytes.len() as f64);
++        }
++        if let Some(memory) = semio_os_history_testing_retirement::guest_memory_bytes() {
++            eprintln!("  memory.size {memory} B = {:.2} B per history byte", memory as f64 / bytes.len() as f64);
++        }
++    }
++}
++//#endregion 🌳️Identity index
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs
+index de8e591..67765a9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs
+@@ -107,6 +107,8 @@ async fn sample_conflicts() -> Vec<HistoryConflict> {
+ 
+ include!("🧩️composition-and-retained-decode/🦀️.rs");
+ 
++include!("🌳️identity-index/🦀️.rs");
++
+ include!("⚔️conflicts-and-messages/🦀️.rs");
+ 
+ include!("📜️text-grammar-and-payloads/🦀️.rs");
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+index 19b05e7..0b8027d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+@@ -500,12 +500,8 @@ fn folder_archive_bytes(files: &store::os_store::serialization::ArtifactPackFile
+     bytes
+ }
+ 
+-/// 🪟️ Loads `files` the way the host reopens a folder document whose archive exceeds one retained turn grant: the sealed version-1 archive crosses the bounded paged ingress one page per turn, and only the verified original pages enter the app's paged load registry, which then settles like [`load_document`].
+-pub async fn load_paged_document<A, M>(app: &mut VcsArtifactApp<A, M>, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure>
+-where
+-    A: ArtifactApp,
+-    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+-{
++/// 📥️ Receives the sealed version-1 archive of `files` through the bounded paged ingress, one page per turn, and answers its verified original pages.
++pub fn receive_document_archive_pages(files: &store::os_store::serialization::ArtifactPackFiles, cx: &mut semio_framework_job::StepContext<'_>) -> Result<protocol::channel::archive_ingress::VerifiedDocumentArchiveParent, semio_framework_job::OriginalTurnFailure> {
+     use protocol::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, PagedDocumentArchiveIngress, DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES};
+     let bytes = folder_archive_bytes(files);
+     let seal = DocumentArchiveIngressSeal { bytes: bytes.len(), sha256: semio_framework_hash::Sha256::digest(&bytes) };
+@@ -556,6 +552,18 @@ where
+             return Err(semio_framework_value::ValueError::invariant("the paged archive ingress made no progress within its original caller bound").into());
+         }
+     }
++    verified.ok_or_else(|| semio_framework_value::ValueError::invariant("the paged archive ingress lost its verified pages").into())
++}
++
++/// 🎟️ Binds verified archive pages to the open document of `app` and admits their load under `operation`.
++pub fn admit_paged_document_archive_load<A, M>(app: &mut VcsArtifactApp<A, M>, operation: u64, pages: protocol::channel::archive_ingress::VerifiedDocumentArchiveParent, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure>
++where
++    A: ArtifactApp,
++    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
++{
++    let mut verified = Some(pages);
++    let fresh = OriginalFixtureCaller::turn_fuel();
++    let (fresh_grant, _) = cx.original_turn_ceiling();
+     let document = PluginApp::document_identity(app).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture lacks its document identity"))?;
+     let witness = PluginApp::document_witness_state(app).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture lacks its document witness"))?;
+     let folder_identity = protocol::channel::archive_ingress::FolderDocumentIdentity::from_label(&document, witness).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture document identity is outside folder grammar"))?;
+@@ -570,7 +578,7 @@ where
+     let mut admitted = false;
+     for _ in 0..OriginalFixtureCaller::maximum_turns() {
+         fixture_renew_turn(cx, fresh, fresh_grant)?;
+-        if PluginApp::begin_paged_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut verified, cx)? {
++        if PluginApp::begin_paged_document_archive_load(app, operation, &mut verified, cx)? {
+             admitted = true;
+             break;
+         }
+@@ -578,6 +586,17 @@ where
+     if !admitted {
+         return Err(semio_framework_value::ValueError::invariant("the paged archive admission exceeded its original caller bound").into());
+     }
++    Ok(())
++}
++
++/// 🪟️ Loads `files` the way the host reopens a folder document whose archive exceeds one retained turn grant: the sealed version-1 archive crosses the bounded paged ingress one page per turn, and only the verified original pages enter the app's paged load registry, which then settles like [`load_document`].
++pub async fn load_paged_document<A, M>(app: &mut VcsArtifactApp<A, M>, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure>
++where
++    A: ArtifactApp,
++    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
++{
++    let pages = receive_document_archive_pages(files, cx)?;
++    admit_paged_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, pages, cx)?;
+     settle_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs
+index fbc3bff..bb453e7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs
+@@ -158,7 +158,7 @@ pub use fixture_dispatch_steps_and_document_loading::{
+     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
+     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
+     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
+-    fixture_step_context_for,fixture_step_context_funded, take_action_turn_gates, load_document, load_paged_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
++    fixture_step_context_for,fixture_step_context_funded, take_action_turn_gates, load_document, load_paged_document, receive_document_archive_pages, admit_paged_document_archive_load, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
+     plugin_load_document_text, plugin_settle_store_constructor, with_document_view,
+     FixtureStepOutcome, KeyedCancellationFixture, LAW_DOCUMENT_LOAD_OPERATION,
+ };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/⏱️long-history-load/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/⏱️long-history-load/🦀️.rs
+new file mode 100644
+index 0000000..5eb2210
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/⏱️long-history-load/🦀️.rs
+@@ -0,0 +1,124 @@
++/// ⏱️ Opens synthetic histories of 2,000, 10,000 and 20,000 edits of about 500 bytes through the paged archive load and prints time and heap per phase.
++
++/// ⛽️ Fuel of one measured turn: small enough that a turn stays inside one phase, large enough for the largest indivisible step.
++const LONG_HISTORY_TURN_FUEL: u64 = 200_000;
++
++/// 📒️ Turns, time and the most heap above the start of every phase, in the order the phases first ran.
++#[derive(Default)]
++struct LongHistoryRows {
++    rows: Vec<(String, usize, std::time::Duration, isize)>,
++}
++
++impl LongHistoryRows {
++    fn measure<T>(&mut self, phase: &str, base: isize, work: impl FnOnce() -> T) -> T {
++        semio_framework_trace::reset_heap_peak();
++        let started = std::time::Instant::now();
++        let output = work();
++        let spent = started.elapsed();
++        self.add(phase, spent, semio_framework_trace::peak_heap_bytes() - base);
++        output
++    }
++
++    fn add(&mut self, phase: &str, spent: std::time::Duration, heap: isize) {
++        match self.rows.iter_mut().find(|row| row.0 == phase) {
++            Some(row) => *row = (std::mem::take(&mut row.0), row.1 + 1, row.2 + spent, row.3.max(heap)),
++            None => self.rows.push((phase.to_string(), 1, spent, heap)),
++        }
++    }
++
++    fn print(&self, edits: usize, archive_bytes: usize, outcome: &str) {
++        eprintln!("{edits} edits, {archive_bytes} archive bytes: {outcome}");
++        for (phase, turns, time, heap) in &self.rows {
++            eprintln!("  {phase:<44} {turns:>7} turns {:>10.1} ms, heap at most {heap:>11} B = {:.2} B per archive byte", time.as_secs_f64() * 1e3, *heap as f64 / archive_bytes as f64);
++        }
++        if let Some(bytes) = semio_framework_trace::guest_linear_memory_bytes() {
++            eprintln!("  memory.size {bytes} B = {:.2} B per archive byte", bytes as f64 / archive_bytes as f64);
++        }
++    }
++}
++
++/// 🏗️ The pair of `app`'s own document with `count` label edits of one operation each; an operation carries its edit's id, as authored ones do.
++async fn long_history_pair(app: &SingleDocumentAppUnderTest, count: usize) -> store::os_store::serialization::ArtifactPackFiles {
++    use protocol::os_spr::history::{decode_history, encode_history, DecodeOptions, EncodeOptions, HistoryEdit, HistoryOpMeta, OpPayload};
++    let archive = Box::pin(stamped_single_document_archive(app, &TestSnapshot { count: 1, label: "long".into(), slot: Vec::new() })).await;
++    let mut log = decode_history(&archive.parent_spr, &DecodeOptions::default()).await.expect("decode the stamped empty history");
++    for index in 0..count {
++        let id = format!("edit-01j0000000000000000{index:08}");
++        let operation = TestMutation::SetLabel(SetLabel { value: format!("{index:08} {}", "x".repeat(330)) });
++        let meta = HistoryOpMeta { op_id: Some(id.clone()), author_id: Some(LOCAL_ACTOR_ID.into()), hlt: Some((1, 1_700_000_000_000 + index as i64, 0)), ..Default::default() };
++        let binary = protocol::OpBinary::encode_op(&operation).expect("encode a label operation");
++        log.edits.try_push(HistoryEdit { line: None, id, actor: Some(LOCAL_ACTOR_ID.into()), started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: Some("setLabel".to_string()), ops: vec![OpPayload { text: None, binary: Some(binary) }], inverse: Vec::new(), meta: Some(vec![meta]), lane: None }).expect("admit a synthetic edit");
++    }
++    let spr = encode_history(&log, &EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() }).await.expect("encode the long history");
++    store::os_store::serialization::ArtifactPackFiles { pack: archive.parent_pack, spr, ops: String::new() }
++}
++
++/// 📇️ Measures the three parts `verified_history_head` runs in one turn: collecting the paged history, checking the head's binding and decoding its snapshot.
++async fn measure_history_head(files: &store::os_store::serialization::ArtifactPackFiles, count: usize, rows: &mut LongHistoryRows) {
++    use store::os_store::text_format::{current_history_head, HistoryHeadPosition, HistoryHeadState};
++    let state = HistoryHeadState { through: count as u64, revision: [0; 32], position: HistoryHeadPosition::default(), snapshot: files.pack.clone() }.encode();
++    let mut sealed = files.spr.clone();
++    sealed.extend(protocol::os_spr::history::history_head_record(&files.spr, &state, count as u64, 0).await.expect("write a history head").expect("the history ends with a commit"));
++    let paged = semio_framework_value::paged::PagedBytes::<{ isize::MAX as usize }>::try_from_slice(&sealed).expect("page the sealed history");
++    drop((sealed, state));
++    let base = semio_framework_trace::retained_heap_bytes();
++    let source: &dyn protocol::RetainedWireByteSource = &paged;
++    let whole = rows.measure("head: collect the whole history", base, || (0..source.original_source_identity().extent).map(|index| source.byte_at(index)).collect::<Option<Vec<u8>>>()).expect("collect the sealed history");
++    let head = rows.measure("head: scan and bind", base, || semio_framework_async::poll::resolve_ready(current_history_head(&whole))).expect("the written head is current");
++    let snapshot = rows.measure("head: decode the snapshot", base, || <TestSnapshot as ArtifactPack>::decode_pack(&head.state.snapshot)).expect("decode the head snapshot");
++    assert_eq!((head.edits, snapshot.count), (count, 1));
++}
++
++/// 🧭️ The phase the next turn of load `operation` works in.
++fn long_history_phase(app: &SingleDocumentAppUnderTest, operation: u64) -> String {
++    let Some(load) = app.ingest.document_archive_loads.get(operation) else { return "finished".to_string() };
++    if let Some(decoder) = load.history.as_ref() {
++        return if decoder.diagnostic(4096).contains("owner=phase0/") { "history: frames and digests" } else { "history: edits, ids, transitions" }.to_string();
++    }
++    match load.hydration.as_ref() {
++        Some(hydration) => format!("hydration: {:?}", hydration.phase),
++        None => format!("load: {:?}", load.phase),
++    }
++}
++
++/// 📏️ A document of more than 8,192 operations is refused by the causal seed today; the refusal is printed with the phases before it.
++#[semio_framework_async_macros::async_test]
++#[ignore = "measures long synthetic histories"]
++async fn a_long_history_opens_through_the_paged_archive_load_and_prints_its_phases() {
++    for count in [2_000usize, 10_000, 20_000] {
++        let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");
++        let mut cx = caller.context();
++        let mut app = Box::pin(VcsArtifactApp::<SingleDocumentApp, TestMembers>::new(SingleDocumentApp, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), artifact_app_laws::fixture_mounted_policy(), &mut artifact_app_laws::fixture_identity())).await.expect("the reference snapshot births");
++        artifact_app_laws::settle_store_constructor(&mut app, artifact_app_laws::fixture_mounted_policy());
++        let files = Box::pin(long_history_pair(&app, count)).await;
++        let archive_bytes = files.pack.len() + files.spr.len();
++        let mut rows = LongHistoryRows::default();
++        Box::pin(measure_history_head(&files, count, &mut rows)).await;
++        let base = semio_framework_trace::retained_heap_bytes();
++        let pages = rows.measure("receive", base, || artifact_app_laws::receive_document_archive_pages(&files, &mut cx)).expect("receive the archive pages");
++        drop(files);
++        rows.measure("admission", base, || artifact_app_laws::admit_paged_document_archive_load(&mut app, 95, pages, &mut cx)).expect("admit the received archive");
++        let (grant, _) = cx.original_turn_ceiling();
++        let started = std::time::Instant::now();
++        let status = loop {
++            assert!(started.elapsed() < std::time::Duration::from_secs(3_600), "the long history did not settle within one hour");
++            let phase = long_history_phase(&app, 95);
++            artifact_app_laws::fixture_renew_turn(&mut cx, LONG_HISTORY_TURN_FUEL, grant).expect("renew the measured turn");
++            let granted = cx.retained_grant();
++            if let Err(error) = rows.measure(&phase, base, || PluginApp::maintenance_step(&mut *app, &mut cx, granted)) {
++                rows.print(count, archive_bytes, "a maintenance step failed");
++                panic!("{phase}: {error:?}");
++            }
++            let status = Box::pin(PluginApp::poll_document_archive_load(&mut *app, 95, &mut artifact_app_laws::fixture_identity(), &mut cx)).await.expect("poll the measured load");
++            if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
++                break status;
++            }
++        };
++        rows.print(count, archive_bytes, &format!("{:?} {}", status.state, archive_fault_text(&status)));
++        PluginApp::acknowledge_document_archive_load(&mut *app, 95).expect("acknowledge the measured load");
++        close_member_admission_app(&mut app, &mut cx);
++        let fuel = cx.fuel_remaining();
++        drop(cx);
++        caller.retire(fuel).expect("original composition caller paid retirement");
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs
+index 260c939..6891ee6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs
+@@ -121,4 +121,5 @@ include!("📥️command-ingress-pages/🦀️.rs");
+ include!("🔀️merge-heads-and-media-import/🦀️.rs");
+ include!("↩️view-action-undo-and-history-delivery/🦀️.rs");
+ include!("🧵️spawned-task-resume/🦀️.rs");
++include!("⏱️long-history-load/🦀️.rs");
+ include!("📥️document-load-undo/🦀️.rs");

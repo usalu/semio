@@ -2043,12 +2043,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Wall surface: click the first base point (p corners, a surface, o plate)",
-                "de": "Wandfläche: ersten Fußpunkt anklicken (p Ecken, a Fläche, o Platte)"
+                "en": "Wall surface: click the first base point",
+                "de": "Wandfläche: ersten Basispunkt anklicken"
               },
               "reuse": {
-                "en": "Wall surface: click the first base point (p corners, a surface, o plate)",
-                "de": "Wandfläche: ersten Fußpunkt anklicken (p Ecken, a Fläche, o Platte)"
+                "en": "Wall surface: click the first base point",
+                "de": "Wandfläche: ersten Basispunkt anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"},
@@ -2060,10 +2060,10 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Plate surface: click a corner (p corners, a surface, o wall)",
-                "de": "Plattenfläche: Ecke anklicken (p Ecken, a Fläche, o Wand)"
+                "en": "Plate surface: click a corner",
+                "de": "Plattenfläche: Ecke anklicken"
               },
-              "reuse": {"en": "Plate surface: click a corner (p corners, a surface, o wall)", "de": "Plattenfläche: Ecke anklicken (p Ecken, a Fläche, o Wand)"}
+              "reuse": {"en": "Plate surface: click a corner", "de": "Plattenfläche: Ecke anklicken"}
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -2114,12 +2114,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Wall surface: click the second base point or type the length; o plate",
-                "de": "Wandfläche: zweiten Fußpunkt anklicken oder Länge eingeben; o Platte"
+                "en": "Wall surface: click the second base point or type the length",
+                "de": "Wandfläche: zweiten Basispunkt anklicken oder Länge eingeben"
               },
               "reuse": {
-                "en": "Wall surface: click the second base point or type the length; o plate",
-                "de": "Wandfläche: zweiten Fußpunkt anklicken oder Länge eingeben; o Platte"
+                "en": "Wall surface: click the second base point or type the length",
+                "de": "Wandfläche: zweiten Basispunkt anklicken oder Länge eingeben"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"},
@@ -2131,12 +2131,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Plate surface: click the opposite corner or type length/width; o wall",
-                "de": "Plattenfläche: Gegenecke anklicken oder Länge/Breite eingeben; o Wand"
+                "en": "Plate surface: click the opposite corner or type the size",
+                "de": "Plattenfläche: Gegenecke anklicken oder Maße eingeben"
               },
               "reuse": {
-                "en": "Plate surface: click the opposite corner or type length/width; o wall",
-                "de": "Plattenfläche: Gegenecke anklicken oder Länge/Breite eingeben; o Wand"
+                "en": "Plate surface: click the opposite corner or type the size",
+                "de": "Plattenfläche: Gegenecke anklicken oder Maße eingeben"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -2226,8 +2226,8 @@
             "id": "prompt-height",
             "role": "prompt",
             "text": {
-              "native": {"en": "Wall height: drag or type, f continues", "de": "Wandhöhe: ziehen oder eingeben, f weiter"},
-              "reuse": {"en": "Wall height: drag or type, f continues", "de": "Wandhöhe: ziehen oder eingeben, f weiter"}
+              "native": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"},
+              "reuse": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"}
             },
             "position": {
               "kind": "if",
@@ -2276,12 +2276,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "[ ] or type the v divisions; Tab to u, o nodes per element, s thickness, e edge support, f creates",
-                "de": "[ ] oder Teilung v eingeben; Tab zu u, o Knoten je Element, s Dicke, e Randlagerung, f erstellt"
+                "en": "Type the v divisions, then press Enter",
+                "de": "Teilung in v eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "[ ] or type the v divisions; Tab to u, o nodes per element, s thickness, e edge support, f creates",
-                "de": "[ ] oder Teilung v eingeben; Tab zu u, o Knoten je Element, s Dicke, e Randlagerung, f erstellt"
+                "en": "Type the v divisions, then press Enter",
+                "de": "Teilung in v eingeben, dann Enter drücken"
               }
             },
             "position": {
@@ -2298,12 +2298,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "[ ] or type the u divisions; Tab to v, o nodes per element, s thickness, e edge support, f creates",
-                "de": "[ ] oder Teilung u eingeben; Tab zu v, o Knoten je Element, s Dicke, e Randlagerung, f erstellt"
+                "en": "Type the u divisions, then press Enter",
+                "de": "Teilung in u eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "[ ] or type the u divisions; Tab to v, o nodes per element, s thickness, e edge support, f creates",
-                "de": "[ ] oder Teilung u eingeben; Tab zu v, o Knoten je Element, s Dicke, e Randlagerung, f erstellt"
+                "en": "Type the u divisions, then press Enter",
+                "de": "Teilung in u eingeben, dann Enter drücken"
               }
             },
             "position": {

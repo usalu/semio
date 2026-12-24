@@ -174,6 +174,9 @@ export class RasterStackRegions {
     return {completed:this.prepared,total:preparationTotal,done:this.prepared===preparationTotal};
   }
 
+  /** 📦️ The document rectangle `[left, top, right, bottom]` the shown pictures of the stack cover, `null` without one. */
+  bounds():readonly [number,number,number,number]|null {return this.compiled.bounds;}
+
   /** 📐️ How the image pixels of the pixel layer `id`, or of the mask of the layer `id`, lie in the document. */
   placement(id:string,target:"pixels"|"mask"="pixels"):CompositeAffine|null {return this.compiled.placements.get(target==="mask"?maskPlacement(id):id)??null;}
 

@@ -182,6 +182,18 @@ export function SnapItem({ item }: { readonly item: DisplayItem }): ReactNode {
   return <Line raycast={raycastNone} points={outline.map(([x, y]) => [p.position[0] + x * half, p.position[1] + y * half, p.position[2]])} color={spatialSceneColors().construction} lineWidth={2.5} />;
 }
 
+/** 🎨️ The new edges a fillet or chamfer creates, dashed by tone. */
+export function BlendOutlineItem({ item }: { readonly item: DisplayItem }): ReactNode {
+  const p = item.params as { readonly lines: readonly (readonly Vec3[])[]; readonly tone?: DisplayTone } | undefined;
+  return p ? (
+    <group>
+      {p.lines.map((line, i) => (
+        <Line key={i} raycast={raycastNone} points={points(line)} color={spatialSceneColors().accent} lineWidth={2} {...dashes(p.tone)} />
+      ))}
+    </group>
+  ) : null;
+}
+
 /** 🔖️ Numbered tags for the order of sections, picks or copies. */
 export function MarkersItem({ item }: { readonly item: DisplayItem }): ReactNode {
   const { locale } = useCadLabelAxes();

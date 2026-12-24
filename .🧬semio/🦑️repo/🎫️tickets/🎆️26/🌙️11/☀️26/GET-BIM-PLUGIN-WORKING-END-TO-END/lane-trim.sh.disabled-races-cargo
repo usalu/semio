@@ -1,0 +1,12 @@
+#!/bin/sh
+# usage: lane-trim.sh LOG; keeps the unpacked Windows-only crates off the compiler image between the fetch and the storage gate of the describe run that writes LOG (their .crate archives stay, Cargo unpacks them again when a build needs them)
+log=${1:?log}; home=$HOME/.l/3f08/x/p-16c1dec9/m/cargo/home/registry; i=0
+until [ -f "$log" ]; do sleep 1; done
+until grep -aq '\[native-build\] warm generation' "$log"; do grep -aq '\[snapshot-build\] attempt .* ended' "$log" && exit 1; sleep 1; done
+until grep -aqE 'unit-cache attempt|storage refused|\[snapshot-build\] attempt .* ended' "$log"; do
+  for source in "$home"/src/*/windows* "$home"/src/*/winapi-*-pc-windows-gnu-*; do
+    [ -d "$source" ] && [ -f "$home/cache/$(basename "$(dirname "$source")")/$(basename "$source").crate" ] && rm -rf "$source" && i=$((i+1))
+  done
+  sleep 2
+done
+echo "removed $i unpacked crates, $(df -m "$home" | tail -1 | awk '{print $4}') MB free on the image"

@@ -14,6 +14,9 @@
         "maximumClosureFiles": 512,
         "maximumMemberFiles": 512,
         "maximumHashBytes": 33554432,
+        "setupFiles": ["bunfig.toml", ".env", ".env.local", ".env.development", ".env.development.local", ".env.test", ".env.test.local"],
+        "configFiles": ["tsconfig.json", "package.json"],
+        "userSetupFile": ".bunfig.toml",
         "testsFolder": "🧪️tests",
         "skipFolders": ["node_modules", ".cache", "🗑️generated", ".git", "target"],
         "extensions": ["", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".js", ".cjs", ".json"],
@@ -26,7 +29,7 @@
     },
     "Inputs": {
       "type": "object",
-      "required": ["version", "file", "fileDigest", "closure", "unresolved", "externals", "member", "fixtures", "toolchain", "envelope"],
+      "required": ["version", "file", "fileDigest", "closure", "unresolved", "externals", "member", "fixtures", "setup", "toolchain", "envelope"],
       "additionalProperties": false,
       "properties": {
         "version": {"type": "integer", "const": 1},
@@ -37,6 +40,7 @@
         "externals": {"type": "array", "items": {"type": "string"}},
         "member": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
         "fixtures": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+        "setup": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
         "toolchain": {"type": "object", "additionalProperties": {"type": "string"}},
         "envelope": {"type": "object", "additionalProperties": {"type": "string"}}
       }

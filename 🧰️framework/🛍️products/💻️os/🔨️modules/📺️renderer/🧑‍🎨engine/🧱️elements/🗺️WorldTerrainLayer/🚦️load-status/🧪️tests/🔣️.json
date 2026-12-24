@@ -1,0 +1,350 @@
+{
+ "notices": [
+  {
+   "id": "engine",
+   "status": {
+    "kind": "engine"
+   },
+   "en": {
+    "progress": "Loading terrain view…",
+    "alert": ""
+   },
+   "de": {
+    "progress": "Geländeansicht wird geladen…",
+    "alert": ""
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "data",
+   "status": {
+    "kind": "failed",
+    "failure": "data"
+   },
+   "en": {
+    "progress": "",
+    "alert": "The terrain description could not be read. Reopen the terrain."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Die Geländebeschreibung konnte nicht gelesen werden. Das Gelände erneut öffnen."
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "engine-failed",
+   "status": {
+    "kind": "failed",
+    "failure": "engine"
+   },
+   "en": {
+    "progress": "",
+    "alert": "The terrain view could not be started. Try again."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Die Geländeansicht konnte nicht gestartet werden. Erneut versuchen."
+   },
+   "retry": true,
+   "cancel": false
+  },
+  {
+   "id": "grid",
+   "status": {
+    "kind": "failed",
+    "failure": "grid"
+   },
+   "en": {
+    "progress": "",
+    "alert": "The elevation grid was rejected. Check its size and values."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Das Höhenraster wurde abgelehnt. Größe und Werte prüfen."
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "source",
+   "status": {
+    "kind": "failed",
+    "failure": "source"
+   },
+   "en": {
+    "progress": "",
+    "alert": "No elevation source is configured. Create or import an elevation grid."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Keine Höhenquelle ist konfiguriert. Ein Höhenraster erstellen oder importieren."
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "loading",
+   "status": {
+    "kind": "tiles",
+    "total": 12,
+    "loaded": 3,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "Loading terrain: 3 of 12 tiles.",
+    "alert": ""
+   },
+   "de": {
+    "progress": "Gelände wird geladen: 3 von 12 Kacheln.",
+    "alert": ""
+   },
+   "retry": false,
+   "cancel": true
+  },
+  {
+   "id": "retrying",
+   "status": {
+    "kind": "tiles",
+    "total": 12,
+    "loaded": 3,
+    "failed": 0,
+    "retrying": 1,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "Loading terrain: 3 of 12 tiles. Retrying 1 tile.",
+    "alert": ""
+   },
+   "de": {
+    "progress": "Gelände wird geladen: 3 von 12 Kacheln. 1 Kachel wird erneut geladen.",
+    "alert": ""
+   },
+   "retry": true,
+   "cancel": true
+  },
+  {
+   "id": "retrying-many",
+   "status": {
+    "kind": "tiles",
+    "total": 12,
+    "loaded": 3,
+    "failed": 0,
+    "retrying": 4,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "Loading terrain: 3 of 12 tiles. Retrying 4 tiles.",
+    "alert": ""
+   },
+   "de": {
+    "progress": "Gelände wird geladen: 3 von 12 Kacheln. 4 Kacheln werden erneut geladen.",
+    "alert": ""
+   },
+   "retry": true,
+   "cancel": true
+  },
+  {
+   "id": "one-failed",
+   "status": {
+    "kind": "tiles",
+    "total": 12,
+    "loaded": 11,
+    "failed": 1,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "",
+    "alert": "1 of 12 terrain tiles could not be loaded. Retry to load them."
+   },
+   "de": {
+    "progress": "",
+    "alert": "1 von 12 Geländekacheln konnte nicht geladen werden. Zum Nachladen erneut versuchen."
+   },
+   "retry": true,
+   "cancel": false
+  },
+  {
+   "id": "failed-while-loading",
+   "status": {
+    "kind": "tiles",
+    "total": 1200,
+    "loaded": 3,
+    "failed": 2,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "Loading terrain: 3 of 1,200 tiles.",
+    "alert": "2 of 1,200 terrain tiles could not be loaded. Retry to load them."
+   },
+   "de": {
+    "progress": "Gelände wird geladen: 3 von 1.200 Kacheln.",
+    "alert": "2 von 1.200 Geländekacheln konnten nicht geladen werden. Zum Nachladen erneut versuchen."
+   },
+   "retry": true,
+   "cancel": true
+  },
+  {
+   "id": "stopped",
+   "status": {
+    "kind": "tiles",
+    "total": 12,
+    "loaded": 3,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": true,
+    "pick": false
+   },
+   "en": {
+    "progress": "Terrain loading stopped: 3 of 12 tiles.",
+    "alert": ""
+   },
+   "de": {
+    "progress": "Laden des Geländes abgebrochen: 3 von 12 Kacheln.",
+    "alert": ""
+   },
+   "retry": true,
+   "cancel": false
+  },
+  {
+   "id": "pick",
+   "status": {
+    "kind": "tiles",
+    "total": 4,
+    "loaded": 4,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": true
+   },
+   "en": {
+    "progress": "",
+    "alert": "The point under the pointer could not be read. Move the pointer and try again."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Der Punkt unter dem Zeiger konnte nicht gelesen werden. Den Zeiger bewegen und erneut versuchen."
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "complete",
+   "status": {
+    "kind": "tiles",
+    "total": 4,
+    "loaded": 4,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "",
+    "alert": ""
+   },
+   "de": {
+    "progress": "",
+    "alert": ""
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "empty",
+   "status": {
+    "kind": "tiles",
+    "total": 0,
+    "loaded": 0,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   },
+   "en": {
+    "progress": "",
+    "alert": ""
+   },
+   "de": {
+    "progress": "",
+    "alert": ""
+   },
+   "retry": false,
+   "cancel": false
+  },
+  {
+   "id": "stroke-limit",
+   "status": {
+    "kind": "tiles",
+    "total": 1,
+    "loaded": 1,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false,
+    "strokeLimited": true
+   },
+   "en": {
+    "progress": "",
+    "alert": "The brush stroke is too large. Use a smaller radius or a shorter stroke."
+   },
+   "de": {
+    "progress": "",
+    "alert": "Der Pinselstrich ist zu groß. Verwende einen kleineren Radius oder einen kürzeren Strich."
+   },
+   "retry": false,
+   "cancel": false
+  }
+ ],
+ "picks": [
+  {
+   "id": "hit",
+   "raw": "{\"sample\":[1,2],\"coordinates\":[9.7,52.3]}",
+   "result": {
+    "sample": [
+     1,
+     2
+    ],
+    "coordinates": [
+     9.7,
+     52.3
+    ]
+   }
+  },
+  {
+   "id": "miss",
+   "raw": "null",
+   "result": null
+  },
+  {
+   "id": "text",
+   "raw": "panic",
+   "invalid": true
+  },
+  {
+   "id": "empty",
+   "raw": "",
+   "invalid": true
+  },
+  {
+   "id": "short",
+   "raw": "{\"sample\":[1],\"coordinates\":[9.7,52.3]}",
+   "invalid": true
+  },
+  {
+   "id": "wrong-type",
+   "raw": "{\"sample\":[1,2],\"coordinates\":[\"9\",52.3]}",
+   "invalid": true
+  }
+ ]
+}

@@ -14,7 +14,7 @@ pub use neural_engine::Value;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use crate::editor::procedure::config::io::binary::artifact_items::{PROCEDURE_DIALECT, PROCEDURE_DOCUMENT_SCHEMA, PathRef, ProcedureDiff, ProcedureMutation, artifact_kind, seed_dictionary};
+pub use crate::editor::procedure::config::io::binary::artifact_items::{PROCEDURE_EXPORT_STDIO_KINDS, PROCEDURE_IMPORT_STDIO_KINDS, PROCEDURE_DIALECT, PROCEDURE_DOCUMENT_SCHEMA, PathRef, ProcedureDiff, ProcedureMutation, artifact_kind, seed_dictionary};
 pub use crate::editor::procedure::config::io::binary::artifact_items_2::{PROCEDURE_BODY_EDGE, PROCEDURE_SEQUENCE_EDGE, ProcedureFlowChild, ProcedureTextChild, SemioFlowMutation, flow_content_snapshot_from_path, path_from_flow_content_snapshot, procedure_body_edge_id, procedure_flow_child_handle, procedure_sequence_edge_id, procedure_snapshot_naming, procedure_text_child_handle, seed_from_text_content_snapshot, text_content_snapshot_from_seed};
 
 #[path = "."]

@@ -1,0 +1,112 @@
+{
+  "notes": {
+    "🏠️box": [
+      [
+        "space-no-air-change",
+        "sp"
+      ],
+      [
+        "surface-unrated-uncovered",
+        "sp/c1"
+      ]
+    ],
+    "🏘️zoning": [
+      [
+        "space-no-air-change",
+        "sp-a"
+      ],
+      [
+        "space-no-air-change",
+        "sp-b"
+      ],
+      [
+        "surface-unrated-uncovered",
+        "sp-a/c1"
+      ],
+      [
+        "surface-unrated-uncovered",
+        "sp-b/c1"
+      ]
+    ],
+    "🧱️stack": [
+      [
+        "space-no-air-change",
+        "sp-0"
+      ],
+      [
+        "space-no-air-change",
+        "sp-1"
+      ],
+      [
+        "space-no-air-change",
+        "sp-b"
+      ]
+    ],
+    "🏠️house": [
+      [
+        "space-no-air-change",
+        "sp-a1"
+      ],
+      [
+        "space-no-air-change",
+        "sp-b1"
+      ],
+      [
+        "space-no-air-change",
+        "sp-b2"
+      ],
+      [
+        "space-no-air-change",
+        "sp-g1"
+      ],
+      [
+        "space-no-air-change",
+        "sp-g2"
+      ],
+      [
+        "space-no-air-change",
+        "sp-g3"
+      ],
+      [
+        "space-no-air-change",
+        "sp-g4"
+      ],
+      [
+        "space-no-air-change",
+        "sp-g5"
+      ],
+      [
+        "space-no-air-change",
+        "sp-u1"
+      ],
+      [
+        "space-no-air-change",
+        "sp-u2"
+      ],
+      [
+        "space-no-air-change",
+        "sp-u3"
+      ],
+      [
+        "space-no-air-change",
+        "sp-u4"
+      ]
+    ]
+  },
+  "layerlessRoof": {
+    "roofType": "rt",
+    "code": "type-unrated-no-layers",
+    "kind": "roof",
+    "name": "Flat roof"
+  },
+  "visibleTransmittance": {
+    "windowType": "win",
+    "value": 0.8,
+    "element": "<Transmittance unit=\"Fraction\" type=\"Visible\" surfaceType=\"Both\">0.8</Transmittance>"
+  },
+  "airChangeRate": {
+    "space": "sp",
+    "value": 0.15,
+    "element": "<AirChangesPerHour>0.15</AirChangesPerHour>"
+  }
+}

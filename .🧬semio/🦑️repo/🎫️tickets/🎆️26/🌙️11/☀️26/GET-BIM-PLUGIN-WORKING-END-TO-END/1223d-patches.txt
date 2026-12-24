@@ -1,0 +1,20 @@
+# Framework patches of 1223d, in the order they were applied to ~/.frz/bim (paths relative to this folder). make-1223d.py reads it on every run;
+# a patch listed here that is not in ~/.frz/bim is reported and left out. 0a-hub-batches is deliberately not listed: the base cuts batches itself.
+view-copy-1223.patch
+host-input-group-label-empty-state-1223-snapshot-66865e6e7f55.patch
+1223e/0b-document-extent-frozen-1223.patch
+1223e/0c-local-catalog-size-guard-frozen-1223.patch
+1223e/0d-host-input-document-limits-frozen-1223.patch
+1223e/0e-host-input-reopen-history-limit-frozen-1223.patch
+live-base/hole-bridge-frozen-1223.patch
+live-base/hole-exact-frozen-1223.patch
+live-base/history-id-check-frozen-1223.patch
+live-base/outlines-first-1223.patch
+1223d-scene-room-frozen.patch
+1223d-scene-room-tool-run-dependency-frozen.patch
+1223d-crash-late-result-page.patch
+1223d-scene-room-reconciler-law.patch
+1223d-presence-overtaken.patch
+1223d-cold-retire-two-reads.patch
+1223d-cold-retire-full-claims.patch
+1223d-window-chrome-shared-border.patch

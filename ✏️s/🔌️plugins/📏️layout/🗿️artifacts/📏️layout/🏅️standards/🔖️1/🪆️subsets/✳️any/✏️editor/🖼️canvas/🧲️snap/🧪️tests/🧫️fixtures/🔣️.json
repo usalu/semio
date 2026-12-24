@@ -1,0 +1,26 @@
+{
+  "page": {"width": 600, "height": 800, "margins": {"top": 40, "right": 40, "bottom": 40, "left": 40}, "columns": {"count": 2, "gutter": 20}, "guides": [{"x": 0, "y": 333, "w": 600, "h": 0}], "baseline": {"grid": 24, "offset": 7, "snap": true}},
+  "frames": [
+    {"id": "a", "x": 100, "y": 100, "w": 60, "h": 40},
+    {"id": "b", "x": 200, "y": 100, "w": 60, "h": 40},
+    {"id": "moving", "x": 420, "y": 600, "w": 50, "h": 30},
+    {"id": "gone", "x": 450, "y": 200, "w": 70, "h": 30, "visible": false},
+    {"id": "s1", "x": 360, "y": 450, "w": 20, "h": 40},
+    {"id": "s2", "x": 400, "y": 450, "w": 20, "h": 40}
+  ],
+  "exclude": ["moving"],
+  "cases": [
+    {"name": "the left edge catches the page edge", "box": [3, 617, 50, 4], "zoom": 1, "delta": [-3, null]},
+    {"name": "the centre catches the page centre", "box": [273, 617, 50, 4], "zoom": 1, "delta": [2, null]},
+    {"name": "the left edge catches the margin", "box": [44, 617, 50, 4], "zoom": 1, "delta": [-4, null]},
+    {"name": "the right edge catches the first column", "box": [245, 617, 41, 4], "zoom": 1, "delta": [4, null]},
+    {"name": "the left edge catches the second column", "box": [313, 617, 50, 4], "zoom": 1, "delta": [-3, null]},
+    {"name": "the top edge catches a guide", "box": [460, 336, 40, 20], "zoom": 1, "delta": [null, -3]},
+    {"name": "the top edge catches a baseline", "box": [460, 508, 40, 40], "zoom": 1, "delta": [null, 3]},
+    {"name": "the left edge catches another frame's edge", "box": [164, 617, 50, 4], "zoom": 1, "delta": [-4, null]},
+    {"name": "the centre catches another frame's centre", "box": [112, 617, 40, 4], "zoom": 1, "delta": [-2, null]},
+    {"name": "the tolerance is in screen pixels", "box": [3, 617, 50, 4], "zoom": 4, "delta": [null, null]},
+    {"name": "hidden frames are no candidates", "box": [521, 470, 30, 4], "zoom": 4, "delta": [null, 0]},
+    {"name": "equal spacing continues the gap of two frames", "box": [443, 450, 24, 24], "zoom": 1, "delta": [-3, 0], "spacing": true}
+  ]
+}

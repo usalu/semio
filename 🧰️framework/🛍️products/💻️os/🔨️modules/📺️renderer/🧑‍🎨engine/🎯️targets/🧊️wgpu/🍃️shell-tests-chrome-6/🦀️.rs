@@ -48,7 +48,8 @@ use semio_renderer_wgpu_shell_view_overlays::{AgentApprovalPaintOp, OverlaysView
 use semio_renderer_wgpu_shell_view_paint::{RetainedChromeGroupStep, TRANSIENT_NOTICE_TOP_GAP, chrome_text_step, transient_notice_close_rect, transient_notice_tone};
 use semio_renderer_wgpu_shell_view_panels::{PanelsViewCtx, TRANSIENT_NOTICE_STATUS_ID};
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
-use semio_renderer_wgpu_shell_window_actions::{SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, ShellSettleVerdict, WindowActionsCtx, delete_custom_theme, save_custom_theme_document, tutorial_apply_ui_snapshot};
+use semio_renderer_wgpu_shell_window_actions::{SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, ShellSettleVerdict, WindowActionsCtx, delete_custom_theme, tutorial_apply_ui_snapshot};
+use semio_renderer_wgpu_shell_commands::save_custom_theme_document;
 use semio_renderer_wgpu_test_support::shell_source;
 use semio_ui_declaration::ui::{UiControlNode, UiNode, UiSelectNode, UiTreeItemNode};
 use semio_ui_draw_contract::{DrawList, IconAtlas};

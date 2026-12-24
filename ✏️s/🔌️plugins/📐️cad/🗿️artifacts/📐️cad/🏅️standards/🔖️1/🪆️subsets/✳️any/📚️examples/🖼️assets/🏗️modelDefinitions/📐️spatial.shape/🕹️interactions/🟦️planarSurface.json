@@ -1,0 +1,605 @@
+{
+  "schema": "spatial.interaction",
+  "id": "surface.planar",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Planar Surface",
+      "de": "Ebene Fläche"
+    },
+    "reuse": {
+      "en": "Planar Surface",
+      "de": "Ebene Fläche"
+    }
+  },
+  "key": "ps",
+  "produces": {
+    "typology": "spatial.shape.surface.planar"
+  },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "eitherCurves",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "curves"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "curves"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesCurves",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherCurves"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "curves"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_curves",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherCurves"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "curves"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_curves",
+        "selection": {
+          "accept": [
+            "wire"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick closed planar curves, then press Enter; inner curves become holes",
+              "de": "Geschlossene ebene Kurven wählen, dann Enter drücken; innere Kurven werden zu Löchern"
+            },
+            "reuse": {
+              "en": "Pick closed planar curves, then press Enter; inner curves become holes",
+              "de": "Geschlossene ebene Kurven wählen, dann Enter drücken; innere Kurven werden zu Löchern"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "curves"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "create",
+                "guard": "has_curves",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "create",
+                "guard": "has_curves",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "create",
+        "on": [
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Create",
+                    "de": "Erzeugen"
+                  },
+                  "reuse": {
+                    "en": "Create",
+                    "de": "Erzeugen"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed"
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_curves",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_curves",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick closed planar curves, then press Enter; inner curves become holes",
+                "de": "Geschlossene ebene Kurven wählen, dann Enter drücken; innere Kurven werden zu Löchern"
+              },
+              "reuse": {
+                "en": "Pick closed planar curves, then press Enter; inner curves become holes",
+                "de": "Geschlossene ebene Kurven wählen, dann Enter drücken; innere Kurven werden zu Löchern"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "curves-picked",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCurves"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherCurves"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "create",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Press Enter to create the surface",
+                "de": "Mit Enter die Fläche erzeugen"
+              },
+              "reuse": {
+                "en": "Press Enter to create the surface",
+                "de": "Mit Enter die Fläche erzeugen"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "boundary",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesCurves"
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "surface.planar",
+      "params": {
+        "curves": {
+          "kind": "definition",
+          "name": "seriesCurves"
+        }
+      }
+    }
+  }
+}

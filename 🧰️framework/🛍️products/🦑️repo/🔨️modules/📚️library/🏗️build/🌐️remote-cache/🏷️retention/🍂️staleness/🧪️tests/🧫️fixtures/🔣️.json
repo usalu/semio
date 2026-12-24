@@ -1912,5 +1912,62 @@
     "m-other-toolchain": "stale:toolchain"
    }
   }
+ ],
+ "memo": [
+  {
+   "name": "at the bound the least recently asked path leaves first and is hashed again when asked",
+   "rows": 2,
+   "asks": [
+    "a",
+    "b",
+    "a",
+    "c",
+    "b"
+   ],
+   "removed": [],
+   "hashed": 4,
+   "kept": [
+    "c",
+    "b"
+   ]
+  },
+  {
+   "name": "a path asked again stays although it was added first",
+   "rows": 2,
+   "asks": [
+    "a",
+    "b",
+    "a",
+    "c",
+    "a"
+   ],
+   "removed": [],
+   "hashed": 3,
+   "kept": [
+    "c",
+    "a"
+   ]
+  },
+  {
+   "name": "a path whose file is gone leaves at once and frees its row",
+   "rows": 3,
+   "asks": [
+    "a",
+    "b",
+    "c",
+    "b"
+   ],
+   "removed": [
+    [
+     3,
+     "b"
+    ]
+   ],
+   "hashed": 3,
+   "kept": [
+    "a",
+    "c"
+   ]
+  }
  ]
 }

@@ -44,7 +44,7 @@ export type CasHolderEvictionV1=Readonly<{holders:number;entries:number;heldBlob
 /** 🔒️ Who holds the collection lock of a store and how long ago it last made progress. */
 export type CasLockHolderV1=Readonly<{pid:number;beatMs:number;role?:string}>;
 /** 🧾️ What a collection did; `locked` is a collection that found another one running, `lockless` one that ran without the lock because the disk was too full to create it. */
-export type CasCollectionV1=Readonly<{status:"idle"|"collected"|"locked";partial:boolean;dryRun:boolean;scanned:number;evicted:number;freedBytes:number;busy:number;skipped:number;totals:CasPlanTotalsV1;byReason:Readonly<Record<CasReasonV1,number>>;graphClosureBytes?:number;holders?:CasHolderEvictionV1;unreferencedOnly?:true;lockless?:true;lockedBy?:CasLockHolderV1;partition?:CasCollectedPartitionV1}>;
+export type CasCollectionV1=Readonly<{status:"idle"|"collected"|"locked";partial:boolean;dryRun:boolean;scanned:number;evicted:number;freedBytes:number;busy:number;skipped:number;totals:CasPlanTotalsV1;byReason:Readonly<Record<CasReasonV1,number>>;graphClosureBytes?:number;holders?:CasHolderEvictionV1;unreferencedOnly?:true;lockless?:true;lockedBy?:CasLockHolderV1;partition?:CasCollectedPartitionV1;classes?:CasCensusV1["classes"]}>;
 
 const reconciledAt=new Map<string,number>();
 const STORE="store",zero:CasPlanTotalsV1={totalBytes:0,protectedBytes:0,candidateBytes:0,plannedBytes:0,keptBytes:0,shortfallBytes:0,capShortfallBytes:0,partitionShortfallBytes:0,needBytes:0};
@@ -226,6 +226,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   const bounds=[{id:STORE,capBytes:null,maxAgeMs:null},...(options.areas??[]).map(area=>{const row=policy.areas.find(candidate=>candidate.id===area.id);return{id:area.id,capBytes:row?.capBytes??null,maxAgeMs:row?.maxAgeMs??null};})];
   const planner=createCasPlannerV1({policy,incremental:options.incremental===true,areas:bounds,externalBytes:options.externalBytes??0,nowMs:started,partitionNeedBytes:partitionNeed,unreferencedOnly:options.unreferencedOnly,unreferencedStepBytes:options.unreferencedStepBytes});
   let pins=await readCasPinsV1(options.root,started),transients=await readCasTransientsV1(options.root);
+  const classes=emptyClassesV1(),tally=(entry:Entry,sign:1|-1):void=>{if(entry.kind===undefined)return;const row=classes[entry.kind];row.objects+=sign;row.bytes+=sign*entry.size;};
   const scannedEntries:CensusRowV1[]=[];if(options.shards===undefined)resetCasHeldCacheV1();let held:CasHeldV1=await readCasHeldV1(options.root,started,signal);if(!options.dryRun&&!lock.lockless&&options.unreferencedOnly!==true&&!(started-(reconciledAt.get(options.root)??Number.NEGATIVE_INFINITY)<policy.holderRenewMs)){await reconcileCasKeepersV1(options.root,policy,held,signal).catch(()=>undefined);reconciledAt.set(options.root,started);}const heldBlobs=new Map<string,CasHolderPlanBlobV1&{access:number}>();
   const streaming=options.unreferencedOnly===true&&options.dryRun!==true&&(options.unreferencedStepBytes??Number.POSITIVE_INFINITY)===Number.POSITIVE_INFINITY&&(options.areas??[]).length===0,streamed:Entry[]=[],removedHashes:string[]=[];let streamedShard:string|undefined;
   let drainPins:ReadonlyMap<string,string>|undefined,drainPinStamp:number|undefined;
@@ -238,14 +239,14 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
     const hash=row.hash!,fresh=Math.max((await lstat(row.path).catch(()=>undefined))?.mtimeMs??-1,(row.shard===undefined?undefined:views.get(row.shard))?.latest(hash)??0);
     if(fresh<0)continue;
     if((transientsNow.get(hash)??0)>now()||fresh>row.access||fresh>=started||pinsNow.has(hash)){skipped++;continue;}
-    try{await unlink(row.path);evicted++;freed+=row.size;used-=row.size;byReason[row.expired===true?"age":"host"]++;removedHashes.push(hash);}
+    try{await unlink(row.path);evicted++;freed+=row.size;used-=row.size;byReason[row.expired===true?"age":"host"]++;tally(row,-1);removedHashes.push(hash);}
     catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")continue;if(code==="EBUSY"||code==="EPERM"||code==="EACCES"){busy++;continue;}throw error;}
    }
    if(!signal?.aborted)await report("evict");
   };
   try{
    for await(const entry of entries(options,policy,pins,started,views,transients,held.digests)){
-    planner.add(entry.area,entry.access,entry.size,entry.protectedEntry,entry.expired);scanned++;used+=entry.size;if(entry.kind!==undefined&&entry.hash!==undefined)scannedEntries.push({hash:entry.hash,size:entry.size,kind:entry.kind});
+    planner.add(entry.area,entry.access,entry.size,entry.protectedEntry,entry.expired);scanned++;used+=entry.size;tally(entry,1);if(entry.kind!==undefined&&entry.hash!==undefined)scannedEntries.push({hash:entry.hash,size:entry.size,kind:entry.kind});
     if(entry.held&&entry.hash!==undefined)heldBlobs.set(entry.hash,{size:entry.size,access:entry.access,freeable:entry.freeable===true});
     if(entry.area===CAS_GRAPH_CLOSURE_AREA_V1)graphClosureBytes+=entry.size;
     if(streaming&&!entry.protectedEntry&&entry.hash!==undefined){if(entry.shard!==streamedShard){await drain();streamedShard=entry.shard;}streamed.push(entry);}
@@ -254,13 +255,13 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   }catch(error){if(signal?.aborted){partial=true;}else throw error;}
   if(streaming)await drain();
   const plan=partial?undefined:planner.finish();
-  if(!plan)return{status:"collected",partial:true,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals:zero,byReason,...lockless,...partition?{partition}:{}};
+  if(!plan)return{status:"collected",partial:true,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals:zero,byReason,classes,...lockless,...partition?{partition}:{}};
   const totals=plan.totals,graphClosures=graphClosureBytes>0?{graphClosureBytes}:{};
   const census=partial||options.dryRun||options.shards!==undefined?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
   const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs,pinnedUnitEntriesV1(held,now()).size):undefined;
   if(totals.plannedBytes<=0&&!heldNeed){
    await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-(options.externalBytes??0));if(census)await writeCasCensusV1(options.root,census);
-   return{status:"idle",partial:false,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
+   return{status:"idle",partial:false,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,classes,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
   }
   const evaluator=plan.evaluator();if(totals.plannedBytes>0)held=await readCasHeldV1(options.root,now(),signal);pins=await readCasPinsV1(options.root,now());let transientStamp=await stampCasTransientsV1(options.root);transients=await readCasTransientsV1(options.root);let currentShard:string|undefined,view:CasShardViewV1|undefined,pinStamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;
   const refreshPins=async():Promise<void>=>{const stamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;if(stamp!==pinStamp){pinStamp=stamp;pins=await readCasPinsV1(options.root,now());}};
@@ -276,7 +277,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
      if(fresh<0)continue;
      if(entry.hash!==undefined&&(transients.get(entry.hash)??0)>now()){skipped++;continue;}
      if(fresh>entry.access||fresh>=started||((entry.hash??entry.pin)!==undefined&&pins.has((entry.hash??entry.pin)!))){skipped++;continue;}
-     try{await unlink(entry.path);evicted++;freed+=entry.size;used-=entry.size;byReason[reason]++;if(census&&entry.hash!==undefined)forgetCensusV1(census,counted,entry.hash);}
+     try{await unlink(entry.path);evicted++;freed+=entry.size;used-=entry.size;byReason[reason]++;tally(entry,-1);if(census&&entry.hash!==undefined)forgetCensusV1(census,counted,entry.hash);}
      catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")continue;if(code==="EBUSY"||code==="EPERM"||code==="EACCES"){busy++;continue;}throw error;}
     }
     await report("evict");
@@ -285,7 +286,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
     if(entry.shard!==currentShard){await flush();currentShard=entry.shard;await refreshPins();{const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}view=entry.shard?views.get(entry.shard):undefined;}
     const reason=entry.protectedEntry?null:evaluator.decide(entry.area,entry.access,entry.size,entry.expired);
     if(options.dryRun){
-     if(reason!==null){evicted++;freed+=entry.size;byReason[reason]++;}
+     if(reason!==null){evicted++;freed+=entry.size;byReason[reason]++;tally(entry,-1);}
      if(++reviewed%policy.checkEvery===0)await report("evict");
      continue;
     }
@@ -298,11 +299,11 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   }catch(error){if(signal?.aborted)partial=true;else throw error;}
   if(!partial&&heldNeed)try{
    const row=await evictHolders(options,policy,held,heldBlobs,totals.capShortfallBytes,now);
-   holders=row;evicted+=row.evictedBlobs;freed+=row.freedBytes;used-=row.freedBytes;
+   holders=row;classes.held.objects=Math.max(0,classes.held.objects-row.evictedBlobs);classes.held.bytes=Math.max(0,classes.held.bytes-row.freedBytes);evicted+=row.evictedBlobs;freed+=row.freedBytes;used-=row.freedBytes;
   }catch(error){if(signal?.aborted)partial=true;else throw error;}
   if(!partial&&!options.dryRun){await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(used);if(census&&!holders?.evictedBlobs)await writeCasCensusV1(options.root,census);}
   await options.progress?.({stage:"evict",entries:scanned+reviewed,usedBytes:used,freedBytes:freed});
-  return{status:"collected",partial,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
+  return{status:"collected",partial,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,classes,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
  }finally{await release();}
 }
 
@@ -371,8 +372,10 @@ export type CasCensusV1=Readonly<{version:1;atMs:number;objects:number;bytes:num
 export type CensusRowV1={hash:string;size:number;kind:CasObjectClassV1};
 const CAS_OBJECT_CLASSES_V1:readonly CasObjectClassV1[]=["pinned","held","leased","linked","expired","young","unreferenced"];
 
+const emptyClassesV1=():CasCensusV1["classes"]=>Object.fromEntries(CAS_OBJECT_CLASSES_V1.map(kind=>[kind,{objects:0,bytes:0}])) as CasCensusV1["classes"];
+
 function censusOf(rows:readonly CensusRowV1[],pins:ReadonlyMap<string,string>,held:CasHeldV1,atMs:number):CasCensusV1{
- const classes=Object.fromEntries(CAS_OBJECT_CLASSES_V1.map(kind=>[kind,{objects:0,bytes:0}])) as CasCensusV1["classes"],holders=new Map<string,CasCensusV1["holders"][number]>();
+ const classes=emptyClassesV1(),holders=new Map<string,CasCensusV1["holders"][number]>();
  for(const holder of held.holders)holders.set(holder.holder,{kind:"unit-cache",holder:holder.holder,label:holder.root,entries:held.entries.filter(entry=>entry.holder===holder.holder).length,objects:0,bytes:0});
  let objects=0,bytes=0;
  for(const row of rows){

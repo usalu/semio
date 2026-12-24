@@ -90,5 +90,30 @@
     "0000000000000000000000000000000000000000000000000000000000000000:5b,0000000000000000000000000000000000000000000000000000000000000000:2x3",
     "000000000000000000000000000000000000000000000000000000000000000:5b",
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:5b"
+  ],
+  "urls": [
+    {
+      "url": "semio-blob:abababababababababababababababababababababababababababababababab:1b",
+      "file": {
+        "root": "abababababababababababababababababababababababababababababababab",
+        "byteSize": 1
+      }
+    },
+    {
+      "url": "semio-blob:abababababababababababababababababababababababababababababababab:40000000b",
+      "file": {
+        "root": "abababababababababababababababababababababababababababababababab",
+        "byteSize": 40000000
+      }
+    }
+  ],
+  "refusedUrls": [
+    "https://example.com/a.glb",
+    "data:model/gltf-binary;base64,Z2xURg==",
+    "semio-blob:",
+    "semio-blob:abababababababababababababababababababababababababababababababab:0b",
+    "semio-blob:abababababababababababababababababababababababababababababababab:4x4",
+    "semio-blob:abababababababababababababababababababababababababababababababab:1073741825b",
+    "semio-blob:abababababababababababababababababababababababababababababababab:1b cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd:1b"
   ]
 }

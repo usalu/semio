@@ -18,8 +18,8 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 export const STAGE_RUN_PROTOCOL_V1=Object.freeze({...schema.definitions.Protocol.const});
 /** 🔤️ The language of the texts of a run. */
 export type StageRunLanguageV1="en"|"de";
-/** 🎬️ The four commands of `repo stage`. */
-export type StageRunCommandV1="test"|"typecheck"|"lock"|"cargo";
+/** 🎬️ The commands of `repo stage`. */
+export type StageRunCommandV1="test"|"typecheck"|"lock"|"cargo"|"quickcheck";
 /** 🧾️ The verdict of a run: a result of the land check, named by the command that ran. */
 export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;overlay:string;status:"passed"|"failed"|"unverified"|"cancelled";seconds:number;lines:readonly string[]}>;
 /** 🔌️ The seams of a run; tests replace them, the defaults are the land gates. */

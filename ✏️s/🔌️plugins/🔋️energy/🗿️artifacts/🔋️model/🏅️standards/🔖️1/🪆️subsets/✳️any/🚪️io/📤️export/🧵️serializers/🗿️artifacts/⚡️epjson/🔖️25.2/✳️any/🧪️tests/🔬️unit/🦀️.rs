@@ -223,5 +223,5 @@ async fn a_time_series_schedule_is_reported_rather_than_dropped() {
     let mut model = case("600");
     model.schedules.time_series.push(crate::schedule::TimeSeriesSchedule { id: ScheduleId(99), values: vec![1.0, 2.0], timestep_seconds: 3600 });
     let (_, diagnostics) = encode_model_with_diagnostics(&model);
-    assert!(diagnostics.iter().any(|diagnostic| diagnostic.code == "epjson.schedule.time-series-unsupported"), "expected a structured refusal, got {diagnostics:?}");
+    assert!(diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.schedule.time-series-unsupported"), "expected a structured refusal, got {diagnostics:?}");
 }

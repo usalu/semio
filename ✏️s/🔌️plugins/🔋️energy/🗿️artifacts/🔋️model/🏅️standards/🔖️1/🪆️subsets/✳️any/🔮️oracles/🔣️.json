@@ -4499,6 +4499,66 @@
           ]
         },
         {
+          "mutationId": "create-glazing-material",
+          "sourceMutationDirectoryName": "🧊️create-glazing",
+          "mutationDirectoryName": "🧊️create-glazing",
+          "scenarios": [
+            {
+              "id": "create-glazing-material-applies",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "create-glazing-material-refuses",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-glazing-material",
+          "sourceMutationDirectoryName": "🫗️delete-glazing",
+          "mutationDirectoryName": "🫗️delete-glazing",
+          "scenarios": [
+            {
+              "id": "delete-glazing-material-applies",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "delete-glazing-material-refuses",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-gas-material",
+          "sourceMutationDirectoryName": "🫧️create-gas",
+          "mutationDirectoryName": "🫧️create-gas",
+          "scenarios": [
+            {
+              "id": "create-gas-material-applies",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "create-gas-material-refuses",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-gas-material",
+          "sourceMutationDirectoryName": "💨️delete-gas",
+          "mutationDirectoryName": "💨️delete-gas",
+          "scenarios": [
+            {
+              "id": "delete-gas-material-applies",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "delete-gas-material-refuses",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
           "mutationId": "change-material-roughness",
           "sourceMutationDirectoryName": "🗻️change-roughness",
           "mutationDirectoryName": "🗻️change-roughness",
@@ -4916,6 +4976,10 @@
         "change-gas-material-thickness",
         "change-gas-material-gas",
         "rename-gas-material",
+        "create-glazing-material",
+        "delete-glazing-material",
+        "create-gas-material",
+        "delete-gas-material",
         "change-material-roughness",
         "change-glazing-material-solar-reflectance-front",
         "change-glazing-material-solar-reflectance-back",
@@ -11046,6 +11110,90 @@
             "operation": "rename-gas-material",
             "bridgeVersion": 1,
             "variant": "RenameGasMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-glazing-material",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-glazing-material",
+            "bridgeVersion": 1,
+            "variant": "CreateGlazingMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-glazing-material",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-glazing-material",
+            "bridgeVersion": 1,
+            "variant": "DeleteGlazingMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-gas-material",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-gas-material",
+            "bridgeVersion": 1,
+            "variant": "CreateGasMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-gas-material",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-gas-material",
+            "bridgeVersion": 1,
+            "variant": "DeleteGasMaterial"
           },
           "oracleRequirements": [
             {

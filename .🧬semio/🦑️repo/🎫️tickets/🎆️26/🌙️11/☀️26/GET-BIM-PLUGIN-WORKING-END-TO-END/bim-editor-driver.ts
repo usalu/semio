@@ -3,8 +3,10 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { listenTo, type Heard } from "./bim-evidence.ts";
 import { installProbe, messageBytes } from "./bim-editor-speed.ts";
 import { HOUSE, calibrate, shownNumber, type Box, type Counts, type Effort, type Point } from "./bim-model-from-scratch-plan.ts";
+import { holdCamera } from "./bim-hold-camera.ts";
 
 export const WINDOWS = { plan: "bim-edit-plan", world: "bim-edit-world", section: "bim-edit-section", sheet: "bim-edit-sheet", schedule: "bim-edit-schedule" } as const;
 export type Window = keyof typeof WINDOWS;
@@ -21,7 +23,6 @@ export const WORDS = {
   outliner: ["Outliner", "Struktur"],
   building: ["Building", "Gebäude"],
   storey: ["Storey", "Geschoss"],
-  createWallType: ["Create Wall type", "Wandtyp anlegen"],
   createSlabType: ["Create Slab type", "Deckentyp anlegen"],
   showEverything: ["Show everything again", "Wieder alles anzeigen"],
   endpoint: ["Endpoint", "Endpunkt"],
@@ -34,7 +35,7 @@ export type Locator = any;
 export type Driver = ReturnType<typeof createDriver>;
 
 /** 🚀️ Starts the repository's browser with one page of the editor's size, with the message probe installed. */
-export async function launchEditorPage(language: Language = "en"): Promise<{ browser: { close(): Promise<void> }; page: Page; errors: string[] }> {
+export async function launchEditorPage(language: Language = "en"): Promise<{ browser: { close(): Promise<void> }; page: Page; errors: string[]; heard: Heard }> {
   const workspace = process.cwd();
   const load = (path: string) => import(pathToFileURL(resolve(workspace, path)).href);
   const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
@@ -44,8 +45,10 @@ export async function launchEditorPage(language: Language = "en"): Promise<{ bro
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, locale: language === "de" ? "de-DE" : "en-US", acceptDownloads: true });
   const errors: string[] = [];
   page.on("pageerror", (error: Error) => errors.push(error.message));
+  const heard = listenTo(page);
   await page.addInitScript(`(${installProbe})(${messageBytes}, false)`);
-  return { browser, page, errors };
+  if (process.env.BIM_HOLD_CAMERA === "1") await holdCamera(page);
+  return { browser, page, errors, heard };
 }
 
 export function createDriver(page: Page, url: string, out: string, language: Language = "en") {
@@ -56,7 +59,8 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const begin = () => { effort = { clicks: 0, keys: 0, wheel: 0 }; notes = []; };
   const note = (text: string) => { notes.push(text); };
   const expect = (holds: boolean, text: string) => { if (!holds) notes.push(text); };
-  const settle = (ms = 800) => page.waitForTimeout(ms);
+  const pace = Number(process.env.BIM_PACE ?? 1);
+  const settle = (ms = 800) => page.waitForTimeout(ms * pace);
   const click = async (target: Locator | Point) => {
     effort.clicks += 1;
     if (Array.isArray(target)) await page.mouse.click(target[0], target[1]);
@@ -98,7 +102,7 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     await settle(600);
   };
   const press = async (key: string) => { effort.keys += 1; await page.keyboard.press(key); };
-  const type = async (text: string) => { effort.keys += text.length; await page.keyboard.type(text); };
+  const type = async (text: string) => { effort.keys += text.length; await page.keyboard.type(text, pace > 1 ? { delay: 60 * pace } : undefined); if (pace > 1) await settle(300); };
   const undo = async (times = 1) => { for (let index = 0; index < times; index += 1) await press("ControlOrMeta+z"); await settle(1500); };
   const visible = (locator: Locator): Promise<boolean> => locator.first().isVisible().catch(() => false);
   const surface = (window: Window): Locator => page.locator(`[data-surface-id^="window:"][data-surface-id$='"${WINDOWS[window]}"]']`).first();
@@ -108,23 +112,32 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const tab = (window: Window): Locator => page.locator(`[data-slot="mode-dock-tab"][data-window-id="${WINDOWS[window]}"] [role="tab"]`).first();
   const show = async (window: Window) => {
     if (!(await visible(surface(window))) && (await tab(window).count()) > 0) await click(tab(window));
+    if (window === "sheet" && !(await visible(surface(window)))) {
+      await click(byId("ui.menuBar.window"));
+      await click(page.getByRole("menuitem", { name: /(^|\s)(Sheet|Blatt|Plan sheet|Planblatt)(\s|$)/u }).first());
+      await settle(1500);
+    }
     await surface(window).waitFor({ state: "visible", timeout: 30000 });
   };
   const idle = async () => { await press("Escape"); await press("Escape"); };
   const panel = async (name: string, group?: string) => {
-    const found = page.getByRole("tab", { name, exact: true }).or(page.getByText(name, { exact: true })).first();
-    if (!(await visible(found)) && group) await click(page.getByText(group, { exact: true }).first());
-    await click(found);
+    const shown = (text: string) => page.getByRole("tab", { name: text, exact: true }).or(page.locator('[data-slot="panel-tab-button"]').filter({ hasText: new RegExp(`^${text}$`, "u") })).locator("visible=true").first();
+    const found = shown(name);
+    if (!(await visible(found)) && group) { await click(shown(group)); await settle(400);  if (!(await visible(found))) return; }
+    if ((await found.getAttribute("aria-selected")) !== "true") await click(found);
     await settle(400);
   };
   const properties = async () => {
     if (await visible(page.locator('[data-ui-node-key^="bim-properties."], [id*="/bim-properties."]').first())) return;
     await panel(word("properties"), word("inspection"));
   };
+  /** 🔢️ The number of elements by kind from the summary in Properties, which shows only while nothing is selected; a selection (a new element is selected) is dropped first, outside the author's effort. */
   const counts = async (): Promise<Counts> => {
     await idle();
     await properties();
     await settle();
+    const summary = page.locator('[data-ui-node-key^="bim-properties.summary."], [id*="/bim-properties.summary."]').first();
+    if (!(await visible(summary))) { const held = effort; effort = { ...effort }; await page.mouse.click(...(await within("plan", 0.96, 0.2))); await settle(1000); effort = held; }
     const rows: (readonly [string, string])[] = await page.locator('[data-ui-node-key^="bim-properties.summary."], [id*="/bim-properties.summary."]').evaluateAll((elements: HTMLElement[]) => elements.map((element) => [(element.getAttribute("data-ui-node-key") ?? element.id).split("bim-properties.summary.")[1]!.split("/")[0]!, element.innerText] as const));
     return Object.fromEntries(rows.filter(([kind]) => kind !== "empty" && kind !== "schema").map(([kind, text]) => [kind.split(".")[0]!, shownNumber(text.split("\n").at(-1) ?? "") ?? 0]));
   };
@@ -132,6 +145,20 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     const row = node(`bim-properties.inferred.${key}`);
     await row.waitFor({ state: "attached", timeout: 30000 });
     return shownNumber((await row.innerText()).split("\n").at(-1) ?? "");
+  };
+  /** 🎯️ Picks the element that has the inferred value `key` at a page point; a press that hits something else is noted and repeated up to 4 pixels around it. */
+  const pickWith = async (key: string, [x, y]: Point) => {
+    for (const [dx, dy] of [[0, 0], [0, 2], [0, -2], [2, 0], [-2, 0], [0, 4], [0, -4], [4, 0], [-4, 0]] as const) {
+      await idle();
+      await click([x + dx, y + dy]);
+      await settle(900);
+      await properties();
+      if (await node(`bim-properties.inferred.${key}`).waitFor({ state: "attached", timeout: 2500 }).then(() => true, () => false)) {
+        if (dx || dy) note(`a press at the drawn element picked something else, ${Math.abs(dx + dy)} px beside it picked it`);
+        return;
+      }
+    }
+    throw new Error(`no press around ${Math.round(x)}, ${Math.round(y)} picks an element with ${key}`);
   };
   const selectedCount = async (): Promise<number> => {
     await properties();
@@ -162,8 +189,10 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       const input = page.locator(`[id$=".${id}.arg.${argument}.input"], [id$=".${id}-${argument}"]`).first();
       if (!(await input.count())) { note(`${id} has no visible field for ${argument}`); continue; }
       await click(input);
+      await settle(400);
       const option = page.getByRole("option", { name: value, exact: true }).first();
-      if (await visible(option)) await click(option);
+      if (await option.count()) await click(option);
+      else if (await visible(page.getByRole("listbox").first())) { await press("Escape"); note(`${id} offers no ${value} for ${argument}`); return; }
       else { await press("ControlOrMeta+a"); await type(value); await press("Tab"); }
     }
     const execute = page.locator(`[id$=".${id}.execute"], [id$=".${id}-execute"]`).first();
@@ -180,8 +209,13 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   };
   const enter = async (line: string, window: Window = "plan") => {
     const field = page.locator('[data-slot="window-search-body"] input:visible').first();
-    if (!(await visible(field))) await click(byId(`framework.window.${camel[window]}.search.toggle`));
-    await click(field);
+    for (let tries = 0; tries < 4; tries += 1) {
+      await field.waitFor({ state: "visible", timeout: 1500 }).catch(() => undefined);
+      if (!(await visible(field))) { await click(byId(`framework.window.${camel[window]}.search.toggle`)); await settle(500); }
+      effort.clicks += 1;
+      if (await field.click({ timeout: 2500 }).then(() => true, () => false)) break;
+      if (tries === 3) throw new Error("the entry field cannot be reached");
+    }
     await type(line);
     await press("Enter");
     await settle();
@@ -205,9 +239,9 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     await page.mouse.move(...(await within(window, 0.01, 0.99)));
     return underPointer(window);
   };
-  const compare = async (before: Buffer, after: Buffer): Promise<{ share: number; box: Box | null }> => {
+  const compare = async (before: Buffer, after: Buffer, dark = false): Promise<{ share: number; box: Box | null }> => {
     if (before.equals(after)) return { share: 0, box: null };
-    return page.evaluate(async ([first, second]: string[]) => {
+    return page.evaluate(async ([first, second, dark]: string[]) => {
       const pixels = async (data: string) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
         const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
@@ -216,15 +250,23 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       };
       const [left, right] = [await pixels(first!), await pixels(second!)];
       let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1, differing = 0;
+      const rows = new Uint32Array(right.height), columns = new Uint32Array(right.width);
       for (let y = 0; y < right.height; y += 1) for (let x = 0; x < right.width; x += 1) {
         const index = (y * right.width + x) * 4;
         if (Math.abs(right.data[index]! - left.data[index]!) + Math.abs(right.data[index + 1]! - left.data[index + 1]!) + Math.abs(right.data[index + 2]! - left.data[index + 2]!) < 96) continue;
-        if (y < right.height * 0.12 || y > right.height * 0.92) continue;
+        if (y < right.height * 0.12 || y > right.height * 0.92 || x < 4 || x > right.width - 5) continue;
+        if (dark && right.data[index]! + right.data[index + 1]! + right.data[index + 2]! > 120) continue;
         differing += 1;
+        rows[y]! += 1; columns[x]! += 1;
         minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
       }
+      if (dark) {
+        const wall = (counts: Uint32Array) => [...counts.keys()].filter((at) => counts[at]! >= 60);
+        const [across, down] = [wall(rows), wall(columns)];
+        [minY, maxY, minX, maxX] = across.length && down.length ? [across[0]!, across.at(-1)!, down[0]!, down.at(-1)!] : [Infinity, -1, Infinity, -1];
+      }
       return { share: differing / (right.width * right.height), box: maxX < 0 ? null : { left: minX / right.width, top: minY / right.height, width: (maxX - minX) / right.width, height: (maxY - minY) / right.height } };
-    }, [before.toString("base64"), after.toString("base64")]);
+    }, [before.toString("base64"), after.toString("base64"), dark ? "1" : ""]);
   };
   const same = async (before: Buffer, after: Buffer) => (await compare(before, after)).share <= SAME;
   const changes = async (before: Buffer, window: Window, what: string, look: (window: Window) => Promise<Buffer> = picture): Promise<Buffer> => {
@@ -265,7 +307,7 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       const raw = new Set<string>(), cut = new Set<string>();
       const key = /\{\{?\w+\}?\}|\b(?:os|ui|bim|shell|framework|playground)\.[a-z][\w-]*(?:\.[\w-]+)+\b/u;
       for (const element of document.querySelectorAll<HTMLElement>("body *")) {
-        if (element.getClientRects().length === 0 || element.closest("canvas, script, style")) continue;
+        if (element.getClientRects().length === 0 || element.closest("canvas, script, style, .sr-only")) continue;
         const own = [...element.childNodes].filter((child) => child.nodeType === 3).map((child) => child.textContent ?? "").join("").trim();
         for (const text of [own, element.getAttribute("aria-label") ?? "", element.getAttribute("title") ?? ""]) if (key.test(text)) raw.add(text.slice(0, 80));
         if (!own || element.scrollWidth <= element.clientWidth + 1 || element.closest("[title]")) continue;
@@ -279,11 +321,16 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   };
   const ready = async () => { await page.locator("[data-semio-os-ready]").first().waitFor({ state: "attached", timeout: 300000 }); };
   const boot = async () => {
-    await page.goto(`${url}/?example=house`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(`${url}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
     await ready();
-    await click(byId("playground.navbar.fixture"));
-    await click(page.getByRole("option", { name: word("noExample"), exact: true }));
     await settle(3000);
+    const title = page.locator("[data-semio-document-name]").first();
+    const shown = async (): Promise<string> => ((await visible(title)) ? title.innerText().catch(() => "") : "");
+    const reopened = await shown();
+    await click(byId("ui.menuBar.file"));
+    await click(page.getByRole("menuitem", { name: /(^|\s)(New|Neu)(\s|$)/u }).first());
+    for (let tries = 0; tries < 150 && ["", reopened].includes(await shown()); tries += 1) await page.waitForTimeout(400);
+    await settle(1000);
     toPage = null;
     await show("plan");
   };
@@ -294,29 +341,49 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     await settle(5000);
     await show("plan");
   };
-  const drawStoreys = async () => {
-    await action("plan", "createEntity", { kind: word("building") });
-    for (let index = 0; index < HOUSE.storeys; index += 1) await action("plan", "createEntity", { kind: word("storey") });
-  };
-  const chooseWallType = async () => {
-    await arm("w");
-    const offer = page.locator('[id*="bim.option.wall.type"]').or(page.getByText(word("createWallType"), { exact: true })).first();
-    if (!(await visible(offer))) await click(byId("framework.window.bimEditPlan.utilityBar.unfold"));
-    await click(offer);
+  /** 🏢️ The plan's own button: the ground floor in an empty model, afterwards one storey above the top one. */
+  const addStorey = async () => {
+    await show("plan");
+    await idle();
+    const button = page.locator('[id*="bim.measure.plan.storey"]:visible').first();
+    if (!(await visible(button))) await click(byId("framework.window.bimEditPlan.measures.unfold"));
+    await click(button);
     await settle(1500);
+  };
+  /** 🏢️ The storeys of the reference house; a new storey is shown at once, so the plan goes back down to the ground floor. */
+  const drawStoreys = async () => {
+    for (let index = 0; index < HOUSE.storeys; index += 1) await addStorey();
+    await idle();
+    await click(await within("plan", 0.9, 0.85));
+    for (let index = 1; index < HOUSE.storeys; index += 1) { await press("PageDown"); await settle(1500); }
+  };
+  /** 🔭️ Zooms the plan out at its left edge, so the whole reference house fits into a narrow plan window. */
+  const makeRoom = async () => {
+    const area = await surface("plan").boundingBox();
+    if (!area) throw new Error("the plan has no visible surface");
+    await page.mouse.move(area.x + 40, area.y + area.height * 0.62);
+    for (let notch = 0; notch < 4; notch += 1) { await page.mouse.wheel(0, 120); await settle(200); }
+    await settle(1200);
   };
   const drawOuterWalls = async () => {
     await idle();
+    await makeRoom();
     const before = await surface("plan").screenshot();
     await arm("w");
     for (const line of HOUSE.outer) await enter(line);
     await idle();
     await settle(1500);
+    await fitPlan(before, HOUSE.width, HOUSE.depth);
+  };
+  /** 🧭️ Learns where plan metres lie on the page from the outline of `width` by `depth` metres that was drawn since `before`; (0, 0) is its lower left corner. */
+  const fitPlan = async (before: Buffer, width: number, depth: number) => {
     const area = await surface("plan").boundingBox();
     if (!area) throw new Error("the plan has no visible surface");
-    const { box } = await compare(before, await surface("plan").screenshot());
+    await page.mouse.move(area.x + area.width / 2, 10);
+    await settle(1200);
+    const { box } = await compare(before, await surface("plan").screenshot(), true);
     if (!box) throw new Error("drawing the outer walls changed nothing on the plan");
-    toPage = calibrate({ left: area.x + box.left * area.width, top: area.y + box.top * area.height, width: box.width * area.width, height: box.height * area.height });
+    toPage = calibrate({ left: area.x + box.left * area.width, top: area.y + box.top * area.height, width: box.width * area.width, height: box.height * area.height }, width, depth);
   };
   const drawInnerWalls = async () => {
     await arm("w");
@@ -337,10 +404,18 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       }
     }
   };
+  /** 🏬️ Goes from the empty top storey back down and learns the scale again, because the plan frames every storey anew. */
+  const downFromEmpty = async (width: number, depth: number) => {
+    await click(await within("plan", 0.96, 0.2));
+    await settle(600);
+    const empty = await surface("plan").screenshot();
+    await press("PageDown");
+    await settle(1800);
+    await fitPlan(empty, width, depth);
+  };
   const house = async () => {
     await boot();
     await drawStoreys();
-    await chooseWallType();
     await drawOuterWalls();
     await drawInnerWalls();
     await placeOpenings();
@@ -349,7 +424,7 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
 
   return {
     page, out, language, word, part, visibleAfterRelease, audit, begin, note, expect, get effort() { return effort; }, get notes() { return notes; },
-    settle, click, clickWith, doubleClick, rightClick, rightDrag, longPress, hover, drag, press, type, undo, visible, surface, frame, node, byId, tab, show, idle, panel, properties, counts, inferred, selectedCount,
-    commandRow, command, action, arm, enter, at, within, picture, underPointer, same, changes, restores, download, chooseFile, boot, reload, drawStoreys, chooseWallType, drawOuterWalls, drawInnerWalls, placeOpenings, house,
+    settle, click, clickWith, doubleClick, rightClick, rightDrag, longPress, hover, drag, press, type, undo, visible, surface, frame, node, byId, tab, show, idle, panel, properties, counts, inferred, pickWith, selectedCount,
+    commandRow, command, action, arm, enter, at, within, picture, underPointer, same, changes, restores, download, chooseFile, ready, boot, reload, addStorey, drawStoreys, drawOuterWalls, drawInnerWalls, placeOpenings, fitPlan, makeRoom, downFromEmpty, house,
   };
 }

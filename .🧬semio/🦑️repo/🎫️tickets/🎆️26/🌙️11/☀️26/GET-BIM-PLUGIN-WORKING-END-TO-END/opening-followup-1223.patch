@@ -1,0 +1,96 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-23 13:19:18
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs	2026-12-23 13:19:18
+@@ -272,12 +272,14 @@
+         &self.report
+     }
+ 
+-    pub(super) fn record_rendered_revision(&mut self, revision: [u8; 32]) {
++    /// 🖋️ Names the revision a mounted view rendered the held values for, which the jobs that lend them by revision require.
++    pub fn record_rendered_revision(&mut self, revision: [u8; 32]) {
+         self.rendered_revision = Some(revision);
+     }
+ 
+-    pub(super) fn has_rendered_revision(&self, revision: [u8; 32]) -> bool {
+-        !self.stale && self.rendered_revision == Some(revision)
++    /// 🔏️ Whether the held values of `revision` can be lent: a view rendered it, and no edit changed the snapshot an open run would be finished over.
++    pub fn has_rendered_revision(&self, revision: [u8; 32]) -> bool {
++        !self.stale && (self.open.is_none() || self.pending.is_none()) && self.rendered_revision == Some(revision)
+     }
+ 
+     /// ⏳️ How far the open run is: `None` once every value belongs to the snapshot of the last run.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-23 13:19:18
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/🦀️.rs	2026-12-23 13:19:18
+@@ -940,6 +940,33 @@
+         }
+     }
+ 
++    /// ✋️ An edit recorded while a run is open changes the held snapshot, so the rendered revision cannot be finished or read until a render has taken the edit in; a finished run holds the values of its revision and stays readable.
++    #[test]
++    fn an_edit_between_two_slices_makes_an_open_run_unreadable_until_the_next_render() {
++        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
++        let first = moved(&house, "w-g-cross", 0.0, 0.05);
++        let edited = protocol::apply_diff_cold(&first, &house).expect("applies");
++        let second = moved(&edited, "w-g-cross", 0.0, 0.05);
++        let again = protocol::apply_diff_cold(&second, &edited).expect("applies");
++        let shown = Demand::of(kinds::LAYOUTS);
++        let mut session = ModelInferenceSession::new();
++        session.try_sync_at(Some(revision(0)), &house).expect("settles");
++        session.record(first.clone());
++        session.try_toward(Some(revision(1)), &edited, &shown, usize::MAX).expect("renders");
++        session.record_rendered_revision(revision(1).0);
++        assert!(session.open_progress().is_some() && session.has_rendered_revision(revision(1).0));
++        session.record(second.clone());
++        assert!(!session.has_rendered_revision(revision(1).0), "a read would finish revision 1 over the edited model");
++        session.try_toward(Some(revision(2)), &again, &shown, usize::MAX).expect("renders");
++        session.record_rendered_revision(revision(2).0);
++        assert!(session.has_rendered_revision(revision(2).0));
++        drain(&mut session, revision(2), &again, &mut BTreeMap::new());
++        assert_eq!(session.inference(), &ModelInference::infer(&again).expect("infers"));
++        session.record(first);
++        assert!(session.has_rendered_revision(revision(2).0), "nothing is left to compute");
++        assert_eq!(session.inference(), &ModelInference::infer(&again).expect("infers"));
++    }
++
+     /// 🧮️ One dragged wall of the example house: the plan window computes at most the walls within two touches and what hangs on them; the background run computes the rest once.
+     #[test]
+     fn one_wall_edit_on_the_house_computes_the_neighbourhood_first_and_nothing_twice() {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/mutation-wait-tests.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/mutation-wait-tests.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/mutation-wait-tests.rs	2026-12-23 13:19:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/mutation-wait-tests.rs	2026-12-23 13:19:18
+@@ -14,3 +14,12 @@
+  assert!(!surface_mutation_waits(&visible("left"),|_|true),"a surface without an instance prefix names no registry");
+  for event in [Event::Wake,Event::SurfaceResized{surface:"1:left".into(),width:1,height:1}]{assert!(!surface_mutation_waits(&event,|_|true),"only registry mutations wait");}
+ }
++
++/// 🔔️ A render can raise a question only a pending-effects poll answers (a status line asking for checks), and reserved section surfaces belong to no window: every finished surface render arms the poll, which the turn drives after its renders.
++#[test]
++fn every_surface_render_arms_the_pending_effects_poll_the_turn_drives_after_rendering() {
++    let render = include_str!("🦀️.rs").split("pub async fn plugin_render_surface").nth(1).expect("the surface render").split("pub async fn plugin_render<").next().expect("its body");
++    assert!(render.contains("instance.cell.pending_effects.retain();") && !render.contains("if is_window"));
++    let turn = include_str!("../../../🔄️turn/🌀️poll-kernel-turn/🦀️.rs");
++    assert!(turn.find("render_dirty_surfaces(").expect("renders") < turn.find("plugin_drive_pending_effects(").expect("polls"));
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs	2026-12-23 13:19:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs	2026-12-23 13:19:18
+@@ -121,15 +121,14 @@
+ pub async fn plugin_render_surface<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance_id:u32,surface:&str,receive:&mut dyn FnMut(&mut Option<ComponentTree>,&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Vec<ui_contract::PresenceUpdate>>,semio_framework_job::OriginalTurnFailure>{
+     with_instances_turn_mut(runtime,|list|{
+         let mut instance=find_instance(list,instance_id)?;
+-        let is_window = {
++        {
+             let original=&mut *instance;
+             let context=original.surface_contexts.borrow(surface).ok_or_else(||plugin_internal_fault(format!("surface {surface} has no host context")))?;
+             count_render(context.body_key);
+             let original_render_result=::semio_framework_async::poll::resolve_ready(original.app.render(context.body_key,None,context.view_state,cx));
+             let Some(())=original_render_result? else{return Ok(None)};
+-            context.view_state.window_id.is_some()
+-        };
+-        if is_window { instance.cell.pending_effects.retain(); }
++        }
++        instance.cell.pending_effects.retain();
+         if !receive(instance.app.original_render_tree_source(cx)?,cx)?{return Ok(None)};
+         let mut presence=::semio_framework_async::poll::resolve_ready(instance.app.take_pending_presence());
+         let target=ui_contract::SurfaceId::try_from(surface).map_err(|_|plugin_internal_fault("presence surface exceeds fixed capacity"))?;

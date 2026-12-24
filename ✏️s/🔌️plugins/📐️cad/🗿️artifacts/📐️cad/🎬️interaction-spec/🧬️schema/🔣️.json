@@ -110,6 +110,9 @@
               "final": {
                 "type": "boolean"
               },
+              "release": {
+                "enum": ["click"]
+              },
               "pointerAxis": {
                 "type": "object",
                 "additionalProperties": false,
@@ -394,7 +397,7 @@
           "properties": {
             "action": {
               "type": "string",
-              "pattern": "^(primitive\\.createBoxFromCorners|command\\.finish|surface\\.(loft|sweep1|sweep2|network)|curve\\.(line|polyline|controlPoint|interpolate)|transform\\.(move|copy|rotate|mirror|scale3d|scale1d)|feature\\.(offsetFaces|extrudeWireToSolid)|entity\\.createAnchor|measure\\.(vertexDistance|faceArea|solidVolume)|construct\\.(parts|hosted))$"
+              "pattern": "^(primitive\\.createBoxFromCorners|command\\.finish|surface\\.(loft|sweep1|sweep2|network)|curve\\.(line|polyline|controlPoint|interpolate)|transform\\.(move|copy|rotate|mirror|scale3d|scale1d)|feature\\.(offsetFaces|extrudeWireToSolid)|entity\\.createAnchor|solid\\.(union|intersection|difference|shell|offset|draft|revolve|pipe|cone|torus|pyramid|prism|tube)|array\\.(polar|grid)|curve\\.(ring|ellipse|slot|helix|offset)|surface\\.(planar|trim)|measure\\.(vertexDistance|faceArea|solidVolume|angle)|annotation\\.(linear|aligned|angular|radial|note)|plane\\.(threePoints|fromFace)|edit\\.(fillet|chamfer|split|trim)|construct\\.(parts|hosted))$"
             },
             "params": {
               "type": "object",
@@ -727,6 +730,193 @@
               "if": {
                 "properties": {
                   "action": {
+                    "const": "edit.fillet"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "edges",
+                      "radius"
+                    ],
+                    "properties": {
+                      "edges": true,
+                      "radius": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "edit.chamfer"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "edges",
+                      "distance"
+                    ],
+                    "properties": {
+                      "edges": true,
+                      "distance": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "solid.union"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets"
+                    ],
+                    "properties": {
+                      "targets": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "solid.intersection"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "first",
+                      "second"
+                    ],
+                    "properties": {
+                      "first": true,
+                      "second": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "solid.difference"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "base",
+                      "cutters"
+                    ],
+                    "properties": {
+                      "base": true,
+                      "cutters": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "edit.split"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "cutters"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "cutters": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "edit.trim"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "cutters"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "cutters": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
                     "const": "surface.loft"
                   }
                 }
@@ -777,7 +967,14 @@
                                 "interpolateCurve",
                                 "loftedSurface",
                                 "sweptSurface",
-                                "networkSurface"
+                                "networkSurface",
+                                "fillet",
+                                "chamfer",
+                                "booleanUnion",
+                                "booleanIntersection",
+                                "booleanDifference",
+                                "split",
+                                "trim"
                               ]
                             }
                           }
@@ -994,7 +1191,8 @@
           "enum": [
             "context",
             "event",
-            "params"
+            "params",
+            "result"
           ]
         },
         "segments": {
@@ -1064,7 +1262,8 @@
                 "enum": [
                   "context",
                   "event",
-                  "params"
+                  "params",
+                  "result"
                 ]
               },
               "segments": {
@@ -1984,7 +2183,8 @@
             "interaction.call",
             "scene.snap",
             "scene.host",
-            "scene.wires"
+            "scene.wires",
+            "scene.edgeBlend"
           ]
         }
       },
@@ -2583,6 +2783,45 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "scene.edgeBlend"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "selection",
+              "shape",
+              "assignTo"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "scene.edgeBlend"
+              },
+              "shape": {
+                "enum": [
+                  "fillet",
+                  "chamfer"
+                ]
+              },
+              "selection": {
+                "$ref": "#/$defs/expression"
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
         }
       ]
     },
@@ -2610,9 +2849,14 @@
     "snapKind": {
       "enum": [
         "endpoint",
+        "intersection",
         "midpoint",
-        "edge",
         "center",
+        "quadrant",
+        "perpendicular",
+        "tangent",
+        "edge",
+        "nearest",
         "grid",
         "none"
       ]
@@ -2648,7 +2892,9 @@
             "parts",
             "readout",
             "snap",
-            "markers"
+            "markers",
+            "blend-outline",
+            "result"
           ]
         }
       },
@@ -3373,6 +3619,86 @@
               },
               "items": {
                 "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "blend-outline"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "selection",
+              "shape",
+              "size"
+            ],
+            "properties": {
+              "kind": {
+                "const": "blend-outline"
+              },
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "selection": {
+                "$ref": "#/$defs/expression"
+              },
+              "shape": {
+                "enum": [
+                  "fillet",
+                  "chamfer"
+                ]
+              },
+              "size": {
+                "$ref": "#/$defs/expression"
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "result"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "const": "result"
+              },
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
               }
             }
           }

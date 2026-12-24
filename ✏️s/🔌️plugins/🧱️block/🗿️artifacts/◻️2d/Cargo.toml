@@ -180,6 +180,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqli
 [workspace.dependencies.semio-s-artifact-block-2d-io-write]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-plugin-block-exchange]
+path = "../../🔨️modules/🔀️exchange/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-plugin-block-hubs]
 path = "../../🌉️hubs/📦️packages/🦀️rust"
 
@@ -221,3 +224,14 @@ redundant_clone = "warn"
   level = "warn"
   priority = -1
 
+[workspace.dependencies.semio-s-artifact-stdio-pdf]
+path = "../../../🗄️stdio/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-pdf-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"

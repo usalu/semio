@@ -1,0 +1,1 @@
+wfc: no file changed by fem-gis-wfc (only read listings and audit-geometry.md); nothing built or tested; nothing added, so all wfc edges in audit-geometry.md (including the unregistered grid3d composer) are still to do.

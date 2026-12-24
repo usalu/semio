@@ -213,6 +213,9 @@ function usePickerRelease(enabled: boolean, lane: ContinuousGestureLane<UiValue>
 
 const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText">, string>> = { text: "text", number: "number", date: "date", color: "color", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
 
+/** 🪪️ The autofill token of each input kind that asks for the user's own contact data; every other kind stays off. */
+const AUTOFILL_TOKENS: Partial<Record<InputKind, string>> = { email: "email", url: "url", tel: "tel" };
+
 export function InputView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "input" }>;
   const commitOnBlur = uiInputCommitsOnBlur(component.commit);
@@ -478,7 +481,8 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
       disabled={context.controls.disabled(record)}
       type={inputType}
-      className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
+      autoComplete={AUTOFILL_TOKENS[component.kind ?? "text"]}
+      className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
       value={idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
       onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
@@ -504,7 +508,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       {recovery}
       {preview && preview.owner === previewOwner && preview.target === draftScope && preview.revision === previewRevision && preview.draft === draft ? <span role="status" aria-live="polite">{component.completion === "xlsx-formula-de" ? "Vorschau" : "Preview"}: {preview.value}</span> : null}
       {refusal?.message ? (
-        <span id={refusalId} role="alert" data-slot="input-refusal" className="text-destructive block w-full text-xs leading-tight">
+        <span id={refusalId} role={context.field?.error && document.getElementById(context.field.error)?.textContent?.trim() === refusal.message ? undefined : "alert"} data-slot="input-refusal" className="text-destructive block w-full text-xs leading-tight">
           {refusal.message}
         </span>
       ) : null}
@@ -545,7 +549,7 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
   }
   return (
     <Select id={`${controlDomId(context, record)}-select`} disabled={context.controls.disabled(record)} value={value} onValueChange={(value) => dispatchTrigger(context, record, "change", toUiValue(value))}>
-      <SelectTrigger id={controlDomId(context, record)} aria-label={record.accessibility.label ?? undefined} aria-labelledby={context.field?.label} aria-describedby={context.field?.describedBy} aria-required={context.field?.required || undefined} aria-invalid={context.field?.invalid || undefined} aria-errormessage={context.field?.invalid ? context.field.error : undefined} data-ui-node-id={record.id} data-ui-node-key={record.key} className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0" size="sm">
+      <SelectTrigger id={controlDomId(context, record)} aria-label={record.accessibility.label ?? undefined} aria-labelledby={context.field?.label} aria-describedby={context.field?.describedBy} aria-required={context.field?.required || undefined} aria-invalid={context.field?.invalid || undefined} aria-errormessage={context.field?.invalid ? context.field.error : undefined} data-ui-node-id={record.id} data-ui-node-key={record.key} className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0" size="sm">
         <SelectValue placeholder={component.placeholder ?? interpLabel("ui.common.select")} />
       </SelectTrigger>
       <SelectContent>
@@ -575,6 +579,10 @@ export function SliderView({ record, context }: { readonly record: UiNodeRecord;
       data-ui-node-id={record.id} data-ui-node-key={record.key}
       aria-label={record.accessibility.label ?? undefined}
       aria-labelledby={context.field?.label}
+      aria-describedby={context.field?.describedBy}
+      aria-required={context.field?.required || undefined}
+      aria-invalid={context.field?.invalid || undefined}
+      aria-errormessage={context.field?.invalid ? context.field.error : undefined}
       aria-valuetext={uiAccessibilityValueV1(component).valueText ?? undefined}
       className="w-full min-w-0"
       disabled={context.controls.disabled(record)}
@@ -615,6 +623,10 @@ export function NumberStepperView({ record, context }: { readonly record: UiNode
       id={controlDomId(context, record)}
       aria-label={record.accessibility.label ?? undefined}
       aria-labelledby={context.field?.label}
+      aria-describedby={context.field?.describedBy}
+      aria-required={context.field?.required || undefined}
+      aria-invalid={context.field?.invalid || undefined}
+      aria-errormessage={context.field?.invalid ? context.field.error : undefined}
       disabled={context.controls.disabled(record)}
       step={component.step}
       min={component.min ?? undefined}

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Authored for the semio energy import tests; dedicated to the public domain (CC0-1.0). -->
+<gbXML xmlns="http://www.gbxml.org/schema" version="7.03" temperatureUnit="F" lengthUnit="Feet" areaUnit="SquareFeet" volumeUnit="CubicFeet" useSIUnitsForResults="false">
+  <Campus id="campus">
+    <Name>Test campus</Name>
+    <Location><Longitude>-105.0</Longitude><Latitude>39.75</Latitude><Elevation>5280</Elevation><CADModelAzimuth>15</CADModelAzimuth></Location>
+    <Building id="building" buildingType="Office">
+      <Name>Two rooms</Name>
+      <Space id="sp-a" zoneIdRef="zone-a" conditionType="HeatedAndCooled" lightScheduleIdRef="sch-office" peopleScheduleIdRef="sch-office">
+        <Name>Office</Name><Area>100</Area><Volume>800</Volume><AirChangesPerHour>0.35</AirChangesPerHour>
+        <PeopleNumber unit="NumberOfPeople">2</PeopleNumber>
+        <PeopleHeatGain unit="BtuPerHourPerson" heatGainType="Sensible">250</PeopleHeatGain>
+        <PeopleHeatGain unit="BtuPerHourPerson" heatGainType="Latent">200</PeopleHeatGain>
+        <LightPowerPerArea unit="WattPerSquareFoot">1.0</LightPowerPerArea>
+      </Space>
+      <Space id="sp-b" zoneIdRef="zone-b" conditionType="Unconditioned">
+        <Name>Store; north</Name><Area>100</Area><Volume>800</Volume>
+      </Space>
+    </Building>
+    <Surface id="su-a-floor" surfaceType="SlabOnGrade" constructionIdRef="co-floor">
+      <Name>a-floor</Name><AdjacentSpaceId spaceIdRef="sp-a"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-a-roof" surfaceType="Roof">
+      <Name>a-roof</Name><AdjacentSpaceId spaceIdRef="sp-a"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-a-south" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>a-south</Name><AdjacentSpaceId spaceIdRef="sp-a"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry><Opening id="op-w" openingType="FixedWindow" windowTypeIdRef="wt-1"><Name>South window</Name><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>2.5</Coordinate><Coordinate>0</Coordinate><Coordinate>3</Coordinate></CartesianPoint><CartesianPoint><Coordinate>7.5</Coordinate><Coordinate>0</Coordinate><Coordinate>3</Coordinate></CartesianPoint><CartesianPoint><Coordinate>7.5</Coordinate><Coordinate>0</Coordinate><Coordinate>7</Coordinate></CartesianPoint><CartesianPoint><Coordinate>2.5</Coordinate><Coordinate>0</Coordinate><Coordinate>7</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry></Opening>
+    </Surface>
+    <Surface id="su-a-west" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>a-west</Name><AdjacentSpaceId spaceIdRef="sp-a"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-a-north" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>a-north</Name><AdjacentSpaceId spaceIdRef="sp-a"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-partition" surfaceType="InteriorWall" constructionIdRef="co-wall">
+      <Name>partition</Name><AdjacentSpaceId spaceIdRef="sp-a"/><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-b-floor" surfaceType="SlabOnGrade" constructionIdRef="co-floor">
+      <Name>b-floor</Name><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-b-roof" surfaceType="Roof">
+      <Name>b-roof</Name><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-b-south" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>b-south</Name><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-b-east" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>b-east</Name><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry><Opening id="op-d" openingType="NonSlidingDoor"><Name>East door</Name><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>20</Coordinate><Coordinate>2</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>5</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>5</Coordinate><Coordinate>7</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>2</Coordinate><Coordinate>7</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry></Opening>
+    </Surface>
+    <Surface id="su-b-north" surfaceType="ExteriorWall" constructionIdRef="co-wall">
+      <Name>b-north</Name><AdjacentSpaceId spaceIdRef="sp-b"/><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint><CartesianPoint><Coordinate>20</Coordinate><Coordinate>10</Coordinate><Coordinate>0</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+    <Surface id="su-overhang" surfaceType="Shade">
+      <Name>overhang</Name><PlanarGeometry><PolyLoop><CartesianPoint><Coordinate>0</Coordinate><Coordinate>-2</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>-2</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>10</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint><CartesianPoint><Coordinate>0</Coordinate><Coordinate>0</Coordinate><Coordinate>8</Coordinate></CartesianPoint></PolyLoop></PlanarGeometry>
+    </Surface>
+  </Campus>
+  <WindowType id="wt-1"><Name>Double low-e</Name><U-value unit="BtuPerHourSquareFtF">0.35</U-value><SolarHeatGainCoeff unit="Fraction">0.4</SolarHeatGainCoeff><Transmittance type="Visible" unit="Percent">71</Transmittance></WindowType>
+  <Construction id="co-wall"><Name>Insulated brick wall</Name><LayerId layerIdRef="ly-wall"/></Construction>
+  <Construction id="co-floor"><Name>Brick floor</Name><LayerId layerIdRef="ly-floor"/></Construction>
+  <Layer id="ly-wall"><MaterialId materialIdRef="ma-brick"/><MaterialId materialIdRef="ma-insulation"/></Layer>
+  <Layer id="ly-floor"><MaterialId materialIdRef="ma-brick"/></Layer>
+  <Material id="ma-brick"><Name>Brick</Name><Thickness unit="Inches">4</Thickness><Conductivity unit="BtuPerHourFtF">0.4</Conductivity><Density unit="LbsPerCubicFt">120</Density><SpecificHeat unit="BTUPerLbF">0.2</SpecificHeat></Material>
+  <Material id="ma-insulation"><Name>Batt R13</Name><R-value unit="HrSquareFtFPerBTU">13</R-value></Material>
+  <DaySchedule id="ds-on" type="Fraction"><Name>Office day</Name><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>1</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue></DaySchedule>
+  <DaySchedule id="ds-off" type="Fraction"><Name>Closed day</Name><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue><ScheduleValue>0</ScheduleValue></DaySchedule>
+  <WeekSchedule id="wk" type="Fraction"><Name>Office week</Name><Day dayType="Weekday" dayScheduleIdRef="ds-on"/><Day dayType="Weekend" dayScheduleIdRef="ds-off"/></WeekSchedule>
+  <Schedule id="sch-office" type="Fraction"><Name>Office hours</Name><YearSchedule><BeginDate>2025-01-01</BeginDate><EndDate>2025-12-31</EndDate><WeekScheduleId weekScheduleIdRef="wk"/></YearSchedule></Schedule>
+  <Zone id="zone-a"><Name>Office zone</Name><DesignHeatT unit="F">68</DesignHeatT><DesignCoolT unit="F">78</DesignCoolT><OAFlowPerPerson unit="CFM">15</OAFlowPerPerson></Zone>
+  <Zone id="zone-b"><Name>Store zone</Name></Zone>
+  <AirLoop id="al-1"><Name>Rooftop unit</Name></AirLoop>
+</gbXML>

@@ -87,6 +87,8 @@ struct WindowTypeTable {
     u_value: Option<f64>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     g_value: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    visible_transmittance: Option<f64>,
     description: String,
 }
 
@@ -180,7 +182,7 @@ pub fn table_json(plan: &Plan, model: &ModelSnapshot) -> String {
         spaces: plan.spaces.iter().map(|row| (row.cad.clone(), space_table(row, plan, model))).collect(),
         surfaces: plan.surfaces.iter().map(|row| (row.cad[0].clone(), surface_table(row, plan))).collect(),
         constructions: plan.constructions.iter().chain(plan.door_constructions.values()).map(|row| (row.name.clone(), construction_table(row, plan))).collect(),
-        window_types: plan.window_types.values().map(|row| (row.name.clone(), WindowTypeTable { u_value: row.u_value, g_value: row.g_value, description: row.description.clone() })).collect(),
+        window_types: plan.window_types.values().map(|row| (row.name.clone(), WindowTypeTable { u_value: row.u_value, g_value: row.g_value, visible_transmittance: row.visible_transmittance, description: row.description.clone() })).collect(),
         totals: Totals { by_type, opening_area: plan.surfaces.iter().flat_map(|row| row.openings.iter()).map(|opening| opening.area).sum() },
     };
     semio_framework_pack_json::to_json_string(&table)

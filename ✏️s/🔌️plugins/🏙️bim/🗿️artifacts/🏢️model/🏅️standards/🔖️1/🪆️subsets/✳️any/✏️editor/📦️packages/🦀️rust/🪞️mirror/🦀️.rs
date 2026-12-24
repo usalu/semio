@@ -33,6 +33,25 @@ pub mod editor {
         }
         #[path = "."]
         pub mod commands {
+            pub use semio_s_artifact_bim_model_shell::editor::bim::commands::{canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up};
+            #[path = "."]
+            pub mod canvas_pointer_move_laws {
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/↔️canvas-pointer-move/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod canvas_pointer_up_laws {
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/⬆️canvas-pointer-up/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod canvas_double_click_laws {
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/👆️canvas-double-click/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
             #[path = "."]
             pub mod export_schedule_csv {
                 #[path = "../../../🎮️commands/📊️export-schedule-csv/🦀️.rs"]
@@ -60,30 +79,6 @@ pub mod editor {
             #[path = "."]
             pub mod export_sheets {
                 #[path = "../../../🎮️commands/📄️export-sheets/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod canvas_pointer_down {
-                #[path = "../../../🎮️commands/🖱️canvas-pointer-down/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod canvas_pointer_move {
-                #[path = "../../../🎮️commands/↔️canvas-pointer-move/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod canvas_pointer_up {
-                #[path = "../../../🎮️commands/⬆️canvas-pointer-up/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod canvas_double_click {
-                #[path = "../../../🎮️commands/👆️canvas-double-click/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }

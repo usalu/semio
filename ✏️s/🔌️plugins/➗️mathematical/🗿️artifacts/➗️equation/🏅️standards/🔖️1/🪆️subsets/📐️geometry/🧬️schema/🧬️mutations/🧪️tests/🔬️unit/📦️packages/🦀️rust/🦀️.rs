@@ -9,7 +9,7 @@ pub use crate::snapshot::schema::EquationCarrierSnapshot;
 pub use crate::snapshot::schema::EquationExprSnapshot;
 #[cfg(test)]
 pub use crate::standards::v1::subsets::any::schema::diff::EquationDiff;
-pub use semio_s_artifact_mathematical_equation_snapshot::{EquationGeometry, EquationGraph, EquationNode, EquationPoint, equation_children, equation_snapshot_from_host_snapshot, equation_snapshot_with_state};
+pub use semio_s_artifact_mathematical_equation_snapshot::{EquationGeometry, EquationGraph, EquationNode, EquationPoint, equation_carrier_snapshot, equation_children, equation_snapshot_from_host_snapshot, equation_snapshot_with_state};
 pub use semio_s_artifact_mathematical_equation_mutations::{EQUATION_DIALECT, MATH_DOCUMENT_SCHEMA};
 pub use crate::standards::v1::artifact_items_6::{EquationApplication, artifact, definition, pilot_languages};
 

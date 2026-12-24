@@ -57,6 +57,9 @@ pub fn decode_glb(bytes: &[u8]) -> Result<GltfSnapshot, String> {
     if version != GLB_VERSION {
         return Err(format!("glb: unsupported version {version}, only 2 is supported"));
     }
+    if u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize != bytes.len() {
+        return Err("glb: the declared length differs from the file length".into());
+    }
     let mut pos = 12usize;
     let mut json_chunk: Option<&[u8]> = None;
     let mut bin_chunk: Option<&[u8]> = None;
@@ -64,7 +67,7 @@ pub fn decode_glb(bytes: &[u8]) -> Result<GltfSnapshot, String> {
         let clen = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
         let ctype: [u8; 4] = bytes[pos + 4..pos + 8].try_into().unwrap();
         pos += 8;
-        if clen > bytes.len() - pos {
+        if pos + clen > bytes.len() {
             return Err("glb: chunk length overruns container".into());
         }
         let chunk = &bytes[pos..pos + clen];

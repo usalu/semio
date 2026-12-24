@@ -1,0 +1,17 @@
+{
+  "mutation": "createGlazingMaterial",
+  "index": 2,
+  "id": 1,
+  "name": "THIRD",
+  "thicknessM": 0.006,
+  "conductivityWMK": 0.9,
+  "solarTransmittance": 0.6,
+  "solarReflectanceFront": 0.17,
+  "solarReflectanceBack": 0.22,
+  "visibleTransmittance": 0.84,
+  "visibleReflectanceFront": 0.055,
+  "visibleReflectanceBack": 0.078,
+  "infraredTransmittance": 0.0,
+  "infraredEmissivityFront": 0.84,
+  "infraredEmissivityBack": 0.1
+}

@@ -24,7 +24,7 @@ pub fn emit(x: &mut Export<'_>) {
     let rooms = &x.inferred.spaces;
     for (id, row) in &model.spaces {
         let (Some(storey), Some(room)) = (x.storeys.get(&row.storey).copied(), rooms.get(id)) else {
-            x.skip("space", id, "its storey is missing or no room is inferred");
+            x.skip("space", id, "storey-or-room-missing");
             continue;
         };
         let resolved = matches!(room.status, SpaceStatus::Inferred | SpaceStatus::Explicit) && room.outline.len() >= 3 && room.clear_height > 0.0;
@@ -39,7 +39,7 @@ pub fn emit(x: &mut Export<'_>) {
             x.ifc.definition(&[body])
         });
         if !resolved {
-            x.skip("space", id, &format!("its outline is not resolved ({:?})", room.status));
+            x.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped("space", id, "outline-unresolved").arg(format!("{:?}", room.status)));
         }
         let args = vec![opt_text(id), rf(placement), shape.map_or(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::unset(), rf), opt_text(&row.name), en("ELEMENT"), en("INTERNAL"), real(room.floor_z)];
         let entity = x.ifc.rooted_product("IFCSPACE", id, &row.number, &row.usage, args);

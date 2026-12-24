@@ -245,7 +245,7 @@ fn a_panel_toggle_journals_reacts_own_shell_commands() {
     assert!(host.contains("noteShellCommand(\"shell.panelTab\", shellLabelTextV1(\"ui.shellCommand.panelTab\"), { anchor, tabId })"), "🕒️ and a path move");
 
     let source = semio_renderer_wgpu_test_support::shell_source().to_string();
-    let journal = source.split("async fn journal_panel_selection").nth(1).expect("the panel journal exists");
+    let journal = source.split("async fn journal_panel_selection(&mut self, anchor: PanelAnchor, tab_id: &str, was_visible: bool, was_path: Option<String>) -> Result<(), String> {").nth(1).expect("the panel journal exists");
     let journal = &journal[..journal.find("async fn select_panel_tab").unwrap_or(journal.len())];
     assert!(journal.contains("\"shell.panelToggle\"") && journal.contains("\"shell.panelTab\""), "🕒️ and so does this shell");
     assert!(source.contains("self.as_actions().journal_panel_selection(anchor, tab_id, was_visible, was_path).await?"), "🕒️ every panel selection runs through it");

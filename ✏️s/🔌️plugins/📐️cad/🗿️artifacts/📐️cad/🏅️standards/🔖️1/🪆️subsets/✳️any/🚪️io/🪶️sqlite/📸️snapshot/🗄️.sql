@@ -90,3 +90,59 @@ CREATE TABLE cad_node (
  label TEXT NOT NULL,
  kind TEXT NOT NULL
 );
+CREATE TABLE cad_layer (
+ id INTEGER PRIMARY KEY CHECK(id > 0),
+ document_id INTEGER NOT NULL REFERENCES cad_document(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal >= 0),
+ layer_id TEXT NOT NULL,
+ name TEXT NOT NULL,
+ color TEXT NOT NULL,
+ material TEXT NOT NULL,
+ hidden INTEGER NOT NULL CHECK(hidden IN (0,1)),
+ locked INTEGER NOT NULL CHECK(locked IN (0,1))
+);
+CREATE TABLE cad_annotation (
+ id INTEGER PRIMARY KEY CHECK(id > 0),
+ document_id INTEGER NOT NULL REFERENCES cad_document(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal >= 0),
+ annotation_id TEXT NOT NULL,
+ model_definition_id TEXT NOT NULL,
+ kind TEXT NOT NULL,
+ offset_x REAL NOT NULL,
+ offset_y REAL NOT NULL,
+ offset_z REAL NOT NULL,
+ axis_x REAL NOT NULL,
+ axis_y REAL NOT NULL,
+ axis_z REAL NOT NULL,
+ body TEXT NOT NULL,
+ layer_id TEXT NOT NULL
+);
+CREATE TABLE cad_annotation_anchor (
+ id INTEGER PRIMARY KEY CHECK(id > 0),
+ annotation_row INTEGER NOT NULL REFERENCES cad_annotation(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal >= 0),
+ object_id TEXT NOT NULL,
+ fraction_x REAL NOT NULL,
+ fraction_y REAL NOT NULL,
+ fraction_z REAL NOT NULL,
+ point_x REAL NOT NULL,
+ point_y REAL NOT NULL,
+ point_z REAL NOT NULL
+);
+CREATE TABLE cad_construction_plane (
+ id INTEGER PRIMARY KEY CHECK(id > 0),
+ document_id INTEGER NOT NULL REFERENCES cad_document(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal >= 0),
+ plane_id TEXT NOT NULL,
+ label TEXT NOT NULL,
+ origin_x REAL NOT NULL,
+ origin_y REAL NOT NULL,
+ origin_z REAL NOT NULL,
+ x_axis_x REAL NOT NULL,
+ x_axis_y REAL NOT NULL,
+ x_axis_z REAL NOT NULL,
+ y_axis_x REAL NOT NULL,
+ y_axis_y REAL NOT NULL,
+ y_axis_z REAL NOT NULL,
+ layer_id TEXT NOT NULL
+);

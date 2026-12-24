@@ -204,6 +204,11 @@ pub fn generation2d_document_fault_notices() -> &'static [(&'static str, semio_u
 //#endregion 🔖️FaultNotices
 
 //#region 🔖️ArtifactKind
+/// 📥️ The stdio kinds the artifact imports: its own carriers, and drawing files that become graph sources.
+pub const GENERATION2D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.svg", "stdio.txt"];
+/// 📤️ The stdio kinds the artifact exports.
+pub const GENERATION2D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"];
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
 /// `crate::editor::generation2d::create_generation2d_app`'s `🔖️Manifest` region.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -218,8 +223,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: "generation.2d".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.dxf".into(), "stdio.json".into(), "stdio.pdf".into(), "stdio.png".into(), "stdio.svg".into(), "stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.dwg".into(), "stdio.dxf".into(), "stdio.json".into(), "stdio.pdf".into(), "stdio.png".into(), "stdio.svg".into()],
+        export_stdio_kinds: GENERATION2D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: GENERATION2D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

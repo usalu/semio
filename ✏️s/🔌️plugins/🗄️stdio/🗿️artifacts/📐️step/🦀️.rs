@@ -61,21 +61,21 @@ pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, s
 pub struct StepCarrier;
 
 impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for StepCarrier {
-    type Snapshot = crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot;
+    type Snapshot = semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot;
     const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::STEP;
     const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
     const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
     const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
-    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot>, String> {
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot>, String> {
         semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'\'', None, 256)?;
         let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
         let document = semio_s_artifact_stdio_contract::part21::parse_part21(text).map_err(|error| error.to_string())?;
-        let (header, entities) = crate::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_from_part21(&document);
+        let (header, entities) = semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_from_part21(&document);
         let diagnostics = if text.contains("/*") { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.part21.comments", "comments are dropped")] } else { Vec::new() };
-        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot { header, entities, ..Default::default() }, diagnostics })
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot { header, entities, ..Default::default() }, diagnostics })
     }
-    fn encode(snapshot: &crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
-        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_contract::part21::write_part21(&crate::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_to_part21(&snapshot.header, &snapshot.entities)).into_bytes()))
+    fn encode(snapshot: &semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_contract::part21::write_part21(&semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_to_part21(&snapshot.header, &snapshot.entities)).into_bytes()))
     }
 }
 

@@ -9,4 +9,6 @@ pub struct CadWorldWindowConfig {
     pub camera: CadCamera,
     pub sun: CadSunConfig,
     pub dislocate_options: CadDislocateOptions,
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub active_plane_id: String,
 }

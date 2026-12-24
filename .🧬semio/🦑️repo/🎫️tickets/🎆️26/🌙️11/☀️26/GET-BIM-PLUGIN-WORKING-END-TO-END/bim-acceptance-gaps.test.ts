@@ -3,53 +3,9 @@ import { mkdtemp, open, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { CHECKS, GROUPS, languageRuns, parseGapOptions, runChecks, type Check } from "./bim-acceptance-gaps.ts";
 import { createDriver } from "./bim-editor-driver.ts";
+import { fakePage } from "./bim-fake-page.ts";
 import { ifcGuid, wallLines, writeLargeIfc } from "./bim-large-ifc.ts";
 import { scenariosV1 } from "./bim-acceptance-runner.mjs";
-
-/** 🎭️ A page that records every input and shows, for every window, a picture of the state the input left: Playwright's shape as far as the driver uses it. */
-function fakePage(shows: { rows?: Record<string, number>; drawing?: () => string; invisible?: RegExp; labels?: { raw: string[]; cut: string[] } } = {}) {
-  const inputs: string[] = [];
-  const locator = (selector: string): any => ({
-    selector,
-    first: () => locator(selector),
-    nth: (index: number) => locator(`${selector}#${index}`),
-    or: (other: any) => locator(`${selector}|${other.selector}`),
-    filter: () => locator(selector),
-    locator: (inner: string) => locator(`${selector} ${inner}`),
-    getByRole: (role: string, query?: { name?: unknown }) => locator(`${selector} role=${role} ${String(query?.name ?? "")}`),
-    count: async () => 1,
-    click: async () => { inputs.push(`click ${selector}`); },
-    waitFor: async () => undefined,
-    isVisible: async () => !shows.invisible?.test(selector),
-    isChecked: async () => true,
-    innerText: async () => `1 issues imported, 0 skipped. ${selector}`,
-    allInnerTexts: async () => [selector],
-    inputValue: async () => "",
-    getAttribute: async () => "false",
-    boundingBox: async () => ({ x: 0, y: 0, width: 1000, height: 800 }),
-    screenshot: async () => Buffer.from(shows.drawing?.() ?? "still"),
-    evaluateAll: async () => Object.entries(shows.rows ?? {}).map(([kind, count]) => [`${kind}.count`, `${kind}\n${count}`]),
-  });
-  const page = {
-    context: () => ({ newCDPSession: async () => ({ send: async (method: string, params: { type?: string }) => { if (params.type) inputs.push(`touch ${params.type}`); }, detach: async () => undefined }) }),
-    locator,
-    getByRole: (role: string, query?: { name?: unknown }) => locator(`role=${role} ${String(query?.name ?? "")}`),
-    getByText: (text: unknown) => locator(`text=${String(text)}`),
-    keyboard: { press: async (key: string) => { inputs.push(`key ${key}`); }, type: async (text: string) => { inputs.push(`type ${text}`); }, down: async (key: string) => { inputs.push(`down ${key}`); }, up: async (key: string) => { inputs.push(`up ${key}`); } },
-    mouse: { click: async (x: number, y: number, options?: { button?: string }) => { inputs.push(`${options?.button ?? "left"} ${Math.round(x)},${Math.round(y)}`); }, dblclick: async () => { inputs.push("double"); }, move: async () => undefined, down: async () => { inputs.push("drag"); }, up: async () => undefined },
-    screenshot: async ({ path }: { path?: string }) => { if (path) inputs.push(`shot ${path.split("/").at(-1)}`); return Buffer.from("part"); },
-    waitForTimeout: async () => undefined,
-    waitForEvent: async (name: string) => (name === "download" ? { saveAs: async () => undefined } : { setFiles: async () => undefined }),
-    goto: async () => undefined,
-    reload: async () => undefined,
-    evaluate: async (script: unknown, argument?: { audit?: boolean }) => {
-      if (typeof script === "string") return { rows: [{ changeMs: 40 }] };
-      if (argument?.audit) return shows.labels ?? { raw: [], cut: [] };
-      return { share: 0.2, box: { left: 0.1, top: 0.2, width: 0.6, height: 0.6 * (6.3 / 10.3) * 1.25 } };
-    },
-  };
-  return { page, inputs };
-}
 
 const HOUSE_ROWS = { building: 1, storey: 2, wall: 6, opening: 6 };
 const options = { largeBytes: 4000, waits: 3 };
@@ -65,7 +21,7 @@ async function run(ids: readonly string[], shows: Parameters<typeof fakePage>[0]
 }
 
 test("every hand check and every later addition has a browser check in a known group", () => {
-  expect(CHECKS.length).toBe(29);
+  expect(CHECKS.length).toBe(32);
   expect(new Set(CHECKS.map((row) => row.id)).size).toBe(CHECKS.length);
   expect([...new Set(CHECKS.map((row) => row.group))]).toEqual([...GROUPS]);
   for (const id of ["text-edit", "dimension-follows", "viewport-move", "hidden-group-cut", "grouping", "section-annotations", "markers-open-views", "bcf-import", "large-ifc", "ifc-export-groups-notes"]) expect(check(id)).toBeDefined();
@@ -120,6 +76,28 @@ test("the context menu checks use the right button, both menu keys and a held fi
   expect(touch.inputs.some((input) => input.startsWith("right "))).toBe(false);
 });
 
+test("a new item that is not selected or not in view is told", async () => {
+  expect((await run(["new-item-shown"])).results[0]!.status).toBe("ok");
+  const { results } = await run(["new-item-shown"], { item: { selected: false, inView: false } });
+  expect(results[0]!.status).toBe("failed");
+  expect(results[0]!.findings).toContain("Material 1 is not selected after it was created");
+  expect(results[0]!.findings).toContain("Wall type 1 is outside the visible part of the list after it was created");
+});
+
+test("a list that moves by itself after it was scrolled away is told, in the library and in the outliner", async () => {
+  for (const [id, what] of [["new-item-shown", "the library"], ["picked-item-shown", "the outliner"]] as const) {
+    expect((await run([id])).results[0]!.status).toBe("ok");
+    const { results } = await run([id], { scroll: [400, 0] });
+    expect(results[0]!.findings).toEqual([`${what} was scrolled away by hand and moved by itself from 400 to 0 px`]);
+  }
+});
+
+test("the plan menu check opens the menu on a wall and on empty ground and runs its commands", async () => {
+  const menu = await run(["plan-menu"]);
+  expect(menu.inputs.filter((input) => input.startsWith("right ")).length).toBe(3);
+  expect(menu.inputs.filter((input) => input === "key ControlOrMeta+z").length).toBeGreaterThanOrEqual(3);
+});
+
 test("an unchanged drawing fails a check that expects a change", async () => {
   const { results } = await run(["hide-isolate"], { drawing: () => "still" });
   expect(results[0]!.status).toBe("failed");
@@ -142,12 +120,11 @@ test("a German run names its controls in German and reports keys and cut-off lab
   expect(results[0]!.findings).toContain("untranslated (de): bim.fault.nope");
   expect(results[0]!.findings).toContain("cut off (de): Bauteillis");
   expect(clicked).toContain("Wieder alles anzeigen");
-  expect(clicked).toContain("Wandtyp anlegen");
 });
 
 test("options name a group or checks and refuse what is unknown", () => {
   const env = { BIM_SMOKE_URL: "http://127.0.0.1:6307/", BIM_SMOKE_OUTPUT_DIR: "/tmp/o", BIM_SMOKE_GROUP: "gaps-groups" };
-  expect(parseGapOptions([], env).checks.map((row) => row.id)).toEqual(["grouping", "context-pick", "context-pick-touch", "context-pick-views", "hidden-group-cut"]);
+  expect(parseGapOptions([], env).checks.map((row) => row.id)).toEqual(["grouping", "context-pick", "plan-menu", "context-pick-touch", "context-pick-views", "hidden-group-cut"]);
   expect(parseGapOptions(["--group", "gaps-files", "--checks", "bcf-import"], env).checks.map((row) => row.id)).toEqual(["bcf-import"]);
   expect(parseGapOptions([], { ...env, BIM_SMOKE_GROUP: undefined }).checks.length).toBe(CHECKS.length);
   expect(() => parseGapOptions(["--group", "nope"], env)).toThrow();

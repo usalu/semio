@@ -1,0 +1,1220 @@
+{
+  "schema": "spatial.interaction",
+  "id": "solid.shell",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Shell",
+      "de": "Aushöhlen"
+    },
+    "reuse": {
+      "en": "Shell",
+      "de": "Aushöhlen"
+    }
+  },
+  "key": "sh",
+  "produces": {
+    "typology": "spatial.shape.solid.shell"
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "thickness"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "fieldFaces",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "faces"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "min"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fieldFacesItem",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "faces"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "max"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherFaces",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "faces"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "faces"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesFaces",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherFaces"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "faces"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "seriesFacesCount",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "faces"
+                }
+              ]
+            }
+          ]
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "faces"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_faces",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherFaces"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "thickness_valid",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "thickness"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 1e-06
+        }
+      }
+    },
+    {
+      "name": "thickness_thickness",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "value"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_faces",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "faces"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "thickness"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "thickness"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": 0.1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_faces",
+        "selection": {
+          "accept": [
+            "face",
+            "solid"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick the faces to open (or the solid for a closed shell), then press Enter",
+              "de": "Zu öffnende Flächen wählen (oder den Körper für eine geschlossene Schale), dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the faces to open (or the solid for a closed shell), then press Enter",
+              "de": "Zu öffnende Flächen wählen (oder den Körper für eine geschlossene Schale), dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_faces",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "faces"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "thickness",
+                "guard": "has_faces",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "thickness",
+                "guard": "has_faces",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "thickness",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "thickness"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "distance",
+                      "a": {
+                        "kind": "call",
+                        "function": "midpoint",
+                        "args": [
+                          {
+                            "kind": "definition",
+                            "name": "fieldFaces"
+                          },
+                          {
+                            "kind": "definition",
+                            "name": "fieldFacesItem"
+                          }
+                        ]
+                      },
+                      "b": {
+                        "kind": "path",
+                        "root": "context",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "cursor"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "thickness_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  },
+                  "reuse": {
+                    "en": "Apply",
+                    "de": "Übernehmen"
+                  }
+                },
+                "guard": "thickness_valid"
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.thickness",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "thickness_thickness",
+                "key": "t",
+                "label": {
+                  "native": {
+                    "en": "Thickness",
+                    "de": "Dicke"
+                  },
+                  "reuse": {
+                    "en": "Thickness",
+                    "de": "Dicke"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "thickness"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_faces",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_faces",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the faces to open (or the solid for a closed shell), then press Enter",
+                "de": "Zu öffnende Flächen wählen (oder den Körper für eine geschlossene Schale), dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the faces to open (or the solid for a closed shell), then press Enter",
+                "de": "Zu öffnende Flächen wählen (oder den Körper für eine geschlossene Schale), dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "faces-picked",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesFaces"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherFaces"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "thickness",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Move away from the picked face and click, or type the wall thickness (T)",
+                "de": "Von der Fläche wegziehen und klicken oder die Wandstärke eingeben (T)"
+              },
+              "reuse": {
+                "en": "Move away from the picked face and click, or type the wall thickness (T)",
+                "de": "Von der Fläche wegziehen und klicken oder die Wandstärke eingeben (T)"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The thickness must be greater than zero",
+                "de": "Die Wandstärke muss größer als null sein"
+              },
+              "reuse": {
+                "en": "The thickness must be greater than zero",
+                "de": "Die Wandstärke muss größer als null sein"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "exists",
+                "target": {
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "warn"
+                    }
+                  ]
+                }
+              },
+              "then": {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "cursor"
+                  }
+                ]
+              },
+              "else": {
+                "kind": "const",
+                "value": null
+              }
+            },
+            "tone": {
+              "kind": "const",
+              "value": "warning"
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "open",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesFacesCount"
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "reach",
+            "role": "measure",
+            "from": {
+              "kind": "call",
+              "function": "midpoint",
+              "args": [
+                {
+                  "kind": "definition",
+                  "name": "fieldFaces"
+                },
+                {
+                  "kind": "definition",
+                  "name": "fieldFacesItem"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "dimension",
+            "id": "thickness-size",
+            "role": "measure",
+            "from": {
+              "kind": "call",
+              "function": "midpoint",
+              "args": [
+                {
+                  "kind": "definition",
+                  "name": "fieldFaces"
+                },
+                {
+                  "kind": "definition",
+                  "name": "fieldFacesItem"
+                }
+              ]
+            },
+            "to": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            },
+            "offset": {
+              "kind": "const",
+              "value": 0.3
+            },
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "thickness",
+                "label": {
+                  "native": {
+                    "en": "Thickness",
+                    "de": "Dicke"
+                  },
+                  "reuse": {
+                    "en": "Thickness",
+                    "de": "Dicke"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "thickness"
+                    }
+                  ]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "result",
+            "id": "result",
+            "role": "result"
+          },
+          {
+            "kind": "readout",
+            "id": "result-readout",
+            "rows": [
+              {
+                "id": "reason",
+                "label": {
+                  "native": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  },
+                  "reuse": {
+                    "en": "Not possible",
+                    "de": "Nicht möglich"
+                  }
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "path",
+                      "root": "result",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "status"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "kind": "const",
+                      "value": "refused"
+                    }
+                  },
+                  "then": {
+                    "kind": "path",
+                    "root": "result",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "reason"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "const",
+                    "value": null
+                  }
+                },
+                "quantity": "plain",
+                "tone": {
+                  "kind": "const",
+                  "value": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "solid.shell",
+      "params": {
+        "faces": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {
+              "kind": "call",
+              "function": "field",
+              "args": [
+                {
+                  "kind": "call",
+                  "function": "item",
+                  "args": [
+                    {
+                      "kind": "path",
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "faces"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "const",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "const",
+                  "value": "kind"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": "face"
+            }
+          },
+          "then": {
+            "kind": "definition",
+            "name": "seriesFacesCount"
+          },
+          "else": {
+            "kind": "definition",
+            "name": "seriesFaces"
+          }
+        },
+        "thickness": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "thickness"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

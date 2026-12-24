@@ -5,7 +5,7 @@
 
 export type WorldVec3 = readonly [number, number, number];
 export type WorldHandleModifiers = { readonly shift: boolean; readonly alt: boolean; readonly ctrl: boolean };
-export type WorldHandleTrigger = "delta" | "commit" | "abort";
+export type WorldHandleTrigger = "delta" | "commit" | "abort" | "activate";
 export type WorldHandleDragInput = { readonly handle: string; readonly s: number; readonly origin: number; readonly modifiers: WorldHandleModifiers; readonly at: WorldVec3 };
 export type WorldHandleDragState = { readonly handle: string; readonly origin: number; readonly s: number; readonly moved: boolean } | null;
 export type WorldHandleDragEvent =

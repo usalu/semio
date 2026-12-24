@@ -71,16 +71,28 @@ export function themePaintContrast(paint: Rgba8, foreground: Rgba8): { readonly 
   return { ratio, grade: wcagContrastGrade(ratio), passesBodyText: ratio >= WCAG_AA_CONTRAST };
 }
 
-/** 🥢️ One text-on-surface pair of the `chrome` appearance palette that WCAG 2.2 1.4.3 governs. */
-export type ThemeContrastPair = { readonly text: string; readonly surface: string };
+/** 🥢️ One ink-on-surface pair of the `chrome` appearance palette: text (WCAG 2.2 1.4.3) unless `minimum` states the
+ * non-text floor (1.4.11). `inkShare` measures the paint mixed with `foreground` as the stylesheet draws it. */
+export type ThemeContrastPair = { readonly text: string; readonly surface: string; readonly minimum?: number; readonly inkShare?: number };
+
+/** ⌨️ The share of `activeBase` in the focus stroke, the rest being `foreground` (`--focus-stroke`). */
+export const THEME_FOCUS_STROKE_SHARE = 0.75;
+
+/** 🖌️ The measured paint of `pair`'s ink on `palette`, or `undefined` when the palette lacks a paint. */
+export function themeContrastInk(palette: Readonly<Record<string, Rgba8>>, pair: ThemeContrastPair): Rgba8 | undefined {
+  const paint = palette[pair.text];
+  if (pair.inkShare === undefined || !paint) return paint;
+  const ink = palette.foreground;
+  return ink && (paint.map((channel, index) => Math.round(channel * pair.inkShare! + ink[index]! * (1 - pair.inkShare!))) as unknown as Rgba8);
+}
 
 /**
- * 📋️ The `chrome` palette's text-on-surface pairs — the ONLY pairs a contrast verdict is meaningful for.
+ * 📋️ The `chrome` palette's ink-on-surface pairs — the ONLY pairs a contrast verdict is meaningful for.
  * Measuring every paint against `foreground` (the first cut of this check) compared text with text
- * (`activeForeground` vs `foreground` = 1:1) and borders with text, so an untouched theme raised warnings
- * that meant nothing. Borders are non-text decoration and are not paired. `foreground` rides every neutral
- * surface (the `level*` ladder `🧪️levels-oklabmix` gates is the same law), each `*Foreground` rides its own
- * surface.
+ * (`activeForeground` vs `foreground` = 1:1), so an untouched theme raised warnings that meant nothing.
+ * `foreground` rides every neutral surface (the `level*` ladder `🧪️levels-oklabmix` gates is the same law) and
+ * each `*Foreground` rides its own surface; `mutedForeground` is the placeholder ink. The field borders and the
+ * focus stroke are non-text pairs held to {@link WCAG_AA_LARGE_CONTRAST}.
  */
 export const THEME_CHROME_CONTRAST_PAIRS: readonly ThemeContrastPair[] = [
   { text: "foreground", surface: "base" },
@@ -89,23 +101,30 @@ export const THEME_CHROME_CONTRAST_PAIRS: readonly ThemeContrastPair[] = [
   { text: "foreground", surface: "hoverInteractiveFill" },
   { text: "mutedForeground", surface: "base" },
   { text: "mutedForeground", surface: "panel" },
+  { text: "mutedForeground", surface: "muted" },
   { text: "accentForeground", surface: "accent" },
   { text: "activeForeground", surface: "activeBase" },
   { text: "activeForeground", surface: "activeHover" },
+  ...["base", "panel", "muted"].flatMap((surface) => [
+    { text: "borderNormal", surface, minimum: WCAG_AA_LARGE_CONTRAST },
+    { text: "borderElement", surface, minimum: WCAG_AA_LARGE_CONTRAST },
+    { text: "activeBase", surface, minimum: WCAG_AA_LARGE_CONTRAST, inkShare: THEME_FOCUS_STROKE_SHARE },
+  ]),
 ];
 
 /** 🔎️ Every {@link THEME_CHROME_CONTRAST_PAIRS} pair `paintKey` takes part in (as text OR surface), measured
- * on `palette`, worst ratio first — so editing EITHER side of a pair surfaces the verdict on the row being
+ * on `palette`, furthest below (or closest to) its own floor first — so editing EITHER side of a pair surfaces the verdict on the row being
  * edited. Pairs whose other paint the palette lacks are skipped; a paint in no pair answers `[]`. */
-export function themePaintContrastPairs(palette: Readonly<Record<string, Rgba8>>, paintKey: string): readonly (ThemeContrastPair & { readonly counterpart: string; readonly ratio: number; readonly grade: WcagContrastGrade; readonly passesBodyText: boolean })[] {
+export function themePaintContrastPairs(palette: Readonly<Record<string, Rgba8>>, paintKey: string): readonly (ThemeContrastPair & { readonly counterpart: string; readonly ratio: number; readonly grade: WcagContrastGrade; readonly passes: boolean })[] {
   return THEME_CHROME_CONTRAST_PAIRS.filter((pair) => pair.text === paintKey || pair.surface === paintKey)
     .flatMap((pair) => {
-      const text = palette[pair.text];
+      const text = themeContrastInk(palette, pair);
       const surface = palette[pair.surface];
       if (!text || !surface) return [];
-      return [{ ...pair, counterpart: pair.text === paintKey ? pair.surface : pair.text, ...themePaintContrast(text, surface) }];
+      const { ratio, grade } = themePaintContrast(text, surface);
+      return [{ ...pair, counterpart: pair.text === paintKey ? pair.surface : pair.text, ratio, grade, passes: ratio >= (pair.minimum ?? WCAG_AA_CONTRAST) }];
     })
-    .sort((a, b) => a.ratio - b.ratio);
+    .sort((a, b) => a.ratio / (a.minimum ?? WCAG_AA_CONTRAST) - b.ratio / (b.minimum ?? WCAG_AA_CONTRAST));
 }
 
 /** 🏷️ Picks a readable palette foreground hex for text on the given background color expression. */

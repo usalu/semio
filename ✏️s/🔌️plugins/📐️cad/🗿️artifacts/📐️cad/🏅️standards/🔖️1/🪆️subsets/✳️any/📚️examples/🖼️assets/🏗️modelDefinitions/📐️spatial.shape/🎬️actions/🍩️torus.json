@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.torus",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Torus", "de": "Torus" },
+    "reuse": { "en": "Torus", "de": "Torus" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

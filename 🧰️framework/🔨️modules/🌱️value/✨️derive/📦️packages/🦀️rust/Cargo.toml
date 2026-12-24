@@ -58,6 +58,10 @@ name = "serde_agreement"
 path = "../../🧪️tests/🛡️serde-agreement/🦀️.rs"
 
 [[test]]
+name = "container_default"
+path = "../../🧪️tests/🌱️container-default/🦀️.rs"
+
+[[test]]
 name = "flatten_with_skip"
 path = "../../🧪️tests/🪗️flatten-with-skip/🦀️.rs"
 

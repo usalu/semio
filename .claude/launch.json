@@ -218,6 +218,15 @@
       "port": 6079
     },
     {
+      "name": "raster-react-p6",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/p6/app && SEMIO_WORKSPACE_ROOT=/private/tmp/p6/app SEMIO_VITE_HMR=0 SEMIO_LANGUAGE=en SEMIO_OWNER_POOL=off SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off exec repo ./📜️script.ts dev playground raster react prototype"
+      ],
+      "port": 6060
+    },
+    {
       "name": "raster-react-cut",
       "runtimeExecutable": "sh",
       "runtimeArgs": [
@@ -297,9 +306,10 @@
     },
     {
       "name": "lowpoly-react",
-      "runtimeExecutable": "zsh",
+      "runtimeExecutable": "sh",
       "runtimeArgs": [
-        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️22/GET-LOWPOLY-WORKING-END-TO-END/lowpoly-serve.sh"
+        "-c",
+        "cd \"$HOME/.lp\" && exec zsh page.sh"
       ],
       "port": 6078
     },

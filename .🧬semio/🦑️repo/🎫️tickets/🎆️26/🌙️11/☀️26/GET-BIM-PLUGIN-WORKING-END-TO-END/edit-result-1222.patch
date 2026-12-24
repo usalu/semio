@@ -1,0 +1,139 @@
+diff -ruN a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts	2026-12-22 15:48:43
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts	2026-12-22 15:50:36
+@@ -289,7 +289,8 @@
+ }
+ 
+ /** 🪢️ Proves a redundant Invocation projection names the exact same operations already sent by the bound native backbone.
+- * The invocation keeps its local inverses; the envelopes carry none, because inverses are derived by replay.
++ * The invocation keeps the local inverse of the whole edit once, on its first mutation, so the result grows with the edit and not with its square;
++ * the envelopes carry none, because inverses are derived by replay.
+  * A zero-mutation invocation still names itself (`{verb}:{instance}`), so only its member lists must be empty. */
+ export function requireBrowserActorCommandBackboneProjectionV1(publication: Readonly<{ projection: BrowserActorCommandMutationProjectionV1 }>, envelopes: readonly BrowserActorCommandBackboneEnvelopeV1[]): void {
+   const { mutations, inverseGroup } = publication.projection;
+@@ -298,15 +299,14 @@
+     if (inverseGroup.mutations.length !== 0 || inverseGroup.inverseMutations.length !== 0 || (inverseGroup.memberEdits?.length ?? 0) !== 0) throw new Error("action-publication-unprojected");
+     return;
+   }
+-  const invocationId = mutations[0]!.invocationId,
+-    inverseOperations = decodeExactOpsVector(mutations[0]!.inverse.inverseDiff.payload);
++  const invocationId = mutations[0]!.invocationId;
++  decodeExactOpsVector(mutations[0]!.inverse.inverseDiff.payload);
+   if (
+     invocationId.length === 0 ||
+     inverseGroup.invocationId !== invocationId ||
+     inverseGroup.mutations.length !== mutations.length ||
+     inverseGroup.inverseMutations.length !== mutations.length ||
+-    (inverseGroup.memberEdits?.length ?? 0) !== 0 ||
+-    inverseOperations.length !== envelopes.length
++    (inverseGroup.memberEdits?.length ?? 0) !== 0
+   ) throw new Error("action-publication-unprojected");
+   for (let index = 0; index < mutations.length; index++) {
+     const mutation = mutations[index]!,
+@@ -327,7 +327,7 @@
+       !equalStrings(inverse.dependencies, mutation.inverse.dependencies ?? []) ||
+       !equalBytes(mutation.diff.payload, envelope.diff.payload) ||
+       envelope.inverse.payload.length !== 0 ||
+-      !equalBytes(mutation.inverse.inverseDiff.payload, mutations[0]!.inverse.inverseDiff.payload) ||
++      (index > 0 && decodeExactOpsVector(mutation.inverse.inverseDiff.payload).length !== 0) ||
+       !equalBytes(inverse.inverseDiff.payload, mutation.inverse.inverseDiff.payload) ||
+       BigInt(mutation.timestamp.actor) !== envelope.timestamp.actor ||
+       BigInt(mutation.timestamp.physical_ms) !== envelope.timestamp.physical_ms ||
+diff -ruN a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/edit-result.test.ts b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/edit-result.test.ts
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/edit-result.test.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/edit-result.test.ts	2026-12-22 15:50:36
+@@ -0,0 +1,31 @@
++/** 📤️ The result of one edit carries the edit's inverse once, so a large edit stays under the answer ceiling. */
++import { expect, test } from "bun:test";
++import { requireBrowserActorCommandBackboneProjectionV1 as prove } from "../🟦️.ts";
++import fixture from "./🔣️edit-result.json";
++
++const varint = (value: number): number[] => (value < 128 ? [value] : [(value % 128) + 128, ...varint(Math.floor(value / 128))]);
++const vector = (count: number, bytes: number) => Uint8Array.from([...varint(count), ...Array.from({ length: count }, () => [...varint(bytes), ...new Array(bytes).fill(7)]).flat()]);
++
++function edit(row: (typeof fixture.edits)[number], repeated: boolean) {
++  const whole = vector(row.inverses, row.inverseBytes), none = vector(0, 0);
++  const envelopes = Array.from({ length: row.forwards }, (_, index) => ({ mutation_id: `m${index}`, actor: "a", dependencies: [], diff: { schema: "s", payload: new Uint8Array(row.forwardBytes) }, inverse: { schema: "s", payload: new Uint8Array(0) }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n } }));
++  const mutations = envelopes.map((envelope, index) => ({
++    id: envelope.mutation_id, invocationId: "i", author: "a", dependencies: [], timestamp: { actor: 1, physical_ms: 1, logical: 0 },
++    diff: { schema: "s.operation", payload: envelope.diff.payload },
++    inverse: { targetMutation: envelope.mutation_id, baseVersion: 0, undoPolicy: "exactBaseOnly", dependencies: [], inverseDiff: { schema: "s.operation.inverse", payload: index === 0 || repeated ? whole : none } },
++  }));
++  const inverseGroup = { invocationId: "i", mutations: mutations.map(({ id }) => id), inverseMutations: mutations.map(({ inverse }) => inverse) };
++  return { envelopes, projection: { mutations, inverseGroup } as never, whole, none };
++}
++
++test("the inverse of an edit travels once and the result stays under the ceiling", () => {
++  for (const row of fixture.edits) {
++    const { envelopes, projection, whole, none } = edit(row, false);
++    expect(() => prove({ projection }, envelopes), row.name).not.toThrow();
++    expect(whole.length + (row.forwards - 1) * none.length, row.name).toBeLessThan(fixture.ceiling);
++    if (row.forwards > 1) {
++      expect(row.forwards * whole.length, row.name).toBeGreaterThan(fixture.ceiling);
++      expect(() => prove({ projection: edit(row, true).projection }, envelopes), row.name).toThrow("action-publication-unprojected");
++    }
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/🔣️edit-result.json b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/🔣️edit-result.json
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/🔣️edit-result.json	1969-12-31 16:00:00
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧪️tests/🔣️edit-result.json	2026-12-22 15:50:36
+@@ -0,0 +1,19 @@
++{
++  "ceiling": 8388608,
++  "edits": [
++    {
++      "name": "1,000 imported issues",
++      "forwards": 1000,
++      "inverses": 1000,
++      "forwardBytes": 300,
++      "inverseBytes": 60
++    },
++    {
++      "name": "2,500 deleted elements",
++      "forwards": 1,
++      "inverses": 2500,
++      "forwardBytes": 60000,
++      "inverseBytes": 450
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/📨️dispatch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/📨️dispatch/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/📨️dispatch/🦀️.rs	2026-12-22 15:48:43
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/📨️dispatch/🦀️.rs	2026-12-22 15:50:36
+@@ -178,6 +178,7 @@
+                 inverse_op_bytes.push(::protocol::OpBinary::encode_op(op).unwrap_or_default());
+             }
+             let inverse_payload = protocol::encode_ops_vec(&inverse_op_bytes);
++            let no_inverse = protocol::encode_ops_vec(&[]);
+             for (index, forward) in forwards.iter().enumerate() {
+                 let entry = mutation_meta.get(index);
+                 let mutation_id = entry.and_then(|entry_meta| entry_meta.mutation_id.clone()).unwrap_or_else(|| MutationId(format!("{}:{index}", invocation_id.0)));
+@@ -193,7 +194,7 @@
+                     diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&::protocol::OpBinary::encode_op(forward).unwrap_or_default()).unwrap_or_default() },
+                     inverse: InverseMutation {
+                         target_mutation: mutation_id,
+-                        inverse_diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation.inverse")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&inverse_payload).unwrap_or_default() },
++                        inverse_diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation.inverse")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(if index == 0 { &inverse_payload } else { &no_inverse }).unwrap_or_default() },
+                         base_version,
+                         dependencies: Vec::new(),
+                         undo_policy,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs	2026-12-22 15:48:43
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs	2026-12-22 15:50:36
+@@ -530,6 +530,7 @@
+             let operation_wires = self.stores.store.authored_edit_operation_bytes(identity).map_err(|error| plugin_sdk_fault(error.to_string()))?;
+             if let (Some((forward_wires, inverse_wires)), Some((forwards, _, mutation_meta))) = (operation_wires, self.stores.store.edit_mutations()) {
+                 let inverse_payload = identity.encode(|control| ::protocol::os_spr::io::binary::operation_sequence::encode(&inverse_wires, control)).map_err(|error| plugin_sdk_fault(error.to_string()))?;
++                let no_inverse = protocol::encode_ops_vec(&[]);
+                 let document = ArtifactHandle(meta.instance_id as u128);
+                 let schema = A::DOCUMENT_SCHEMA.to_string();
+                 for ((index, _forward), forward_wire) in forwards.iter().enumerate().zip(forward_wires) {
+@@ -547,7 +548,7 @@
+                         diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&forward_wire).map_err(|error| plugin_sdk_fault(error.to_string()))? },
+                         inverse: InverseMutation {
+                             target_mutation: mutation_id,
+-                            inverse_diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation.inverse")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&inverse_payload).map_err(|error| plugin_sdk_fault(error.to_string()))? },
++                            inverse_diff: ArtifactDiff { schema: SchemaId(format!("{schema}.operation.inverse")), payload: semio_framework_value::paged::PagedBytes::try_from_slice(if index == 0 { &inverse_payload[..] } else { &no_inverse[..] }).map_err(|error| plugin_sdk_fault(error.to_string()))? },
+                             base_version,
+                             dependencies: Vec::new(),
+                             undo_policy,

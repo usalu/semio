@@ -1,5 +1,5 @@
-//! 🔺️ Diff constructor for `SetTypeThermalData`: a sparse patch of the thermal fields of a window type (U-value, g-value, frame fraction) or of a door type (U-value) that differ from the base. Ids are unique across the
-//! model, so the id names at most one of them; a door type has no g-value and no frame fraction. The written values must stay in range (see `window_thermal_problem`); providing only equal values is a no-op.
+//! 🔺️ Diff constructor for `SetTypeThermalData`: a sparse patch of the thermal fields of a window type (U-value, g-value, visible transmittance, frame fraction) or of a door type (U-value) that differ from the base. Ids are unique across the
+//! model, so the id names at most one of them; a door type has no g-value, visible transmittance or frame fraction. The written values must stay in range (see `window_thermal_problem`); providing only equal values is a no-op.
 
 use crate::standards::v1::subsets::any::schema::mutations::set_type_thermal_data::SetTypeThermalData;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{curtain_thermal_problem, door_thermal_problem, window_thermal_problem, ModelSnapshot};
@@ -33,6 +33,9 @@ pub fn diff(payload: &SetTypeThermalData, base: &ModelSnapshot) -> MutationOutco
     };
     if payload.g_value.is_some() {
         return MutationOutcome::refuse(OutcomeCode::Invariant, "A door type has no g-value.", ["g_value"]);
+    }
+    if payload.visible_transmittance.is_some() {
+        return MutationOutcome::refuse(OutcomeCode::Invariant, "A door type has no visible transmittance.", ["visible_transmittance"]);
     }
     if payload.frame_fraction.is_some() {
         return MutationOutcome::refuse(OutcomeCode::Invariant, "A door type has no frame fraction.", ["frame_fraction"]);

@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "layerVisibility": {},
+      "cameraJson": null,
+      "renderMode": null,
+      "vectorStyle": null,
+      "lodMode": null,
+      "layerStrokeScale": {},
+      "layerOrder": [
+        "routes",
+        "regions",
+        "positions"
+      ]
+    }
+  ]
+}

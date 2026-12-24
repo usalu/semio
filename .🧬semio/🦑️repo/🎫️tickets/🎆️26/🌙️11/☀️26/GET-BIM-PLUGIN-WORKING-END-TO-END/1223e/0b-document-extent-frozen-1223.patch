@@ -1,0 +1,513 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+index 9336061..34cd05a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -140,6 +140,7 @@ const engineTestSuites = [
+   engineFile("💾️saved-state", "🚪️lifecycle.tsx"),
+   engineFile("💾️saved-state", "🔑️runtime-key.ts"),
+   engineFile("💾️saved-state", "🧮️derivation.ts"),
++  engineFile("💾️saved-state", "📏️document-size.ts"),
+   engineSuite("🎥️tutorial-bridge"),
+   engineSuite("🛰️framework-plugin-runtime"),
+   engineSuite("📋️renderer-types-and-forms"),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
+index 9cbef83..d4c2ab7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
+@@ -6,6 +6,7 @@ import { EXPORT_MEDIA_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFAC
+ import { encodePackValue } from "@semio-tech/framework/packs";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
++import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { buildScopeState } from "../../🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
+ import { programHistoryKeyV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+ import fixture from "./🔣️.json";
+@@ -301,6 +302,19 @@ it("Save waits for exact fresh archive readback; persisted and older content do
+   expect(view.core.documentTransfersRef.current.size).toBe(0);
+   expect(view.requests()).toHaveLength(count);
+ });
++it("Save exports a document too large to open again without writing it over its last saved state", async () => {
++  const view = setupSave();
++  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_spr: new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1) });
++  await view.state.saveNaturalFile();
++  expect(view.requests()).toEqual([]); expect(selection.downloads).toHaveLength(1);
++});
++for (const bound of [true, false]) it("retirement refuses a document too large to open again, attached: " + bound, async () => {
++  const view = setupSave(bound); view.core.sessionRef.current = view.target;
++  view.core.localCatalogRef.current.documents = [document];
++  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_spr: new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1) });
++  await expect(view.core.persistProgramDocumentRef.current({ handle: view.handle, session: view.target, name: "Full.txt" }, new AbortController().signal)).rejects.toThrow("document-too-large");
++  expect(view.requests()).toEqual([]); expect(view.core.writeLocalDocumentRef.current).not.toHaveBeenCalled();
++});
+ it("Save refuses unfinished history and resumes from the completed document", async () => {
+   const view = setupSave();
+   const owner = programHistoryKeyV1(view.target);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+new file mode 100644
+index 0000000..a235292
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/📏️document-size.ts
+@@ -0,0 +1,62 @@
++/** 📏️ A document that is getting full or has become too large to save, against the archive codec, the command pages and the worker's status events. */
++import { describe, expect, it, vi } from "vitest";
++import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/memory";
++import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
++import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
++import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
++import { DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++
++const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
++
++describe("the size of a saved document", () => {
++  it("saves up to the largest archive that opens again and nothing above it", () => {
++    let largest = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 8;
++    while (encodeSavableArchiveV1(archive(largest + 1)) !== null) largest += 1;
++    const bytes = encodeSavableArchiveV1(archive(largest))!;
++    expect(bytes.length).toBe(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
++    expect(decodeDocumentArchiveBytes(bytes).parent_spr.length).toBe(largest);
++    const pages = (length: number) => [...createShardCommandIngressPages({ owner: 0n, generation: 0n, commandIndex: 0, commandCount: 1, instance: 0, seq: 1, command: new Uint8Array(length) } as unknown as Parameters<typeof createShardCommandIngressPages>[0])].length;
++    expect(pages(bytes.length + 32)).toBeGreaterThan(0);
++    expect(() => pages(GUEST_HOST_ANSWER_CEILING_BYTES + 1)).toThrow();
++    expect(encodeSavableArchiveV1(archive(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1))).toBeNull();
++  });
++
++  it("tells once per step of five percent from 75 on", () => {
++    const watch = new DocumentFillWatchV1();
++    const told = [10, 74, 75, 76, 79, 80, 78, 91, 94, 95, 100, 100].map((percent) => watch.due(percent * 1000, 100_000));
++    expect(told).toEqual([null, null, 75, null, null, 80, null, 91, null, 95, 100, null]);
++    expect(documentFillingTextV1(80, "en")).toBe(DOCUMENT_FILLING_LABEL_V1.en.replace("{percent}", "80"));
++    expect(documentFillingTextV1(80, "de")).toBe(DOCUMENT_FILLING_LABEL_V1.de.replace("{percent}", "80"));
++    expect(documentFillingTextV1(80, "fr")).toContain(" | ");
++  });
++
++  it("leaves the notice of the import on screen and warns afterwards, unless the document closed", () => {
++    vi.useFakeTimers();
++    try {
++      const show = vi.fn();
++      for (const open of [true, false]) tellDocumentFillingV1(80, () => open, { current: "de" }, { current: show });
++      vi.advanceTimersByTime(3_999);
++      expect(show).not.toHaveBeenCalled();
++      vi.advanceTimersByTime(1);
++      expect(show).toHaveBeenCalledExactlyOnceWith(documentFillingTextV1(80, "de"), "warning", "shell.document-filling");
++    } finally {
++      vi.useRealTimers();
++    }
++  });
++
++  it("stays unsaved and worded while the store keeps reporting", () => {
++    const dispatch = vi.fn();
++    const entry = { clientInstanceId: "live", tooLarge: true };
++    const send = (status: object) => handleDocumentEventMessage({ openDocumentSessionsRef: { current: new Map([["doc", entry]]) }, dispatch, message: { kind: "event", documentId: "doc", clientInstanceId: "live", event: { kind: "status", ...status } } } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
++    const shown = () => deriveSavedStateV1(dispatch.mock.lastCall![0].status);
++    for (const pendingMutations of [1, 0]) {
++      send({ persisted: pendingMutations === 0, pendingMutations, remote: { kind: "detached" } });
++      expect(shown()).toEqual({ kind: "unsaved", pending: pendingMutations, failure: { code: "document-too-large" } });
++    }
++    expect(saveFailureTextV1({ code: "document-too-large" }, "en")).toContain("too large to save");
++    entry.tooLarge = false;
++    send({ persisted: true, pendingMutations: 0, remote: { kind: "detached" } });
++    expect(shown()).toEqual({ kind: "saved" });
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+index 9bf0f71..5de07aa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -5,6 +5,7 @@ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
++import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+@@ -266,6 +267,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     const archive = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+     const after = await owner.handle.readAppDocumentIdentity(instanceId);
+     if (!stillKept() || after.parent_document_id !== kept.documentId) throw new Error("natural-file.archive-owner-changed");
++    if (archive.length > SAVED_DOCUMENT_MAXIMUM_BYTES_V1) throw new Error("natural-file.document-too-large");
+     if (!await core.writeLocalDocumentRef.current({ document: kept, archive, binding: localCatalogBindingV1(kept) })) throw new Error("natural-file.archive-not-persisted");
+     if (!stillKept()) throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
+     const fresh = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+@@ -278,6 +280,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
+     }
+   };
++  /** 💾️ Writes the attached document and waits for the exact read-back. One too large to open again is not written over its last saved state; `kept` says which. */
+   const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession }, signal: AbortSignal, current: () => boolean = () => true, inspectCurrent: () => Record<string, boolean> = () => ({})) => {
+     const entries = [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
+       if (entries.length !== 1) throw new Error("natural-file.archive-owner-ambiguous");
+@@ -297,6 +300,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         } catch {}
+         return held;
+       };
++      if (expected.length > SAVED_DOCUMENT_MAXIMUM_BYTES_V1) return { runtimeKey, entry, expected, heldArchive, kept: false };
+       const readback = await awaitVerifiedReadbackV1<Uint8Array>({
+         signal: signal, timeoutMs: LOCAL_CATALOG_WRITE_DEADLINE_MS_V1,
+         current: heldArchive,
+@@ -318,7 +322,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         probe: () => worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "externalChanged" } }) }),
+       });
+       if (readback === null) throw signal.reason ?? new Error("natural-file.archive-not-persisted");
+-    return { runtimeKey, entry, expected, heldArchive };
++    return { runtimeKey, entry, expected, heldArchive, kept: true };
+   };
+   const persistProgramDocument = async (owner: ProgramRetirementOwnerV1, task: Pick<ReturnType<typeof trackDocumentTransfer>, "signal" | "progress">): Promise<void> => {
+     const held = (): boolean => {
+@@ -335,7 +339,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       await core.documentAttachmentLane(owner.handle, owner.session.instanceId).drain();
+       if (task.signal.aborted || !held()) throw task.signal.reason ?? new Error("program-retirement.owner-stale");
+     } else {
+-      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument({ handle: owner.handle, target: owner.session }, task.signal);
++      const { runtimeKey, entry, expected, heldArchive, kept } = await persistAttachedProgramDocument({ handle: owner.handle, target: owner.session }, task.signal);
++      if (!kept) throw new Error("program-retirement.document-too-large");
+       const archive = await readOwnedDocumentArchiveV1(owner.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
+       if (task.signal.aborted || !held() || !heldArchive() || archive === null || !sameLocalDocumentArchiveV1(encodeDocumentArchiveBytes(archive), expected)) throw task.signal.reason ?? new Error("program-retirement.saved-revision-changed");
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
+index 830b652..9808b5e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
+@@ -5,7 +5,7 @@ import { type ArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creat
+ import { type AppRole, type ArtifactDialect } from "@semio-tech/framework";
+ import { type DocumentScope } from "@semio-tech/framework/document/scope";
+ import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+-import { type BrowserActorUiMountedV1, type PersistenceBinding } from "@semio-tech/framework/backbone";
++import { type ArtifactSyncStatus, type BrowserActorUiMountedV1, type PersistenceBinding } from "@semio-tech/framework/backbone";
+ import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
+ import { type InstalledServiceHistoryStatusV1 } from "@semio-tech/framework/inference/service";
+ import { UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
+@@ -50,6 +50,9 @@ export type OpenDocumentSession = {
+   persistence: FolderArchivePersistenceV1;
+   readBack: FolderReadBackRouteV1<DocumentArchivePack>;
+   creationMount: ArtifactCreationCatalogMountV1 | null;
++  /** 🚦️ What the store reported last, and whether the document has become too large to save. */
++  status?: ArtifactSyncStatus;
++  tooLarge?: boolean;
+   ready: Promise<void>;
+   resolveReady(): void;
+   rejectReady(error: Error): void;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+index 592775f..4d90c09 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts
+@@ -3,8 +3,10 @@ import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplac
+ import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
+ import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+ import { type DocumentScope } from "@semio-tech/framework/document/scope";
+-import { encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
++import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
++import { DocumentFillWatchV1, encodeSavableArchiveV1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
++import { saveFailureTextV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "./🔏️archive-owner/🟦️.ts";
+ import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+ import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
+@@ -48,13 +50,23 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
+       const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+       void ready.catch(() => {});
+       const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder");
++      const filling = new DocumentFillWatchV1();
+       const persistence = new FolderArchivePersistenceV1(async () => {
+         if (!persistToFolder || openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+         const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
+         worker.postMessage({ wire: capture }, [capture.buffer]);
+         const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current);
+         if (archive === null) return;
+-        const archiveBytes = encodeDocumentArchiveBytes(archive);
++        const archiveBytes = encodeSavableArchiveV1(archive);
++        const tooLarge = archiveBytes === null;
++        if (tooLarge !== (entry.tooLarge === true)) {
++          entry.tooLarge = tooLarge;
++          if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge) });
++          if (tooLarge) showTransientNoticeRef.current(saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current), "error", "shell.document-too-large");
++        }
++        if (archiveBytes === null) return;
++        const percent = filling.due(archiveBytes.length);
++        if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
+         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
+         worker.postMessage({ wire }, [wire.buffer]);
+       });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+index 943e10c..e720656 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -18,6 +18,7 @@ import { commandRejectionNoticeV1, appFaultNoticeV1, historyLaneNoticeV1, histor
+ import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { reduceBootstrapUiState, type BootstrapUiState } from "../../🪪️host-bootstrap/🟦️.tsx";
++import { shownSyncStatusV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+ import { canonicalSurfaceId, scopeRuntimeKey } from "../../🔐️identity-binding/🟦️.ts";
+ import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
+ import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
+@@ -103,7 +104,8 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch,
+     const status = event;
+     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
+     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
+-    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }) } });
++    entry.status = { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }) };
++    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, entry.tooLarge) });
+   } else if (event.kind === "presence") {
+     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
+     setPresencePeersByRuntimeKey((current) => {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+new file mode 100644
+index 0000000..2802b76
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts
+@@ -0,0 +1,58 @@
++/** 📏️ How full a saved document is. Its archive holds the content and the whole history, so it only grows. */
++import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
++import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
++import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
++import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
++import { SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS } from "../../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
++import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
++
++const COMMAND_HEADER_BYTES = 32;
++/** 📐️ The largest archive a document is saved with: a larger one could not be opened again, because opening hands it to the program in one command. */
++export const SAVED_DOCUMENT_MAXIMUM_BYTES_V1 = Math.min(DOCUMENT_ARCHIVE_MAXIMUM_BYTES, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES - COMMAND_HEADER_BYTES);
++
++/** 🗃️ The bytes to save, or `null` when the document has become too large. */
++export function encodeSavableArchiveV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): Uint8Array | null {
++  const content = archive.members.reduce((sum, member) => sum + member.envelope_pack.length, archive.parent_pack.length + archive.parent_spr.length);
++  if (content > maximumBytes) return null;
++  const bytes = encodeDocumentArchiveBytes(archive);
++  return bytes.length > maximumBytes ? null : bytes;
++}
++
++const FIRST_STEP_PERCENT = 75;
++const STEP_PERCENT = 5;
++
++/** 📈️ Tells once per opened document and step of 5 % that it is getting full. */
++export class DocumentFillWatchV1 {
++  #told = FIRST_STEP_PERCENT - STEP_PERCENT;
++
++  /** 📈️ The percent in use when a new step is reached, else `null`. */
++  due(bytes: number, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): number | null {
++    const percent = Math.floor((bytes * 100) / maximumBytes);
++    const step = percent - (percent % STEP_PERCENT);
++    if (step <= this.#told) return null;
++    this.#told = step;
++    return percent;
++  }
++}
++
++export const DOCUMENT_FILLING_LABEL_V1 = {
++  en: "This document is {percent} % full. Its whole history counts, so deleting frees nothing. Before it is full, export the content and go on in a new document.",
++  de: "Dieses Dokument ist zu {percent} % voll. Der ganze Verlauf zählt mit, daher schafft Löschen keinen Platz. Exportieren Sie den Inhalt, bevor es voll ist, und arbeiten Sie in einem neuen Dokument weiter.",
++} as const;
++
++/** 🗣️ The warning of {@link DocumentFillWatchV1}; an unknown locale renders every language. */
++export function documentFillingTextV1(percent: number, locale: string): string {
++  return localizedLabelTextV1(DOCUMENT_FILLING_LABEL_V1, locale).replaceAll("{percent}", String(percent));
++}
++
++/** 📣️ Shows the warning once the notice of the edit that filled the document has been read: only one notice shows at a time, and an import tells there what it left out. */
++export function tellDocumentFillingV1(percent: number, current: () => boolean, locale: Readonly<{ current: string }>, show: Readonly<{ current: (message: string, kind: "warning", code: string) => void }>): void {
++  setTimeout(() => {
++    if (current()) show.current(documentFillingTextV1(percent, locale.current), "warning", "shell.document-filling");
++  }, SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
++}
++
++/** 🚦️ The status of an open document as the shell shows it: one too large to save stays unsaved, whatever the store reports next. */
++export function shownSyncStatusV1(status: ArtifactSyncStatus, tooLarge = false): ArtifactSyncStatus {
++  return tooLarge ? { ...status, persisted: false, writeFailure: { code: "document-too-large" } } : status;
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
+index 81892ea..eb243c2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
+@@ -19,7 +19,7 @@ export function isUnsavedV1(state: SavedStateV1): boolean {
+   return state.kind === "unsaved";
+ }
+ 
+-export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored"] as const;
++export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large"] as const;
+ export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
+ 
+ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly<Record<"en" | "de", string>>>> = {
+@@ -29,6 +29,7 @@ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly
+   "hub-rejected": { en: "The hub rejected the change.", de: "Der Hub hat die Änderung abgelehnt." },
+   "quota-exceeded": { en: "The storage quota is exhausted.", de: "Das Speicherkontingent ist erschöpft." },
+   "edit-not-stored": { en: "Your change is not safely stored on this device. Keep this page open until it is saved.", de: "Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist." },
++  "document-too-large": { en: "The document and its history are too large to save; the last saved state is kept. Keep this page open, export the content and go on in a new document.", de: "Das Dokument und sein Verlauf sind zu groß zum Speichern; der zuletzt gespeicherte Stand bleibt erhalten. Lassen Sie diese Seite geöffnet, exportieren Sie den Inhalt und arbeiten Sie in einem neuen Dokument weiter." },
+ };
+ 
+ const SAVE_FAILURE_GENERIC_V1: Readonly<Record<"en" | "de", string>> = { en: "The save was not acknowledged.", de: "Das Speichern wurde nicht bestätigt." };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs
+index 6a578e5..9d85145 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs
+@@ -130,6 +130,8 @@ pub struct ArtifactReservedToolJobRequest<A: ArtifactApp> {
+     /// (`Option<Arc<ChildContentRoot>>`); a job releases it as soon as it has decoded.
+     pub children: ChildContentView,
+     pub raw_wire: Vec<u8>,
++    /// 📐️ What the document takes at `canonical_base_revision`, measured for a file action only.
++    pub extent: Option<crate::DocumentExtent>,
+     pub input: Option<ArtifactReservedToolInput>,
+     pub completion: ArtifactToolCompletion<A>,
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+index 87e269f..0018200 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -651,7 +651,8 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
+                 _ => Ok(None),
+             };
+             match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
+-                Ok(stream) => {
++                Ok(mut stream) => {
++                    if let Some(extent) = request.extent { stream.measured(extent); }
+                     if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
+                         job.action_args = None;
+                     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+index 7a5433f..a604acc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -321,10 +321,28 @@ pub fn settle_natural_file_notice(slot: &NaturalFileNoticeSlot, published: bool)
+     }
+ }
+ 
++/// 📐️ What the document archive takes, in bytes: the model the document began with, its history and the owned members with the framing; `maximum` is the largest archive that can be saved and opened again.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct DocumentExtent {
++    pub model: usize,
++    pub history: usize,
++    pub members: usize,
++    pub maximum: usize,
++}
++
++impl DocumentExtent {
++    /// 🧮️ The bytes in use.
++    pub fn taken(&self) -> usize {
++        self.model.saturating_add(self.history).saturating_add(self.members)
++    }
++}
++
+ /// 🌊️ A format parser that takes its file in chunks of any size and keeps only what it has parsed. After the last chunk `finish` is called, one bounded step per call, until it hands out the result.
+ pub trait NaturalFileStream<T>: Send {
+     fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
+     fn finish(&mut self) -> Result<Option<T>, MediaError>;
++    /// 📐️ Hears the extent of the document before the first chunk of a file action. It holds until the mutations are recorded: they are refused when the document changed in between.
++    fn measured(&mut self, _extent: DocumentExtent) {}
+     /// 🧾️ The one notice of this file, asked once: of its result after the last `finish`, or of its refusal after an error. A refusal without one is told from the error.
+     fn take_notice(&mut self) -> Option<NaturalFileNotice> {
+         None
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+index 10460b8..ae51386 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -413,6 +413,7 @@ pub use app::{
+     admit_streamed_natural_decode,
+     build_streamed_natural_decode,
+     NaturalFileStream,
++    DocumentExtent,
+     NaturalFileNotice,
+     FileActionSpec,
+     NaturalFileDecodeCursor,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/📄️natural-file-reserved-job-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/📄️natural-file-reserved-job-laws/🦀️.rs
+index de60f23..116d42a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/📄️natural-file-reserved-job-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/📄️natural-file-reserved-job-laws/🦀️.rs
+@@ -34,6 +34,7 @@ fn surface_reserved_request(
+         history: history.clone(),
+         children: ChildContentView::EMPTY,
+         raw_wire: Vec::new(),
++        extent: None,
+         input: Some(ArtifactReservedToolInput::Media {
+             port: NATURAL_FILE_PORT.into(),
+             media: Media {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
+index a619d7b..8bbb24c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs
+@@ -3,6 +3,7 @@ const SURFACE_FILE_ACTION: crate::app_contract::FileActionSpec = crate::app_cont
+ 
+ static SURFACE_FILE_ACTION_PUSHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+ static SURFACE_FILE_ACTION_FINISHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++static SURFACE_FILE_ACTION_EXTENT: std::sync::Mutex<Option<crate::app_contract::DocumentExtent>> = std::sync::Mutex::new(None);
+ 
+ /// 🔢️ Reads big-endian words: the finishing steps, the value count and the values, each of which becomes one mutation; what follows is skipped and a value of -1 is refused.
+ #[derive(Default)]
+@@ -51,6 +52,10 @@ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCou
+     fn take_notice(&mut self) -> Option<crate::app_contract::NaturalFileNotice> {
+         self.notice.take()
+     }
++
++    fn measured(&mut self, extent: crate::app_contract::DocumentExtent) {
++        *SURFACE_FILE_ACTION_EXTENT.lock().expect("extent") = Some(extent);
++    }
+ }
+ 
+ fn surface_file_action_stream(args: Option<&semio_framework_value::DslValue>) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>>>, semio_framework::MediaError> {
+@@ -195,7 +200,15 @@ async fn a_file_action_publishes_one_batch_or_nothing_and_the_next_one_succeeds(
+             seq += 1;
+             let before = app.snapshot().expect("snapshot").count;
+             let rows = app.history_snapshot().await.expect("history").upserts.into_iter().filter(|entry| entry.edit_id.is_some()).count();
++            let archive = protocol::encode_document_archive_bytes(&app.document_archive().await.expect("archive")).expect("the archive encodes").len();
++            SURFACE_FILE_ACTION_EXTENT.lock().expect("extent").take();
+             let (status, notice) = drive_surface_file_action(&mut app, row, seq, cx).await;
++            if let Some(extent) = SURFACE_FILE_ACTION_EXTENT.lock().expect("extent").take() {
++                assert!(extent.taken() <= archive && archive - extent.taken() <= 8, "{}: {extent:?} against an archive of {archive} bytes", row["id"]);
++                assert!(extent.maximum < semio_framework::kernel::COMMAND_MAXIMUM_BYTES && extent.maximum <= protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES);
++            } else {
++                assert_ne!(row["status"], "accepted", "{}: a recorded file action was measured", row["id"]);
++            }
+             assert_eq!(notice.map(|bytes| surface_notice(&bytes)), row.get("notice").cloned(), "{}", row["id"]);
+             let expected = if row["status"] == "refused" { Status::Refused } else { Status::Accepted };
+             assert_eq!(status, expected, "{}", row["id"]);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
+index bbf153d..6badb07 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
+@@ -112,6 +112,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+     pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
+         if self.original_reserved_prepares() {
++            if action.is_some() && self.measure_reserved_request(cx).await? { return Ok(false); }
+             let mut render = self.as_render();
+             if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, action, notice, meta, cx)? {
+                 return Ok(false);
+@@ -119,6 +120,26 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         }
+         self.advance_original_reserved_mount(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,finished,cx).await
+     }
++    /// 📐️ Gives the assembled request of a file action the extent of the document, once; `true` while that takes this turn.
++    async fn measure_reserved_request(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        let owed = self.pending.reserved_preparation.as_ref().and_then(|owner| owner.request.as_ref()).is_some_and(|request| request.extent.is_none());
++        if !owed { return Ok(false); }
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(true); }
++        let extent = self.document_extent().await?;
++        if let Some(request) = self.pending.reserved_preparation.as_mut().and_then(|owner| owner.request.as_mut()) { request.extent = Some(extent); }
++        cx.consume_fuel(1);
++        Ok(true)
++    }
++    /// 📐️ Measures the document archive with its own encoders and drops the bytes. An archive must also fit the one command that opens it, with room for the command's header.
++    pub async fn document_extent(&self) -> Result<semio_plugin_decl_app::DocumentExtent, Fault> {
++        const COMMAND_HEADER_BYTES: usize = 32;
++        let envelope = self.stores.store.envelope();
++        let history = store::os_store::text_format::print_document_spr(envelope).await.map_err(|error| error.into_fault())?.len();
++        let members = protocol::DocumentArchivePack { members: self.child_composition.archive_member_entries().await?, ..Default::default() };
++        let members = protocol::encode_document_archive_bytes(&members).map_err(|error| plugin_sdk_fault(error.to_string()))?.len();
++        let maximum = protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.min(semio_framework::kernel::COMMAND_MAXIMUM_BYTES - COMMAND_HEADER_BYTES);
++        Ok(semio_plugin_decl_app::DocumentExtent { model: semio_framework_value::ByteReadSource::byte_len(envelope.vcs.genesis.pack()), history, members, maximum })
++    }
+     /// 🧾️ Prepares the original clipboard action request, then mounts its producer through the stepped reserved mount until the receipt settles.
+     pub async fn advance_original_reserved_action(&mut self,action:&str,args:&mut Option<DslValue>,meta:&ActionMeta,contract:semio_framework::ToolExecutionContract,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs
+index 4d4045a..2e42cd5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs
+@@ -219,7 +219,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         let headers=owner.headers.as_mut().unwrap();let controller_id=std::mem::take(&mut headers[0]);let media_tool=std::mem::take(&mut headers[1]);let payload_schema_id=std::mem::take(&mut headers[2]);let parent_document_id=std::mem::take(&mut headers[3]);
+         let tool_id=if media{media_tool}else{owner.action_returned.take().unwrap().0};
+         let (snapshot,config,history)=owner.take_cache_roots().unwrap();
+-        *owner.request=Some(ArtifactReservedToolJobRequest{original_host:None,source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,window_config:owner.window_authority.take(),history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
++        *owner.request=Some(ArtifactReservedToolJobRequest{original_host:None,source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,window_config:owner.window_authority.take(),history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),extent:None,input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
+         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+     }
+     /// 🧾️ Drives the clipboard action through the stepped reserved preparation until its concrete job is built.

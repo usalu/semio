@@ -23,7 +23,7 @@ fn the_wire_form_is_the_declared_schema() {
     keys.sort_unstable();
     assert_eq!(keys, required, "the wire carries exactly the declared properties");
     assert_eq!(rest["engagementStep"], "Idle");
-    for key in ["engagementPane", "engagementSessionJson", "lastFinalizedInteractionId"] {
+    for key in ["engagementPane", "engagementSessionJson", "engagementPointerJson", "lastFinalizedInteractionId"] {
         assert!(rest[key].is_null(), "{key} is null at rest");
         assert_eq!(schema["properties"][key]["type"], serde_json::json!(["string", "null"]), "{key} is declared nullable");
     }
@@ -32,7 +32,7 @@ fn the_wire_form_is_the_declared_schema() {
 /// ⚖️ LAW: a live engagement survives the pack byte-for-byte in value.
 #[test]
 fn a_live_engagement_round_trips_through_the_pack() {
-    let live = CadWorldWindowTransient { engagement_input: "b".into(), engagement_step: "Pick first corner".into(), engagement_pane: Some("shape".into()), engagement_session_json: Some("{\"interactionId\":\"box\"}".into()), last_finalized_interaction_id: Some("box".into()) };
+    let live = CadWorldWindowTransient { engagement_input: "b".into(), engagement_step: "Pick first corner".into(), engagement_pane: Some("shape".into()), engagement_session_json: Some("{\"interactionId\":\"box\"}".into()), engagement_pointer_json: Some("{\"set\":{},\"removed\":[\"cursor\"]}".into()), last_finalized_interaction_id: Some("box".into()) };
     let bytes = live.encode_pack();
     assert_eq!(CadWorldWindowTransient::decode_pack(&bytes).expect("decodes"), live);
 }

@@ -3,7 +3,9 @@
 use semio_os_infinite_world_model::WorldEnvironmentRecord;
 use semio_os_infinite_world_cursors::{selection_method_wire_str, WORLD_INTERACTION_DOMAIN_ID};
 use semio_os_infinite_world_scene::{mesh_id_from_url, srgb_to_linear};
-use semio_os_infinite_world_interaction::{brush_preview_mesh_id, environment_clear_color, world_interaction_definition};
+use semio_os_infinite_world_interaction::{world_interaction_definition};
+use semio_os_infinite_world_bridge::{brush_preview_mesh_id};
+use semio_os_infinite_world_scene::{environment_clear_color};
 use semio_framework_test_fixtures::fixture_text;
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_interaction::merge_u32_ids;

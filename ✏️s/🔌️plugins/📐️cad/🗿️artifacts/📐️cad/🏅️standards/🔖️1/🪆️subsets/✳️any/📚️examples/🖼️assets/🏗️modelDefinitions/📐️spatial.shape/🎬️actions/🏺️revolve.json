@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.revolve",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Revolve", "de": "Rotationskörper" },
+    "reuse": { "en": "Revolve", "de": "Rotationskörper" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

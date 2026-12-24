@@ -63,6 +63,15 @@ export function guideActionArgs(edit: GuideEdit): Record<string, unknown> {
   return edit.action === "addGuide" ? { axis: edit.axis, value: edit.position } : { index: edit.index, value: edit.position };
 }
 
+/** 🧲️ The snap of a view at one zoom: document points snap to what it shows, except the `selected` layers being dragged. */
+export function viewSnapper(documentJson: string, assetExtentsJson: string, selected: readonly string[], aids: ViewAids, zoom: number) {
+  const snapper = createSnapper(snapScene(readPage(documentJson), layerBoxes(documentJson, assetExtentsJson, selected), aids), zoom);
+  return (point: SnapPoint): [number, number] => snapper.snap(point);
+}
+
+/** ⌨️ While Ctrl or Cmd is held a drag snaps to nothing. */
+export const unlessHeld = (snap: (point: SnapPoint) => readonly [number, number], held: boolean) => held ? (point: SnapPoint): [number, number] => [point[0], point[1]] : snap;
+
 /** 🧲️ The gesture snap hook of this view: document points snap to what the view shows, except the selected layers being dragged. */
 export function useViewSnap(documentJson: string, assetExtentsJson: string, selectionJson: string, aids: ViewAids = DEFAULT_VIEW_AIDS, camera: RefObject<{ zoom: number }>) {
   const scene = useMemo(() => {
@@ -114,10 +123,10 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
     const area = container.current!.getBoundingClientRect();
     return [event.clientX - area.left, event.clientY - area.top];
   };
-  const follow = (from: GuideDrag, screen: SnapPoint) => {
+  const follow = (from: GuideDrag, screen: SnapPoint, held: boolean) => {
     const at = screenToWorldLogical(screen[0], screen[1], view, size.width, size.height);
     const others = page.guides.filter((_, index) => index !== from.index);
-    return followGuide(from, [at.x, at.y], createSnapper(snapScene(page, layers, aids, others), view.zoom));
+    return followGuide(from, [at.x, at.y], createSnapper(held ? {} : snapScene(page, layers, aids, others), view.zoom));
   };
   const publish = (edit: GuideEdit) => {
     setAnnouncement(text ? text[edit.action === "addGuide" ? "added" : edit.action === "moveGuide" ? "moved" : "removed"] : "");
@@ -135,7 +144,7 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
   const move = (event: PointerEvent<Element>) => {
     const active = held.current;
     if (!active || active.pointerId !== event.pointerId) return;
-    active.drag = follow(active.drag, screenPoint(event));
+    active.drag = follow(active.drag, screenPoint(event), event.ctrlKey || event.metaKey);
     setDrag(active.drag);
   };
   const lift = (event: PointerEvent<Element>) => {
@@ -143,9 +152,10 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
     if (!active || active.pointerId !== event.pointerId) return;
     held.current = null;
     const screen = screenPoint(event);
-    const edit = releaseGuide(follow(active.drag, screen), screen, aids.rulers);
+    const free = event.ctrlKey || event.metaKey;
+    const edit = releaseGuide(follow(active.drag, screen, free), screen, aids.rulers);
     if (!edit) { setDrag(null); return; }
-    setDrag(edit.action === "removeGuide" ? null : { ...follow(active.drag, screen), released: true });
+    setDrag(edit.action === "removeGuide" ? null : { ...follow(active.drag, screen, free), released: true });
     publish(edit);
   };
   const abort = () => {

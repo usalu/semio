@@ -47,7 +47,6 @@ fn canvas_glyphs(doc: &LayoutSnapshot, frame: &str) -> Vec<Vec<[f64; 2]>> {
         turns += 1;
         assert!(turns < 2_000_000, "canvas work did not terminate");
     }
-    payer.retire(STOCK);
     let layers: Vec<serde_json::Value> = serde_json::from_str(&work.take_scene().layers_json).unwrap();
     let glyphs = layers.iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with(&format!("{frame}.glyph."))))
         .map(|layer| layer["segments"].as_array().unwrap().iter().filter_map(|segment| Some([segment["to"][0].as_f64()?, segment["to"][1].as_f64()?])).collect())

@@ -8,6 +8,14 @@ fn push_line_segment(lines: &mut Vec<LineVertex3d>, from: Vec3, to: Vec3, color:
     lines.push(LineVertex3d { position: to.to_array(), color });
 }
 
+/// ✳️ A point as a cross of three axes.
+fn push_point_cross(lines: &mut Vec<LineVertex3d>, center: Vec3, color: [f32; 4]) {
+    const EXTENT: f32 = 0.08;
+    for axis in [Vec3::new(EXTENT, 0.0, 0.0), Vec3::new(0.0, EXTENT, 0.0), Vec3::new(0.0, 0.0, EXTENT)] {
+        push_line_segment(lines, center.sub(axis), center.add(axis), color);
+    }
+}
+
 pub const VERTEX_MARKER_MESH: &str = "vertex-marker";
 
 pub const VERTEX_BASE_SCALE: f32 = 0.05;
@@ -275,18 +283,13 @@ pub fn append_pick_target_hover_lines(selection_state: &WorldSelectionState, the
 /// already draws the box `wireframe`, so the silhouette matches. The `0.05` floors on width/depth/
 /// height and the "height extrudes up from `cornerA.z`, never from `cornerB.z`" rule are React's.
 pub fn append_engagement_preview_lines(scene_state: &WorldSceneState, theme: &semio_ui_theme::Theme, lines: &mut Vec<LineVertex3d>, fallback: [f32; 4]) {
-    const POINT_CROSS_EXTENT: f32 = 0.08;
     const PREVIEW_MIN_EXTENT: f64 = 0.05;
     for item in &scene_state.engagement_preview {
         let color = item.tone.as_deref().and_then(engagement_tone).map_or(fallback, |tone| world3d_tone_rgba(theme, tone));
         match item.kind.as_deref().unwrap_or_default() {
             "point" => {
                 let Some(position) = item.position else { continue };
-                let center = Vec3::new(position[0] as f32, position[1] as f32, position[2] as f32);
-                for axis in [Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, 0.0, 1.0)] {
-                    lines.push(LineVertex3d { position: center.sub(axis.scale(POINT_CROSS_EXTENT)).to_array(), color });
-                    lines.push(LineVertex3d { position: center.add(axis.scale(POINT_CROSS_EXTENT)).to_array(), color });
-                }
+                push_point_cross(lines, Vec3::new(position[0] as f32, position[1] as f32, position[2] as f32), color);
             }
             "segment" => {
                 let (Some(from), Some(to)) = (item.from, item.to) else { continue };
@@ -312,6 +315,79 @@ pub fn append_engagement_preview_lines(scene_state: &WorldSceneState, theme: &se
                 lines.push(LineVertex3d { position: end.to_array(), color });
             }
             _ => {}
+        }
+    }
+}
+
+/// 🎯️ Paints the operands a tool already holds in the selection colour and, over them, what a click would take in the warning tone, like the React host.
+pub fn append_tool_pick_lines(selection_state: &WorldSelectionState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, overlay_state: &WorldOverlayState, theme: &semio_ui_theme::Theme, lines: &mut Vec<LineVertex3d>, fallback: [f32; 4]) {
+    let tool = &selection_state.tool_pick;
+    let Some(request) = tool.request.as_ref().filter(|request| tool.hover.is_some() || !request.picked.is_empty()) else { return };
+    let picked_color = overlay_state.sub_element_paint.edge_select.unwrap_or(fallback);
+    let hover_color = world3d_tone_rgba(theme, semio_ui_declaration::ui::World3dTone::Warning);
+    let mut hovered = Vec::new();
+    for draw in &scene_state.draws {
+        let Some(&mesh) = scene_state.meshes.get(&draw.mesh_key) else { continue };
+        for instance in &draw.instances {
+            let object = instance_interaction_id(interaction_state, &instance.id);
+            for id in &request.picked {
+                let picked = if id == object {
+                    Some((WorldToolPickElement::Object, 0))
+                } else {
+                    [WorldToolPickElement::Vertex, WorldToolPickElement::Edge, WorldToolPickElement::Face].into_iter().find_map(|element| {
+                        let address = WorldComponentAddress::parse(id, element.as_str()).filter(|address| address.object == object && address.matches_source(scene_state, instance.component_source, &draw.mesh_key))?;
+                        Some((element, address.group))
+                    })
+                };
+                if let Some((element, index)) = picked {
+                    push_element_outline(lines, mesh, instance.model, element, index, picked_color);
+                }
+            }
+            if let Some(mark) = tool.hover.as_ref().filter(|mark| mark.instance == instance.id) {
+                push_element_outline(&mut hovered, mesh, instance.model, mark.element, mark.index, hover_color);
+            }
+        }
+    }
+    lines.append(&mut hovered);
+}
+
+/// 🖍️ A vertex as a cross, an edge as its pieces, a face as its boundary, an object as its edges or, without any, its triangle boundary.
+fn push_element_outline(lines: &mut Vec<LineVertex3d>, mesh: Mesh3dLease, model: Mat4, element: WorldToolPickElement, index: u32, color: [f32; 4]) {
+    let Ok(schema) = mesh.schema() else { return };
+    let vertex = |at: u32| mesh.vec3(Mesh3dField::Positions, at).ok().map(|[x, y, z]| model.transform_point(Vec3::new(x, y, z)));
+    match element {
+        WorldToolPickElement::Vertex => {
+            let at = (0..schema.vertex_ids).find(|at| mesh.u32(Mesh3dField::VertexIds, *at).is_ok_and(|id| id == index));
+            if let Some(point) = at.and_then(vertex) {
+                push_point_cross(lines, point, color);
+            }
+        }
+        WorldToolPickElement::Edge | WorldToolPickElement::Object if element == WorldToolPickElement::Edge || schema.edges > 0 => {
+            for at in 0..schema.edges {
+                if element == WorldToolPickElement::Edge && !mesh.u32(Mesh3dField::EdgeIds, at).is_ok_and(|id| id == index) {
+                    continue;
+                }
+                let Ok(edge) = mesh.edge(at) else { continue };
+                let [from, to] = edge.map(|[x, y, z]| model.transform_point(Vec3::new(x, y, z)));
+                push_line_segment(lines, from, to, color);
+            }
+        }
+        _ => {
+            let mut sides = std::collections::BTreeMap::<(u32, u32), u32>::new();
+            for triangle in 0..schema.indices / 3 {
+                if element == WorldToolPickElement::Face && !mesh.u32(Mesh3dField::FaceIds, triangle).is_ok_and(|id| id == index) {
+                    continue;
+                }
+                let Some([a, b, c]) = world_mesh_triangle(mesh, triangle) else { continue };
+                for (from, to) in [(a, b), (b, c), (c, a)] {
+                    *sides.entry((from.min(to), from.max(to))).or_default() += 1;
+                }
+            }
+            for ((from, to), _) in sides.into_iter().filter(|(_, count)| *count == 1) {
+                if let (Some(from), Some(to)) = (vertex(from), vertex(to)) {
+                    push_line_segment(lines, from, to, color);
+                }
+            }
         }
     }
 }

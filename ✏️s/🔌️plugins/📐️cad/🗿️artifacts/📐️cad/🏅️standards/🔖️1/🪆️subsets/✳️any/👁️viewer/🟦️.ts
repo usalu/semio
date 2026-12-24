@@ -7,3 +7,6 @@ export const CAD_VIEWER_DIALECT = { artifactKind: "s.cad.cad", standard: "1", su
 export const CAD_VIEW_MODE_ID = "view" as const;
 
 export * from "./🎭️modes/👁️view/🪟️windows/📐️shape/🟦️";
+export * from "./🎭️modes/👁️view/🪟️windows/🏢️building/🟦️";
+export * from "./🎭️modes/👁️view/🪟️windows/🔥️energy/🟦️";
+export * from "./🎭️modes/👁️view/🪟️windows/🏛️structure-classic/🟦️";

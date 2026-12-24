@@ -720,6 +720,17 @@ pub(super) fn paint_world3d_scalar_mismatch(ctx: &mut semio_ui_wgpu_widget_kit::
     semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, text, rect[0] + WORLD_OVERLAY_LEGEND_PADDING_PX, rect[1] + WORLD_OVERLAY_LEGEND_PADDING_PX + size, size, theme.error);
 }
 
+/// 🚫️ Says at the top of the viewport why the tool refused the last click.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+pub(super) fn paint_world3d_tool_refusal(ctx: &mut semio_ui_wgpu_widget_kit::WidgetContext<'_, ActionDescriptor>, inner: Rect, text: &str) {
+    let theme = ctx.theme;
+    let size = theme.font_size_small;
+    let (width, height) = ctx.atlas.measure_text(text, size);
+    let rect = [inner.x + WORLD_OVERLAY_LEGEND_MARGIN_PX, inner.y + WORLD_OVERLAY_LEGEND_MARGIN_PX, width + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX, height + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX];
+    ctx.draw.push_rounded_overlay(rect, Rgba::new(theme.panel.r, theme.panel.g, theme.panel.b, 0.9), theme.border_radius.min(4.0));
+    semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, text, rect[0] + WORLD_OVERLAY_LEGEND_PADDING_PX, rect[1] + WORLD_OVERLAY_LEGEND_PADDING_PX + size, size, theme.text);
+}
+
 /// 🚧️ What the window says instead of drawing a scene with more instances than the interaction registry addresses; `None` within that capacity.
 pub fn world3d_instance_refusal_lines(locale: &str, instances: usize) -> Option<[String; 2]> {
     let capacity = semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY;
@@ -757,7 +768,7 @@ pub struct World3dAccessibilityEntry {
 /// ♿️ The text alternative of everything `render_world_3d` paints for the modelling layer, in the surface's language and with the same structure as the React host: a `list` of annotations
 /// named by the layer title, one `listitem` per annotation (`Dimension: Width 40 mm`), a `group` for an applied scalar-field legend with its scale ticks and no-data caption, or a polite `status`
 /// when the field does not fit its mesh. The shell hands these to the accessibility mirror (the screen reader's `aria-live` region), so nothing drawn here is pointer-only.
-pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, overlay_state: &WorldOverlayState, scene: &UiComponentSceneNode) -> Vec<World3dAccessibilityEntry> {
+pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, selection_state: &WorldSelectionState, overlay_state: &WorldOverlayState, scene: &UiComponentSceneNode) -> Vec<World3dAccessibilityEntry> {
     let Some(world) = scene.world_3d.as_ref() else { return Vec::new() };
     let locale = session_state.modelling_locale;
     let strings = semio_ui_declaration::ui::world3d_modelling_strings(locale);
@@ -786,6 +797,9 @@ pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, overla
             World3dScalarFieldStatus::Mismatch => entries.push(entry(format!("{host}::scalar-field-mismatch"), "status", strings.mismatch.to_string(), 0, true)),
             World3dScalarFieldStatus::None | World3dScalarFieldStatus::Missing => {}
         }
+    }
+    if let Some(refusal) = selection_state.tool_pick.refusal_text(locale) {
+        entries.push(entry(format!("{host}::tool-pick-refusal"), "status", refusal, 0, true));
     }
     entries
 }

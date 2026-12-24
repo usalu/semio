@@ -1,4 +1,5 @@
 //! 🧮️ Frame transaction: the transaction phases and steps of one frame and `boot_runtime`; the frame-transaction crate of the renderer partition, above the presenter (plan section 5.2).
+use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use super::*;
 use semio_renderer_wgpu_app_runtime::FrameBuildPhase;
 

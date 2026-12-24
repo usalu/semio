@@ -1,4 +1,9 @@
 {
+  "redrawn": [
+    { "command": "createEntity", "args": { "kind": "material", "name": "Brick" }, "windows": ["schedule", "family"], "panels": ["outliner", "properties", "library", "families", "classification", "diagnostics", "options", "clashes", "rules", "issues"] },
+    { "command": "armWall", "windows": ["plan", "world", "section", "sheet"], "panels": [] },
+    { "command": "analyseModel", "windows": ["schedule"], "panels": ["properties", "families", "diagnostics", "clashes", "rules"] }
+  ],
   "commands": [
     {"command": "setToolOption", "class": "preference", "window": "plan", "args": {"tool": "wall", "option": "location", "value": "exterior"}},
     {"command": "setView", "class": "view", "window": "world", "args": {"field": "projection", "value": "orthographic"}},

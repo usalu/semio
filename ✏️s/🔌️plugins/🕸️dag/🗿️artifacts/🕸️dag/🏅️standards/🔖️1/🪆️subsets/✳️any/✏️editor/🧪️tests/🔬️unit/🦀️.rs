@@ -1,6 +1,7 @@
 use crate::{editor::dag::commands::add_node, editor::dag::commands::patch_dag_nodes, editor::dag::commands::remove_node, editor::dag::commands::rename_dag_node};
 use crate::{editor::dag::commands::connect_media_ports, editor::dag::commands::delete_selection, editor::dag::commands::disconnect, editor::dag::commands::move_media_node, editor::dag::commands::node_graph_edit};
 use crate::{editor::dag::commands::graph_pointer_down, editor::dag::commands::node_graph_viewport};
+use crate::{editor::dag::commands::export_graph, editor::dag::commands::import_graph, editor::dag::commands::import_graph_request};
 use crate::{editor::dag::config::DagConfig, editor::dag::config::DagConfigMutation};
 use crate::editor::dag::modes::edit;
 use semio_plugin::ArtifactEditor;
@@ -148,6 +149,9 @@ pub(crate) fn every_command() -> Vec<DagCommand> {
         DagCommand::PatchDagNodes(patch_dag_nodes::PatchDagNodes { node_ids: vec!["n1".into(), "n2".into()], field: "value".into(), value: "5".into() }),
         DagCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: 1.0, y: 2.0, zoom: 1.5 } }),
         DagCommand::GraphPointerDown(graph_pointer_down::GraphPointerDown {}),
+        DagCommand::ExportGraph(export_graph::ExportGraph { format: "graphml".into() }),
+        DagCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {}),
+        DagCommand::ImportGraph(import_graph::ImportGraph { name: "g.json".into(), payload: "{}".into() }),
     ]
 }
 
@@ -156,7 +160,7 @@ pub(crate) fn every_command() -> Vec<DagCommand> {
 #[semio_framework_async_macros::async_test]
 async fn command_surface_has_the_expected_row_count_and_distinct_wire_keywords() {
     let commands = every_command();
-    assert_eq!(commands.len(), 11, "every DagCommand row must be covered by every_command()");
+    assert_eq!(commands.len(), 14, "every DagCommand row must be covered by every_command()");
     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
@@ -188,6 +192,9 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
         ("patch-dag-nodes", DagCommand::PatchDagNodes(patch_dag_nodes::PatchDagNodes { node_ids: vec!["n1".into()], field: "value".into(), value: "5".into() })),
         ("node-graph-viewport", DagCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: 1.0, y: 2.0, zoom: 1.0 } })),
         ("graph-pointer-down", DagCommand::GraphPointerDown(graph_pointer_down::GraphPointerDown {})),
+        ("export-graph", DagCommand::ExportGraph(export_graph::ExportGraph { format: "json".into() })),
+        ("import-graph-request", DagCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {})),
+        ("import-graph", DagCommand::ImportGraph(import_graph::ImportGraph { name: "g.json".into(), payload: "{}".into() })),
     ];
     for (expected_keyword, command) in expectations {
         let printed = protocol::OpText::print_op(&command);

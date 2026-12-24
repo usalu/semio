@@ -10,6 +10,7 @@ import {spawnSync} from "node:child_process";
 import protocol from "../🔣️.json" with {type:"json"};
 import {createScratchDirectoryV1,isolateProcessScratchV1,removeScratchDirectoryV1,scratchHomeV1,withScratchDirectoryV1} from "../🟦️.ts";
 import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import monitor from "./🧫️fixtures/fsmonitor.json" with {type:"json"};
 
 const checkouts:string[]=[];
 const checkout=():string=>{const root=mkdtempSync(join(tmpdir(),"scr-"));checkouts.push(root);writeFileSync(join(root,"📋️project.json"),"{}");writeFileSync(join(root,"package.json"),"{}");return root;};
@@ -87,4 +88,15 @@ test("the test preload gives a bun process a private temporary directory on disk
  const [seen,same]=run.stdout.trim().split("\n") as [string,string],home=spawnSync(process.execPath,["-e",`console.log(require(${JSON.stringify(join(import.meta.dir,"..","🟦️.ts"))}).scratchHomeV1())`],{encoding:"utf8",env:environment,cwd:import.meta.dir}).stdout.trim();
  expect(same).toBe("true");expect(units.test(basename(seen)),seen).toBe(true);expect(dirname(seen),"below the home the process computes, the checkout's or the declared fallback").toBe(home);expect([protocol.directory,protocol.fallbackDirectory]).toContain(basename(home));
  expect(existsSync(seen),"removed at exit").toBe(false);expect(pythonExists(seen),"independent check").toBe(false);
+});
+
+test.skipIf(Bun.which("git")===null)("a repository of a test starts no file system monitor daemon, while its own configuration is still read",()=>{
+ const root=mkdtempSync(join(tmpdir(),"scr-git-")),git=(...args:string[])=>spawnSync("git",["-C",root,...args],{encoding:"utf8"});checkouts.push(root);
+ try{
+  expect(git("init","--quiet").status).toBe(0);expect(git("config","--local",monitor.key,monitor.configured).status).toBe(0);
+  expect(git("config","--get",monitor.key).stdout.trim()).toBe(monitor.effective);
+  expect(git("config","--local","--get",monitor.key).stdout.trim()).toBe(monitor.configured);
+  expect(git("status","--porcelain").status).toBe(0);
+  expect(git("fsmonitor--daemon","status").status).not.toBe(0);
+ }finally{git("fsmonitor--daemon","stop");}
 });

@@ -9,7 +9,7 @@ extern crate semio_framework_schema as schema;
 
 
 
-pub use semio_s_artifact_layout_layout_editor_commands_2::{cards, config};
+pub use semio_s_artifact_layout_layout_editor_commands_2::{cards, config, presence};
 pub use semio_s_artifact_layout_layout_editor_commands_2::{LAYOUT_PLAY_APP_ID, layout_action, ui_label, ui_value_text, ui_value_map, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_GRANULARITY_ELEMENT, LayoutInteractionSnapshot, layout_select_action_args, layout_hover_action_args, layout_select_effect, layout_hover_effect, layout_clear_selection_effect, NATIVE_PLACEMENTS, native_artifact_kind, NATIVE_OPEN, native_open};
 //#region 🪢️TaxonomyMounts
 #[path = "../📂️image-picker/🧬️command.rs"]
@@ -28,6 +28,8 @@ pub mod canvas_drag_over;
 pub mod canvas_drop;
 #[path = "📂️import-file/🦀️.rs"]
 pub mod import_file;
+#[path = "📂️import-file/🧭️picker/🦀️.rs"]
+pub mod pick_import_file;
 #[path = "📂️import-document/🦀️.rs"]
 pub mod import_document;
 #[path = "🗃️import-document-request/🦀️.rs"]
@@ -38,6 +40,8 @@ pub mod export_json;
 pub mod canvas_pointer_down;
 #[path = "↔️canvas-pointer-move/🦀️.rs"]
 pub mod canvas_pointer_move;
+#[path = "👆️canvas-pointer-up/🦀️.rs"]
+pub mod canvas_pointer_up;
 #[path = "🧭️gumball/🦀️.rs"]
 pub mod gumball;
 #[path = "☑️set-window-option/🦀️.rs"]
@@ -48,8 +52,28 @@ pub mod zoom_to_page;
 pub mod zoom_to_selection;
 #[path = "🔄️rotate-selection/🦀️.rs"]
 pub mod rotate_selection;
+#[path = "🧺️selection-scope/🦀️.rs"]
+pub mod selection_scope;
+#[path = "↔️nudge-selection/🦀️.rs"]
+pub mod nudge_selection;
+#[path = "👯️duplicate-selection/🦀️.rs"]
+pub mod duplicate_selection;
+#[path = "📐️align-selection/🦀️.rs"]
+pub mod align_selection;
+#[path = "🗂️order-selection/🦀️.rs"]
+pub mod order_selection;
+#[path = "🚩️flag-selection/🦀️.rs"]
+pub mod flag_selection;
+#[path = "🗃️arrange-page/🦀️.rs"]
+pub mod arrange_page;
+#[path = "⏭️select-frame/🦀️.rs"]
+pub mod select_frame;
+#[path = "🔍️zoom-view/🦀️.rs"]
+pub mod zoom_view;
 #[path = "📏scale-selection/🦀️.rs"]
 pub mod scale_selection;
+#[path = "🔤️text-edit/🦀️.rs"]
+pub mod text_edit;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️TaxonomyMounts
@@ -65,4 +89,4 @@ pub mod modes {
 
 pub use semio_s_artifact_layout_layout_editor_commands_4::{patch_page, patch_frame};
 pub use semio_s_artifact_layout_layout_editor_commands_3::{export_package, export_pdf, export_step, export_idml, export_dxf, export_dwg, export_png, export_svg};
-pub use semio_s_artifact_layout_layout_editor_commands_2::{clear_page_drawing, faults, canvas_drag_leave, set_transform_handle, canvas_pointer_up, delete_selection, patch_document, set_active_page, set_camera};
+pub use semio_s_artifact_layout_layout_editor_commands_2::{clear_page_drawing, faults, canvas_drag_leave, set_transform_handle, delete_selection, patch_document, set_active_page, set_camera};

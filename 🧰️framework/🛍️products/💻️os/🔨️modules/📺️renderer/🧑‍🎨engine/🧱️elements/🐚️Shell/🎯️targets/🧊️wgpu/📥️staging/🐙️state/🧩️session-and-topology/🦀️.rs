@@ -354,6 +354,7 @@ impl ShellState {
                 tree_open_states: BTreeMap::new(),
                 accessibility_focused_control_id: None,
                 pending_row_control_focus: None,
+                pending_action_line_focus: None,
                 pending_row_menu: None,
                 context_menu_unpointed: false,
                 interaction_selection: HashMap::new(),
@@ -396,6 +397,7 @@ impl ShellState {
                 expanded_command_id: None,
                 staged_command_args: HashMap::new(),
                 search_possibles_open: HashMap::new(),
+                search_highlight: HashMap::new(),
             },
         };
         state

@@ -80,6 +80,9 @@ path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖
 [workspace.dependencies.semio-s-artifact-stdio-zip]
 path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-tsv]
+path = "../../../🗄️stdio/🗿️artifacts/📑️tsv/📦️packages/🦀️rust"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

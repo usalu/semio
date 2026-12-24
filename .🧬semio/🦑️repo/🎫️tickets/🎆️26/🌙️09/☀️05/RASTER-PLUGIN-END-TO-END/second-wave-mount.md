@@ -84,3 +84,6 @@ The 3 failures and the error also occur in r5-newbase: two fault-notice laws (`r
 2. Describe run for `🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json` (new commands and arguments).
 3. Rust check and tests: raster workspace, pixels, surface paint, UI, wgpu, plugin stores (`config_follows`), release `render_cost` in raster-io.
 4. TS typecheck and the framework TS tests; wasm build; a browser pass (curves, pen, stroke selection, zoom and auto-pick, thumbnails, drop, export scale, layer styles, undo of a moved selection).
+
+## Refresh 12-24 00:11
+Parts and concatenation now hold 194 (part 1), 81 (part 2) and 199 (part 3) files and equal the current `/private/tmp/r5` on every touched file; the counts in the tables above are from the first build. The first build's concatenation is `second-wave-mount-before-6c.patch`. All post-build r5 fixes are in part 3, except the brush preset borrow (part 1). Fixes in files that later parts also change (export, action bridge) could not be moved into part 1.

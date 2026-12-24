@@ -75,6 +75,8 @@ pub mod editor {
             pub use semio_s_artifact_imperative_procedure_viewer_2::editor::procedure::commands::remove_step;
             pub use semio_s_artifact_imperative_procedure_viewer_2::editor::procedure::commands::remove_step_at;
             pub use semio_s_artifact_imperative_procedure_viewer_2::editor::procedure::commands::run;
+            #[path = "../../🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../🎮️commands/🧬️set-active-example/🦀️.rs"]
             pub mod set_active_example;
             pub use semio_s_artifact_imperative_procedure_viewer_2::editor::procedure::commands::set_contributions;

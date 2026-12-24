@@ -9,7 +9,7 @@ import {claimHeldV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {dropSpillObjectsV1,newestBuildRunV1,newestEntryV1,emitUnitEventV1,openObjectBlobV1,readSpilledEntryV1,readSpillObjectV1} from "../../💾️store/🟦️.ts";
 import {packRunV1} from "../../🏗️buildscript/📦️run-wire/🟦️.ts";
 import {canonicalOutputV1,STREAM_NAME_V1} from "../../🔏️key/🔗️sources/🟦️.ts";
-import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
+import {casObjectPathV1,casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {readCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
 import {pinCasV1,releaseCasPinsV1} from "../../../../../🏗️build/🗄️cas/📌️pins/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
@@ -18,6 +18,8 @@ import {remoteCacheFetchV1} from "../../../../../🏗️build/🌐️remote-cach
 import {FLEET_POLICY_V1,portableRootsV1,portableTextV1,type PlatformV1,type ToolRootsV1} from "../🪪️identity/🟦️.ts";
 import {adoptFleetUnitV1} from "../📥️adopt/🟦️.ts";
 import {registerSpoolV1} from "../📮️registry/🟦️.ts";
+import {planSpoolPinV1,type PinJobV1} from "../📌️pin-plan/🟦️.ts";
+import {casPackedPathV1} from "../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
 import {spoolBoundV1,spoolDirectoryV1,spoolLengthV1} from "../📏️spool-size/🟦️.ts";
 import {packUnitV1,uploadBlobSizeV1,type KeyComponentsV1,type RemoteUnitV1,type UnitUploadV1,type UploadBlobV1} from "../📦️wire/🟦️.ts";
 import {countSkipV1,countUnitV1,noteSpoolV1,writeBuildCountersV1} from "../📊️counters/🟦️.ts";
@@ -179,10 +181,10 @@ export function retryJobV1(job:SpoolJobV1,now:number):SpoolJobV1|undefined{
  return{...rest,claimed:false,offer:true,attempts,notBeforeMs:now+Math.min(policy.maximumBackoffMilliseconds,policy.retryBackoffMilliseconds*2**Math.min(attempts-1,16))};
 }
 
-/** 📌️ The host-store outputs and streams of a waiting unit or build-script run; empty when its entry is gone. */
-function jobDigestsV1(root:string,job:SpoolJobV1):string[]{
+/** 📌️ The host-store outputs and streams of a waiting unit or build-script run with the bytes each takes in the store; empty when its entry is gone. */
+function jobObjectsV1(root:string,cas:string,job:SpoolJobV1):PinJobV1["objects"]{
  const entry=job.run===true?newestBuildRunV1(root,job.localKey):newestEntryV1(root,job.localKey)??readSpilledEntryV1(root,job.localKey);if(!entry)return[];
- return[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].filter((sha):sha is string=>typeof sha==="string");
+ return[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].filter((sha):sha is string=>typeof sha==="string").map(sha256=>({sha256,bytes:(statSync(casObjectPathV1(cas,sha256),{throwIfNoEntry:false})??statSync(casPackedPathV1(casObjectPathV1(cas,sha256)),{throwIfNoEntry:false}))?.size??0}));
 }
 
 /** 🚰️ The summary of one drain. */
@@ -192,7 +194,7 @@ export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number
 const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
 
 /** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
-export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>={}):Promise<DrainResultV1|"busy">{
+export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number}>={}):Promise<DrainResultV1|"busy">{
  let total:DrainResultV1|undefined;
  for(let pass=0;;pass++){
   const drained=await drainPassV1(root,environment,pass===0?options:{...options,takeover:false});
@@ -208,7 +210,7 @@ export async function drainUploadsV1(root:string,environment:Environment,options
 const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)}});
 
 /** 🔂️ One pass of {@link drainUploadsV1} under the lock; `idled` when it ended because the spool was empty, so the caller looks at the spool again after the lock is released (a job queued while this pass was ending found the lock still held and started no worker; the releaser is the one that must see it). */
-async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
+async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
  const settings=readFleetSettingsV1(root,environment);if(!settings)return "busy";
  const directory=join(root,fleet.layout.state);mkdirSync(directory,{recursive:true});
  const identityFile=join(directory,fleet.layout.uploaderIdentity),identity=()=>{try{return readFileSync(identityFile,"utf8");}catch{return undefined;}};
@@ -216,12 +218,12 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
  if(!lock&&options.takeover===true){if(identity()!==settings.identity)try{writeFileSync(identityFile,settings.identity);}catch{}const until=Date.now()+fleet.uploader.takeoverMilliseconds;while(!lock&&Date.now()<until&&identity()===settings.identity){await new Promise(done=>setTimeout(done,500));lock=tryClaimV1(directory,"uploader");}}
  if(!lock)return "busy";
  const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT,client=createFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:workspace||root})}),idle=options.idleMilliseconds??(Number(environment.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS)||fleet.uploader.idleMilliseconds),spool=spoolDirectoryV1(root),policy=fleet.uploader,result:{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}={uploaded:0,failed:0,dropped:0};
- const cas=casRootV1(environment),pinHolder="unit-spool-"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,string[]>();let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();
+ const cas=casRootV1(environment),pinHolder="unit-spool-"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,PinJobV1>();let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();
  const pin=(now:number):void=>{
   if(!(pinsChanged&&now-pinnedAt>=policy.pinRefreshMilliseconds)&&now-pinnedAt<CAS_POLICY_V1.leaseMaxMs/3)return;
   pinnedAt=now;pinsChanged=false;
-  const digests=[...pinned.keys()].sort().slice(0,policy.pinMaximumJobs).flatMap(name=>pinned.get(name)!);
-  if(digests.length>0)pinning=pinning.then(()=>pinCasV1(cas,CAS_POLICY_V1,pinHolder,digests,CAS_POLICY_V1.leaseMaxMs,now)).catch(()=>undefined);
+  const {digests}=planSpoolPinV1([...pinned.values()],{maximumJobs:policy.pinMaximumJobs,maximumBytes:options.pinMaximumBytes??policy.pinMaximumBytes,maximumAgeMilliseconds:policy.maximumJobAgeMilliseconds},now);
+  pinning=pinning.then(()=>digests.length>0?pinCasV1(cas,CAS_POLICY_V1,pinHolder,digests,CAS_POLICY_V1.leaseMaxMs,now):releaseCasPinsV1(cas,pinHolder)).then(()=>undefined).catch(()=>undefined);
  };
  let quietSince=Date.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
  const pause=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
@@ -237,7 +239,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   for(const name of names){
    if(inFlight.has(name)||queued.has(name))continue;
    let at=dueAt.get(name);
-   if(at===undefined){try{const waiting=JSON.parse(readFileSync(join(spool,name),"utf8")) as SpoolJobV1;at=waiting.deferredBy!==undefined&&waiting.deferredBy!==settings.identity?0:waiting.notBeforeMs??0;if(!pinned.has(name)){pinned.set(name,jobDigestsV1(root,waiting));pinsChanged=true;}}catch{at=0;}dueAt.set(name,at);}
+   if(at===undefined){try{const waiting=JSON.parse(readFileSync(join(spool,name),"utf8")) as SpoolJobV1;at=waiting.deferredBy!==undefined&&waiting.deferredBy!==settings.identity?0:waiting.notBeforeMs??0;if(!pinned.has(name)){pinned.set(name,{name,queuedMs:waiting.queuedMs,objects:jobObjectsV1(root,cas,waiting)});pinsChanged=true;}}catch{at=0;}dueAt.set(name,at);}
    if(schedule&&at<=now){queue.push(name);queued.add(name);}
   }
   pin(now);

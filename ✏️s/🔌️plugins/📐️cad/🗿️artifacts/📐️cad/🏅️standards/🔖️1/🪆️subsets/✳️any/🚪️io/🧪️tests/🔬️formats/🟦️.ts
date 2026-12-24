@@ -11,14 +11,15 @@ test("the TypeScript io facet lists exactly the formats the language-agnostic fi
   expect([...CAD_IO_EXPORT_FORMATS]).toEqual(declared.export);
 });
 
-test("ifc has no CAD route, and png is written but never read", () => {
-  expect([...CAD_IO_IMPORT_FORMATS, ...CAD_IO_EXPORT_FORMATS]).not.toContain("ifc");
+test("ifc is read and written, and png is written but never read", () => {
+  expect(CAD_IO_IMPORT_FORMATS).toContain("ifc");
+  expect(CAD_IO_EXPORT_FORMATS).toContain("ifc");
   expect(cadIoAcceptFilter().split(",")).not.toContain(".png");
   expect(CAD_IO_EXPORT_FORMATS).toContain("png");
 });
 
 test("the accept filter follows the import direction", () => {
-  expect(cadIoAcceptFilter()).toBe(".dwg,.dxf,.glb,.gltf,.json,.obj,.ply,.step,.stl,.stp");
+  expect(cadIoAcceptFilter()).toBe(".dwg,.dxf,.glb,.gltf,.ifc,.json,.obj,.ply,.step,.stl,.stp");
 });
 
 test("every tessellated label names the tolerance in both languages, and step is the default choice", () => {

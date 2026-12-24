@@ -637,6 +637,14 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | change-gas-material-gas-refuses | 🥂️window-layer/🟤️change-gas-type | ⛔️refuses |
       | rename-gas-material-applies | 🥂️window-layer/🔘️rename-gas | ✅️applies |
       | rename-gas-material-refuses | 🥂️window-layer/🔘️rename-gas | ⛔️refuses |
+      | create-glazing-material-applies | 🥂️window-layer/🧊️create-glazing | ✅️applies |
+      | create-glazing-material-refuses | 🥂️window-layer/🧊️create-glazing | ⛔️refuses |
+      | delete-glazing-material-applies | 🥂️window-layer/🫗️delete-glazing | ✅️applies |
+      | delete-glazing-material-refuses | 🥂️window-layer/🫗️delete-glazing | ⛔️refuses |
+      | create-gas-material-applies | 🥂️window-layer/🫧️create-gas | ✅️applies |
+      | create-gas-material-refuses | 🥂️window-layer/🫧️create-gas | ⛔️refuses |
+      | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
+      | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
 
@@ -1244,6 +1252,14 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | change-gas-material-gas-refuses | 🥂️window-layer/🟤️change-gas-type | ⛔️refuses |
       | rename-gas-material-applies | 🥂️window-layer/🔘️rename-gas | ✅️applies |
       | rename-gas-material-refuses | 🥂️window-layer/🔘️rename-gas | ⛔️refuses |
+      | create-glazing-material-applies | 🥂️window-layer/🧊️create-glazing | ✅️applies |
+      | create-glazing-material-refuses | 🥂️window-layer/🧊️create-glazing | ⛔️refuses |
+      | delete-glazing-material-applies | 🥂️window-layer/🫗️delete-glazing | ✅️applies |
+      | delete-glazing-material-refuses | 🥂️window-layer/🫗️delete-glazing | ⛔️refuses |
+      | create-gas-material-applies | 🥂️window-layer/🫧️create-gas | ✅️applies |
+      | create-gas-material-refuses | 🥂️window-layer/🫧️create-gas | ⛔️refuses |
+      | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
+      | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
 

@@ -165,6 +165,7 @@ fn blend_member(body: &Body, surface: &Surface, (edge, reversed): (EdgeId, bool)
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn rebuild_ring(body: &Body, face: FaceId, surface: &Surface, ring: LoopId, patches: &BTreeMap<EdgeId, Patch>, corners: &BTreeMap<VertexId, Corner>, minted: &Minted) -> Result<Vec<Member>, KernelError> {
     let ring = body.loop_coedges(ring);
+    let turned = body.faces.get(face).is_some_and(|face| face.flipped);
     let mut members: Vec<Member> = Vec::with_capacity(ring.len() + 2);
     for &cid in &ring {
         let coedge = body.coedges.get(cid).unwrap().clone();
@@ -172,7 +173,7 @@ fn rebuild_ring(body: &Body, face: FaceId, surface: &Surface, ring: LoopId, patc
         if let Some(patch) = patches.get(&coedge.edge) {
             let i = patch.faces.iter().position(|f| *f == face).ok_or_else(|| KernelError::Operation("blend: a patch does not know its own face".into()))?;
             if let Some(&fresh) = minted.tangency.get(&(patch.edge, i)) {
-                members.push(blend_member(body, surface, fresh, !patch_tangency_forward(patch, i))?);
+                members.push(blend_member(body, surface, fresh, patch_tangency_forward(patch, i) == (patch.flipped != turned))?);
             }
         } else if let Some(&range) = minted.ranges.get(&coedge.edge) {
             let original = body.edges.get(coedge.edge).map(|e| e.range).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
@@ -184,7 +185,7 @@ fn rebuild_ring(body: &Body, face: FaceId, surface: &Surface, ring: LoopId, patc
             if corner.cap == Some(face) {
                 let patch = &patches[&corner.corner_edges[0]];
                 let slot = usize::from(patch.end_vertex[1] == end_vertex);
-                members.extend(end_members(body, surface, minted.ends.get(&(patch.edge, slot)), !patch_end_forward(patch, slot))?);
+                members.extend(end_members(body, surface, minted.ends.get(&(patch.edge, slot)), patch_end_forward(patch, slot) == (patch.flipped != turned))?);
             }
             let spliced = corner.compound.as_ref().and_then(|compound| compound.splice.as_ref()).is_some_and(|(at, _)| *at == face);
             if let (true, Some(&fresh), Some(patch)) = (spliced, minted.splices.get(&end_vertex), patches.get(&coedge.edge)) {
@@ -250,7 +251,7 @@ pub(super) fn build_patch_face(body: &mut Body, edge: EdgeId, patch: &Patch, min
         return Ok(None);
     }
     let surface_id = body.surfaces.insert(surface);
-    Ok(Some(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec)))
+    Ok(Some(attach_with_pcurves(body, surface_id, &mut members, &mut [], patch.flipped, rec)))
 }
 
 /// 🎨️ Builds the corner face from the three end curves meeting at a fully blended vertex, chaining
@@ -279,7 +280,8 @@ pub(super) fn build_corner_face(body: &mut Body, vertex: VertexId, corner: &Corn
         return Err(KernelError::Operation("blend: the corner ring does not close".into()));
     }
     let mut members: Vec<Member> = ordered.into_iter().map(|(member, _, _)| member).collect();
-    Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec))
+    let flipped = corner.corner_edges.first().is_some_and(|edge| patches[edge].flipped);
+    Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], flipped, rec))
 }
 
 /// 🧭️ The vertices a member runs from and to.

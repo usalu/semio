@@ -50,7 +50,7 @@ async fn mesh_imported_stock_previews_cuts_and_failed_previews_name_their_reason
     use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
     use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, Workshop, WorkingSolid};
 
-    let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &url).expect("mesh box imports");
+    let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &url).expect("mesh box imports").snapshot;
     let mut scene = process_working_scene_from_snapshot(&snapshot);
     assert!(matches!(scene.stock.solid, WorkingSolid::ImportedSolid { .. }));
     let whole = processed_volume(&scene, Some(0)).expect("imported stock previews");
@@ -97,7 +97,7 @@ async fn small_centered_mesh_stock_saw_preview() {
             stl.extend_from_slice(&[0, 0]);
         }
         for (name, url) in [("box.obj", base64_data_url("text/plain", obj.as_bytes())), ("box.stl", base64_data_url("model/stl", &stl))] {
-            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &url).expect("mesh box imports");
+            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &url).expect("mesh box imports").snapshot;
             let mut scene = process_working_scene_from_snapshot(&snapshot);
             let quantized = dimensions.map(|dimension| f64::from((dimension / 2.0) as f32) * 2.0);
             let whole = quantized.iter().product::<f64>();
@@ -129,10 +129,10 @@ async fn exported_cut_stock_reimports_cut_in_every_format() {
         let cut = processed_volume(&scene, Some(1)).expect("cut previews");
         assert!(cut < 0.99, "{case}: {cut}");
         for (format, name, mime) in [("obj", "cut.obj", "text/plain"), ("stl", "cut.stl", "model/stl"), ("step", "cut.step", "text/plain")] {
-            let export = semio_s_artifact_process_process3d_io::export_process3d_model(&scene, Some(1), format).expect("exports").expect("has a solid");
+            let export = semio_s_artifact_process_process3d_io::export_process3d_model(&semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Default::default()), Some(1), format).expect("exports").expect("has a solid");
             let semio_framework::DslValue::String(payload) = export.data else { panic!("{format}: string payload") };
             let bytes = if export.encoding.is_some() { base64_codec::base64_standard_decode(&payload).expect("base64") } else { payload.into_bytes() };
-            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &base64_data_url(mime, &bytes)).unwrap_or_else(|error| panic!("{case} {format}: {error:?}"));
+            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &base64_data_url(mime, &bytes)).unwrap_or_else(|error| panic!("{case} {format}: {error:?}")).snapshot;
             let reloaded = processed_volume(&process_working_scene_from_snapshot(&snapshot), Some(0)).expect("reloaded stock previews");
             assert!((reloaded - cut).abs() < 1e-6, "{case} {format}: reloaded volume {reloaded} != cut volume {cut}");
         }

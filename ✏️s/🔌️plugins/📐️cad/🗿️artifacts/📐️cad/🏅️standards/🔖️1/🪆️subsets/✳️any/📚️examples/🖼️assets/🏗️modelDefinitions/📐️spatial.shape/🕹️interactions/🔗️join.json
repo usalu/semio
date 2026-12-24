@@ -3,7 +3,7 @@
   "id": "edit.join",
   "version": "1.0.0",
   "label": {"native": {"en": "Join", "de": "Verbinden"}, "reuse": {"en": "Join", "de": "Verbinden"}},
-  "key": "6",
+  "key": "jn",
   "produces": {"typology": "spatial.shape.edit.join"},
   "definitions": [
     {
@@ -149,12 +149,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Select the curves or faces to join, then press Enter or right-click. u clears, x cancels",
-                "de": "Zu verbindende Kurven oder Flächen auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+                "en": "Select the curves or faces to join, then press Enter",
+                "de": "Zu verbindende Kurven oder Flächen wählen, dann Enter drücken"
               },
               "reuse": {
-                "en": "Select the curves or faces to join, then press Enter or right-click. u clears, x cancels",
-                "de": "Zu verbindende Kurven oder Flächen auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+                "en": "Select the curves or faces to join, then press Enter",
+                "de": "Zu verbindende Kurven oder Flächen wählen, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

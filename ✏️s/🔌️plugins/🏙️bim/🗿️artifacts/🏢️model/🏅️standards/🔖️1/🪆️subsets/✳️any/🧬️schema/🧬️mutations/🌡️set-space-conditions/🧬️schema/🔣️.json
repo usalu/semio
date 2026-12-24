@@ -216,6 +216,44 @@
         "order": 60
       }
     },
+    "air_change_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Infiltration (1/h)",
+              "de": "Infiltration (1/h)"
+            },
+            "step": 0.1,
+            "precision": 2
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Infiltration (1/h)",
+          "de": "Infiltration (1/h)"
+        },
+        "group": "value",
+        "order": 61
+      }
+    },
     "lighting_power_density": {
       "type": "object",
       "additionalProperties": false,

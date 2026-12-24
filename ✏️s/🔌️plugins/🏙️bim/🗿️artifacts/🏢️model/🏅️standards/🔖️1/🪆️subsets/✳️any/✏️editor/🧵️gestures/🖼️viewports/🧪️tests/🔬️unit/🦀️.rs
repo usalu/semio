@@ -195,6 +195,18 @@ fn a_click_with_the_place_tool_puts_the_selected_view_on_the_sheet_and_selects_t
 }
 
 #[test]
+fn the_place_tool_puts_the_schedule_picked_in_the_library_on_the_sheet_as_a_table() {
+    let mut rig = rig();
+    rig.model.schedules.cold_insert("sch-walls".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::preset("wall", "Walls").expect("the wall preset"));
+    let mut context = rig.context(&[]);
+    context.library = selected(&["sch-walls"]);
+    let placed = Place::default().event(&mut context, &ToolEvent::Down(pointer([60.0, 60.0])));
+    let [ModelMutation::CreateViewport(create)] = placed.mutations.as_slice() else { panic!("one create-viewport: {placed:?}") };
+    assert_eq!(create.viewport.view, "sch-walls");
+    assert!(create.viewport.table.is_some());
+}
+
+#[test]
 fn the_place_tool_takes_the_next_view_that_is_not_on_the_sheet_without_a_selected_one() {
     let rig = rig();
     let mut context = rig.context(&[]);

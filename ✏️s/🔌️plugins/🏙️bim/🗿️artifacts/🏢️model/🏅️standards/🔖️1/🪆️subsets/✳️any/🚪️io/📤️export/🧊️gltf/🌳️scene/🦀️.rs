@@ -111,7 +111,7 @@ fn spatial(name: &str, translation: Option<[f64; 3]>, rotation: Option<[f64; 4]>
 }
 
 /// 🌳️ The glTF model of `snapshot` from its inference plus a note per element that could not be placed in the site, building and storey hierarchy.
-pub fn build(snapshot: &ModelSnapshot, inferred: &ModelInference) -> (GltfModel, Vec<String>) {
+pub fn build(snapshot: &ModelSnapshot, inferred: &ModelInference) -> (GltfModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) {
     let (solids, levels) = (&inferred.element_solids, &inferred.storey_levels);
     let mut by_storey: BTreeMap<&str, Vec<(&String, &ElementSolid)>> = BTreeMap::new();
     solids.iter().for_each(|(id, solid)| by_storey.entry(solid.storey.as_str()).or_default().push((id, solid)));
@@ -148,7 +148,7 @@ pub fn build(snapshot: &ModelSnapshot, inferred: &ModelInference) -> (GltfModel,
             }
         }
     }
-    let notes = solids.iter().filter(|(id, _)| !placed.contains(id.as_str())).map(|(id, solid)| format!("element {id}: storey {} is not part of a building on a site", solid.storey)).collect();
+    let notes = solids.iter().filter(|(id, _)| !placed.contains(id.as_str())).map(|(id, solid)| semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped("element", id, "storey-off-site").arg(solid.storey.as_str())).collect();
     let project = &snapshot.project;
     let model = GltfModel {
         name: label(&project.name, "BIM model").to_string(),

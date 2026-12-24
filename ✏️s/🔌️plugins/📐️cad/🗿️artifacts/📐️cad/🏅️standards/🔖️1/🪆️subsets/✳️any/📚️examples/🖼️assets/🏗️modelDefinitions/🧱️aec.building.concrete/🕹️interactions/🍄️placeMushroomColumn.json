@@ -1333,8 +1333,8 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the column axis · s shaft · [ ] capital steps", "de": "Stützenachse anklicken · s Schaft · [ ] Kopfstufen"},
-              "reuse": {"en": "Click the column axis · s shaft · [ ] capital steps", "de": "Stützenachse anklicken · s Schaft · [ ] Kopfstufen"}
+              "native": {"en": "Click the column axis", "de": "Stützenachse anklicken"},
+              "reuse": {"en": "Click the column axis", "de": "Stützenachse anklicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },

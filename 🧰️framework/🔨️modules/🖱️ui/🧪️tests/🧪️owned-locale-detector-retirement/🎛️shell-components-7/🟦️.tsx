@@ -284,6 +284,7 @@ describe("Shell components", () => {
       expect(searchSpaceConfirmsLine("", false)).toBe(true);
       expect(searchSpaceConfirmsLine("", true)).toBe(true);
       expect(searchSpaceConfirmsLine("5", true)).toBe(true);
+      for (const [line, confirms] of [["0,", false], ["0, ", false], ["0;", false], ["5<", false], ["@", false], ["0, -2", true], ["5<90", true]] as const) expect(searchSpaceConfirmsLine(line, true), line).toBe(confirms);
       expect(searchSpaceConfirmsLine("move", false)).toBe(false);
       expect(searchSpaceConfirmsLine("move 50", false)).toBe(false);
     });
@@ -470,6 +471,35 @@ describe("Shell components", () => {
       const field = screen.getByPlaceholderText("Action");
       fireEvent.keyDown(field, { key: "Escape" });
       expect(aborted).toEqual(["abort"]);
+    });
+
+    it("Search Escape keeps the line while the tool runs and leaves it once the tool has ended", () => {
+      const search = (sessionActive: boolean) => <Search active sessionActive={sessionActive} input={{ placeholder: uiDataLabel("Action"), onAbort: () => {} }} />;
+      const { rerender } = render(search(true));
+      const line = screen.getByRole("textbox");
+      line.focus();
+      fireEvent.keyDown(line, { key: "Escape" });
+      expect(document.activeElement).toBe(line);
+      rerender(search(false));
+      expect(document.activeElement).not.toBe(line);
+    });
+
+    it("Search hands a letter typed right after Escape on as a shortcut and keeps a digit", () => {
+      const heard: string[] = [];
+      const listen = (event: KeyboardEvent) => { if (!(event.target instanceof HTMLInputElement)) heard.push(event.key); };
+      document.addEventListener("keydown", listen);
+      render(<Search active sessionActive input={{ placeholder: uiDataLabel("Action"), onAbort: () => {} }} />);
+      const line = screen.getByRole("textbox");
+      line.focus();
+      fireEvent.keyDown(line, { key: "w" });
+      expect(heard).toEqual([]);
+      fireEvent.keyDown(line, { key: "Escape" });
+      fireEvent.keyDown(line, { key: "5" });
+      expect(document.activeElement).toBe(line);
+      fireEvent.keyDown(line, { key: "w" });
+      document.removeEventListener("keydown", listen);
+      expect(heard).toEqual(["w"]);
+      expect(document.activeElement).not.toBe(line);
     });
 
     it("Search Escape closes possibles list before onAbort", () => {

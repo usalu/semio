@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {"class": "unreferenced", "size": 1000},
+  {"class": "young", "size": 200},
+  {"class": "pinned", "size": 3000},
+  {"class": "linked", "size": 40000},
+  {"class": "leased", "size": 500}
+ ],
+ "statuses": ["store-idle", "store-collected"],
+ "reasons": ["store-idle", "store-collected", "pinned", "held", "leased", "linked", "expired", "young", "unreferenced"]
+}

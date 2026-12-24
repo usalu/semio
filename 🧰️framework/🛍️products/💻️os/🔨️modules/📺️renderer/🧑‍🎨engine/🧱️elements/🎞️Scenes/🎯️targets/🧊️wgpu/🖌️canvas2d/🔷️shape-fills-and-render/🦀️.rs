@@ -263,6 +263,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         return render_placeholder(bounds, ctx);
     };
     let inner = bounds;
+    ctx.draw.begin_srgb_paint();
     let mut order = CanvasPaintOrder::open(ctx.draw, inner);
     ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], theme.canvas_clear);
     let mut viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32 };
@@ -289,6 +290,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         }
         semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
         order.close(ctx.draw);
+        ctx.draw.end_srgb_paint();
         ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
         return;
     }
@@ -470,6 +472,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         super::rulers::paint_canvas_rulers(&viewport, inner, &mut order, ctx);
     }
     order.close(ctx.draw);
+    ctx.draw.end_srgb_paint();
     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
 }
 //#endregion Canvas2d

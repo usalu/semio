@@ -213,9 +213,20 @@ pub fn process3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("process3d.contributions.too-large", LocalizedLabel::native("The extension \"{extension}\" was not installed: its contribution needs {bytes} bytes, more than the {maximum} bytes one command may carry.", "Die Erweiterung \"{extension}\" wurde nicht installiert: Ihr Beitrag braucht {bytes} Bytes, mehr als die {maximum} Bytes, die ein Befehl tragen darf.")),
             ("process3d.media.export", LocalizedLabel::native("The model cannot be exported.", "Das Modell lässt sich nicht exportieren.")),
             ("process3d.media.import", LocalizedLabel::native("The file cannot be imported.", "Die Datei lässt sich nicht importieren.")),
+            ("process3d.media.loss.history", LocalizedLabel::native("{format} keeps only the finished shape: the workshop and the process steps are not saved.", "{format} enthält nur die fertige Form: Werkstatt und Bearbeitungsschritte werden nicht gespeichert.")),
+            ("process3d.media.loss.material", LocalizedLabel::native("{format} does not keep the stock material \"{material}\".", "{format} speichert das Rohteilmaterial „{material}“ nicht.")),
+            ("process3d.media.loss.tessellated", LocalizedLabel::native("{format} stores triangles: curved surfaces are approximated.", "{format} speichert Dreiecke: Gekrümmte Flächen werden angenähert.")),
+            ("process3d.media.loss.pieces", LocalizedLabel::native("{format} writes the {count} pieces as one mesh.", "{format} schreibt die {count} Teile als ein Netz.")),
+            ("process3d.media.loss.picture", LocalizedLabel::native("A PNG shows the workpiece from one fixed view; it holds no geometry.", "Ein PNG zeigt das Werkstück aus einer festen Ansicht; es enthält keine Geometrie.")),
+            ("process3d.media.loss.display-only", LocalizedLabel::native("The mesh is not a closed solid: it is shown but cannot be machined.", "Das Netz ist kein geschlossener Körper: Es wird angezeigt, kann aber nicht bearbeitet werden.")),
+            ("process3d.media.loss.attributes", LocalizedLabel::native("Colours, texture coordinates and materials of the file were not imported.", "Farben, Texturkoordinaten und Materialien der Datei wurden nicht importiert.")),
+            ("process3d.media.loss.non-surface", LocalizedLabel::native("{count} points or lines without a surface were not imported.", "{count} Punkte oder Linien ohne Fläche wurden nicht importiert.")),
+            ("process3d.media.loss.entities", LocalizedLabel::native("{count} drawing entities without a surface were not imported: {kinds}.", "{count} Zeichnungselemente ohne Fläche wurden nicht importiert: {kinds}.")),
+            ("process3d.media.loss.placements", LocalizedLabel::native("The node placements of the glTF scene were not applied.", "Die Platzierungen der glTF-Szenenknoten wurden nicht angewendet.")),
+            ("process3d.media.loss.presentation", LocalizedLabel::native("Names, colours and layers of the STEP file were not imported.", "Namen, Farben und Ebenen der STEP-Datei wurden nicht importiert.")),
             ("process3d.media.too-large", LocalizedLabel::native("Select a model file up to {bytes} bytes.", "Eine Modelldatei mit höchstens {bytes} Bytes wählen.")),
             ("process3d.media.invalid-data", LocalizedLabel::native("The model file could not be decoded: {cause}", "Die Modelldatei konnte nicht gelesen werden: {cause}")),
-            ("process3d.media.unsupported-format", LocalizedLabel::native("Select a STEP, OBJ, STL, GLB, JSON, or TXT file.", "Eine STEP-, OBJ-, STL-, GLB-, JSON- oder TXT-Datei wählen.")),
+            ("process3d.media.unsupported-format", LocalizedLabel::native("Select a STEP, glTF, GLB, OBJ, STL, PLY, DWG, DXF, JSON, or TXT file.", "Eine STEP-, glTF-, GLB-, OBJ-, STL-, PLY-, DWG-, DXF-, JSON- oder TXT-Datei wählen.")),
             ("process3d.media.unsupported-step-units", LocalizedLabel::native("The STEP model must declare one supported metric length unit.", "Das STEP-Modell muss eine unterstützte metrische Längeneinheit angeben.")),
             ("process3d.media.missing-solid", LocalizedLabel::native("The model does not contain a closed solid.", "Das Modell enthält keinen geschlossenen Körper.")),
             ("process3d.media.multiple-solids", LocalizedLabel::native("Select a model file with one closed solid for the workpiece.", "Eine Modelldatei mit genau einem geschlossenen Körper als Werkstück wählen.")),
@@ -243,6 +254,11 @@ pub fn process3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         ]
     });
     &NOTICES
+}
+/// 🗣️ The text of one declared notice in `locale` with its `{name}` placeholders filled; the code itself when no notice declares it.
+pub fn process3d_notice_text(code: &str, params: &[(&str, String)], locale: semio_ui_locale::Locale) -> String {
+    let template = process3d_fault_notices().iter().find(|(known, _)| *known == code).map_or_else(|| code.to_owned(), |(_, label)| label.resolve(semio_ui_locale::Terminology::Native, locale).to_string());
+    params.iter().fold(template, |text, (name, value)| text.replace(&format!("{{{name}}}"), value))
 }
 /// 🧯️ A fault of one declared notice: the English notice text with the params filled in is the diagnostic message, and the code plus params let the shell render the user's locale.
 pub fn process3d_notice_fault(code: &str, params: &[(&str, String)]) -> Fault {

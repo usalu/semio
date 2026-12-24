@@ -411,6 +411,11 @@ pub fn blur_focused_node_graph_caret_for_pointer(target: Option<&ScenePointerTar
     retired.as_ref().is_some_and(clear_node_graph_caret)
 }
 
+/// 🖊️ Whether a NodeGraph note caret holds the keyboard.
+pub fn node_graph_note_has_keyboard() -> bool {
+    FOCUSED_NODE_GRAPH_CARET.with(|cell| cell.borrow().clone()).is_some_and(|focus| with_live_node_graph_caret(&focus, semio_renderer_wgpu_engine_graph::node_graph::component_scene_has_editable_caret).unwrap_or(false))
+}
+
 /// ⌨️ Routes note editing to one exact accepted NodeGraph and resets its solid caret phase.
 pub fn apply_focused_node_graph_note_key(action: &semio_ui_wgpu_input::KeyAction, modifiers: &semio_ui_wgpu_input::PointerModifiers) -> bool {
     let Some(focus) = FOCUSED_NODE_GRAPH_CARET.with(|cell| cell.borrow().clone()) else { return false };

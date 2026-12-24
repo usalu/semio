@@ -2,7 +2,7 @@
 import * as React from "react";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
-import { engagementIsKeyed, engagementKeyCommand, engagementNumber, engagementShortcutOption, filterEngagementOptions, normalizeEngagementActionText, type EngagementKeyCommand, type EngagementKeySurface } from "../../🔨️modules/⌨️engagement-keys/🟦️.ts";
+import { engagementContextOption, engagementIsKeyed, engagementKeyCommand, engagementNumber, engagementShortcutOption, filterEngagementOptions, normalizeEngagementActionText, type EngagementKeyCommand, type EngagementKeySurface } from "../../🔨️modules/⌨️engagement-keys/🟦️.ts";
 import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../🔣️Icons/🟦️.tsx";
 import { isInternalChromeControlId } from "../🚗️UiDriver/🟦️.tsx";
@@ -221,10 +221,11 @@ export function shouldActivateSearchPossibleOnConfirm(draft: string, showPossibl
  * An empty line confirms (repeat-last when idle, step submit during a session) and a live engagement
  * session keeps the step-value grammar where each Space commits the typed number. A typed line with no
  * session is prose the program tokenizes itself (`move 50 25`), so Space belongs in the text. A keyed tool takes a
- * value by its name (`width 1.2`), so there only a bare number is confirmed.
+ * value by its name (`width 1.2`), so there only a bare number is confirmed. A line that ends in a separator
+ * (`0,`, `5<`, `@`) still waits for its next value, so there Space is text in every session.
  */
 export function searchSpaceConfirmsLine(draft: string, sessionActive: boolean, keyed = false): boolean {
-  return !draft.trim() || (sessionActive && (!keyed || engagementNumber(draft) !== null));
+  return !draft.trim() || (sessionActive && !/[,;<@]\s*$/u.test(draft) && (!keyed || engagementNumber(draft) !== null));
 }
 
 /** 📱️ ␣️ Applies Space on a window search action line (step submit vs repeat-last when idle). */
@@ -348,6 +349,23 @@ export function routeEngagementKey(search: SearchSpec | undefined, event: Pick<K
   return command;
 }
 
+/** 🖱️ What a right-click in the viewport of a running tool does: the option the tool binds to it, else its abort.
+ * `false` where no tool runs, so the click stays a context menu. With `probe` it only answers. */
+export function routeEngagementContext(search: SearchSpec | undefined, probe = false): boolean {
+  if (!search?.sessionActive) return false;
+  const option = engagementContextOption(search.possibles ?? []);
+  const run = option ? search.possibles?.find((possible) => possible.id === option.id)?.onSelect : search.input?.onAbort;
+  if (!run) return false;
+  if (!probe) run();
+  return true;
+}
+
+/** 🏃️ Whether a key typed into the empty line right after Escape is a shortcut: the tool ends only once the program has answered, and until then a quick author has pressed the next tool key. Digits and signs still
+ * begin a value, and a keyed tool takes its values by name. */
+export function isShortcutAfterEscape(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing">, draft: string, keyed: boolean): boolean {
+  return !keyed && !draft && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && /^\p{L}$/u.test(event.key);
+}
+
 /** 👑️ Floating top-middle window search pane: action input with optional right chevron for possibles. */
 const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles, className = "", active = false }) => {
   const { inline } = useFlow();
@@ -451,6 +469,19 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     field?.focus({ preventScroll: true });
   }, [active, hasInput, input?.disabled, input?.id]);
 
+  const leavingRef = reactHostPort.useRef(false);
+  /** 🚪️ Gives the focus back to the drawing area of this window, so the next key is a shortcut again and not text. */
+  const leaveLine = reactHostPort.useCallback(() => {
+    leavingRef.current = false;
+    const field = searchRef.current?.querySelector<HTMLInputElement>('[data-slot="input"]');
+    if (!field || document.activeElement !== field || field.value) return;
+    field.closest('[data-slot="window"]')?.querySelector<HTMLElement>(ENGAGEMENT_VIEWPORT_SELECTOR)?.focus({ preventScroll: true });
+    if (document.activeElement === field) field.blur();
+  }, []);
+  reactHostPort.useEffect(() => {
+    if (!sessionActive && leavingRef.current) leaveLine();
+  }, [sessionActive, leaveLine]);
+
   if (!hasInput) return null;
 
   return (
@@ -479,8 +510,19 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                   className="relative z-[1] min-w-0 flex-1 bg-transparent"
                   value={draft}
                   tabIndex={active ? 0 : -1}
-                  onChange={(event) => applyDraft(event.target.value)}
+                  onChange={(event) => {
+                    leavingRef.current = false;
+                    applyDraft(event.target.value);
+                  }}
                   onKeyDown={(event) => {
+                    if (leavingRef.current && isShortcutAfterEscape(event.nativeEvent, draft, engagementIsKeyed(possibles ?? []))) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const root = searchRef.current?.closest<HTMLElement>('[data-slot="window"]') ?? document.body;
+                      leaveLine();
+                      root.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, shiftKey: event.shiftKey, bubbles: true, cancelable: true }));
+                      return;
+                    }
                     if (event.key === "Escape") {
                       if (showPossiblesList) {
                         event.preventDefault();
@@ -498,6 +540,8 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                         event.stopPropagation();
                         input!.onAbort();
                         releaseDraft();
+                        if (sessionActive) leavingRef.current = true;
+                        else queueMicrotask(leaveLine);
                       }
                       return;
                     }

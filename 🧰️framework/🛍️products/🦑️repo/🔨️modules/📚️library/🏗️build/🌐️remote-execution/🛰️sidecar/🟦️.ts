@@ -23,6 +23,8 @@ import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "./🩺️l
 import { sayBuildV1 } from "../../📖️texts/🟦️.ts";
 import {clearSidecarCatchUpV1,publishSidecarCatchUpV1,readSidecarAttestationV1,sidecarCatchUpV1} from "./🛌️catch-up/🟦️.ts";
 import {SIDECAR_CRASH_POLICY_V1,clearSidecarCrashV1,publishSidecarCrashesV1,readSidecarCrashV1,sidecarCrashLoopV1,sidecarCrashNextV1,sidecarCrashWaitV1,takeSidecarRefusalV1,writeSidecarCrashV1,writeSidecarRefusalV1} from "./🪜️crashes/🟦️.ts";
+import{fleetHostReadingV1}from"../../🧠️memory/🟨️.mjs";
+import {createHeldPutsWarmerV1,HELD_PUTS_POLICY_V1,publishHeldPutsV1} from "./🧱️held-puts/🟦️.ts";
 
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,sidecarRetiresAfterHandoverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
@@ -300,6 +302,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   },pick("SEMIO_SIDECAR_SILENCE_POLL_MILLISECONDS",5000)).unref();
  }
  const fleetRoot=environment.SEMIO_FLEET_ROOT??process.cwd();
+ if(role==="cache"){const warmer=createHeldPutsWarmerV1({root:fleetRoot,availableMegabytes:()=>fleetHostReadingV1().availableMegabytes}),pass=():void=>publishHeldPutsV1(fleetRoot,Date.now(),warmer.pass());pass();setInterval(pass,HELD_PUTS_POLICY_V1.everyMilliseconds).unref();}
  const probed=SIDECAR_PROBED_MODULES_V1[role],refusals:ReadySnapshotRefusalV1[]=[],fallbackControl=createReadyFallbackV1({role,live:entry,snapshot:skip=>{refusals.length=0;return newestSealedSnapshotV1(fleetRoot,entry,{skip,modules:probed,role,refused:refusal=>{refusals.push(refusal);},probe:candidate=>probeLiveImportV1(candidate,probed,environment)});},refusals:()=>refusals,probe:()=>probeLiveImportV1(entry,probed,environment),present:candidate=>existsSync(candidate),...Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)>0?{probeMilliseconds:Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)}:{}}),fallbackStatus=role==="agent"?readySilenceStatusFileV1(environment):undefined,reportedFallbacks=new Set<string>();
  setInterval(()=>{
   const held=fallbackControl.active();

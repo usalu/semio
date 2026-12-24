@@ -1,0 +1,2127 @@
+{
+  "schema": "spatial.interaction",
+  "id": "transform.arrayPolar",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Polar Array",
+      "de": "Polare Anordnung"
+    },
+    "reuse": {
+      "en": "Polar Array",
+      "de": "Polare Anordnung"
+    }
+  },
+  "key": "ap",
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": [
+      "idle",
+      "committed"
+    ],
+    "groundPointerMoveStates": [
+      "center"
+    ],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "lessCount",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "count"
+            }
+          ]
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "fieldTargets",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "targets"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "min"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fieldTargetsItem",
+      "value": {
+        "kind": "call",
+        "function": "field",
+        "args": [
+          {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "targets"
+                  }
+                ]
+              },
+              {
+                "kind": "const",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "const",
+            "value": "max"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eitherTargets",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "targets"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "targets"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "name": "seriesTargets",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "targets"
+                    }
+                  ]
+                },
+                {
+                  "kind": "var",
+                  "name": "i"
+                }
+              ]
+            },
+            {
+              "kind": "const",
+              "value": "id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "exists",
+          "target": {
+            "root": "context",
+            "segments": [
+              {
+                "kind": "field",
+                "name": "snap"
+              },
+              {
+                "kind": "field",
+                "name": "point"
+              }
+            ]
+          }
+        },
+        "then": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "snap"
+            },
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        },
+        "else": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "point"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "has_targets",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "eitherTargets"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "options_count_typed",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": 2
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": 256
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {
+              "kind": "call",
+              "function": "floor",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "event",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "value"
+                    }
+                  ]
+                }
+              ]
+            },
+            "right": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "options_angle_typed",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "value"
+                }
+              ]
+            },
+            "right": {
+              "kind": "const",
+              "value": 0
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "path",
+                "root": "event",
+                "segments": [
+                  {
+                    "kind": "field",
+                    "name": "value"
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "const",
+              "value": 360
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_objects",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Start",
+                    "de": "Start"
+                  },
+                  "reuse": {
+                    "en": "Start",
+                    "de": "Start"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": [
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "points"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": {}
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "targets"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "count"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "angle"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "warn"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "count"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": 4
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "angle"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "const",
+                      "value": 360
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_objects",
+        "selection": {
+          "accept": [
+            "vertex",
+            "edge",
+            "wire",
+            "face",
+            "shell",
+            "solid"
+          ],
+          "multiple": true,
+          "prompt": {
+            "native": {
+              "en": "Pick the objects to array, then press Enter",
+              "de": "Die anzuordnenden Objekte wählen, dann Enter drücken"
+            },
+            "reuse": {
+              "en": "Pick the objects to array, then press Enter",
+              "de": "Die anzuordnenden Objekte wählen, dann Enter drücken"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_objects",
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "targets"
+                      },
+                      "targets": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [
+                          {
+                            "kind": "field",
+                            "name": "targets"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "center",
+                "guard": "has_targets",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "center",
+                "guard": "has_targets",
+                "key": "RightClick",
+                "label": {
+                  "native": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  },
+                  "reuse": {
+                    "en": "Continue",
+                    "de": "Weiter"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "center",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "options",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "point"
+                        }
+                      ]
+                    },
+                    "assignTo": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "snap"
+                        }
+                      ]
+                    },
+                    "tolerance": {
+                      "kind": "const",
+                      "value": 0.2
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {
+                        "kind": "const",
+                        "value": "points"
+                      },
+                      "key": {
+                        "kind": "const",
+                        "value": "center"
+                      },
+                      "point": {
+                        "kind": "definition",
+                        "name": "pickedPoint"
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "cursor"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "definition",
+                      "name": "pickedPoint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "options",
+        "on": [
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "key": "f",
+                "label": {
+                  "native": {
+                    "en": "Create",
+                    "de": "Erzeugen"
+                  },
+                  "reuse": {
+                    "en": "Create",
+                    "de": "Erzeugen"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "set.angle",
+            "transitions": [
+              {
+                "guard": "options_angle_typed",
+                "key": "a",
+                "label": {
+                  "native": {
+                    "en": "Angle",
+                    "de": "Winkel"
+                  },
+                  "reuse": {
+                    "en": "Angle",
+                    "de": "Winkel"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "angle"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.count",
+            "transitions": [
+              {
+                "guard": "options_count_typed",
+                "key": "n",
+                "label": {
+                  "native": {
+                    "en": "Items",
+                    "de": "Anzahl"
+                  },
+                  "reuse": {
+                    "en": "Items",
+                    "de": "Anzahl"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "count"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed"
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center",
+                "key": "u",
+                "label": {
+                  "native": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  },
+                  "reuse": {
+                    "en": "Back one step",
+                    "de": "Einen Schritt zurück"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_objects",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the objects to array, then press Enter",
+                "de": "Die anzuordnenden Objekte wählen, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Pick the objects to array, then press Enter",
+                "de": "Die anzuordnenden Objekte wählen, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "targets-picked",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  },
+                  "reuse": {
+                    "en": "Selected",
+                    "de": "Ausgewählt"
+                  }
+                },
+                "value": {
+                  "kind": "definition",
+                  "name": "eitherTargets"
+                },
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "center",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Pick the centre of the array",
+                "de": "Den Mittelpunkt der Anordnung wählen"
+              },
+              "reuse": {
+                "en": "Pick the centre of the array",
+                "de": "Den Mittelpunkt der Anordnung wählen"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "objects",
+            "role": "preview",
+            "geometryEntityKind": "face",
+            "entityId": {
+              "kind": "definition",
+              "name": "seriesTargets"
+            }
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "cursor"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "point"
+                }
+              ]
+            },
+            "snapKind": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "snap"
+                },
+                {
+                  "kind": "field",
+                  "name": "kind"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "state": "options",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Type the number of items (N) and the angle (A), then press Enter",
+                "de": "Anzahl (N) und Winkel (A) eingeben, dann Enter drücken"
+              },
+              "reuse": {
+                "en": "Type the number of items (N) and the angle (A), then press Enter",
+                "de": "Anzahl (N) und Winkel (A) eingeben, dann Enter drücken"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0.6
+              ]
+            }
+          },
+          {
+            "kind": "parts",
+            "id": "copies",
+            "role": "guide",
+            "parts": {
+              "kind": "call",
+              "function": "flatten",
+              "args": [
+                {
+                  "kind": "sequence",
+                  "count": {
+                    "kind": "definition",
+                    "name": "lessCount"
+                  },
+                  "index": "i",
+                  "item": {
+                    "kind": "sequence",
+                    "count": {
+                      "kind": "call",
+                      "function": "count",
+                      "args": [
+                        {
+                          "kind": "path",
+                          "root": "context",
+                          "segments": [
+                            {
+                              "kind": "field",
+                              "name": "targets"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "index": "j",
+                    "item": {
+                      "kind": "object",
+                      "fields": {
+                        "origin": {
+                          "kind": "call",
+                          "function": "sub",
+                          "args": [
+                            {
+                              "kind": "call",
+                              "function": "add",
+                              "args": [
+                                {
+                                  "kind": "path",
+                                  "root": "context",
+                                  "segments": [
+                                    {
+                                      "kind": "field",
+                                      "name": "points"
+                                    },
+                                    {
+                                      "kind": "field",
+                                      "name": "center"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "call",
+                                  "function": "rotateZ",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "sub",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "add",
+                                          "args": [
+                                            {
+                                              "kind": "call",
+                                              "function": "field",
+                                              "args": [
+                                                {
+                                                  "kind": "call",
+                                                  "function": "item",
+                                                  "args": [
+                                                    {
+                                                      "kind": "path",
+                                                      "root": "context",
+                                                      "segments": [
+                                                        {
+                                                          "kind": "field",
+                                                          "name": "targets"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "kind": "var",
+                                                      "name": "j"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "kind": "const",
+                                                  "value": "min"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "call",
+                                              "function": "scale",
+                                              "args": [
+                                                {
+                                                  "kind": "call",
+                                                  "function": "sub",
+                                                  "args": [
+                                                    {
+                                                      "kind": "call",
+                                                      "function": "field",
+                                                      "args": [
+                                                        {
+                                                          "kind": "call",
+                                                          "function": "item",
+                                                          "args": [
+                                                            {
+                                                              "kind": "path",
+                                                              "root": "context",
+                                                              "segments": [
+                                                                {
+                                                                  "kind": "field",
+                                                                  "name": "targets"
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "kind": "var",
+                                                              "name": "j"
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "kind": "const",
+                                                          "value": "max"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "kind": "call",
+                                                      "function": "field",
+                                                      "args": [
+                                                        {
+                                                          "kind": "call",
+                                                          "function": "item",
+                                                          "args": [
+                                                            {
+                                                              "kind": "path",
+                                                              "root": "context",
+                                                              "segments": [
+                                                                {
+                                                                  "kind": "field",
+                                                                  "name": "targets"
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "kind": "var",
+                                                              "name": "j"
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "kind": "const",
+                                                          "value": "min"
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "kind": "const",
+                                                  "value": 0.5
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "path",
+                                          "root": "context",
+                                          "segments": [
+                                            {
+                                              "kind": "field",
+                                              "name": "points"
+                                            },
+                                            {
+                                              "kind": "field",
+                                              "name": "center"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "binop",
+                                      "operation": "*",
+                                      "left": {
+                                        "kind": "binop",
+                                        "operation": "+",
+                                        "left": {
+                                          "kind": "var",
+                                          "name": "i"
+                                        },
+                                        "right": {
+                                          "kind": "const",
+                                          "value": 1
+                                        }
+                                      },
+                                      "right": {
+                                        "kind": "binop",
+                                        "operation": "/",
+                                        "left": {
+                                          "kind": "call",
+                                          "function": "radians",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "angle"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "right": {
+                                          "kind": "if",
+                                          "condition": {
+                                            "kind": "binop",
+                                            "operation": ">=",
+                                            "left": {
+                                              "kind": "abs",
+                                              "arg": {
+                                                "kind": "path",
+                                                "root": "context",
+                                                "segments": [
+                                                  {
+                                                    "kind": "field",
+                                                    "name": "angle"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "right": {
+                                              "kind": "const",
+                                              "value": 360
+                                            }
+                                          },
+                                          "then": {
+                                            "kind": "path",
+                                            "root": "context",
+                                            "segments": [
+                                              {
+                                                "kind": "field",
+                                                "name": "count"
+                                              }
+                                            ]
+                                          },
+                                          "else": {
+                                            "kind": "definition",
+                                            "name": "lessCount"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "call",
+                              "function": "scale",
+                              "args": [
+                                {
+                                  "kind": "call",
+                                  "function": "sub",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "max"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "min"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "const",
+                                  "value": 0.5
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "extent": {
+                          "kind": "vector",
+                          "x": {
+                            "kind": "call",
+                            "function": "max",
+                            "args": [
+                              {
+                                "kind": "binop",
+                                "operation": "-",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "max"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 0
+                                    }
+                                  ]
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "min"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 0
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "kind": "const",
+                                "value": 0.01
+                              }
+                            ]
+                          },
+                          "y": {
+                            "kind": "call",
+                            "function": "max",
+                            "args": [
+                              {
+                                "kind": "binop",
+                                "operation": "-",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "max"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 1
+                                    }
+                                  ]
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "min"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 1
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "kind": "const",
+                                "value": 0.01
+                              }
+                            ]
+                          },
+                          "z": {
+                            "kind": "call",
+                            "function": "max",
+                            "args": [
+                              {
+                                "kind": "binop",
+                                "operation": "-",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "max"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 2
+                                    }
+                                  ]
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "field",
+                                      "args": [
+                                        {
+                                          "kind": "call",
+                                          "function": "item",
+                                          "args": [
+                                            {
+                                              "kind": "path",
+                                              "root": "context",
+                                              "segments": [
+                                                {
+                                                  "kind": "field",
+                                                  "name": "targets"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "kind": "var",
+                                              "name": "j"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "const",
+                                          "value": "min"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 2
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "kind": "const",
+                                "value": 0.01
+                              }
+                            ]
+                          }
+                        },
+                        "yaw": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "point",
+            "id": "centre",
+            "role": "anchor",
+            "position": {
+              "kind": "path",
+              "root": "context",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "points"
+                },
+                {
+                  "kind": "field",
+                  "name": "center"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "path",
+            "role": "guide",
+            "points": {
+              "kind": "sequence",
+              "count": {
+                "kind": "const",
+                "value": 33
+              },
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "path",
+                    "root": "context",
+                    "segments": [
+                      {
+                        "kind": "field",
+                        "name": "points"
+                      },
+                      {
+                        "kind": "field",
+                        "name": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "call",
+                          "function": "length",
+                          "args": [
+                            {
+                              "kind": "vector",
+                              "x": {
+                                "kind": "binop",
+                                "operation": "-",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "midpoint",
+                                      "args": [
+                                        {
+                                          "kind": "definition",
+                                          "name": "fieldTargets"
+                                        },
+                                        {
+                                          "kind": "definition",
+                                          "name": "fieldTargetsItem"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 0
+                                    }
+                                  ]
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "path",
+                                      "root": "context",
+                                      "segments": [
+                                        {
+                                          "kind": "field",
+                                          "name": "points"
+                                        },
+                                        {
+                                          "kind": "field",
+                                          "name": "center"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 0
+                                    }
+                                  ]
+                                }
+                              },
+                              "y": {
+                                "kind": "binop",
+                                "operation": "-",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "function": "midpoint",
+                                      "args": [
+                                        {
+                                          "kind": "definition",
+                                          "name": "fieldTargets"
+                                        },
+                                        {
+                                          "kind": "definition",
+                                          "name": "fieldTargetsItem"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 1
+                                    }
+                                  ]
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "function": "component",
+                                  "args": [
+                                    {
+                                      "kind": "path",
+                                      "root": "context",
+                                      "segments": [
+                                        {
+                                          "kind": "field",
+                                          "name": "points"
+                                        },
+                                        {
+                                          "kind": "field",
+                                          "name": "center"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "const",
+                                      "value": 1
+                                    }
+                                  ]
+                                }
+                              },
+                              "z": {
+                                "kind": "const",
+                                "value": 0
+                              }
+                            }
+                          ]
+                        },
+                        "y": {
+                          "kind": "const",
+                          "value": 0
+                        },
+                        "z": {
+                          "kind": "const",
+                          "value": 0
+                        }
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "var",
+                          "name": "i"
+                        },
+                        "right": {
+                          "kind": "const",
+                          "value": 0.19634954084936207
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "count",
+                "label": {
+                  "native": {
+                    "en": "Items",
+                    "de": "Anzahl"
+                  },
+                  "reuse": {
+                    "en": "Items",
+                    "de": "Anzahl"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "count"
+                    }
+                  ]
+                },
+                "quantity": "count"
+              },
+              {
+                "id": "angle",
+                "label": {
+                  "native": {
+                    "en": "Angle",
+                    "de": "Winkel"
+                  },
+                  "reuse": {
+                    "en": "Angle",
+                    "de": "Winkel"
+                  }
+                },
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [
+                    {
+                      "kind": "field",
+                      "name": "angle"
+                    }
+                  ]
+                },
+                "quantity": "angle"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "array.polar",
+      "params": {
+        "targets": {
+          "kind": "definition",
+          "name": "seriesTargets"
+        },
+        "center": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "points"
+            },
+            {
+              "kind": "field",
+              "name": "center"
+            }
+          ]
+        },
+        "count": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "count"
+            }
+          ]
+        },
+        "angle": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "angle"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

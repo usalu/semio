@@ -47,6 +47,6 @@ async fn inverse_diffs_sum_to_the_negative_diff() {
 #[semio_framework_async_macros::async_test]
 async fn a_middle_vertex_row_inverts_to_its_base_position() {
     let (before, _) = laws::decode_case(*BEFORE, *MUTATION);
-    let mutation = semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation::SetVertexPositions(semio_s_artifact_lowpoly_lowpoly_mut_geometry::set_vertex_positions::SetVertexPositions { topology: None, object_id: "obj-plane".into(), positions: vec![semio_s_artifact_lowpoly_lowpoly_model_diff::LowpolyVertexPosition { vertex: 1, position: [3.0, 0.0, -1.0] }, semio_s_artifact_lowpoly_lowpoly_model_diff::LowpolyVertexPosition { vertex: 3, position: [-1.0, 0.0, 1.0] }] });
+    let mutation = semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation::SetVertexPositions(semio_s_artifact_lowpoly_lowpoly_mut_geometry::set_vertex_positions::SetVertexPositions { topology: None, object_id: "obj-plane".into(), positions: vec![semio_s_artifact_lowpoly_lowpoly_model_diff::LowpolyVertexPosition { vertex: 1, position: [3.0, 0.0, -1.0] }, semio_s_artifact_lowpoly_lowpoly_model_diff::LowpolyVertexPosition { vertex: 3, position: [-1.0, 0.0, 1.0] }], channels: Vec::new() });
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &before).await;
 }

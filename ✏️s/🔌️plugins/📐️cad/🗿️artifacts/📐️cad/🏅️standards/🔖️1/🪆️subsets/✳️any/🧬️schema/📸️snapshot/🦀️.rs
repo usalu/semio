@@ -60,6 +60,15 @@ pub struct CadSnapshot {
     #[value(default)]
     #[state(artifact)]
     pub nodes: Vec<CadNode>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub annotations: Vec<CadAnnotation>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub construction_planes: Vec<CadConstructionPlane>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    #[state(artifact)]
+    pub layers: Vec<CadLayer>,
 }
 
 //#region 🔖️NativeSnapshot
@@ -390,6 +399,108 @@ pub struct CadNode {
     pub label: String,
     pub kind: String,
 }
+/// 📌️ One measured or anchored point of an annotation. With an `object_id` it follows that object: `fraction` is the point's
+/// position inside the object's own local box (0 = low, 1 = high per axis); `point` is the world position at authoring time
+/// and stands in when the object is gone or `object_id` is empty.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct CadAnnotationAnchor {
+    #[value(default)]
+    pub object_id: String,
+    #[value(default)]
+    pub fraction: [f64; 3],
+    pub point: [f64; 3],
+}
+/// 🗒️ A persistent dimension or text note of one model. `kind` is one of [`CAD_ANNOTATION_KINDS`]; `anchors` are `[a, b]`
+/// (linear, aligned), `[vertex, a, b]` (angular), `[centre, rim]` (radial) or `[at]` (note). `offset` moves the dimension
+/// line or note text away from the measured geometry, `axis` is the measured world direction of a linear dimension, and
+/// `text` is the note body, or the label a dimension shows instead of its measured value.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct CadAnnotation {
+    pub id: String,
+    pub model_definition_id: String,
+    pub kind: String,
+    pub anchors: Vec<CadAnnotationAnchor>,
+    #[value(default)]
+    pub offset: [f64; 3],
+    #[value(default)]
+    pub axis: [f64; 3],
+    #[value(default)]
+    pub text: String,
+    /// 🗂️ The layer the annotation belongs to; empty is none.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub layer: String,
+}
+/// 🗒️ The annotation kinds with the number of anchors each takes.
+pub const CAD_ANNOTATION_KINDS: [(&str, usize); 5] = [("linear", 2), ("aligned", 2), ("angular", 3), ("radial", 2), ("note", 1)];
+/// 📐️ A named construction plane: an origin and two orthonormal in-plane axes; its normal is `x_axis × y_axis`.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct CadConstructionPlane {
+    pub id: String,
+    pub label: String,
+    pub origin: [f64; 3],
+    pub x_axis: [f64; 3],
+    pub y_axis: [f64; 3],
+    /// 🗂️ The layer the plane belongs to; empty is none.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub layer: String,
+}
+/// 🗂️ One named layer. The order of `CadSnapshot::layers` is the layer order; an object belongs to at most one layer, named in its own model element, and takes that layer's colour and material where it sets none. A hidden layer hides its objects from display, picking and export, a locked one keeps them from being picked.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct CadLayer {
+    pub id: String,
+    pub name: String,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub material: Option<String>,
+    #[value(default)]
+    pub hidden: bool,
+    #[value(default)]
+    pub locked: bool,
+}
+/// 🧱️ One material of the catalogue: the id a layer or object stores, its names, and the sRGB colour and surface it renders with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CadMaterial {
+    pub id: &'static str,
+    pub label_en: &'static str,
+    pub label_de: &'static str,
+    pub color: &'static str,
+    pub metallic: f32,
+    pub roughness: f32,
+}
+/// 🧱️ The material catalogue, in the order the pickers offer it.
+pub const CAD_MATERIALS: [CadMaterial; 7] = [
+    CadMaterial { id: "concrete", label_en: "Concrete", label_de: "Beton", color: "#a9a8a2", metallic: 0.0, roughness: 0.9 },
+    CadMaterial { id: "steel", label_en: "Steel", label_de: "Stahl", color: "#8a929c", metallic: 1.0, roughness: 0.35 },
+    CadMaterial { id: "timber", label_en: "Timber", label_de: "Holz", color: "#b98a54", metallic: 0.0, roughness: 0.7 },
+    CadMaterial { id: "brick", label_en: "Brick", label_de: "Backstein", color: "#a5503a", metallic: 0.0, roughness: 0.85 },
+    CadMaterial { id: "glass", label_en: "Glass", label_de: "Glas", color: "#9fc9d9", metallic: 0.0, roughness: 0.05 },
+    CadMaterial { id: "aluminium", label_en: "Aluminium", label_de: "Aluminium", color: "#c4c8cc", metallic: 1.0, roughness: 0.25 },
+    CadMaterial { id: "insulation", label_en: "Insulation", label_de: "Dämmung", color: "#e2cf5a", metallic: 0.0, roughness: 1.0 },
+];
+/// 🔎️ The catalogue material `id` names.
+pub fn cad_material(id: &str) -> Option<&'static CadMaterial> {
+    CAD_MATERIALS.iter().find(|material| material.id == id)
+}
+/// 🎨️ The canonical `#rrggbb` form of a colour, `None` for any other text.
+pub fn cad_color(text: &str) -> Option<String> {
+    let digits = text.strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit())).then(|| text.to_ascii_lowercase())
+}
+/// 🎨️ The sRGB channels of a canonical `#rrggbb` colour, each in `0..=1`.
+pub fn cad_color_channels(text: &str) -> Option<[f64; 3]> {
+    let color = cad_color(text)?;
+    let channel = |at: usize| u8::from_str_radix(&color[at..at + 2], 16).ok().map(|value| f64::from(value) / 255.0);
+    Some([channel(1)?, channel(3)?, channel(5)?])
+}
 /// 🧩️ Reads the fixed per-pane `s.stdio.semio.model` CHILD HANDLE (`child_id`/`target` only —
 /// never the resolved content; a child is its own document, resolving it is a host/composition
 /// concern, never something a pure `CadSnapshot` accessor can do — see `🔖️Composition` in
@@ -422,6 +533,9 @@ pub fn empty_cad_snapshot() -> CadSnapshot {
         breps: Vec::new(),
         references_by_model_definition_id: CadReferenceIndex::new(),
         nodes: Vec::new(),
+        layers: Vec::new(),
+        annotations: Vec::new(),
+        construction_planes: Vec::new(),
     }
 }
 pub fn cad_pane_from_model_definition_id(model_definition_id: &str) -> Option<CadPaneId> {
@@ -442,6 +556,8 @@ pub enum CadExportFidelity {
     Tessellated,
     /// 🖼️ A rendered picture; no geometry is kept.
     Picture,
+    /// 🖊️ A line drawing of the current view, drawn by the host; no geometry is kept.
+    Drawing,
 }
 
 impl CadExportFidelity {
@@ -451,6 +567,7 @@ impl CadExportFidelity {
             Self::Exact => "exact",
             Self::Tessellated => "tessellated",
             Self::Picture => "picture",
+            Self::Drawing => "drawing",
         }
     }
 }
@@ -474,8 +591,9 @@ const fn solid_format(id: &'static str, kind: &'static str, extensions: &'static
 }
 
 /// 🧾️ Every CAD file format in the order the export choice offers it, the first being the default.
-pub static CAD_FORMATS: [CadFormat; 10] = [
+pub static CAD_FORMATS: [CadFormat; 12] = [
     CadFormat { id: "step", kind: "step", extensions: &["step", "stp"], mime_type: "model/step", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "STEP (exact solids)", label_de: "STEP (exakte Körper)" },
+    solid_format("ifc", "ifc", &["ifc"], "model/ifc", false, "IFC (triangles, tolerance 0.1)", "IFC (Dreiecke, Toleranz 0,1)"),
     solid_format("gltf", "gltf", &["gltf"], "model/gltf+json", false, "glTF (triangles, tolerance 0.1)", "glTF (Dreiecke, Toleranz 0,1)"),
     solid_format("glb", "gltf", &["glb"], "model/gltf-binary", true, "GLB (triangles, tolerance 0.1)", "GLB (Dreiecke, Toleranz 0,1)"),
     solid_format("obj", "obj", &["obj"], "model/obj", false, "OBJ (triangles, tolerance 0.1)", "OBJ (Dreiecke, Toleranz 0,1)"),
@@ -485,6 +603,7 @@ pub static CAD_FORMATS: [CadFormat; 10] = [
     solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1)", "DXF (Dreiecke, Toleranz 0,1)"),
     CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (model space)", label_de: "JSON (Modellraum)" },
     CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)" },
+    CadFormat { id: "svg", kind: "svg", extensions: &["svg"], mime_type: "image/svg+xml", binary: false, import: false, export: Some(CadExportFidelity::Drawing), label_en: "SVG (line drawing of this view)", label_de: "SVG (Strichzeichnung dieser Ansicht)" },
 ];
 
 /// 🔎️ The row an id such as `"glb"` names.
@@ -497,22 +616,11 @@ pub fn cad_export_formats() -> impl Iterator<Item = &'static CadFormat> {
     CAD_FORMATS.iter().filter(|format| format.export.is_some())
 }
 
-fn stdio_kinds(select: fn(&CadFormat) -> bool) -> Vec<&'static str> {
-    let mut kinds: Vec<&'static str> = CAD_FORMATS.iter().filter(|format| select(format)).map(|format| format.kind).collect();
-    kinds.sort_unstable();
-    kinds.dedup();
-    kinds
-}
+/// 🚪️ The stdio formats the CAD io routes read, sorted: the importable rows of [`CAD_FORMATS`].
+pub const CAD_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.ifc", "stdio.json", "stdio.obj", "stdio.ply", "stdio.step", "stdio.stl"];
 
-/// 🚪️ The stdio formats the CAD io routes read, sorted.
-pub fn cad_import_stdio_kinds() -> Vec<&'static str> {
-    stdio_kinds(|format| format.import)
-}
-
-/// 🚪️ The stdio formats the CAD io writes, sorted.
-pub fn cad_export_stdio_kinds() -> Vec<&'static str> {
-    stdio_kinds(|format| format.export.is_some())
-}
+/// 🚪️ The stdio formats the CAD io writes, sorted: the exportable rows of [`CAD_FORMATS`].
+pub const CAD_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.ifc", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.step", "stdio.stl", "stdio.svg"];
 //#endregion 🔖️Formats
 
 //#region 🔖️ArtifactKind
@@ -531,8 +639,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "cad.scene".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: cad_export_stdio_kinds().into_iter().map(Into::into).collect(),
-        import_stdio_kinds: cad_import_stdio_kinds().into_iter().map(Into::into).collect(),
+        export_stdio_kinds: CAD_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: CAD_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

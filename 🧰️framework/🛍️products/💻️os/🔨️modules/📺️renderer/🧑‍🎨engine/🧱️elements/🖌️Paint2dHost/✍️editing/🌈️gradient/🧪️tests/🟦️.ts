@@ -5,7 +5,7 @@ import fixture from "./🔣️.json";
 import { gradientArgs, gradientColorStops, gradientGeometry, gradientKey, type GradientDraft } from "../🟦️.ts";
 import type { PaintTools } from "../../🖌️tools/🟦️.ts";
 
-const tools = fixture.tools as PaintTools;
+const tools = fixture.tools as unknown as PaintTools;
 
 for (const row of fixture.keyboard) test(`gradient keyboard: ${row.name}`, () => {
   let draft: GradientDraft | null = null, args: unknown = null;

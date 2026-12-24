@@ -1696,8 +1696,8 @@
             "id": "hint-half",
             "role": "prompt",
             "text": {
-              "native": {"en": "Half-turn stair: click the start of the first step · Tab straight", "de": "Gegenläufige Treppe: Antritt anklicken · Tab gerade"},
-              "reuse": {"en": "Half-turn stair: click the start of the first step · Tab straight", "de": "Gegenläufige Treppe: Antritt anklicken · Tab gerade"}
+              "native": {"en": "Click the start of the half-turn stair", "de": "Anfang der halbgewendelten Treppe anklicken"},
+              "reuse": {"en": "Click the start of the half-turn stair", "de": "Anfang der halbgewendelten Treppe anklicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"},
             "when": "isHalfTurnForm"
@@ -1707,8 +1707,8 @@
             "id": "hint",
             "role": "prompt",
             "text": {
-              "native": {"en": "Straight stair: click the start of the first step · Tab half-turn", "de": "Gerade Treppe: Antritt anklicken · Tab gegenläufig"},
-              "reuse": {"en": "Straight stair: click the start of the first step · Tab half-turn", "de": "Gerade Treppe: Antritt anklicken · Tab gegenläufig"}
+              "native": {"en": "Click the start of the straight stair", "de": "Anfang der geraden Treppe anklicken"},
+              "reuse": {"en": "Click the start of the straight stair", "de": "Anfang der geraden Treppe anklicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"}
           },
@@ -1734,8 +1734,8 @@
             "id": "hint-width",
             "role": "prompt",
             "text": {
-              "native": {"en": "Drag the width to the open side and click · [ ] steps", "de": "Laufbreite zur offenen Seite ziehen und klicken · [ ] Stufen"},
-              "reuse": {"en": "Drag the width to the open side and click · [ ] steps", "de": "Laufbreite zur offenen Seite ziehen und klicken · [ ] Stufen"}
+              "native": {"en": "Drag the width to the open side and click", "de": "Laufbreite zur offenen Seite ziehen und klicken"},
+              "reuse": {"en": "Drag the width to the open side and click", "de": "Laufbreite zur offenen Seite ziehen und klicken"}
             },
             "position": {"kind": "definition", "name": "hintPlace"},
             "when": "isWidening"
@@ -1746,12 +1746,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Half-turn: click the end of the run · [ ] steps · a auto · Tab straight",
-                "de": "Gegenläufig: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gerade"
+                "en": "Click the end of the run",
+                "de": "Ende des Laufs anklicken"
               },
               "reuse": {
-                "en": "Half-turn: click the end of the run · [ ] steps · a auto · Tab straight",
-                "de": "Gegenläufig: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gerade"
+                "en": "Click the end of the run",
+                "de": "Ende des Laufs anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"},
@@ -1763,12 +1763,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Straight: click the end of the run · [ ] steps · a auto · Tab half-turn",
-                "de": "Gerade: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gegenläufig"
+                "en": "Click the end of the run",
+                "de": "Ende des Laufs anklicken"
               },
               "reuse": {
-                "en": "Straight: click the end of the run · [ ] steps · a auto · Tab half-turn",
-                "de": "Gerade: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gegenläufig"
+                "en": "Click the end of the run",
+                "de": "Ende des Laufs anklicken"
               }
             },
             "position": {"kind": "definition", "name": "hintPlace"}

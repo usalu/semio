@@ -4,6 +4,7 @@
 
 use super::*;
 use semio_framework::interaction::gesture::{pinch_navigation, OrbitProjection, TouchSession, TouchStep};
+use infinite_world::world::WorldPointerContact;
 use semio_framework::{ShellTouchGesture, ShellTouchProfile};
 use std::collections::BTreeMap;
 
@@ -109,7 +110,7 @@ pub(super) fn intents_of(step: &TouchStep, projection: OrbitProjection, height: 
     let mut intents = [None, None];
     let mut gesture = None;
     match *step {
-        TouchStep::Press { x, y, additive } => intents[0] = Some(WorldInteractionIntent::pointer_button(x as f32, y as f32, true, 0, &with_keys(base, base.shift || additive, base.alt))),
+        TouchStep::Press { x, y, additive } => intents[0] = Some(WorldInteractionIntent::pointer_button(x as f32, y as f32, true, 0, &with_keys(base, base.shift || additive, base.alt)).touched_by(if additive { WorldPointerContact::HeldFinger } else { WorldPointerContact::Finger })),
         TouchStep::Drag { x, y, dx, dy, additive } => intents[0] = Some(WorldInteractionIntent::pointer_move(x as f32, y as f32, dx as f32, dy as f32, true, 0, &with_keys(base, base.shift || additive, base.alt))),
         TouchStep::Release { x, y, additive } => intents[0] = Some(WorldInteractionIntent::pointer_button(x as f32, y as f32, false, 0, &with_keys(base, base.shift || additive, base.alt))),
         TouchStep::Orbit { x, y, dx, dy } => intents[0] = Some(WorldInteractionIntent::pointer_move(x as f32, y as f32, dx as f32, dy as f32, true, 2, &with_keys(base, false, true))),
@@ -161,8 +162,11 @@ mod tests {
         let press = press.expect("a press");
         assert!(none.is_none() && gesture.is_none());
         assert_eq!((phase(&press), press.down, press.button, press.shift, press.alt), ("PointerButton".to_owned(), true, 0, true, false), "a held finger is a shift press, the additive merge");
+        assert_eq!(press.contact, WorldPointerContact::HeldFinger, "a tool pick tells a long press from a tap");
         let ([tap, _], _) = intents_of(&TouchStep::Press { x: 10.0, y: 20.0, additive: false }, perspective, 600.0, &base);
-        assert!(!tap.expect("a press").shift, "a plain tap replaces the selection");
+        let tap = tap.expect("a press");
+        assert!(!tap.shift, "a plain tap replaces the selection");
+        assert_eq!(tap.contact, WorldPointerContact::Finger);
         let ([drag, _], _) = intents_of(&TouchStep::Drag { x: 12.0, y: 20.0, dx: 2.0, dy: 0.0, additive: false }, perspective, 600.0, &base);
         let drag = drag.expect("a drag");
         assert_eq!((phase(&drag), drag.down, drag.button, drag.dx), ("PointerMove".to_owned(), true, 0, 2.0));

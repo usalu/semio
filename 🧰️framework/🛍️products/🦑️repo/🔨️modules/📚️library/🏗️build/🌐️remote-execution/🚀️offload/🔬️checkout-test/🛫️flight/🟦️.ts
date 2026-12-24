@@ -1,9 +1,10 @@
 import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
+import {promotionCauseV1,promotionRetryAtV1,type PromotionCauseV1} from "../🩺️cause/🟦️.ts";
 import {checkoutTestCoversV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import type {CheckoutTestImplementationPortV1,CheckoutTestPromotionV1,CheckoutTestPromotionEndV1} from "../👷️worker/🟦️.ts";
 
 /** 🔌️ What one flight runs: `prove` says whether the sealed implementation is exactly the live tree (and why not, `unavailable` when it cannot run), `promote` brings it there. */
-export type ImplementationFlightPortsV1=Readonly<{prove(signal:AbortSignal):Promise<SealedLiveExactV1>;promote(signal:AbortSignal):Promise<CheckoutTestPromotionV1>;now():number}>;
+export type ImplementationFlightPortsV1=Readonly<{prove(signal:AbortSignal):Promise<SealedLiveExactV1>;promote(signal:AbortSignal):Promise<CheckoutTestPromotionV1>;now():number;inputs?(also:readonly string[]):string|undefined}>;
 
 type Slot={cut:string;sinceMs:number;promoting:boolean;held:number;answer?:CheckoutTestPromotionV1;readonly control:AbortController;readonly done:Promise<CheckoutTestPromotionV1>;finish(answer:CheckoutTestPromotionV1):void};
 
@@ -17,7 +18,7 @@ const holdsNewer=(waiting:string,asked:string):boolean=>{const have=cursorsOf(wa
  * @see ./🧪️vectors.json
  * @see ./🐍️.py */
 export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):CheckoutTestImplementationPortV1{
- let settled:string|undefined,failed:Readonly<{cut:string;atMs:number;detail:string}>|undefined,running:Slot|undefined,queued:Slot|undefined;
+ let settled:string|undefined,failed:Readonly<{cut:string;atMs:number;detail:string;cause?:PromotionCauseV1}>|undefined,last:Readonly<{atMs:number;inputs:string|undefined;detail:string;cause:PromotionCauseV1}>|undefined,running:Slot|undefined,queued:Slot|undefined;
  const listeners=new Set<(end:CheckoutTestPromotionEndV1)=>void>(),waiting=new Set<()=>void>();
  const turn=():void=>{const woken=[...waiting];waiting.clear();for(const wake of woken)wake();};
  const run=async(slot:Slot):Promise<void>=>{
@@ -27,9 +28,21 @@ export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):
   try{
    const proven=await ports.prove(signal).then(proof=>proof.exact,()=>false);
    if(proven&&!signal.aborted)answer={ready:true,detail:""};
-   else{signal.throwIfAborted();slot.promoting=true;turn();answer=await ports.promote(signal);}
+   else{
+    signal.throwIfAborted();
+    const watched=(cause:PromotionCauseV1|undefined):readonly string[]=>cause?.file==null?[]:[cause.file],inputs=ports.inputs?.(watched(last?.cause));
+    if(last!==undefined&&inputs!==undefined&&inputs===last.inputs&&ports.now()<promotionRetryAtV1(last.cause,last.atMs))answer={ready:false,detail:last.detail,cause:last.cause};
+    else{
+     slot.promoting=true;turn();answer=await ports.promote(signal);
+     if(!answer.ready&&!signal.aborted&&answer.fault!==undefined){
+      const cause=promotionCauseV1(answer.fault,last?.cause,ports.now());
+      answer={ready:false,detail:answer.detail,cause};
+      last={atMs:ports.now(),inputs:ports.inputs?.(watched(cause)),detail:answer.detail,cause};
+     }
+    }
+   }
   }catch(error){answer={ready:false,detail:detailOf(error)};}
-  if(answer.ready){settled=slot.cut==="none"?undefined:slot.cut;failed=undefined;}else if(!signal.aborted){failed={cut:slot.cut,atMs:ports.now(),detail:answer.detail};if(settled===slot.cut)settled=undefined;}
+  if(answer.ready){settled=slot.cut==="none"?undefined:slot.cut;failed=undefined;last=undefined;}else if(!signal.aborted){failed={cut:slot.cut,atMs:ports.now(),detail:answer.detail,...answer.cause===undefined?{}:{cause:answer.cause}};if(settled===slot.cut)settled=undefined;}
   slot.answer=answer;running=undefined;
   const next=queued;queued=undefined;
   if(next!==undefined)void run(next);
@@ -61,7 +74,7 @@ export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):
   observe(cut:string){
    if(settled===cut)return{state:"sealed"} as const;
    if(slotFor(cut)!==undefined)return{state:"promoting",sinceMs:running!.sinceMs} as const;
-   return failed?.cut===cut?{state:"failed",atMs:failed.atMs,detail:failed.detail} as const:undefined;
+   return failed?.cut===cut?{state:"failed",atMs:failed.atMs,detail:failed.detail,...failed.cause===undefined?{}:{cause:failed.cause}} as const:undefined;
   },
   checked(cut:string,signal:AbortSignal):Promise<CheckoutTestPromotionV1|undefined>{
    const slot=slotFor(cut);

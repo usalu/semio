@@ -1,0 +1,4 @@
+{
+  "mutation": "deleteAnnotation",
+  "annotationId": "annotation-1"
+}

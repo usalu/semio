@@ -48,11 +48,11 @@ fn extruded(x: &mut Export<'_>, row: &WallSweep, wall: &Wall, layout: &WallLayou
 pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
     let (model, inferred) = (x.model, x.inferred);
     let (Some(wall), Some(layout)) = (model.walls.get(&row.host), inferred.wall_layout.get(&row.host)) else {
-        x.skip("wall sweep", id, "its host wall has no layout");
+        x.skip("wall-sweep", id, "host-wall-no-layout");
         return;
     };
     let Some(storey) = x.storeys.get(&wall.storey).copied() else {
-        x.skip("wall sweep", id, "its storey is not written");
+        x.skip("wall-sweep", id, "storey-not-written");
         return;
     };
     let frames = model.openings.iter().filter(|(_, opening)| opening.host == row.host).filter_map(|(opening, _)| inferred.opening_frames.get(opening));
@@ -63,11 +63,11 @@ pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
     };
     let axis = segment_of(&wall.axis);
     let Some(face) = axis.offset(offset) else {
-        x.skip("wall sweep", id, "its face collapses");
+        x.skip("wall-sweep", id, "face-collapses");
         return;
     };
     if paths.is_empty() || layout.length <= 0.0 {
-        x.skip("wall sweep", id, "it has no run");
+        x.skip("wall-sweep", id, "no-run");
         return;
     }
     let scale = face.length() / layout.length;
@@ -87,7 +87,7 @@ pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
             })
         };
         let Some(shape) = shape else {
-            x.skip("wall sweep", id, "a run has no body");
+            x.skip("wall-sweep", id, "run-no-body");
             continue;
         };
         let key = if emitted { format!("{id}:run{index}") } else { id.to_string() };

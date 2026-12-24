@@ -1008,18 +1008,21 @@ test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in t
 });
 
 /** 🧫️ A replica whose cut the test moves, over the real single flight with a proof and a promotion the test answers. */
-const movingWorker=()=>{
+const movingWorker=(pinned:Partial<Readonly<{previous:CheckoutTestPreviousStatePortV1;held:()=>readonly string[]}>>={},named:Readonly<Record<string,string>>={})=>{
  let cut=1,proofs=0,promotions=0,exact:boolean|"held"=true,release:(ready:boolean)=>void=()=>{};
  const published:string[]=[],moves:number[]=[],moving={...replica({origin:"g1-m06"}),cut:async()=>({"g1-m01":{segment:1,bytes:cut}})};
  const implementation=createImplementationFlightV1({now:()=>5000,
   prove:async()=>{proofs++;return exact===true?{exact:true}:{exact:false,reason:"source",detail:"a.ts"};},
   promote:()=>{promotions++;return new Promise(answer=>{release=ready=>answer({ready,detail:ready?"":"blocked: a.ts:1:1 broken"});});}});
- const tests=createCheckoutTestsV1({root:"/checkout",replica:moving,repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation,operations:{capabilities:["test"],async begin(){return{kind:"fail",code:3,message:"ran"};}},published:verdict=>published.push(`${verdict.reason}:${verdict.serves}`),now:()=>5000});
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:moving,repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation,operations:{capabilities:["test"],async begin(){return{kind:"fail",code:3,message:"ran"};}},published:verdict=>published.push(`${verdict.reason}:${verdict.serves}`),now:()=>5000,...pinned});
  tests.subscribe!(()=>moves.push(published.length));
- const job=new TextEncoder().encode(JSON.stringify({version:1,kind:"operation",nonce:"3".repeat(32),operation:{id:"test-file",arguments:{}}}));
+ const job=new TextEncoder().encode(JSON.stringify({version:1,kind:"operation",nonce:"3".repeat(32),operation:{id:"test-file",arguments:{}},...named}));
  return{tests,published,moves,counts:()=>({proofs,promotions}),write:()=>{cut++;},tree:(state:boolean)=>{exact=state;},release:(ready:boolean)=>release(ready),begin:(signal:AbortSignal=new AbortController().signal)=>tests.begin(job,signal)};
 };
 const pending=(work:Promise<unknown>):Promise<unknown>=>Promise.race([work,Bun.sleep(30).then(()=>"waiting")]);
+import {createCheckoutTestPinnedStateV1} from "../🪢️pinned/🟦️.ts";
+import type {CheckoutTestPreviousStatePortV1} from "../👷️worker/🟦️.ts";
+import {pinOwnerTokenV1,pinScopePolicyV1} from "../../../../🏛️sealed/🪪️pin-scope/🟦️.ts";
 const serving={name:"semio-serving",value:"recovery"},signalless=()=>new AbortController().signal;
 
 test("a write that leaves the sealed implementation exact keeps the worker serving: nothing is promoted, the placement never sees it stop and a job runs at once",async()=>{
@@ -1172,4 +1175,32 @@ test("what the proof answers is said in both languages, each outcome at most onc
  expect(lines.at(-2)).toContain("1 exact");
  at=CHECKOUT_SERVES_POLICY_V1.proofLineMilliseconds;proof="unavailable";await port.prove(signalless());
  expect(lines).toHaveLength(6);
+});
+
+test("the pinned state port offers a stored sealed group only to the requester that names its digest, and pins it once",async()=>{
+ const kernels=["k1","k2"],stored=[{digest:"a".repeat(64),door:"d".repeat(64),kernels},{digest:"b".repeat(64),door:"e".repeat(64),kernels},{digest:"f".repeat(64),door:"d".repeat(64),kernels:["k1"]}],pins:string[]=[],released:string[]=[];
+ const port=createCheckoutTestPinnedStateV1("/root",{stored:()=>stored,needed:()=>kernels,pin:digest=>digest==="b".repeat(64)?undefined:(pins.push(digest),{token:`t-${pins.length}`,door:stored.find(row=>row.digest===digest)!.door}),alive:()=>true,release:token=>{released.push(token);}});
+ expect(await port.previous("cut",signalless())).toBeUndefined();
+ expect(await port.previous("cut",signalless(),"c".repeat(64))).toBeUndefined();
+ expect(await port.previous("cut",signalless(),"b".repeat(64))).toBeUndefined();
+ const first=await port.previous("cut",signalless(),"a".repeat(64));
+ expect(first).toEqual({state:"a".repeat(64),serves:true,environment:{SEMIO_SEALED_PARTITION_PIN:"t-1",SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_PARTITION_ROOT:"/root",SEMIO_SEALED_DOOR_DIGEST:"d".repeat(64),[pinScopePolicyV1.owner]:pinOwnerTokenV1()}});
+ expect(await port.previous("other",signalless(),"a".repeat(64))).toEqual(first);
+ expect(pins).toEqual(["a".repeat(64)]);
+ expect(await port.previous("cut",signalless(),"f".repeat(64))).toBeUndefined();
+ expect(port.held()).toEqual(["a".repeat(64)]);
+ stored.splice(0,1);port.held();
+ expect(released).toEqual(["t-1"]);
+});
+
+test("a worker that cannot promote runs the job of a requester whose implementation it holds, without promoting it first, and offers the digests it holds while it does not serve",async()=>{
+ const held="a".repeat(64),worker=movingWorker({previous:async(_cut:string,_signal:AbortSignal,wanted?:string)=>wanted===held?{state:held,serves:true,environment:{SEMIO_SEALED_PARTITION_PIN:"t"}}:undefined,held:()=>[held]},{implementation:held});
+ worker.tree(false);
+ await worker.tests.refreshProperties!(signalless());
+ expect(worker.tests.properties).toContainEqual({name:"semio-serving",value:"recovery"});
+ expect(worker.tests.properties).toContainEqual({name:"semio-implementation",value:held});
+ expect(await worker.begin()).toMatchObject({kind:"fail",message:"ran"});
+ const other=movingWorker({previous:async()=>undefined,held:()=>[held]},{implementation:"b".repeat(64)});
+ other.tree(false);
+ expect(await pending(other.begin())).toBe("waiting");
 });

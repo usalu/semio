@@ -30,15 +30,15 @@ export const HOUSE = {
   inner: [["4, 0", "6<90"], ["4, 3", "6<0"]],
   grid: [["0, -2", "0, 8"], ["4, -2", "4, 8"], ["10, -2", "10, 8"], ["-2, 0", "12, 0"], ["-2, 6", "12, 6"]],
   doors: [[2, 0], [4, 1.5]] as readonly Point[],
-  windows: [[7, 0], [10, 3], [2, 6], [7, 6]] as readonly Point[],
+  windows: [[7, 0], [10, 4.5], [2, 6], [7, 6]] as readonly Point[],
 } as const;
 
 /** 🔢️ What each step adds to the model: element kind (the key of the properties summary row) to how many more there are afterwards. */
 export const ADDS: Readonly<Record<string, Counts>> = {
-  storeys: { building: 1, storey: HOUSE.storeys },
-  "wall-type": { "wall-type": 1 },
+  "first-tool": { site: 1, building: 1, storey: 1, view: 1, material: 1, "wall-type": 1, wall: 1 },
+  storeys: { site: 1, building: 1, storey: HOUSE.storeys },
   grid: { grid: HOUSE.grid.length },
-  "outer-walls": { wall: HOUSE.outer.length - 1 },
+  "outer-walls": { "wall-type": 1, wall: HOUSE.outer.length - 1 },
   "inner-walls": { wall: HOUSE.inner.length },
   openings: { opening: HOUSE.doors.length + HOUSE.windows.length },
   slab: { "slab-type": 1, slab: 1 },
@@ -73,7 +73,7 @@ export function shownNumber(text: string): number | null {
 /** 🧭️ Plan metres to page pixels, from the pixels the drawn outer walls cover: one scale for both axes, y growing upwards. */
 export function calibrate(drawn: Box, width: number = HOUSE.width, depth: number = HOUSE.depth, thickness: number = HOUSE.wallThickness): (x: number, y: number) => Point {
   const scale = (drawn.width / (width + thickness) + drawn.height / (depth + thickness)) / 2;
-  if (!(scale > 0) || Math.abs(drawn.width / (width + thickness) / scale - 1) > 0.15) throw new Error(`the drawn walls cover ${Math.round(drawn.width)} x ${Math.round(drawn.height)} px, which is not a ${width} x ${depth} m outline`);
+  if (!(scale > 0) || Math.abs(drawn.width / (width + thickness) / scale - 1) > 0.03) throw new Error(`the drawn walls cover ${Math.round(drawn.width)} x ${Math.round(drawn.height)} px, which is not a ${width} x ${depth} m outline`);
   const centre: Point = [drawn.left + drawn.width / 2, drawn.top + drawn.height / 2];
   return (x, y) => [centre[0] + (x - width / 2) * scale, centre[1] - (y - depth / 2) * scale];
 }

@@ -29,34 +29,34 @@
   "semio-ui-declaration",
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
 +++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
-@@ -2696,6 +2696,13 @@
- ]
- 
- [[package]]
+@@ -2693,6 +2693,13 @@
+  "semio-framework-pixels-jpeg",
+  "semio-framework-pixels-png",
+  "semio-framework-pixels-raster",
++]
++
++[[package]]
 +name = "semio-framework-pixels-colour"
 +version = "0.1.0"
 +dependencies = [
 + "semio-framework-deflate",
-+]
-+
-+[[package]]
- name = "semio-framework-pixels-decode-turn"
- version = "0.1.0"
- dependencies = [
-@@ -2711,6 +2718,13 @@
  ]
  
  [[package]]
+@@ -2708,6 +2715,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++]
++
++[[package]]
 +name = "semio-framework-pixels-export-scale"
 +version = "0.1.0"
 +dependencies = [
 + "semio-framework-pixels-resample",
-+]
-+
-+[[package]]
- name = "semio-framework-pixels-gif"
- version = "0.1.0"
- dependencies = [
+ ]
+ 
+ [[package]]
 @@ -2741,6 +2755,26 @@
  ]
  
@@ -95,7 +95,32 @@
  name = "semio-framework-unicode-mappings"
  version = "0.1.0"
  
-@@ -9528,6 +9566,7 @@
+@@ -6940,8 +6978,6 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
+- "semio-framework-replication",
+- "semio-framework-tool-machine",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-plugin-mounted-owner",
+@@ -7894,7 +7930,6 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
+- "serde_json",
+ ]
+ 
+ [[package]]
+@@ -8473,7 +8508,6 @@
+  "semio-plugin-reactor-app",
+  "semio-plugin-reactor-core",
+  "semio-plugin-reactor-extension-ingress",
+- "semio-plugin-reactor-jobs",
+  "semio-plugin-reactor-lifecycle",
+  "semio-plugin-reactor-patches",
+  "semio-plugin-reactor-receiving-completed",
+@@ -9528,6 +9562,7 @@
   "semio-framework-job",
   "semio-framework-pack-json",
   "semio-framework-pixels",
@@ -103,7 +128,7 @@
   "semio-framework-value",
   "semio-os-kernel",
   "semio-plugin",
-@@ -9539,6 +9578,7 @@
+@@ -9539,6 +9574,7 @@
   "semio-s-artifact-raster-raster-model",
   "semio-s-artifact-raster-raster-mutations",
   "semio-s-artifact-raster-raster-mutations-pixels",
@@ -111,7 +136,7 @@
   "serde_json",
  ]
  
-@@ -9627,6 +9667,7 @@
+@@ -9627,6 +9663,7 @@
   "semio-framework-pack-json",
   "semio-framework-pixels",
   "semio-framework-pixels-export",
@@ -119,7 +144,7 @@
   "semio-framework-schema",
   "semio-framework-schema-registry",
   "semio-framework-tool-machine",
-@@ -9739,6 +9780,7 @@
+@@ -9739,6 +9776,7 @@
   "semio-os-kernel",
   "semio-plugin",
   "semio-s-artifact-raster-raster-editor-commands-2",
@@ -127,7 +152,7 @@
   "semio-s-artifact-raster-raster-editor-commands-paint",
   "semio-s-artifact-raster-raster-editor-content",
   "semio-s-artifact-raster-raster-editor-geometry",
-@@ -9752,11 +9794,13 @@
+@@ -9752,11 +9790,13 @@
   "semio-s-artifact-raster-raster-host-pixel-pipeline",
   "semio-s-artifact-raster-raster-import-ingress",
   "semio-s-artifact-raster-raster-io",
@@ -141,7 +166,7 @@
   "semio-s-artifact-stdio-semio-image",
   "semio-ui-locale",
   "serde_json",
-@@ -9817,6 +9861,27 @@
+@@ -9817,6 +9857,27 @@
  ]
  
  [[package]]
@@ -169,7 +194,7 @@
  name = "semio-s-artifact-raster-raster-editor-commands-paint"
  version = "0.1.0"
  dependencies = [
-@@ -10013,6 +10078,7 @@
+@@ -10013,6 +10074,7 @@
   "semio-plugin",
   "semio-s-artifact-raster-raster-editor-commands",
   "semio-s-artifact-raster-raster-editor-session",
@@ -177,7 +202,7 @@
   "semio-s-artifact-raster-raster-model",
   "semio-s-artifact-raster-raster-mutations",
  ]
-@@ -10079,7 +10145,9 @@
+@@ -10079,7 +10141,9 @@
   "semio-framework-async-macros",
   "semio-framework-pack-json",
   "semio-framework-pixels",
@@ -187,7 +212,7 @@
   "semio-framework-value",
   "semio-os-kernel",
   "semio-plugin",
-@@ -10087,6 +10155,7 @@
+@@ -10087,6 +10151,7 @@
   "semio-s-artifact-raster-raster-editor-controls",
   "semio-s-artifact-raster-raster-editor-session",
   "semio-s-artifact-raster-raster-io",
@@ -195,7 +220,7 @@
   "semio-s-artifact-raster-raster-model",
   "semio-s-artifact-stdio-semio-image",
   "semio-ui-contract",
-@@ -10428,6 +10497,7 @@
+@@ -10428,6 +10493,7 @@
   "semio-framework-job",
   "semio-framework-pixels",
   "semio-framework-pixels-bmp",
@@ -203,7 +228,7 @@
   "semio-framework-pixels-decode-turn",
   "semio-framework-pixels-gif",
   "semio-framework-pixels-tiff",
-@@ -10456,6 +10526,9 @@
+@@ -10456,6 +10522,9 @@
   "semio-framework-pack",
   "semio-framework-pack-json",
   "semio-framework-pixels",
@@ -213,7 +238,7 @@
   "semio-framework-schema",
   "semio-framework-value",
   "semio-os-kernel",
-@@ -10519,6 +10592,8 @@
+@@ -10519,6 +10588,8 @@
   "semio-framework-job",
   "semio-framework-pack",
   "semio-framework-pixels",
@@ -222,7 +247,7 @@
   "semio-framework-schema",
   "semio-framework-value",
   "semio-os-kernel",
-@@ -10593,6 +10668,7 @@
+@@ -10593,6 +10664,7 @@
   "semio-framework-pack-json",
   "semio-framework-pixels",
   "semio-framework-pixels-adjust",
@@ -230,7 +255,7 @@
   "semio-framework-schema",
   "semio-framework-schema-composition",
   "semio-framework-schema-registry",
-@@ -10640,6 +10716,7 @@
+@@ -10640,6 +10712,7 @@
   "semio-framework-dsl-record-derive",
   "semio-framework-pack-json",
   "semio-framework-pixels",
@@ -238,7 +263,7 @@
   "semio-framework-schema",
   "semio-framework-schema-state",
   "semio-framework-value",
-@@ -10706,6 +10783,7 @@
+@@ -10706,6 +10779,7 @@
   "semio-framework-pack-json",
   "semio-framework-pixels",
   "semio-framework-pixels-adjust",
@@ -1252,6 +1277,63 @@
          for (key, command, label, hint, enabled) in [
              ("group", "groupLayers", labels.group_layers, labels.locked_hint, movable),
              ("ungroup", "ungroupLayers", labels.ungroup_layers, labels.locked_hint, grouped),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
+@@ -395,3 +395,28 @@
+     }
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+ }
++
++#[test]
++fn inspector_view_section_stays_within_its_capacity_however_many_guides_there_are() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    for (guides, unlisted) in [(11_usize, 0_usize), (12, 1), (100, 89)] {
++        let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
++        document.guides = (0..guides).map(|index| semio_s_artifact_raster_raster_model::RasterGuide { axis: Default::default(), position: index as f64 }).collect();
++        for (labels, more) in [(&RasterPlayLabels::NATIVE_EN, "And {count} more on the canvas"), (&RasterPlayLabels::NATIVE_DE, "Und {count} weitere auf der Arbeitsfläche")] {
++            let tree = render(&document, &RasterConfig::default(), &[], labels).unwrap();
++            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
++            let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
++            let mut pending = vec![&projection];
++            while let Some(node) = pending.pop() {
++                let children = node["children"].as_array().map(Vec::as_slice).unwrap_or_default();
++                assert!(children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS);
++                pending.extend(children);
++            }
++            assert!(text.contains("raster-inspector.clear-guides"));
++            assert_eq!(text.contains("raster-inspector.guides-unlisted"), unlisted > 0);
++            if unlisted > 0 {
++                assert!(text.contains(&more.replace("{count}", &unlisted.to_string())));
++            }
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs
+@@ -4,8 +4,9 @@
+ use semio_s_artifact_raster_raster_editor_session::ui_value_number;
+ use semio_s_artifact_raster_raster_model::RasterGuideAxis;
+ 
+-/// 📏️ The most guides the panel lists, two rows each inside one fixed-capacity section; all of them stay reachable on the canvas.
+-const LISTED_GUIDES: usize = 12;
++/// 📏️ The most guides the panel lists, two rows each inside one fixed-capacity section that also holds the switches, the
++/// count of the unlisted guides and the clear button; all guides stay reachable on the canvas.
++const LISTED_GUIDES: usize = 11;
+ 
+ fn row(key: &str, label: LabelText, child: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+     ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity())?.try_child(child).map_err(|_| capacity())?.try_build().map_err(|_| capacity())
+@@ -43,6 +44,11 @@
+         rows.push(number(&format!("guide-{index}"), label, "moveGuide", &guide.position.to_string(), vec![("index", ui_value_number(index as f64))])?);
+         rows.push(button(&format!("guide-{index}-remove"), labels.remove_guide, "removeGuide", vec![("index", ui_value_number(index as f64))])?);
+     }
++    let unlisted = document.guides.len().saturating_sub(LISTED_GUIDES);
++    if unlisted > 0 {
++        let title = labels.unlisted_guides.fill(&[("count", &unlisted.to_string())]).into_string();
++        rows.push(ui::tree_item(ui_label(&title)?).try_id(format!("{ROOT}.guides-unlisted")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
++    }
+     if !document.guides.is_empty() {
+         rows.push(button("clear-guides", labels.clear_guides, "clearGuides", Vec::new())?);
+     }
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
 +++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
 @@ -32,9 +32,16 @@
@@ -1392,7 +1474,7 @@
 -        RasterCommand::ExportGif(_) if original.tool_id=="exportGif"=>ImageExportFormat::Gif,
 -        RasterCommand::ExportWebp(_) if original.tool_id=="exportWebp"=>ImageExportFormat::Webp,
 +    macro_rules! size{($command:ident)=>{semio_framework_pixels_export_scale::ScaleRequest{percent:$command.percent,width:$command.width,height:$command.height,pixelated:$command.pixelated==Some(true)}}}
-+    let(format,request)=match &*original.command{
++    let(format,scale)=match &*original.command{
 +        RasterCommand::ExportPng(command) if original.tool_id=="exportPng"=>(ImageExportFormat::Png,size!(command)),
 +        RasterCommand::ExportJpeg(command) if original.tool_id=="exportJpeg"=>{let(quality,background)=command.settings().map_err(|code|semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvalidValue,code))?;(ImageExportFormat::Jpeg{quality,background},size!(command))}
 +        RasterCommand::ExportBmp(command) if original.tool_id=="exportBmp"=>(ImageExportFormat::Bmp,size!(command)),
@@ -1406,7 +1488,7 @@
          let mut retained=request.take().ok_or_else(||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"original raster export request is absent"))?;
          let taken=&mut retained;
 -        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:ImageExportWork::of(format),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
-+        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:ImageExportWork::scaled(format,request),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
++        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:ImageExportWork::scaled(format,scale),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
          job.raw_input=taken.input.take();
          *job.request_owner=Some(retained);
          Ok((semio_framework::ErasedToolJob::from_owned(Box::new(job)),semio_plugin::__value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:std::mem::size_of::<RasterImageExportJob>(),..Default::default()}))
@@ -1608,7 +1690,7 @@
 +    if let semio_framework_value::DslValue::Object(entries) = &mut folded {
 +        for (key, value) in entries {
 +            if key != "value" { continue; }
-+            let text = match value { semio_framework_value::DslValue::Bool(on) => Some(on.to_string()), other => other.as_f64().map(|number| number.to_string()) };
++            let text = match &*value { semio_framework_value::DslValue::Bool(on) => Some(on.to_string()), other => other.as_f64().map(|number| number.to_string()) };
 +            if let Some(text) = text { *value = semio_framework_value::DslValue::String(text); }
 +        }
 +    }
@@ -1741,6 +1823,18 @@
          ]
      }
  
+@@ -175,11 +176,6 @@
+     /// 📢️ The localized notices of the raster refusals (design §20.12).
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
+-    }
+-
+-    /// 🪞️ The pixel selection these edits move, turn, drop or clear comes back with undo.
+-    fn config_follows_document_edit(verb: &str) -> bool {
+-        matches!(verb, "transformImage" | "transformSelection" | "nudgeLayer" | "deleteSelection")
+     }
+ 
+     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️selection/🦀️.rs
 +++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️selection/🦀️.rs
 @@ -51,25 +51,6 @@
@@ -1792,7 +1886,15 @@
          select_none: native_en "Deselect", native_de "Auswahl aufheben", reuse_en "Deselect", reuse_de "Auswahl aufheben";
          select_invert: native_en "Invert Selection", native_de "Auswahl umkehren", reuse_en "Invert Selection", reuse_de "Auswahl umkehren";
          selection_grow: native_en "Grow Selection", native_de "Auswahl erweitern", reuse_en "Grow Selection", reuse_de "Auswahl erweitern";
-@@ -115,7 +129,7 @@
+@@ -79,6 +93,7 @@
+         horizontal_guide: native_en "Horizontal guide", native_de "Horizontale Hilfslinie", reuse_en "Horizontal guide", reuse_de "Horizontale Hilfslinie";
+         vertical_guide: native_en "Vertical guide", native_de "Vertikale Hilfslinie", reuse_en "Vertical guide", reuse_de "Vertikale Hilfslinie";
+         remove_guide: native_en "Remove guide", native_de "Hilfslinie entfernen", reuse_en "Remove guide", reuse_de "Hilfslinie entfernen";
++        unlisted_guides: native_en "And {count} more on the canvas", native_de "Und {count} weitere auf der Arbeitsfläche", reuse_en "And {count} more on the canvas", reuse_de "Und {count} weitere auf der Arbeitsfläche";
+         clear_guides: native_en "Clear guides", native_de "Hilfslinien löschen", reuse_en "Clear guides", reuse_de "Hilfslinien löschen";
+         selection_color_range: native_en "Select Color Range", native_de "Farbbereich auswählen", reuse_en "Select Color Range", reuse_de "Farbbereich auswählen";
+         selection_radius: native_en "Selection radius", native_de "Auswahlradius", reuse_en "Selection radius", reuse_de "Auswahlradius";
+@@ -115,7 +130,7 @@
          lower_layers: native_en "Move Layers Down", native_de "Ebenen nach unten", reuse_en "Move Layers Down", reuse_de "Ebenen nach unten";
          move_into_group: native_en "Move into {name}", native_de "In {name} verschieben", reuse_en "Move into {name}", reuse_de "In {name} verschieben";
          merge_layers: native_en "Merge Selected Layers", native_de "Ausgewählte Ebenen vereinen", reuse_en "Merge Selected Layers", reuse_de "Ausgewählte Ebenen vereinen";
@@ -1886,9 +1988,9 @@
 -    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
 -    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 95);
 -    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
-+    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 69);
++    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 72);
 +    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 99);
-+    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 69);
++    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 72);
      assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
      assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
  
@@ -2255,6 +2357,17 @@
   }
   let mut snapshot=Snapshot(Some(RasterSnapshot{schema:self.schema,id:self.id,title:self.title,canvas:self.canvas,guides:self.guides,layers:control.allocate_vec(root_ids.len())?,assets:RasterOwnedMap::new()}));for id in root_ids{snapshot.0.as_mut().unwrap().layers.push(layers.0[id].take().ok_or_else(||invalid("Raster root layer"))?);control.checkpoint()?;}
   if self.assets.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster asset native map capacity"))}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧪️tests/🦀️.rs
+@@ -22,7 +22,7 @@
+         RasterNativeLayer {
+             parent: row["parent"].as_u64(), ordinal: number(row, "ordinal"), id: format!("layer-{index}"), name: format!("Layer {index}"),
+             visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend: "normal".into(), transform: RasterTransform::default(), mask: None,
+-            width: None, height: None, content: None, image: row["image"].as_str().map(Into::into),
++            width: None, height: None, content: None, style: None, image: row["image"].as_str().map(Into::into),
+             adjustment: (kind == "adjustment").then(|| "curves".into()), kind,
+             parameters: rows(row, "parameters").iter().map(|row| RasterNativeParameter { key: text(row, "key"), root: number(row, "root") }).collect(),
+         }
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧬️structure/🦀️.rs
 +++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧬️structure/🦀️.rs
 @@ -169,7 +169,7 @@
@@ -3756,6 +3869,17 @@
      apply(&mut store, RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: None, index: 0, layer: Box::new(layer) })).await;
      let files = store::os_store::text_format::print_document_pack(store.envelope()).await.expect("the blank document saves");
      semio_os_store_test_support::close_plain_test_store(&mut store);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs
+@@ -89,7 +89,7 @@
+ 
+ //#region 🔖️Kind
+ impl<Op> protocol::MutationKind<RasterSnapshot, Op> for EraseSimilar where Op: protocol::Mutation<RasterSnapshot, Diff = semio_s_artifact_raster_raster_diff::RasterDiff> + From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::erase_similar::EraseSimilar> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion> {
+-    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "erase", entity: "region", kind: "erase-similar", record: "ErasedSimilar" };
++    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "clear", entity: "region", kind: "erase-similar", record: "ClearedSimilar" };
+ 
+     fn label(&self) -> semio_ui_locale::LocalizedLabel {
+         let (en, de) = match self.target.as_str() {
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts
 +++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts
 @@ -1,4 +1,4 @@
@@ -5103,3 +5227,675 @@
        defaultOpen: props.defaultOpen ?? (contentRecords.length > 0 || undefined),
        isSelected: selected,
        isHighlighted: record.style.highlighted || presence.hovered || presence.previewed || undefined,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🔄️reprojection-turns-and-base-watch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🔄️reprojection-turns-and-base-watch/🦀️.rs
+@@ -39,7 +39,6 @@
+         let local = self.stores.store.local_step_pending();
+         let stepped = self.stores.store.step_reprojection(Some(deadline_us)).await;
+         if local && !self.stores.store.local_step_pending() {
+-            self.stores.follow_document_edits(identity).await?;
+             if let Some(action) = self.time_travel.deferred_history_row.take().filter(|_| stepped.is_ok()) {
+                 self.tools.record_command(&mut *self.history, &action, ActionKind::History, None, None, Vec::new(), None);
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -195,11 +195,6 @@
+     fn interaction_scope(_verb: InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
+         None
+     }
+-    /// 🪞️ Whether the config rows `verb` publishes belong to its document edit: undoing that edit restores what they
+-    /// changed and redoing it applies them again, each only while the config still holds what the other left, so a later
+-    /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+-    /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+-    fn config_follows_document_edit(_verb: &str) -> bool { false }
+     /// ⏳️ What a typed operation's progress change or retirement dirties in THIS app: the bodies that render
+     /// `ArtifactView::operations`. Only the app knows which of its bodies show them, so the default refreshes
+     /// nothing — an operation's progress never widens the dirty scope its own result declared.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -190,14 +190,6 @@
+     /// `ArtifactApp::interaction_scope` by `EditorApp<Self>`, where the contract lives.
+     fn interaction_scope(_verb: InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
+         None
+-    }
+-
+-    /// 🪞️ Whether the config rows `verb` publishes belong to its document edit: undoing that edit restores what they
+-    /// changed and redoing it applies them again, each only while the config still holds what the other left, so a later
+-    /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+-    /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+-    fn config_follows_document_edit(_verb: &str) -> bool {
+-        false
+     }
+ 
+     /// ⏳️ This editor's operation-progress refresh scope — forwarded verbatim to
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -111,9 +111,6 @@
+     fn operation_progress_scope() -> UiDirtyScope {
+         E::operation_progress_scope()
+     }
+-    fn config_follows_document_edit(verb: &str) -> bool {
+-        E::config_follows_document_edit(verb)
+-    }
+     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{E::host_event_demands(event)}
+     fn host_event(event: &HostEvent) -> Option<Self::Command> {
+         E::host_event(event)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧱️components/🦀️.rs
+@@ -93,8 +93,6 @@
+     pub presence_local_root_retirement_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Presence>>>,
+     pub transient_local_root_retirement_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Transient>>>,
+     pub unsupported_publication_contracts: BTreeMap<String, &'static str>,
+-    /// 🪞️ The config rows that follow document edits of this instance ([`ArtifactApp::config_follows_document_edit`]).
+-    pub config_followers: crate::stores_config_followers::ConfigFollowers<A::ConfigMutation>,
+     /// 🕹️ The framework-owned, PERSISTED-LOCAL half of the interaction mechanism: one domain's
+     /// current selection + active mode/granularity, written ONLY by the six intercepted interaction
+     /// verbs (`dispatch_interaction_action`) through `ApplyInLane{lane: HistoryLane::Interaction}` —
+@@ -136,7 +134,6 @@
+             presence_local_root_retirement_factory,
+             transient_local_root_retirement_factory,
+             unsupported_publication_contracts,
+-            config_followers: Default::default(),
+             interaction_store:OriginalStoreSlot::from_original(interaction_store),
+         }
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🦀️.rs
++++ /dev/null
+@@ -1,140 +0,0 @@
+-//! 🪞️ Session config that follows its document edit. A verb that declares it
+-//! ([`ArtifactApp::config_follows_document_edit`]) publishes config rows beside a document edit; the document history
+-//! moves only the document, so undo, redo and revert are followed here by publishing the rows' inverses or the rows.
+-
+-use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
+-use semio_plugin_decl_app::ArtifactApp;
+-use std::collections::VecDeque;
+-use store::os_store::store_schema::ArtifactCommand;
+-use store::ColdMutation;
+-
+-use crate::stores_components::InstanceStores;
+-
+-/// 🧺️ The document edits whose config rows are remembered; the oldest is forgotten first.
+-pub const CONFIG_FOLLOWERS_MAXIMUM: usize = 64;
+-
+-/// 🧾️ One document edit and what its operation did to the config: `undone` once history took the edit back, `restored`
+-/// when the config was given its earlier value then.
+-struct Follower<M> {
+-    edit: String,
+-    forward: Vec<M>,
+-    inverse: Vec<M>,
+-    undone: bool,
+-    restored: bool,
+-}
+-
+-/// 🪞️ The followers of this instance's own document edits, and the edit of the operation publishing now.
+-pub struct ConfigFollowers<M> {
+-    published: Option<(u64, String)>,
+-    followers: VecDeque<Follower<M>>,
+-}
+-
+-impl<M> Default for ConfigFollowers<M> {
+-    fn default() -> Self {
+-        Self { published: None, followers: VecDeque::new() }
+-    }
+-}
+-
+-impl<M: Clone> ConfigFollowers<M> {
+-    pub fn is_empty(&self) -> bool {
+-        self.followers.is_empty()
+-    }
+-
+-    /// 📄️ `operation` published the document edit `edit`; its config rows follow next.
+-    pub fn document_published(&mut self, operation: u64, edit: String) {
+-        self.published = Some((operation, edit));
+-    }
+-
+-    /// 🎚️ Remembers the `rows` `operation` is about to publish, with the `inverse` of each against the config as it is
+-    /// now; recording the same edit again replaces it. Rows of an operation without a document edit are not remembered.
+-    pub fn record<E>(&mut self, operation: u64, rows: &[M], mut inverse: impl FnMut(&M) -> Result<Vec<M>, E>) -> Result<(), E> {
+-        let Some((published, edit)) = self.published.as_ref() else { return Ok(()) };
+-        if *published != operation || rows.is_empty() {
+-            return Ok(());
+-        }
+-        let edit = edit.clone();
+-        let mut undo = Vec::new();
+-        for row in rows.iter().rev() {
+-            undo.extend(inverse(row)?);
+-        }
+-        self.followers.retain(|follower| follower.edit != edit);
+-        self.followers.push_back(Follower { edit, forward: rows.to_vec(), inverse: undo, undone: false, restored: false });
+-        while self.followers.len() > CONFIG_FOLLOWERS_MAXIMUM {
+-            self.followers.pop_front();
+-        }
+-        Ok(())
+-    }
+-
+-    /// ⏭️ The rows to publish for the next edit history moved: `applied` answers `Some(true)` for an edit in the
+-    /// document, `Some(false)` for one that can be redone and `None` for one history does not name. `holds` answers
+-    /// whether the config still holds what `rows` set. Undone edits are answered newest first, redone ones oldest
+-    /// first; `None` when the config is where it belongs.
+-    pub fn next<E>(&mut self, applied: impl Fn(&str) -> Option<bool>, mut holds: impl FnMut(&[M]) -> Result<bool, E>) -> Result<Option<Vec<M>>, E> {
+-        loop {
+-            if let Some(follower) = self.followers.iter_mut().rev().find(|follower| !follower.undone && applied(&follower.edit) == Some(false)) {
+-                follower.restored = holds(&follower.forward)?;
+-                follower.undone = true;
+-                if follower.restored {
+-                    return Ok(Some(follower.inverse.clone()));
+-                }
+-                continue;
+-            }
+-            let Some(follower) = self.followers.iter_mut().find(|follower| follower.undone && applied(&follower.edit) == Some(true)) else { return Ok(None) };
+-            let again = follower.restored && holds(&follower.inverse)?;
+-            follower.undone = false;
+-            follower.restored = false;
+-            if again {
+-                return Ok(Some(follower.forward.clone()));
+-            }
+-        }
+-    }
+-}
+-
+-fn config_fault(error: semio_framework_value::ValueError) -> Fault {
+-    Fault::new(FaultOrigin::Framework, FaultCode::new("history.config-follow"), error.to_string())
+-}
+-
+-impl<A: ArtifactApp> InstanceStores<A> {
+-    /// 📄️ Notes the document edit `operation` of a declaring `verb` just published.
+-    pub fn note_document_publication(&mut self, operation: u64, verb: &str) {
+-        if !A::config_follows_document_edit(verb) {
+-            return;
+-        }
+-        if let Some(edit) = self.store.applied_edit_ids().last() {
+-            let edit = edit.as_str().to_owned();
+-            self.config_followers.document_published(operation, edit);
+-        }
+-    }
+-
+-    /// 🎚️ Notes the config rows `operation` is about to publish beside its document edit.
+-    pub fn note_config_publication(&mut self, operation: u64, rows: &[A::ConfigMutation]) -> Result<(), Fault> {
+-        let config = self.config_store.snapshot_ref();
+-        self.config_followers.record(operation, rows, |row| row.inverse(config)).map_err(config_fault)
+-    }
+-
+-    /// ⏪️ Publishes what the followed config owes the document history after an undo, redo or revert.
+-    pub async fn follow_document_edits(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+-        if self.config_followers.is_empty() || self.store.local_step_pending() {
+-            return Ok(());
+-        }
+-        loop {
+-            let next = {
+-                let (applied, undone, config) = (self.store.applied_edit_ids(), self.store.redo_edit_ids(), self.config_store.snapshot_ref());
+-                let status = |edit: &str| {
+-                    if applied.iter().any(|id| id.as_str() == edit) {
+-                        Some(true)
+-                    } else {
+-                        undone.iter().any(|id| id.as_str() == edit).then_some(false)
+-                    }
+-                };
+-                self.config_followers.next(status, |rows| rows.iter().try_fold(true, |all, row| Ok(all && row.inverse(config)?.contains(row)))).map_err(config_fault)?
+-            };
+-            let Some(mutations) = next else { return Ok(()) };
+-            self.config_store.dispatch(ArtifactCommand::Apply { mutations, transaction: None }, identity).await.map_err(|error| error.into_fault())?;
+-        }
+-    }
+-}
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,32 +0,0 @@
+-//! 🧪️ The shared follow scenarios replayed with immer's patches: an undo gives the earlier values back only while the
+-//! values the edit wrote are still there, a redo only while the restored ones are.
+-import { expect, test } from "bun:test";
+-import { applyPatches, enablePatches, produceWithPatches, type Patch } from "immer";
+-import fixture from "./🧫️fixtures/🔣️.json";
+-
+-enablePatches();
+-
+-type Config = Record<string, string>;
+-type Follow = { forward: Patch[]; inverse: Patch[]; restored: boolean };
+-
+-const holds = (config: Config, patches: Patch[]) => patches.every((patch) => config[patch.path[0] as string] === patch.value);
+-
+-test("config follows the shared scenarios", () => {
+-  for (const { name, steps } of fixture.scenarios) {
+-    const people = new Map(fixture.people.map((who) => [who, { config: { ...fixture.initial } as Config, follows: new Map<string, Follow>() }]));
+-    for (const step of steps as { who: string; choose?: Config; edit?: string; sets?: Config; undo?: string; redo?: string; expect?: Config }[]) {
+-      const person = people.get(step.who)!;
+-      if (step.choose) person.config = { ...person.config, ...step.choose };
+-      if (step.edit) {
+-        const [next, forward, inverse] = produceWithPatches(person.config, (draft) => void Object.assign(draft, step.sets));
+-        person.config = next;
+-        person.follows.set(step.edit, { forward, inverse, restored: false });
+-      }
+-      const undone = step.undo ? person.follows.get(step.undo) : undefined;
+-      if (undone && (undone.restored = holds(person.config, undone.forward))) person.config = applyPatches(person.config, undone.inverse);
+-      const redone = step.redo ? person.follows.get(step.redo) : undefined;
+-      if (redone?.restored && holds(person.config, redone.inverse)) person.config = applyPatches(person.config, redone.forward);
+-      if (step.expect) expect(person.config, name).toMatchObject(step.expect);
+-    }
+-  }
+-});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🧪️tests/🦀️.rs
++++ /dev/null
+@@ -1,62 +0,0 @@
+-//! 🧪️ The shared follow scenarios: two people, each with their own session config and followers, on one document history.
+-use super::*;
+-use std::collections::{BTreeMap, BTreeSet};
+-
+-type Config = BTreeMap<String, String>;
+-type Row = (String, String);
+-
+-struct Person {
+-    config: Config,
+-    followers: ConfigFollowers<Row>,
+-}
+-
+-fn rows(value: &serde_json::Value) -> Vec<Row> {
+-    value.as_object().expect("settings").iter().map(|(field, value)| (field.clone(), value.as_str().expect("a value").to_owned())).collect()
+-}
+-
+-fn set(config: &mut Config, rows: Vec<Row>) {
+-    config.extend(rows);
+-}
+-
+-#[test]
+-fn config_follows_the_shared_scenarios() {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("the fixture parses");
+-    for scenario in fixture["scenarios"].as_array().expect("scenarios") {
+-        let name = scenario["name"].as_str().expect("a name");
+-        let mut people: BTreeMap<&str, Person> = fixture["people"].as_array().expect("people").iter().map(|who| (who.as_str().expect("a person"), Person { config: rows(&fixture["initial"]).into_iter().collect(), followers: ConfigFollowers::default() })).collect();
+-        let (mut applied, mut undone) = (BTreeSet::new(), BTreeSet::new());
+-        for (operation, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {
+-            let person = people.get_mut(step["who"].as_str().expect("who")).expect("a known person");
+-            if let Some(chosen) = step.get("choose") {
+-                set(&mut person.config, rows(chosen));
+-            }
+-            if let Some(edit) = step["edit"].as_str() {
+-                applied.insert(edit.to_owned());
+-                person.followers.document_published(operation as u64, edit.to_owned());
+-                let config = &person.config;
+-                person.followers.record(operation as u64, &rows(&step["sets"]), |(field, _)| Ok::<_, ()>(vec![(field.clone(), config[field].clone())])).expect("recorded");
+-                set(&mut person.config, rows(&step["sets"]));
+-            }
+-            if let Some(edit) = step["undo"].as_str() {
+-                assert!(applied.remove(edit), "{name}");
+-                undone.insert(edit.to_owned());
+-            }
+-            if let Some(edit) = step["redo"].as_str() {
+-                assert!(undone.remove(edit), "{name}");
+-                applied.insert(edit.to_owned());
+-            }
+-            loop {
+-                let config = &person.config;
+-                let status = |edit: &str| if applied.contains(edit) { Some(true) } else { undone.contains(edit).then_some(false) };
+-                let next = person.followers.next(status, |rows| Ok::<_, ()>(rows.iter().all(|(field, value)| &config[field] == value))).expect("followed");
+-                let Some(next) = next else { break };
+-                set(&mut person.config, next);
+-            }
+-            if let Some(expected) = step.get("expect") {
+-                for (field, value) in rows(expected) {
+-                    assert_eq!(person.config[&field], value, "{name}, step {operation}: {field}");
+-                }
+-            }
+-        }
+-    }
+-}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🧪️tests/🧫️fixtures/🔣️.json
++++ /dev/null
+@@ -1,238 +0,0 @@
+-{
+-  "people": [
+-    "ada",
+-    "ben"
+-  ],
+-  "initial": {
+-    "selection": "none",
+-    "brush": "24"
+-  },
+-  "scenarios": [
+-    {
+-      "name": "undo restores the selection and redo applies it again",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "choose": {
+-            "selection": "square"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "edit": "crop",
+-          "sets": {
+-            "selection": "cropped"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "crop",
+-          "expect": {
+-            "selection": "square"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "redo": "crop",
+-          "expect": {
+-            "selection": "cropped"
+-          }
+-        }
+-      ]
+-    },
+-    {
+-      "name": "a newer selection stays through undo and redo",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "edit": "turn",
+-          "sets": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "choose": {
+-            "selection": "lasso"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "turn",
+-          "expect": {
+-            "selection": "lasso"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "redo": "turn",
+-          "expect": {
+-            "selection": "lasso"
+-          }
+-        }
+-      ]
+-    },
+-    {
+-      "name": "a selection made after the undo stays through redo",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "edit": "turn",
+-          "sets": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "turn",
+-          "expect": {
+-            "selection": "none"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "choose": {
+-            "selection": "wand"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "redo": "turn",
+-          "expect": {
+-            "selection": "wand"
+-          }
+-        }
+-      ]
+-    },
+-    {
+-      "name": "another setting changed in between does not count",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "edit": "turn",
+-          "sets": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "choose": {
+-            "brush": "80"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "turn",
+-          "expect": {
+-            "selection": "none",
+-            "brush": "80"
+-          }
+-        }
+-      ]
+-    },
+-    {
+-      "name": "several edits step back and forth in order",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "edit": "turn",
+-          "sets": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "edit": "nudge",
+-          "sets": {
+-            "selection": "moved"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "nudge",
+-          "expect": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "turn",
+-          "expect": {
+-            "selection": "none"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "redo": "turn",
+-          "expect": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "redo": "nudge",
+-          "expect": {
+-            "selection": "moved"
+-          }
+-        }
+-      ]
+-    },
+-    {
+-      "name": "each person only gets their own selection back",
+-      "steps": [
+-        {
+-          "who": "ada",
+-          "choose": {
+-            "selection": "square"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "edit": "turn",
+-          "sets": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ben",
+-          "choose": {
+-            "selection": "ellipse"
+-          }
+-        },
+-        {
+-          "who": "ben",
+-          "edit": "nudge",
+-          "sets": {
+-            "selection": "shifted"
+-          }
+-        },
+-        {
+-          "who": "ben",
+-          "undo": "nudge",
+-          "expect": {
+-            "selection": "ellipse"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "expect": {
+-            "selection": "turned"
+-          }
+-        },
+-        {
+-          "who": "ada",
+-          "undo": "turn",
+-          "expect": {
+-            "selection": "square"
+-          }
+-        },
+-        {
+-          "who": "ben",
+-          "expect": {
+-            "selection": "ellipse"
+-          }
+-        }
+-      ]
+-    }
+-  ]
+-}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust/Cargo.toml
+@@ -59,7 +59,6 @@
+ semio-os-store-engine-replay = { path = "../../../../../🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+-serde_json = { workspace = true }
+ 
+ [features]
+ artifact-app-testing = []
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/🦀️.rs
+@@ -32,5 +32,3 @@
+ pub mod stores_maintenance_ladder;
+ #[path = "📥️staging/🧱️components/🦀️.rs"]
+ pub mod stores_components;
+-#[path = "📥️staging/🪞️config-followers/🦀️.rs"]
+-pub mod stores_config_followers;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -93,7 +93,7 @@
+ /// per call — the same units the reactor's typed-operation continuation runs across turns — to its
+ /// outcome.
+ pub async fn settle_framework_reserved_commit<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, job: u64, output: Result<Vec<u8>, Fault>,cx:&mut StepContext<'_>,renew:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),ValueError>) -> Result<InvocationResult,OriginalTurnFailure> {
+-    if !app.pending.admit_framework_reserved_commit(&mut app.history, &app.stores.store.content_revision_now(), job, output)? {
++    if !app.pending.admit_framework_reserved_commit(&mut app.history, job, output)? {
+         return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.reserved-spawn-missing"), "framework reserved spawn-job had no pending admit").into());
+     }
+     for _ in 0..FRAMEWORK_RESERVED_COMMIT_SETTLE_UNITS {
+@@ -680,7 +680,7 @@
+     }
+ 
+     fn admit_reserved_spawned_job(&mut self, job: u64, output: Result<Vec<u8>, Fault>) -> Result<bool, Fault> {
+-        self.pending.admit_framework_reserved_commit(&mut self.history, &self.stores.store.content_revision_now(), job, output)
++        self.pending.admit_framework_reserved_commit(&mut self.history, job, output)
+     }
+ 
+     fn take_reserved_commit_outcome(&mut self) -> Option<Result<InvocationResult, Fault>> {
+@@ -833,27 +833,23 @@
+ 
+     async fn transaction_undo(&mut self, group_id: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+         if !self.child_composition.children.is_empty() {
+-            self.dispatch_ctx().transaction_group_history("undo", group_id, identity).await?;
+-            return self.stores.follow_document_edits(identity).await;
++            return self.dispatch_ctx().transaction_group_history("undo", group_id, identity).await;
+         }
+         if self.stores.store.tail_group_id().await.as_deref() != Some(group_id) {
+             return Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.undo-foreign-tail"), format!("transaction_undo: this instance's tail edit does not belong to group {group_id:?}")));
+         }
+         self.stores.store.undo(identity).await.map_err(|error| Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.undo-failed"), format!("{error:?}")))?;
+-        self.stores.follow_document_edits(identity).await?;
+         self.history.invalidate_cache();
+         Ok(())
+     }
+ 
+     async fn transaction_redo(&mut self, group_id: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+         if !self.child_composition.children.is_empty() {
+-            self.dispatch_ctx().transaction_group_history("redo", group_id, identity).await?;
+-            return self.stores.follow_document_edits(identity).await;
++            return self.dispatch_ctx().transaction_group_history("redo", group_id, identity).await;
+         }
+         match self.stores.store.redo_tail().await {
+             Some((_, Some(tail_group))) if tail_group == group_id => {
+                 self.stores.store.redo(identity).await.map_err(|error| Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.redo-failed"), format!("{error:?}")))?;
+-                self.stores.follow_document_edits(identity).await?;
+                 self.history.invalidate_cache();
+                 Ok(())
+             }
+@@ -987,11 +983,6 @@
+                     }
+                 }
+             },
+-            "revision" if self.time_travel.history_unavailable() => return Err(Fault::new(FaultOrigin::Framework, FaultCode::new(PURE_HISTORY_UNAVAILABLE_CODE), "this head-only pure evaluation holds no history; open the document in a live instance to read its revision")),
+-            "revision" => {
+-                let (head, cursor, can_undo, can_redo) = self.render_ctx().history_revision().await?;
+-                format!("{{\"headEditId\":{},\"cursor\":{cursor},\"canUndo\":{can_undo},\"canRedo\":{can_redo}}}", semio_framework_pack_json::to_json_string(&head)).into_bytes()
+-            }
+             "config" => json(self.stores.config_store.snapshot_json())?.into_bytes(),
+             "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default())).into_bytes(),
+             "draft" => json(self.stores.draft_store.snapshot_json())?.into_bytes(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -292,7 +292,6 @@
+                 if HISTORY_ACTION_IDS.contains(&action.as_str()) {
+                     let generation = self.stores.store.generation();
+                     let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),identity).await;
+-                    if outcome.is_ok(){self.stores.follow_document_edits(identity).await?;}
+                     let result=match outcome{Ok(FrameworkHistoryRouteOutcome::Complete(result))=>result,Ok(FrameworkHistoryRouteOutcome::Pins{changed})=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed,closing:!changed};return Ok(None)},Err(error)=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed:false,closing:true};return Err(error.into())}};
+                     if matches!(action.as_str(), "undo" | "redo") && self.stores.store.generation() != generation {
+                         commit.stage = FrameworkReservedCommitStage::RevalidateHistory { result };
+@@ -333,7 +332,6 @@
+                     None=>Ok(None),
+                     Some(true)=>{commit.total=commit.total.saturating_add(1);Ok(None)},
+                     Some(false)=>{
+-                        self.stores.follow_document_edits(identity).await?;
+                         self.history.invalidate_cache();
+                         self.tools.record_command(&mut *self.history,REVERT_TO_COMMAND_ACTION_ID,ActionKind::History,None,None,Vec::new(),None);
+                         Ok(Some(ToolOperations::<A>::empty_result(REVERT_TO_COMMAND_ACTION_ID,commit.meta.get(),Vec::new(),vec![history_changed_event().await],UiDirtyScope::Full).await))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -261,7 +261,6 @@
+                     match pending_lane {
+                         TypedOperationResultLane::Artifact => {
+                             mounted.published_artifact = true;
+-                            self.stores.note_document_publication(op, &mounted.verb);
+                             if let Some(owner) = self.media.natural_source.as_mut().filter(|owner|
+                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+                                 owner.committed = true;
+@@ -520,7 +519,6 @@
+                     return Ok(());
+                 }
+                 if !emit.config_mutations.is_empty() {
+-                    self.stores.note_config_publication(op,&emit.config_mutations)?;
+                     let revision=self.stores.config_store.content_revision_now();
+                     mounted.config_generation=self.stores.config_store.generation();
+                     let mut transaction=None;

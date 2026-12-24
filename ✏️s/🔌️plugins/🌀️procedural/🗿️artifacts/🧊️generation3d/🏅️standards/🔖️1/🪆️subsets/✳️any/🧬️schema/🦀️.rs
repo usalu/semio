@@ -300,9 +300,9 @@ pub fn generation3d_document_fault_notices() -> &'static [(&'static str, semio_u
 
 //#region 🔖️ArtifactKind
 /// 📥️ Every stdio format a generation3d document is imported from; `gltf` covers `.gltf` and `.glb`.
-pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"];
+pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.step", "stdio.stl", "stdio.txt"];
 /// 📤️ Every stdio format a generation3d document is exported to; `gltf` covers `.gltf` and `.glb`.
-pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.step", "stdio.png", "stdio.stl", "stdio.txt"];
 
 /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
 /// `crate::editor::generation3d::create_generation3d_app`'s `🔖️Manifest` region.

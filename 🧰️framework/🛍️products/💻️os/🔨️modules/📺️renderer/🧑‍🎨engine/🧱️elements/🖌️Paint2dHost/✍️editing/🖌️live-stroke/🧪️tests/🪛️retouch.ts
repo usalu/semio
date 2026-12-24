@@ -25,7 +25,7 @@ for (const row of fixture.strokes) test(`the live ${row.name} holds the released
 });
 
 test("a live clone onto and from partly transparent pixels holds the released pixels", () => {
-  const row = fixture.strokes.find((item) => item.name === "clone")!, stroke = row.stroke as unknown as Stroke, offset = (row.retouch as { offset: [number, number] }).offset;
+  const row = fixture.strokes.find((item) => item.name === "clone")!, stroke = row.stroke as unknown as Stroke, offset = (row.retouch as unknown as { offset: [number, number] }).offset;
   const full = { x: 0, y: 0, ...image };
   const source = new Uint8Array(clear.length), from = cloneSource(full, offset);
   for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {

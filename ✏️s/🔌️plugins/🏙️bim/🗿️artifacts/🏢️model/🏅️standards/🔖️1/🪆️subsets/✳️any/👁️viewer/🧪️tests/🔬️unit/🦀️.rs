@@ -74,6 +74,13 @@ fn viewport_json() -> String {
     semio_framework_pack_json::to_json_string(&viewport_pose())
 }
 
+/// 🧾️ A tool id without its proof traps assembly with `plugin-assembly.cancellation-incomplete`.
+#[test]
+fn every_viewer_tool_has_its_bounded_proof() {
+    let proven = <BimModelViewer as ArtifactViewer>::bounded_first_step_tool_proofs().iter().map(|proof| proof.tool_id()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(proven, BIM_VIEW_TOOL_IDS.iter().copied().collect::<std::collections::BTreeSet<_>>());
+}
+
 #[semio_framework_async_macros::async_test]
 async fn create_bim_viewer_builds_a_definition_for_the_viewer_role() {
     let def = create_bim_viewer();
@@ -249,6 +256,18 @@ async fn the_demo_renders_in_both_windows() {
     assert!(<BimModelViewer as ArtifactViewer>::render("unknown", &doc, &cfg, &view_model()).is_ok(), "an unknown body renders a label, not a failure");
 }
 
+#[semio_framework_async_macros::async_test]
+async fn an_empty_model_renders_in_both_windows() {
+    let model = ModelSnapshot::default();
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&model, &history);
+    let cfg = ConfigView { snapshot: &NoConfig {}, window: None };
+    for body in [semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY, semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY] {
+        let tree = <BimModelViewer as ArtifactViewer>::render(body, &doc, &cfg, &view_model()).unwrap_or_else(|fault| panic!("{body} renders: {fault:?}"));
+        artifact_app_laws::project_and_retire_fixture_tree(tree).expect("the tree projects");
+    }
+}
+
 fn manifest() -> App {
     App { definition: create_bim_viewer(), examples: Vec::new() }
 }
@@ -271,6 +290,8 @@ async fn exercise_viewer_window_commands() {
     let view = windows(&[("left", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID), ("right", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID), ("plan", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID)]);
     let mut reopened = Box::new(artifact_app_laws::new_app_with_registry::<ViewerApp<BimModelViewer>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
     reopened.bind_instance_id(92).await;
+    load_demo(&mut app, scope.cx()).await;
+    load_demo(&mut reopened, scope.cx()).await;
     let outcome: Result<(), String> = async {
         let before = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
         let steps = [
@@ -320,6 +341,12 @@ async fn exercise_viewer_window_commands() {
     artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
     artifact_app_laws::close_registered_fixture_app(&mut *app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
     outcome.expect("BIM viewer window configuration ownership and restoration");
+}
+
+async fn load_demo(app: &mut VcsArtifactApp<ViewerApp<BimModelViewer>>, cx: &mut semio_framework_job::StepContext<'_>) {
+    let booted = app.document_text().await.expect("booted document text");
+    let files = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl: BIM_EXAMPLE_TEXT.into(), ops: booted.ops };
+    artifact_app_laws::load_document_text(app, &files, &mut artifact_app_laws::fixture_identity(), cx).await.expect("the demo loads");
 }
 
 async fn render_world(app: &mut VcsArtifactApp<ViewerApp<BimModelViewer>>, view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::World3dScene, String> {

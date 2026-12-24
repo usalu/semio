@@ -1,0 +1,86 @@
+solid exported
+	facet normal 1 0 0
+		outer loop
+			vertex 4 0.30000001192092896 2.5
+			vertex 4 -5.9604645663569045e-9 2.5
+			vertex 4 0.30000001192092896 0
+		endloop
+	endfacet
+	facet normal 1 0 0
+		outer loop
+			vertex 4 -5.9604645663569045e-9 2.5
+			vertex 4 -5.9604645663569045e-9 0
+			vertex 4 0.30000001192092896 0
+		endloop
+	endfacet
+	facet normal -1 0 0
+		outer loop
+			vertex 0 0.30000001192092896 0
+			vertex 0 -5.9604645663569045e-9 0
+			vertex 0 0.30000001192092896 2.5
+		endloop
+	endfacet
+	facet normal -1 0 0
+		outer loop
+			vertex 0 -5.9604645663569045e-9 0
+			vertex 0 -5.9604645663569045e-9 2.5
+			vertex 0 0.30000001192092896 2.5
+		endloop
+	endfacet
+	facet normal 0 1 0
+		outer loop
+			vertex 0 0.30000001192092896 0
+			vertex 0 0.30000001192092896 2.5
+			vertex 4 0.30000001192092896 0
+		endloop
+	endfacet
+	facet normal 0 1 0
+		outer loop
+			vertex 0 0.30000001192092896 2.5
+			vertex 4 0.30000001192092896 2.5
+			vertex 4 0.30000001192092896 0
+		endloop
+	endfacet
+	facet normal 0 -1 0
+		outer loop
+			vertex 0 -5.9604645663569045e-9 2.5
+			vertex 0 -5.9604645663569045e-9 0
+			vertex 4 -5.9604645663569045e-9 2.5
+		endloop
+	endfacet
+	facet normal 0 -1 0
+		outer loop
+			vertex 0 -5.9604645663569045e-9 0
+			vertex 4 -5.9604645663569045e-9 0
+			vertex 4 -5.9604645663569045e-9 2.5
+		endloop
+	endfacet
+	facet normal 0 0 1
+		outer loop
+			vertex 0 0.30000001192092896 2.5
+			vertex 0 -5.9604645663569045e-9 2.5
+			vertex 4 0.30000001192092896 2.5
+		endloop
+	endfacet
+	facet normal 0 0 1
+		outer loop
+			vertex 0 -5.9604645663569045e-9 2.5
+			vertex 4 -5.9604645663569045e-9 2.5
+			vertex 4 0.30000001192092896 2.5
+		endloop
+	endfacet
+	facet normal 0 0 -1
+		outer loop
+			vertex 4 0.30000001192092896 0
+			vertex 4 -5.9604645663569045e-9 0
+			vertex 0 0.30000001192092896 0
+		endloop
+	endfacet
+	facet normal 0 0 -1
+		outer loop
+			vertex 4 -5.9604645663569045e-9 0
+			vertex 0 -5.9604645663569045e-9 0
+			vertex 0 0.30000001192092896 0
+		endloop
+	endfacet
+endsolid exported

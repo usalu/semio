@@ -11,8 +11,7 @@ use crate::standards::v1::subsets::any::schema::operations::*;
 use crate::standards::v1::subsets::any::schema::mutations::change_parameter_binding::change_parameter_binding;
 use crate::standards::v1::subsets::any::schema::mutations::change_rule_layout_point::change_rule_layout_point;
 use crate::standards::v1::subsets::any::schema::mutations::edit_working_graph::edit_working_graph;
-use crate::standards::v1::subsets::any::schema::mutations::edit_lhs::edit_lhs;
-use crate::standards::v1::subsets::any::schema::mutations::edit_rhs::edit_rhs;
+use crate::standards::v1::subsets::any::schema::mutations::edit_condition::edit_condition;
 use crate::standards::v1::subsets::any::schema::mutations::remove_parameter_binding::remove_parameter_binding;
 use crate::standards::v1::subsets::any::schema::mutations::remove_rule_layout_point::remove_rule_layout_point;
 
@@ -39,8 +38,8 @@ fn sample_rule_state() -> RewritingSnapshot {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn op_text_round_trip_edit_lhs() {
-    assert_op_line_round_trip(&edit_lhs::<RewriteRuleMutation>(crate::standards::v1::subsets::any::schema::rule::Lhs::default()));
+async fn op_text_round_trip_edit_condition() {
+    assert_op_line_round_trip(&edit_condition::<RewriteRuleMutation>(None));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -58,7 +57,7 @@ async fn document_text_round_trip_rewrite_rule_store() {
     let base = sample_rule_state();
     test_identity!(identity);
     let mut store = new_rewrite_rule_store(create_rewrite_rule_envelope("test", base.clone()), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("valid artifact store");
-    dispatch_rewrite_rule_mutations(&mut store, vec![edit_lhs::<RewriteRuleMutation>(crate::standards::v1::subsets::any::schema::rule::Lhs::default())], &mut identity).await.unwrap();
+    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None)], &mut identity).await.unwrap();
     assert_document_text_round_trip(&store).await;
     assert_document_pack_round_trip(&store).await;
 }
@@ -78,7 +77,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
     let base = sample_rule_state();
     test_identity!(identity);
     let mut store = new_rewrite_rule_store(create_rewrite_rule_envelope("test", base.clone()), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("valid artifact store");
-    dispatch_rewrite_rule_mutations(&mut store, vec![edit_lhs::<RewriteRuleMutation>(crate::standards::v1::subsets::any::schema::rule::Lhs::default())], &mut identity).await.unwrap();
+    dispatch_rewrite_rule_mutations(&mut store, vec![edit_condition::<RewriteRuleMutation>(None)], &mut identity).await.unwrap();
     let edit: &Edit<RewriteRuleMutation> = store.envelope().vcs.edits.last().expect("dispatch must have recorded an edit");
     ::semio_os_store_test_support::assert_command_envelope_round_trip::<RewritingSnapshot, RewriteRuleMutation>(edit, &ArtifactId(store.envelope().id.clone()), &SchemaId(store.envelope().schema.clone())).await;
 }
@@ -88,8 +87,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
 async fn edit_mutations_inverse_law() {
     let base = sample_rule_state();
     assert_mutation_inverse_law(&base, &edit_working_graph::<RewriteRuleMutation>({ let mut graph = base.working_graph.clone(); graph.name = "replacement 世界".into(); graph })).await;
-    assert_mutation_inverse_law(&base, &edit_lhs::<RewriteRuleMutation>(crate::standards::v1::subsets::any::schema::rule::Lhs::default())).await;
-    assert_mutation_inverse_law(&base, &edit_rhs::<RewriteRuleMutation>(crate::standards::v1::subsets::any::schema::rule::Rhs::default())).await;
+    assert_mutation_inverse_law(&base, &edit_condition::<RewriteRuleMutation>(None)).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -111,11 +109,11 @@ async fn rule_layout_point_mutations_inverse_law() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn edit_lhs_diff_absorb_law() {
+async fn edit_condition_diff_absorb_law() {
     let base = sample_rule_state();
-    let d1 = protocol::ColdMutation::diff(&edit_lhs::<RewriteRuleMutation>({ let mut lhs = base.lhs.clone(); lhs.where_clause = Some("a.name = 'one'".into()); lhs }), &base).diff().clone();
+    let d1 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(Some("a.name = 'one'".into())), &base).diff().clone();
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = protocol::ColdMutation::diff(&edit_lhs::<RewriteRuleMutation>({ let mut lhs = mid.lhs.clone(); lhs.where_clause = Some("a.name = 'two'".into()); lhs }), &mid).diff().clone();
+    let d2 = protocol::ColdMutation::diff(&edit_condition::<RewriteRuleMutation>(Some("a.name = 'two'".into())), &mid).diff().clone();
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -125,25 +123,15 @@ async fn dispatch_registers_semantic_descriptors() {
     for kind in <RewriteRuleMutation as protocol::SemanticMutation<RewritingSnapshot>>::kinds() {
         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
     }
-    assert_eq!(<RewriteRuleMutation as protocol::SemanticMutation<RewritingSnapshot>>::kinds().len(), 9);
+    assert_eq!(<RewriteRuleMutation as protocol::SemanticMutation<RewritingSnapshot>>::kinds().len(), 20);
 }
 //#endregion 🔖️MutationLaws
 
-// 🧪️OutcomeLaws — no `assert_missing_target_is_error`/`assert_fatal_never_applies` cases apply to
-// this facet: every leaf here is a root-scoped scalar edit (edit-rhs/edit-lhs/edit-working-graph,
-// no addressable target to be missing) or a key-addressed map upsert/remove
-// (change/remove-parameter-binding, change/remove-rule-layout-point) mapped to the `clear` family
-// (`mutation.no-op` on an already-absent key, per this lane's report) rather than `target-missing`
-// — a missing map key is never Fatal/Error here, matching `remove_parameter_binding::<RewriteRuleMutation>("ghost")`/
-// `remove_rule_layout_point::<RewriteRuleMutation>("ghost")` in `🔖️MutationLaws` above staying inside the inverse law's
-// "not rejected" bound. `assert_outcome_policy_matrix` DOES apply to the two outcomes every leaf
-// here can actually produce (a real change, no messages; or `mutation.no-op`, Warning) — both are
-// covered below, per representative family (edit, remove).
 //#region 🔖️OutcomeLaws
 #[semio_framework_async_macros::async_test]
-async fn edit_lhs_outcome_obeys_the_policy_matrix() {
+async fn edit_condition_outcome_obeys_the_policy_matrix() {
     let base = sample_rule_state();
-    assert_outcome_policy_matrix(&base, &edit_lhs::<RewriteRuleMutation>({ let mut lhs = base.lhs.clone(); lhs.where_clause = Some("a.name = 'one'".into()); lhs })).await;
+    assert_outcome_policy_matrix(&base, &edit_condition::<RewriteRuleMutation>(Some("a.name = 'one'".into()))).await;
 }
 
 #[semio_framework_async_macros::async_test]

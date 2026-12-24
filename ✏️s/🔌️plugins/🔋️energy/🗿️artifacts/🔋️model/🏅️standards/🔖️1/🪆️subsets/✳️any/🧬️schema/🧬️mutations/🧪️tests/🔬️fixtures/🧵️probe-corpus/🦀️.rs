@@ -77,7 +77,7 @@ use crate::ventilation_mutations::{
 };
 use crate::water_system_mutations::{change_water_system_fixture_count, change_water_system_peak_flow, change_water_system_schedule, create_water_system, delete_water_system};
 use crate::week_schedule_mutations::{change_weekly_schedule_day, create_weekly_schedule, delete_weekly_schedule};
-use crate::window_layer_mutations::{change_gas_material_gas, change_gas_material_thickness, change_glazing_material_conductivity, change_glazing_material_thickness, rename_gas_material, rename_glazing_material};
+use crate::window_layer_mutations::{change_gas_material_gas, change_gas_material_thickness, change_glazing_material_conductivity, change_glazing_material_thickness, rename_gas_material, rename_glazing_material, create_glazing_material, delete_glazing_material, create_gas_material, delete_gas_material};
 use crate::window_layer_optics_mutations::{change_glazing_material_infrared_emissivity, change_glazing_material_infrared_transmittance, change_glazing_material_solar_reflectance_back, change_glazing_material_solar_reflectance_front, change_glazing_material_solar_transmittance};
 use crate::window_layer_optics_visible_mutations::{change_glazing_material_visible_reflectance_back, change_glazing_material_visible_reflectance_front, change_glazing_material_visible_transmittance};
 use crate::year_schedule_mutations::{change_annual_schedule_default_daily_schedule, create_annual_schedule, delete_annual_schedule, insert_annual_schedule_rule, remove_annual_schedule_rule, reorder_annual_schedule_rules};
@@ -427,6 +427,10 @@ fn wire_probes_part_4() -> Vec<EnergyModelMutation> {
         change_gas_material_thickness(crate::model::EntityId(2), 0.016),
         change_gas_material_gas(crate::model::EntityId(2), crate::model::GasKind::Argon),
         rename_gas_material(crate::model::EntityId(2), "ARGON GAP 16MM".to_string()),
+        create_glazing_material(0, crate::model::EntityId(91), "PROBE PANE".to_string(), 0.006, 0.9, 0.6, 0.17, 0.22, 0.84, 0.055, 0.078, 0.0, 0.84, 0.1),
+        delete_glazing_material(crate::model::EntityId(1)),
+        create_gas_material(0, crate::model::EntityId(92), "PROBE GAP".to_string(), 0.0127, crate::model::GasKind::Argon),
+        delete_gas_material(crate::model::EntityId(2)),
         change_material_roughness(crate::model::EntityId(1), crate::model::SurfaceRoughness::VeryRough),
         change_glazing_material_solar_reflectance_front(crate::model::EntityId(1), 0.18),
         change_glazing_material_solar_reflectance_back(crate::model::EntityId(1), 0.18),

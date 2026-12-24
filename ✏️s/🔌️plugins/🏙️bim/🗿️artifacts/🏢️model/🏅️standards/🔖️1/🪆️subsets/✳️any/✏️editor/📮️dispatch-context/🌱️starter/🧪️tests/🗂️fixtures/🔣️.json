@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"need": "storey", "family": "wall-type", "language": "en", "mutations": 6, "names": ["Site", "Building", "Ground floor", "Plan Ground floor", "Material", "Wall type"]},
+    {"need": "storey", "family": null, "language": "de", "mutations": 4, "names": ["Grundstück", "Gebäude", "Erdgeschoss", "Grundriss Erdgeschoss"]},
+    {"need": "building", "family": null, "language": "en", "mutations": 2, "names": ["Site", "Building"]},
+    {"need": "site", "family": null, "language": "de", "mutations": 1, "names": ["Grundstück"]}
+  ]
+}

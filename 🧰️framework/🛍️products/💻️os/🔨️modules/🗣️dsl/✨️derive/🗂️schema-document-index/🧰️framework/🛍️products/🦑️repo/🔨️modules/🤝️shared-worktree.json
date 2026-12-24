@@ -41,6 +41,7 @@
     "semio://shared-worktree/replica/sidecars/healer/held-release": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json",
     "semio://shared-worktree/replica/sidecars/healer/loop": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧬️schema/🔣️.json",
     "semio://shared-worktree/replica/sidecars/mesh": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json",
+    "semio:shared-worktree-fsmonitor:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️fsmonitor/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-authority:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏛️authority/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-clash:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-conflicts:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/🧬️schema/🔣️.json",
@@ -49,6 +50,7 @@
     "semio:shared-worktree-replica-merge:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔀️merge/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-state:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json",
+    "semio:shared-worktree:missing-half:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️missing-half/🧬️schema/🔣️.json",
     "semio:shared-worktree:topology:service-definition:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🛠️service/🧬️schema/🔣️.json",
     "semio:shared-worktree:topology:watchdog:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🐕️watchdog/🧬️schema/🔣️.json"
   }

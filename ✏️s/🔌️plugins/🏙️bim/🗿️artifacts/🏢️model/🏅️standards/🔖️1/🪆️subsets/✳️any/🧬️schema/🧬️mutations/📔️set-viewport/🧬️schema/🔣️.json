@@ -89,6 +89,42 @@
         "step": 1
       }
     },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/TableFrame"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Table frame",
+              "de": "Listenrahmen"
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Table frame",
+          "de": "Listenrahmen"
+        },
+        "group": "value",
+        "order": 80
+      }
+    },
     "crop": {
       "type": "object",
       "additionalProperties": false,

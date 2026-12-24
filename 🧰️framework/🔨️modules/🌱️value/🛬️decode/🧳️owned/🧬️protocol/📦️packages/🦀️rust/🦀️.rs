@@ -459,6 +459,8 @@ pub trait NativeReceiver<I:?Sized,T>:Send+'static{
  /// 🧬️ Exposes an optional exact vacant native template for the requested seed variant.
  fn seed_template(_subset:bool)->Option<semio_framework_value_native_storage::NativeSeedTemplate<Self>> where Self:Sized{None}
  fn demands(&self,original:RetainedCloneRef<'_,I>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>;
+ /// 🛤️ When the next action only forwards to a resident child slot, which quotes and admits it itself, returns the depth this receiver takes from the grant on the way.
+ fn forwards_child(&self,_original:RetainedCloneRef<'_,I>)->Option<usize>{None}
  /// 🧭️ Selects the actual resident child or local action before any original callback.
  fn select_advance(&self,original:RetainedCloneRef<'_,I>,body:usize,maximum_work_units:u64)->Result<NativeAdvanceSelection,ValueError>;
  /// ⏱️ Quotes the exact work of the next resident child or local action; a nested receiver must override it.

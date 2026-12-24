@@ -6,6 +6,19 @@ async fn the_default_layout_lists_the_model_window_only() {
     assert!(json.contains(model::LOWPOLY_PLAY_WINDOW_MAIN));
 }
 
+#[test]
+fn stack_sizes_are_fractions_that_fill_the_layout() {
+    for layout in [layout(), crate::editor::lowpoly::modes::paint::layout().layout] {
+        let children = match layout.root {
+            semio_plugin::WindowLayoutNode::Split { children, .. } => children,
+            stack => vec![stack],
+        };
+        let sizes: Vec<f64> = children.iter().map(|child| match child { semio_plugin::WindowLayoutNode::Stack { size: Some(size), .. } => *size, _ => panic!("a sized stack") }).collect();
+        assert!(sizes.iter().all(|size| *size > 0.0 && *size <= 1.0), "{sizes:?}");
+        assert!((sizes.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{sizes:?}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn localized_engagement_and_failure_labels_follow_neutral_cases() {
     let contract: serde_json::Value = serde_json::from_str(include_str!("locales.json")).expect("locale contract");

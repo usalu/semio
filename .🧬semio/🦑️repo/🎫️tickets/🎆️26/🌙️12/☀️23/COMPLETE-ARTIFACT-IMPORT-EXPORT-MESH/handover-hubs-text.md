@@ -1,0 +1,1 @@
+hubs-media -> hubs-text: nothing changed in document, presentation, text, table or value (read only so far), so nothing is unfinished there; hubs-media keeps and declares drawing<->document, image->document, presentation->drawing and graph<->table from the drawing/graph side.

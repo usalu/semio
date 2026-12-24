@@ -385,6 +385,39 @@ type CreateMaterial {
   visibleAbsorptance: Float!
 }
 
+type CreateGlazingMaterial {
+  index: Int!
+  id: Int!
+  name: String!
+  thicknessM: Float!
+  conductivityWMK: Float!
+  solarTransmittance: Float!
+  solarReflectanceFront: Float!
+  solarReflectanceBack: Float!
+  visibleTransmittance: Float!
+  visibleReflectanceFront: Float!
+  visibleReflectanceBack: Float!
+  infraredTransmittance: Float!
+  infraredEmissivityFront: Float!
+  infraredEmissivityBack: Float!
+}
+
+type DeleteGlazingMaterial {
+  id: Int!
+}
+
+type CreateGasMaterial {
+  index: Int!
+  id: Int!
+  name: String!
+  thicknessM: Float!
+  gas: String!
+}
+
+type DeleteGasMaterial {
+  id: Int!
+}
+
 type DeleteMaterial {
   id: Int!
 }
@@ -1984,6 +2017,10 @@ union EnergyModelMutation =
   | ChangePvSystemFaimanHeatLossConstant
   | ChangePvSystemFaimanHeatLossWind
   | ChangePvSystemMounting
+  | CreateGlazingMaterial
+  | DeleteGlazingMaterial
+  | CreateGasMaterial
+  | DeleteGasMaterial
 
 type ChangePvSystemTemperatureCoefficient { id:Int! newTemperatureCoefficient:Float! }
 type ChangePvSystemFaimanHeatLossConstant { id:Int! newFaimanHeatLossConstantWM2k:Float! }

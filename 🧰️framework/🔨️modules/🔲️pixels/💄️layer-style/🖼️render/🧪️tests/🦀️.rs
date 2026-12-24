@@ -1,6 +1,7 @@
 //! 🧪️ The shared layer style cases through the chunked renderer and the shared stack compositor; librsvg checks the same
 //! samples in TypeScript.
 use super::*;
+use semio_framework_pixels::compositing::tiles::CompositeRefresh;
 use semio_framework_pixels::compositing::layers::RasterStackMask;
 use serde_json::Value;
 
@@ -119,4 +120,39 @@ fn cancelling_stops_before_anything_is_published() {
     job.cancel();
     assert_eq!(job.advance(1), Err(PixelEditError::Cancelled));
     assert!(job.take_input().is_err());
+}
+
+/// 🩹️ Painting at the edge of a layer with a shadow forty pixels off: the composite refreshed from the shown picture, told
+/// that the layer's image changed only inside the painted rectangle, equals the composite made from nothing.
+#[test]
+fn a_shortcut_refresh_over_a_styled_layer_equals_a_whole_composite() {
+    let style = style(&serde_json::json!({"dropShadow":{"color":"#000000","opacity":0.6,"offsetX":40.0,"offsetY":40.0,"blur":12.0},"outline":{"color":"#ff0000ff","width":5.0,"position":"outside"}}));
+    let ground = solid("ground", 1024, 1024, [200, 210, 220, 255]);
+    let picture = |paint: bool| {
+        let mut pixels = vec![0_u8; 200 * 200 * 4];
+        for y in 40..160_usize { for x in 40..160_usize { pixels[(y * 200 + x) * 4..(y * 200 + x) * 4 + 4].copy_from_slice(&[10, 120, 60, 255]); } }
+        if paint { for y in 150..180_usize { for x in 150..180_usize { pixels[(y * 200 + x) * 4..(y * 200 + x) * 4 + 4].copy_from_slice(&[220, 30, 30, 255]); } } }
+        Arc::new(RasterImage { width: 200, height: 200, pixels })
+    };
+    let (before, after) = (picture(false), picture(true));
+    let job = |card: &Arc<RasterImage>| {
+        let input = RasterStackInput { layers: vec![layer("ground", "ground"), layer("card", "card")], images: vec![ground.clone(), ("card".into(), RasterSourceLease::Contiguous(RasterLease(Arc::clone(card))))] };
+        let input = styled_input(input, BTreeMap::from([("card".to_string(), style.clone())]), None).expect("styled stack");
+        let mut job = RasterStackJob::new(input);
+        job.frame([-512.0, -512.0], [1024, 1024]);
+        job
+    };
+    let run = |job: &mut RasterStackJob| while !job.advance(TURN, &mut RetainedWorkLedger::new(STOCK), &mut None).expect("composite advances").done {};
+    let result = |job: RasterStackJob| job.into_result(&mut BlockingTurns::new(65536)).expect("composite result").image.pixels;
+    let mut shown = job(&before);
+    run(&mut shown);
+    let plan = shown.composite().expect("composite").plan();
+    let canvas = result(shown);
+    let mut refreshed = job(&after);
+    refreshed.refresh(CompositeRefresh { plan: Some(plan), stale: Vec::new(), view: None, canvas, changed: Some((Arc::as_ptr(&after) as usize, [150, 150, 180, 180])) });
+    run(&mut refreshed);
+    assert!(refreshed.composite().expect("composite").tiles() < 16, "only the reachable tiles are composited again");
+    let mut whole = job(&after);
+    run(&mut whole);
+    assert_eq!(result(refreshed), result(whole));
 }

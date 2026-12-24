@@ -23,7 +23,8 @@ impl ArtifactCommandWork<App> for EnergyModelCommandWork{
  fn receive_original_command(&mut self,command:&mut EnergyModelEditorCommand,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let EnergyModelEditorCommand::ApplyNativeMutation{mutation,..}=command else{return Ok(true)};if !self.construction.settling()&&(self.native||self.mutation.is_some()||mutation.is_none()){return Err(invalid().into())}let d=RetirementDemand{copy_bytes:2*size_of::<Option<EnergyModelMutation>>()+size_of::<(bool,usize)>(),depth:1,..Default::default()};let body=cx.retained_grant().maximum_copy_bytes;stepped(cx,&mut self.construction,&mut self.unit,d,||{*self.mutation=mutation.take();self.body=body;self.native=true;Ok(())})}
  fn extent(&self,command:&EnergyModelEditorCommand,snapshot:&EnergyModelSnapshot,interaction:&protocol::InteractionState,context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>)->Option<usize>{self.bounded.extent(command,snapshot,interaction,context)}
  fn work_demands(&self,input:&ArtifactCommandInputs<'_,App>,body:usize)->Result<RetirementDemand,ValueError>{if !self.native{return self.bounded.work_demands(input,body)}if self.emitted{return Err(invalid())}if self.rows.is_none(){Ok(RetirementDemand{copy_bytes:size_of::<Option<Vec<EnergyModelMutation>>>(),capacity_bytes:size_of::<EnergyModelMutation>(),depth:1,..Default::default()})}else{Ok(RetirementDemand{copy_bytes:size_of::<EnergyModelMutation>()+size_of::<Option<Vec<EnergyModelMutation>>>()+size_of::<Output>()+size_of::<bool>(),depth:1,..Default::default()})}}
- fn step(&mut self,input:&ArtifactCommandInputs<'_,App>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<App>,OriginalTurnFailure>{if !self.native{return self.bounded.step(input,cx)}let d=self.work_demands(input,self.body)?;
+ fn step(&mut self,input:&ArtifactCommandInputs<'_,App>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<App>,OriginalTurnFailure>{if !self.native&&gesture_reduce::handles(input.command){return gesture_step(input).map_err(OriginalTurnFailure::from)}
+  if !self.native{return self.bounded.step(input,cx)}let d=self.work_demands(input,self.body)?;
   if !self.born{self.born=built(cx,&mut self.construction,&mut self.rows,construction(d),||{let mut rows=Vec::new();rows.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original Energy command row could not be reserved"))?;let mut p=receipt(d);p.retained_capacity_bytes=rows.capacity()*size_of::<EnergyModelMutation>();Ok((rows,p))})?;return Ok(ArtifactCommandWorkStep::Pending{stage:"energy-original-command-row",preview:&[]})}
   if !self.emitted{self.emitted=stepped(cx,&mut self.construction,&mut self.unit,d,||{let mutation=self.mutation.take().ok_or_else(invalid)?;self.rows.as_mut().ok_or_else(invalid)?.push(mutation);self.consumed=true;Ok(())})?;if !self.emitted{return Ok(ArtifactCommandWorkStep::Pending{stage:"energy-original-command-handoff",preview:&[]})}}
   Ok(ArtifactCommandWorkStep::Complete(Output::mutations(self.rows.take().ok_or_else(invalid)?)))}
@@ -43,6 +44,16 @@ impl ArtifactCommandWork<App> for EnergyModelCommandWork{
   Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress}}else{InteractiveJobCloseStep::Pending{progress}})
  }
  fn terminal_is_empty(&self)->bool{self.owned_is_empty()&&self.construction.terminal_is_empty()}
+}
+/// 🕹️ A direct-editing command reads its window's gesture transient and selection and publishes both lanes at once.
+fn gesture_step(input:&ArtifactCommandInputs<'_,App>)->Result<ArtifactCommandWorkStep<App>,Fault>{
+ let view=input.context.and_then(|context|context.view_state.as_deref());
+ let transient=model_window::transient::from_snapshot(input.context.and_then(|context|context.window_transient.as_ref()));
+ let selection=input.interaction.selection.get(ENERGY_MODEL_INTERACTION_DOMAIN).map_or(&[][..],|selection|selection.ids.as_slice());
+ let(emit,state)=gesture_reduce::gesture_emit(input.command,&ArtifactView::with_operation(input.snapshot,input.history,input.operation.clone()),selection,view,&transient)?;
+ let Some(state)=state else{return Ok(ArtifactCommandWorkStep::Complete(emit))};
+ let view=view.ok_or_else(||Fault::new(FaultOrigin::App,FaultCode::new("energy.model.3d.window-required"),"a window gesture requires a concrete 3d model window / eine Geste braucht ein konkretes 3D-Modellfenster"))?;
+ Ok(ArtifactCommandWorkStep::CompleteWithEphemeral{emit,ephemeral:semio_plugin::EphemeralEmit{presence:Vec::new(),transient:Vec::new(),window_transient:vec![model_window::transient::addressed(view,state)?]}})
 }
 impl Drop for EnergyModelCommandWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Energy command work requires funded closure")}}
 

@@ -77,6 +77,15 @@ pub enum BitmapEditorCommand {
     /// 🪣️ Floods the 4-connected input region around one cell with a palette colour, the armed one when absent.
     #[dsl(key = "fill-region")]
     FillRegion { x: u32, y: u32, color: Option<u32> },
+    /// 📤️ Downloads the document or the solved output in one format.
+    #[dsl(key = "exportMedia")]
+    ExportMedia { format: String },
+    /// 📂️ Opens the host's file picker.
+    #[dsl(key = "loadMediaRequest")]
+    LoadMediaRequest,
+    /// 📥️ Imports one opened or dropped file.
+    #[dsl(key = "importMediaFile")]
+    ImportMediaFile { name: String, payload: String },
 }
 
 impl protocol::OpBinary for BitmapEditorCommand {
@@ -141,6 +150,9 @@ pub const BITMAP_TOOL_IDS: &[&str] = &[
     "setCamera",
     "pick-color",
     "fill-region",
+    "exportMedia",
+    "loadMediaRequest",
+    "importMediaFile",
 ];
 
 /// 🏷️ The manifest action id one command was declared under — command-log labelling and the
@@ -176,6 +188,9 @@ pub fn bitmap_command_id(command: &BitmapEditorCommand) -> &'static str {
         BitmapEditorCommand::SyncCamera { .. } => "setCamera",
         BitmapEditorCommand::PickColor { .. } => "pick-color",
         BitmapEditorCommand::FillRegion { .. } => "fill-region",
+        BitmapEditorCommand::ExportMedia { .. } => "exportMedia",
+        BitmapEditorCommand::LoadMediaRequest => "loadMediaRequest",
+        BitmapEditorCommand::ImportMediaFile { .. } => "importMediaFile",
     }
 }
 
@@ -387,6 +402,9 @@ pub(super) mod args_bridge {
                 BitmapEditorCommand::PaintStroke { xs, ys, color: match field(args, "color") { None => None, Some(_) => Some(whole(args, "color")?) }, phase: text(args, "phase"), reason: text(args, "reason") }
             }
             "solve" => BitmapEditorCommand::Solve,
+            "exportMedia" => BitmapEditorCommand::ExportMedia { format: text(args, "format").unwrap_or_else(|| "png".to_string()).trim().to_ascii_lowercase() },
+            "loadMediaRequest" => BitmapEditorCommand::LoadMediaRequest,
+            "importMediaFile" => BitmapEditorCommand::ImportMediaFile { name: required_text(args, "name").or_else(|_| required_text(args, "filename"))?, payload: required_text(args, "payload").or_else(|_| required_text(args, "contents"))? },
             "setActiveExample" => BitmapEditorCommand::SetActiveExample { example_id: text(args, "exampleId").unwrap_or_else(|| super::set_active_example::BITMAP_EXAMPLE_BOOT_ID.to_string()) },
             "commit-fill-solve" => BitmapEditorCommand::CommitFillSolve {
                 pixels: text(args, "pixels").unwrap_or_default(),

@@ -56,6 +56,47 @@ export interface ChangeGasMaterialGas {
   readonly newGas: "Air" | "Argon" | "Krypton" | "Xenon";
 }
 
+/** 🧊️ `create-glazing-material` payload. */
+export interface CreateGlazingMaterial {
+  readonly mutation: "createGlazingMaterial";
+  readonly index: number;
+  readonly id: number;
+  readonly name: string;
+  readonly thicknessM: number;
+  readonly conductivityWMK: number;
+  readonly solarTransmittance: number;
+  readonly solarReflectanceFront: number;
+  readonly solarReflectanceBack: number;
+  readonly visibleTransmittance: number;
+  readonly visibleReflectanceFront: number;
+  readonly visibleReflectanceBack: number;
+  readonly infraredTransmittance: number;
+  readonly infraredEmissivityFront: number;
+  readonly infraredEmissivityBack: number;
+}
+
+/** 🫗️ `delete-glazing-material` payload. */
+export interface DeleteGlazingMaterial {
+  readonly mutation: "deleteGlazingMaterial";
+  readonly id: number;
+}
+
+/** 🫧️ `create-gas-material` payload. */
+export interface CreateGasMaterial {
+  readonly mutation: "createGasMaterial";
+  readonly index: number;
+  readonly id: number;
+  readonly name: string;
+  readonly thicknessM: number;
+  readonly gas: "Air" | "Argon" | "Krypton" | "Xenon";
+}
+
+/** 💨️ `delete-gas-material` payload. */
+export interface DeleteGasMaterial {
+  readonly mutation: "deleteGasMaterial";
+  readonly id: number;
+}
+
 /** 🔘️ `rename-gas-material` payload. */
 export interface RenameGasMaterial {
   readonly mutation: "renameGasMaterial";

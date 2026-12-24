@@ -1,11 +1,17 @@
 //! 🔧️ Config store preparation of the CAD play app: the bounded admission of config mutations. See [`super`].
 
-use super::*;
+use super::{CadConfig, CadConfigMutation, SetEdit};
+use semio_s_artifact_cad_cad_config::SetContributionsEdit;
 
 //#region 🔖️PlayApp
 //#region 📬️ConfigStorePreparation
+pub const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
+
+const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
+
+/// 🏭️ Prepares one config mutation at a time for the config store.
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct CadConfigStorePreparationFactory;
+pub struct CadConfigStorePreparationFactory;
 
 struct CadConfigStorePreparation {
     pub(super) owners: store::OneItemOwners<CadConfig, CadConfigMutation>,
@@ -33,7 +39,7 @@ fn cad_config_retained_bytes(config: &CadConfig) -> usize {
 }
 
 /// 🧺️ Admits a CAD config against its fixed retained item and byte envelope, answering its retained bytes.
-pub(super) fn admit_cad_config(config: &CadConfig) -> Result<usize, String> {
+pub fn admit_cad_config(config: &CadConfig) -> Result<usize, String> {
     if config.selected_node_ids.len() > CAD_CONFIG_STORE_MAXIMUM_ITEMS {
         return Err("CAD config exceeds its fixed retained item envelope".into());
     }

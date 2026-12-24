@@ -1,6 +1,6 @@
 # gisterrain io cells
 
-State on 2026-12-23: implemented, nothing compiled or run yet (waiting for the gisterrain lock refresh after the `base64_codec` dependency). `mesh-matrix.py` reports `complete`.
+State on 2026-12-24: implemented, nothing compiled or run. The lock is refreshed; the fleet had no eligible worker (pinned to g1-m13, absent). The coordinator submits the check after lowpoly and remodeling. `mesh-matrix.py` reports `complete`.
 
 All mesh cells go through `🚪️io/🔀️exchange/🦀️.rs` (inferences crate). Tests named below are in `🚪️io/🔀️exchange/🧪️tests/🔬️unit/🦀️.rs`, fixture `🚪️io/🔀️exchange/🧫️fixtures/🔣️.json`.
 

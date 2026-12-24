@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.shell",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Shell", "de": "Aushöhlen" },
+    "reuse": { "en": "Shell", "de": "Aushöhlen" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

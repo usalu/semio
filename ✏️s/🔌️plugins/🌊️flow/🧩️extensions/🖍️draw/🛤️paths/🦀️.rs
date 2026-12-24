@@ -400,6 +400,7 @@ direct_operator!(
         let stations: Vec<f64> = (0..if closed { parts } else { parts + 1 }).map(|index| total * index as f64 / parts as f64).collect();
         let samples = geometry::samples(&flats, &stations);
         finite(&[total / parts as f64])?;
+        finite(samples.iter().flat_map(|sample| [sample.0, sample.1]).flatten().collect::<Vec<_>>().as_slice())?;
         let at = coordinate_list("point", &samples.iter().map(|sample| sample.0).collect::<Vec<_>>())?;
         let tangents = coordinate_list("vector", &samples.iter().map(|sample| sample.1).collect::<Vec<_>>())?;
         Ok(outputs([("points", at), ("tangents", tangents), ("spacing", number(total / parts as f64)?)]))

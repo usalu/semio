@@ -1,0 +1,1825 @@
+{
+ "accept": [
+  {
+   "text": "x.a = 1",
+   "ast": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "x",
+       "property": "a"
+      }
+     },
+     "right": {
+      "literal": 1.0
+     }
+    }
+   }
+  },
+  {
+   "text": "NOT x.a In [1, 2] oR degree(x) > $n",
+   "ast": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "in": {
+         "value": {
+          "property": {
+           "var": "x",
+           "property": "a"
+          }
+         },
+         "options": [
+          {
+           "literal": 1.0
+          },
+          {
+           "literal": 2.0
+          }
+         ]
+        }
+       }
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "degree": {
+         "var": "x"
+        }
+       },
+       "right": {
+        "parameter": "n"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "`a b`.`c d` = \"it's\"",
+   "ast": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a b",
+       "property": "c d"
+      }
+     },
+     "right": {
+      "literal": "it's"
+     }
+    }
+   }
+  },
+  {
+   "text": "x.a - -1 > 0",
+   "ast": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "x",
+         "property": "a"
+        }
+       },
+       "right": {
+        "unary": {
+         "operator": "negate",
+         "operand": {
+          "literal": 1.0
+         }
+        }
+       }
+      }
+     },
+     "right": {
+      "literal": 0.0
+     }
+    }
+   }
+  },
+  {
+   "text": "abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(1))))))))))",
+   "ast": {
+    "call": {
+     "function": "abs",
+     "arguments": [
+      {
+       "call": {
+        "function": "abs",
+        "arguments": [
+         {
+          "call": {
+           "function": "abs",
+           "arguments": [
+            {
+             "call": {
+              "function": "abs",
+              "arguments": [
+               {
+                "call": {
+                 "function": "abs",
+                 "arguments": [
+                  {
+                   "call": {
+                    "function": "abs",
+                    "arguments": [
+                     {
+                      "call": {
+                       "function": "abs",
+                       "arguments": [
+                        {
+                         "call": {
+                          "function": "abs",
+                          "arguments": [
+                           {
+                            "call": {
+                             "function": "abs",
+                             "arguments": [
+                              {
+                               "call": {
+                                "function": "abs",
+                                "arguments": [
+                                 {
+                                  "literal": 1.0
+                                 }
+                                ]
+                               }
+                              }
+                             ]
+                            }
+                           }
+                          ]
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+   "ast": {
+    "literal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "text": "1 in [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]",
+   "ast": {
+    "in": {
+     "value": {
+      "literal": 1.0
+     },
+     "options": [
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+   "ast": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "binary": {
+         "operator": "add",
+         "left": {
+          "binary": {
+           "operator": "add",
+           "left": {
+            "binary": {
+             "operator": "add",
+             "left": {
+              "binary": {
+               "operator": "add",
+               "left": {
+                "binary": {
+                 "operator": "add",
+                 "left": {
+                  "binary": {
+                   "operator": "add",
+                   "left": {
+                    "binary": {
+                     "operator": "add",
+                     "left": {
+                      "binary": {
+                       "operator": "add",
+                       "left": {
+                        "binary": {
+                         "operator": "add",
+                         "left": {
+                          "binary": {
+                           "operator": "add",
+                           "left": {
+                            "binary": {
+                             "operator": "add",
+                             "left": {
+                              "binary": {
+                               "operator": "add",
+                               "left": {
+                                "binary": {
+                                 "operator": "add",
+                                 "left": {
+                                  "binary": {
+                                   "operator": "add",
+                                   "left": {
+                                    "binary": {
+                                     "operator": "add",
+                                     "left": {
+                                      "binary": {
+                                       "operator": "add",
+                                       "left": {
+                                        "binary": {
+                                         "operator": "add",
+                                         "left": {
+                                          "binary": {
+                                           "operator": "add",
+                                           "left": {
+                                            "binary": {
+                                             "operator": "add",
+                                             "left": {
+                                              "binary": {
+                                               "operator": "add",
+                                               "left": {
+                                                "binary": {
+                                                 "operator": "add",
+                                                 "left": {
+                                                  "binary": {
+                                                   "operator": "add",
+                                                   "left": {
+                                                    "binary": {
+                                                     "operator": "add",
+                                                     "left": {
+                                                      "binary": {
+                                                       "operator": "add",
+                                                       "left": {
+                                                        "binary": {
+                                                         "operator": "add",
+                                                         "left": {
+                                                          "binary": {
+                                                           "operator": "add",
+                                                           "left": {
+                                                            "binary": {
+                                                             "operator": "add",
+                                                             "left": {
+                                                              "binary": {
+                                                               "operator": "add",
+                                                               "left": {
+                                                                "binary": {
+                                                                 "operator": "add",
+                                                                 "left": {
+                                                                  "binary": {
+                                                                   "operator": "add",
+                                                                   "left": {
+                                                                    "binary": {
+                                                                     "operator": "add",
+                                                                     "left": {
+                                                                      "binary": {
+                                                                       "operator": "add",
+                                                                       "left": {
+                                                                        "binary": {
+                                                                         "operator": "add",
+                                                                         "left": {
+                                                                          "binary": {
+                                                                           "operator": "add",
+                                                                           "left": {
+                                                                            "binary": {
+                                                                             "operator": "add",
+                                                                             "left": {
+                                                                              "binary": {
+                                                                               "operator": "add",
+                                                                               "left": {
+                                                                                "binary": {
+                                                                                 "operator": "add",
+                                                                                 "left": {
+                                                                                  "binary": {
+                                                                                   "operator": "add",
+                                                                                   "left": {
+                                                                                    "binary": {
+                                                                                     "operator": "add",
+                                                                                     "left": {
+                                                                                      "binary": {
+                                                                                       "operator": "add",
+                                                                                       "left": {
+                                                                                        "binary": {
+                                                                                         "operator": "add",
+                                                                                         "left": {
+                                                                                          "binary": {
+                                                                                           "operator": "add",
+                                                                                           "left": {
+                                                                                            "binary": {
+                                                                                             "operator": "add",
+                                                                                             "left": {
+                                                                                              "binary": {
+                                                                                               "operator": "add",
+                                                                                               "left": {
+                                                                                                "binary": {
+                                                                                                 "operator": "add",
+                                                                                                 "left": {
+                                                                                                  "binary": {
+                                                                                                   "operator": "add",
+                                                                                                   "left": {
+                                                                                                    "binary": {
+                                                                                                     "operator": "add",
+                                                                                                     "left": {
+                                                                                                      "binary": {
+                                                                                                       "operator": "add",
+                                                                                                       "left": {
+                                                                                                        "binary": {
+                                                                                                         "operator": "add",
+                                                                                                         "left": {
+                                                                                                          "binary": {
+                                                                                                           "operator": "add",
+                                                                                                           "left": {
+                                                                                                            "binary": {
+                                                                                                             "operator": "add",
+                                                                                                             "left": {
+                                                                                                              "binary": {
+                                                                                                               "operator": "add",
+                                                                                                               "left": {
+                                                                                                                "binary": {
+                                                                                                                 "operator": "add",
+                                                                                                                 "left": {
+                                                                                                                  "binary": {
+                                                                                                                   "operator": "add",
+                                                                                                                   "left": {
+                                                                                                                    "binary": {
+                                                                                                                     "operator": "add",
+                                                                                                                     "left": {
+                                                                                                                      "binary": {
+                                                                                                                       "operator": "add",
+                                                                                                                       "left": {
+                                                                                                                        "binary": {
+                                                                                                                         "operator": "add",
+                                                                                                                         "left": {
+                                                                                                                          "binary": {
+                                                                                                                           "operator": "add",
+                                                                                                                           "left": {
+                                                                                                                            "binary": {
+                                                                                                                             "operator": "add",
+                                                                                                                             "left": {
+                                                                                                                              "binary": {
+                                                                                                                               "operator": "add",
+                                                                                                                               "left": {
+                                                                                                                                "binary": {
+                                                                                                                                 "operator": "add",
+                                                                                                                                 "left": {
+                                                                                                                                  "binary": {
+                                                                                                                                   "operator": "add",
+                                                                                                                                   "left": {
+                                                                                                                                    "binary": {
+                                                                                                                                     "operator": "add",
+                                                                                                                                     "left": {
+                                                                                                                                      "binary": {
+                                                                                                                                       "operator": "add",
+                                                                                                                                       "left": {
+                                                                                                                                        "binary": {
+                                                                                                                                         "operator": "add",
+                                                                                                                                         "left": {
+                                                                                                                                          "binary": {
+                                                                                                                                           "operator": "add",
+                                                                                                                                           "left": {
+                                                                                                                                            "binary": {
+                                                                                                                                             "operator": "add",
+                                                                                                                                             "left": {
+                                                                                                                                              "binary": {
+                                                                                                                                               "operator": "add",
+                                                                                                                                               "left": {
+                                                                                                                                                "binary": {
+                                                                                                                                                 "operator": "add",
+                                                                                                                                                 "left": {
+                                                                                                                                                  "binary": {
+                                                                                                                                                   "operator": "add",
+                                                                                                                                                   "left": {
+                                                                                                                                                    "binary": {
+                                                                                                                                                     "operator": "add",
+                                                                                                                                                     "left": {
+                                                                                                                                                      "binary": {
+                                                                                                                                                       "operator": "add",
+                                                                                                                                                       "left": {
+                                                                                                                                                        "binary": {
+                                                                                                                                                         "operator": "add",
+                                                                                                                                                         "left": {
+                                                                                                                                                          "binary": {
+                                                                                                                                                           "operator": "add",
+                                                                                                                                                           "left": {
+                                                                                                                                                            "binary": {
+                                                                                                                                                             "operator": "add",
+                                                                                                                                                             "left": {
+                                                                                                                                                              "binary": {
+                                                                                                                                                               "operator": "add",
+                                                                                                                                                               "left": {
+                                                                                                                                                                "binary": {
+                                                                                                                                                                 "operator": "add",
+                                                                                                                                                                 "left": {
+                                                                                                                                                                  "binary": {
+                                                                                                                                                                   "operator": "add",
+                                                                                                                                                                   "left": {
+                                                                                                                                                                    "binary": {
+                                                                                                                                                                     "operator": "add",
+                                                                                                                                                                     "left": {
+                                                                                                                                                                      "binary": {
+                                                                                                                                                                       "operator": "add",
+                                                                                                                                                                       "left": {
+                                                                                                                                                                        "binary": {
+                                                                                                                                                                         "operator": "add",
+                                                                                                                                                                         "left": {
+                                                                                                                                                                          "binary": {
+                                                                                                                                                                           "operator": "add",
+                                                                                                                                                                           "left": {
+                                                                                                                                                                            "binary": {
+                                                                                                                                                                             "operator": "add",
+                                                                                                                                                                             "left": {
+                                                                                                                                                                              "binary": {
+                                                                                                                                                                               "operator": "add",
+                                                                                                                                                                               "left": {
+                                                                                                                                                                                "binary": {
+                                                                                                                                                                                 "operator": "add",
+                                                                                                                                                                                 "left": {
+                                                                                                                                                                                  "binary": {
+                                                                                                                                                                                   "operator": "add",
+                                                                                                                                                                                   "left": {
+                                                                                                                                                                                    "binary": {
+                                                                                                                                                                                     "operator": "add",
+                                                                                                                                                                                     "left": {
+                                                                                                                                                                                      "binary": {
+                                                                                                                                                                                       "operator": "add",
+                                                                                                                                                                                       "left": {
+                                                                                                                                                                                        "binary": {
+                                                                                                                                                                                         "operator": "add",
+                                                                                                                                                                                         "left": {
+                                                                                                                                                                                          "binary": {
+                                                                                                                                                                                           "operator": "add",
+                                                                                                                                                                                           "left": {
+                                                                                                                                                                                            "binary": {
+                                                                                                                                                                                             "operator": "add",
+                                                                                                                                                                                             "left": {
+                                                                                                                                                                                              "binary": {
+                                                                                                                                                                                               "operator": "add",
+                                                                                                                                                                                               "left": {
+                                                                                                                                                                                                "binary": {
+                                                                                                                                                                                                 "operator": "add",
+                                                                                                                                                                                                 "left": {
+                                                                                                                                                                                                  "binary": {
+                                                                                                                                                                                                   "operator": "add",
+                                                                                                                                                                                                   "left": {
+                                                                                                                                                                                                    "binary": {
+                                                                                                                                                                                                     "operator": "add",
+                                                                                                                                                                                                     "left": {
+                                                                                                                                                                                                      "binary": {
+                                                                                                                                                                                                       "operator": "add",
+                                                                                                                                                                                                       "left": {
+                                                                                                                                                                                                        "binary": {
+                                                                                                                                                                                                         "operator": "add",
+                                                                                                                                                                                                         "left": {
+                                                                                                                                                                                                          "literal": 1.0
+                                                                                                                                                                                                         },
+                                                                                                                                                                                                         "right": {
+                                                                                                                                                                                                          "literal": 1.0
+                                                                                                                                                                                                         }
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                       },
+                                                                                                                                                                                                       "right": {
+                                                                                                                                                                                                        "literal": 1.0
+                                                                                                                                                                                                       }
+                                                                                                                                                                                                      }
+                                                                                                                                                                                                     },
+                                                                                                                                                                                                     "right": {
+                                                                                                                                                                                                      "literal": 1.0
+                                                                                                                                                                                                     }
+                                                                                                                                                                                                    }
+                                                                                                                                                                                                   },
+                                                                                                                                                                                                   "right": {
+                                                                                                                                                                                                    "literal": 1.0
+                                                                                                                                                                                                   }
+                                                                                                                                                                                                  }
+                                                                                                                                                                                                 },
+                                                                                                                                                                                                 "right": {
+                                                                                                                                                                                                  "literal": 1.0
+                                                                                                                                                                                                 }
+                                                                                                                                                                                                }
+                                                                                                                                                                                               },
+                                                                                                                                                                                               "right": {
+                                                                                                                                                                                                "literal": 1.0
+                                                                                                                                                                                               }
+                                                                                                                                                                                              }
+                                                                                                                                                                                             },
+                                                                                                                                                                                             "right": {
+                                                                                                                                                                                              "literal": 1.0
+                                                                                                                                                                                             }
+                                                                                                                                                                                            }
+                                                                                                                                                                                           },
+                                                                                                                                                                                           "right": {
+                                                                                                                                                                                            "literal": 1.0
+                                                                                                                                                                                           }
+                                                                                                                                                                                          }
+                                                                                                                                                                                         },
+                                                                                                                                                                                         "right": {
+                                                                                                                                                                                          "literal": 1.0
+                                                                                                                                                                                         }
+                                                                                                                                                                                        }
+                                                                                                                                                                                       },
+                                                                                                                                                                                       "right": {
+                                                                                                                                                                                        "literal": 1.0
+                                                                                                                                                                                       }
+                                                                                                                                                                                      }
+                                                                                                                                                                                     },
+                                                                                                                                                                                     "right": {
+                                                                                                                                                                                      "literal": 1.0
+                                                                                                                                                                                     }
+                                                                                                                                                                                    }
+                                                                                                                                                                                   },
+                                                                                                                                                                                   "right": {
+                                                                                                                                                                                    "literal": 1.0
+                                                                                                                                                                                   }
+                                                                                                                                                                                  }
+                                                                                                                                                                                 },
+                                                                                                                                                                                 "right": {
+                                                                                                                                                                                  "literal": 1.0
+                                                                                                                                                                                 }
+                                                                                                                                                                                }
+                                                                                                                                                                               },
+                                                                                                                                                                               "right": {
+                                                                                                                                                                                "literal": 1.0
+                                                                                                                                                                               }
+                                                                                                                                                                              }
+                                                                                                                                                                             },
+                                                                                                                                                                             "right": {
+                                                                                                                                                                              "literal": 1.0
+                                                                                                                                                                             }
+                                                                                                                                                                            }
+                                                                                                                                                                           },
+                                                                                                                                                                           "right": {
+                                                                                                                                                                            "literal": 1.0
+                                                                                                                                                                           }
+                                                                                                                                                                          }
+                                                                                                                                                                         },
+                                                                                                                                                                         "right": {
+                                                                                                                                                                          "literal": 1.0
+                                                                                                                                                                         }
+                                                                                                                                                                        }
+                                                                                                                                                                       },
+                                                                                                                                                                       "right": {
+                                                                                                                                                                        "literal": 1.0
+                                                                                                                                                                       }
+                                                                                                                                                                      }
+                                                                                                                                                                     },
+                                                                                                                                                                     "right": {
+                                                                                                                                                                      "literal": 1.0
+                                                                                                                                                                     }
+                                                                                                                                                                    }
+                                                                                                                                                                   },
+                                                                                                                                                                   "right": {
+                                                                                                                                                                    "literal": 1.0
+                                                                                                                                                                   }
+                                                                                                                                                                  }
+                                                                                                                                                                 },
+                                                                                                                                                                 "right": {
+                                                                                                                                                                  "literal": 1.0
+                                                                                                                                                                 }
+                                                                                                                                                                }
+                                                                                                                                                               },
+                                                                                                                                                               "right": {
+                                                                                                                                                                "literal": 1.0
+                                                                                                                                                               }
+                                                                                                                                                              }
+                                                                                                                                                             },
+                                                                                                                                                             "right": {
+                                                                                                                                                              "literal": 1.0
+                                                                                                                                                             }
+                                                                                                                                                            }
+                                                                                                                                                           },
+                                                                                                                                                           "right": {
+                                                                                                                                                            "literal": 1.0
+                                                                                                                                                           }
+                                                                                                                                                          }
+                                                                                                                                                         },
+                                                                                                                                                         "right": {
+                                                                                                                                                          "literal": 1.0
+                                                                                                                                                         }
+                                                                                                                                                        }
+                                                                                                                                                       },
+                                                                                                                                                       "right": {
+                                                                                                                                                        "literal": 1.0
+                                                                                                                                                       }
+                                                                                                                                                      }
+                                                                                                                                                     },
+                                                                                                                                                     "right": {
+                                                                                                                                                      "literal": 1.0
+                                                                                                                                                     }
+                                                                                                                                                    }
+                                                                                                                                                   },
+                                                                                                                                                   "right": {
+                                                                                                                                                    "literal": 1.0
+                                                                                                                                                   }
+                                                                                                                                                  }
+                                                                                                                                                 },
+                                                                                                                                                 "right": {
+                                                                                                                                                  "literal": 1.0
+                                                                                                                                                 }
+                                                                                                                                                }
+                                                                                                                                               },
+                                                                                                                                               "right": {
+                                                                                                                                                "literal": 1.0
+                                                                                                                                               }
+                                                                                                                                              }
+                                                                                                                                             },
+                                                                                                                                             "right": {
+                                                                                                                                              "literal": 1.0
+                                                                                                                                             }
+                                                                                                                                            }
+                                                                                                                                           },
+                                                                                                                                           "right": {
+                                                                                                                                            "literal": 1.0
+                                                                                                                                           }
+                                                                                                                                          }
+                                                                                                                                         },
+                                                                                                                                         "right": {
+                                                                                                                                          "literal": 1.0
+                                                                                                                                         }
+                                                                                                                                        }
+                                                                                                                                       },
+                                                                                                                                       "right": {
+                                                                                                                                        "literal": 1.0
+                                                                                                                                       }
+                                                                                                                                      }
+                                                                                                                                     },
+                                                                                                                                     "right": {
+                                                                                                                                      "literal": 1.0
+                                                                                                                                     }
+                                                                                                                                    }
+                                                                                                                                   },
+                                                                                                                                   "right": {
+                                                                                                                                    "literal": 1.0
+                                                                                                                                   }
+                                                                                                                                  }
+                                                                                                                                 },
+                                                                                                                                 "right": {
+                                                                                                                                  "literal": 1.0
+                                                                                                                                 }
+                                                                                                                                }
+                                                                                                                               },
+                                                                                                                               "right": {
+                                                                                                                                "literal": 1.0
+                                                                                                                               }
+                                                                                                                              }
+                                                                                                                             },
+                                                                                                                             "right": {
+                                                                                                                              "literal": 1.0
+                                                                                                                             }
+                                                                                                                            }
+                                                                                                                           },
+                                                                                                                           "right": {
+                                                                                                                            "literal": 1.0
+                                                                                                                           }
+                                                                                                                          }
+                                                                                                                         },
+                                                                                                                         "right": {
+                                                                                                                          "literal": 1.0
+                                                                                                                         }
+                                                                                                                        }
+                                                                                                                       },
+                                                                                                                       "right": {
+                                                                                                                        "literal": 1.0
+                                                                                                                       }
+                                                                                                                      }
+                                                                                                                     },
+                                                                                                                     "right": {
+                                                                                                                      "literal": 1.0
+                                                                                                                     }
+                                                                                                                    }
+                                                                                                                   },
+                                                                                                                   "right": {
+                                                                                                                    "literal": 1.0
+                                                                                                                   }
+                                                                                                                  }
+                                                                                                                 },
+                                                                                                                 "right": {
+                                                                                                                  "literal": 1.0
+                                                                                                                 }
+                                                                                                                }
+                                                                                                               },
+                                                                                                               "right": {
+                                                                                                                "literal": 1.0
+                                                                                                               }
+                                                                                                              }
+                                                                                                             },
+                                                                                                             "right": {
+                                                                                                              "literal": 1.0
+                                                                                                             }
+                                                                                                            }
+                                                                                                           },
+                                                                                                           "right": {
+                                                                                                            "literal": 1.0
+                                                                                                           }
+                                                                                                          }
+                                                                                                         },
+                                                                                                         "right": {
+                                                                                                          "literal": 1.0
+                                                                                                         }
+                                                                                                        }
+                                                                                                       },
+                                                                                                       "right": {
+                                                                                                        "literal": 1.0
+                                                                                                       }
+                                                                                                      }
+                                                                                                     },
+                                                                                                     "right": {
+                                                                                                      "literal": 1.0
+                                                                                                     }
+                                                                                                    }
+                                                                                                   },
+                                                                                                   "right": {
+                                                                                                    "literal": 1.0
+                                                                                                   }
+                                                                                                  }
+                                                                                                 },
+                                                                                                 "right": {
+                                                                                                  "literal": 1.0
+                                                                                                 }
+                                                                                                }
+                                                                                               },
+                                                                                               "right": {
+                                                                                                "literal": 1.0
+                                                                                               }
+                                                                                              }
+                                                                                             },
+                                                                                             "right": {
+                                                                                              "literal": 1.0
+                                                                                             }
+                                                                                            }
+                                                                                           },
+                                                                                           "right": {
+                                                                                            "literal": 1.0
+                                                                                           }
+                                                                                          }
+                                                                                         },
+                                                                                         "right": {
+                                                                                          "literal": 1.0
+                                                                                         }
+                                                                                        }
+                                                                                       },
+                                                                                       "right": {
+                                                                                        "literal": 1.0
+                                                                                       }
+                                                                                      }
+                                                                                     },
+                                                                                     "right": {
+                                                                                      "literal": 1.0
+                                                                                     }
+                                                                                    }
+                                                                                   },
+                                                                                   "right": {
+                                                                                    "literal": 1.0
+                                                                                   }
+                                                                                  }
+                                                                                 },
+                                                                                 "right": {
+                                                                                  "literal": 1.0
+                                                                                 }
+                                                                                }
+                                                                               },
+                                                                               "right": {
+                                                                                "literal": 1.0
+                                                                               }
+                                                                              }
+                                                                             },
+                                                                             "right": {
+                                                                              "literal": 1.0
+                                                                             }
+                                                                            }
+                                                                           },
+                                                                           "right": {
+                                                                            "literal": 1.0
+                                                                           }
+                                                                          }
+                                                                         },
+                                                                         "right": {
+                                                                          "literal": 1.0
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       "right": {
+                                                                        "literal": 1.0
+                                                                       }
+                                                                      }
+                                                                     },
+                                                                     "right": {
+                                                                      "literal": 1.0
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   "right": {
+                                                                    "literal": 1.0
+                                                                   }
+                                                                  }
+                                                                 },
+                                                                 "right": {
+                                                                  "literal": 1.0
+                                                                 }
+                                                                }
+                                                               },
+                                                               "right": {
+                                                                "literal": 1.0
+                                                               }
+                                                              }
+                                                             },
+                                                             "right": {
+                                                              "literal": 1.0
+                                                             }
+                                                            }
+                                                           },
+                                                           "right": {
+                                                            "literal": 1.0
+                                                           }
+                                                          }
+                                                         },
+                                                         "right": {
+                                                          "literal": 1.0
+                                                         }
+                                                        }
+                                                       },
+                                                       "right": {
+                                                        "literal": 1.0
+                                                       }
+                                                      }
+                                                     },
+                                                     "right": {
+                                                      "literal": 1.0
+                                                     }
+                                                    }
+                                                   },
+                                                   "right": {
+                                                    "literal": 1.0
+                                                   }
+                                                  }
+                                                 },
+                                                 "right": {
+                                                  "literal": 1.0
+                                                 }
+                                                }
+                                               },
+                                               "right": {
+                                                "literal": 1.0
+                                               }
+                                              }
+                                             },
+                                             "right": {
+                                              "literal": 1.0
+                                             }
+                                            }
+                                           },
+                                           "right": {
+                                            "literal": 1.0
+                                           }
+                                          }
+                                         },
+                                         "right": {
+                                          "literal": 1.0
+                                         }
+                                        }
+                                       },
+                                       "right": {
+                                        "literal": 1.0
+                                       }
+                                      }
+                                     },
+                                     "right": {
+                                      "literal": 1.0
+                                     }
+                                    }
+                                   },
+                                   "right": {
+                                    "literal": 1.0
+                                   }
+                                  }
+                                 },
+                                 "right": {
+                                  "literal": 1.0
+                                 }
+                                }
+                               },
+                               "right": {
+                                "literal": 1.0
+                               }
+                              }
+                             },
+                             "right": {
+                              "literal": 1.0
+                             }
+                            }
+                           },
+                           "right": {
+                            "literal": 1.0
+                           }
+                          }
+                         },
+                         "right": {
+                          "literal": 1.0
+                         }
+                        }
+                       },
+                       "right": {
+                        "literal": 1.0
+                       }
+                      }
+                     },
+                     "right": {
+                      "literal": 1.0
+                     }
+                    }
+                   },
+                   "right": {
+                    "literal": 1.0
+                   }
+                  }
+                 },
+                 "right": {
+                  "literal": 1.0
+                 }
+                }
+               },
+               "right": {
+                "literal": 1.0
+               }
+              }
+             },
+             "right": {
+              "literal": 1.0
+             }
+            }
+           },
+           "right": {
+            "literal": 1.0
+           }
+          }
+         },
+         "right": {
+          "literal": 1.0
+         }
+        }
+       },
+       "right": {
+        "literal": 1.0
+       }
+      }
+     },
+     "right": {
+      "literal": 1.0
+     }
+    }
+   }
+  }
+ ],
+ "reject": [
+  {
+   "text": "",
+   "why": "empty"
+  },
+  {
+   "text": "x.a =",
+   "why": "unfinished"
+  },
+  {
+   "text": "x.a == 1",
+   "why": "double equals"
+  },
+  {
+   "text": "(x.a",
+   "why": "open bracket"
+  },
+  {
+   "text": "x",
+   "why": "bare variable"
+  },
+  {
+   "text": "nope(1)",
+   "why": "unknown function"
+  },
+  {
+   "text": "abs(1, 2)",
+   "why": "argument count"
+  },
+  {
+   "text": "x.a = [1]",
+   "why": "list outside in"
+  },
+  {
+   "text": "x.a in 1",
+   "why": "in without list"
+  },
+  {
+   "text": "1 < 2 < 3",
+   "why": "chained comparison"
+  },
+  {
+   "text": "x.a = not x.b",
+   "why": "not below comparison"
+  },
+  {
+   "text": "'open",
+   "why": "open text"
+  },
+  {
+   "text": "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+   "why": "4097 bytes"
+  },
+  {
+   "text": "1 in [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]",
+   "why": "515 tokens"
+  },
+  {
+   "text": "abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(1))))))))))))))))))))))))))))))))))))))))",
+   "why": "nesting 40"
+  }
+ ]
+}

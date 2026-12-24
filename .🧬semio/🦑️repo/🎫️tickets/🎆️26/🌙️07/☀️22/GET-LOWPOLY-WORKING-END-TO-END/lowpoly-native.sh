@@ -1,10 +1,10 @@
 #!/bin/zsh
-# 🦀️ The one native Cargo lane of the lowpoly work. It builds from a frozen copy of the sources (~/.l/lp), so edits of other machines to the framework cannot break a run; only the paths in frozen-sync.txt follow the live tree, and only at a full check.
+# 🦀️ The one native Cargo lane of the lowpoly work. It builds from a frozen copy of the sources (~/.lp/src), so edits of other machines to the framework cannot break a run; only the paths in frozen-sync.txt follow the live tree, and only at a full check.
 # One lowpoly compiler at a time (🗑️generated/queue holds the waiting runs: wasm* first, then check-full, then the others in order of arrival), under the host-wide guard shared with the XLSX work (at most two compilers on the host, disk and memory floors).
-# check-full copies those paths from live and, when it compiles, keeps them as the last good state. wasm* builds the last good state (live when there is none). Every other run uses the copy as the last full check left it; SYNC=1 copies from live first.
-# Usage: lowpoly-native.sh <name> <artifact|hub|root|repo-relative folder of a Cargo workspace> <cargo verb> <args...>   Env: SYNC=1, JOBS=3, SLOTS=2, MIN_DISK_GIB=26, ABORT_DISK_GIB=20, GRANT_MB=1280 (memory grant; the memory warden cancels Cargo without one)   Log: 🗑️generated/<name>.log, status: 🗑️generated/lane.txt
+# check-full copies those paths from live and, when it compiles, keeps them as the last good state. wasm* builds the live state, or with GOOD=1 the last good one. Every other run uses the copy as the last full check left it; SYNC=1 copies from live first.
+# Usage: lowpoly-native.sh <name> <artifact|hub|root|repo-relative folder of a Cargo workspace> <cargo verb> <args...>   Env: SYNC=1, GOOD=1, JOBS=3, SLOTS=2, MIN_DISK_GIB=26, ABORT_DISK_GIB=20, GRANT_MB=1280 (memory grant; the memory warden cancels Cargo without one)   Log: 🗑️generated/<name>.log, status: 🗑️generated/lane.txt
 set -u
-here=${0:A:h}; live=${here%%/.🧬semio/*}; out="$here/🗑️generated"; root=$HOME/.l/lp; good=$HOME/.l/lp-good; lock="$live/.cache/b/tmp/lowpoly-native/lane.lock"; mkdir -p "$out" "${lock:h}"
+here=${0:A:h}; live=${here%%/.🧬semio/*}; out="$here/🗑️generated"; root=$HOME/.lp/src; good=$HOME/.lp/good; lock="$live/.cache/b/tmp/lowpoly-native/lane.lock"; mkdir -p "$out" "${lock:h}"
 workspace_of() {
   case $1 in
     artifact) work="$root/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly" ;;
@@ -54,9 +54,10 @@ echo "$name START $(date +%T)" >> "$out/lane.txt"
 for marker in 📋️build-owners.json 📋️project.json; do [ -f "$root/$marker" ] || cp -c "$live/$marker" "$root/"; done
 case $name in
   check-full) mirror "$live" "$root" ;;
-  wasm*) if [ -f "$good/ready" ]; then mirror "$good" "$root"; else mirror "$live" "$root"; fi ;;
+  wasm*) if [ -n "${GOOD:-}" ] && [ -f "$good/ready" ]; then mirror "$good" "$root"; else mirror "$live" "$root"; fi ;;
   *) [ -n "${SYNC:-}" ] && mirror "$live" "$root" ;;
 esac
+[ -d "$HOME/.lp/overlay" ] && /usr/bin/rsync -a "$HOME/.lp/overlay/" "$root/"
 workspace_of "$place"
 if [ ! -f "$work/Cargo.toml" ]; then echo "$name EXIT 2 $(date +%T) no Cargo workspace at $place" >> "$out/lane.txt"; exit 2; fi
 own=$live/.cache/b/tmp/lowpoly-frozen

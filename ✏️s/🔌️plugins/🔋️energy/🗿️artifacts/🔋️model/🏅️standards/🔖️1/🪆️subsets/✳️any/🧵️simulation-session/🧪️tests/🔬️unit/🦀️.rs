@@ -1,7 +1,8 @@
 use super::*;
 use semio_ui_locale::Locale;
 use semio_ui_locale::Terminology;
-use semio_framework_tool_run::{ToolRunId, ToolRunTick};
+use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
+use semio_framework_tool_run::{ToolRunId, ToolRunProgress, ToolRunStepRing, ToolRunTick};
 
 const RUN_SCHEMA: &str = include_str!("../../../✏️editor/🧵️simulation-session/🔣️.json");
 const RUN_FIXTURE: &str = include_str!("../../../✏️editor/🧵️simulation-session/🧪️tests/🧫️fixtures/🔣️.json");
@@ -56,9 +57,13 @@ struct RunFixture {
 
 impl RunFixture {
     fn new(identity: ToolRunIdentity, snapshot: Arc<EnergyModelSnapshot>, template: SimulationConfig) -> Self {
+        Self::from_job(EnergySimulationRunJob::new(identity, snapshot, template))
+    }
+
+    fn from_job(job: EnergySimulationRunJob) -> Self {
         let policy = source_policy();
         let source = &policy["source"];
-        Self { job: Some(EnergySimulationRunJob::new(identity, snapshot, template)), caller: Some(semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(number(&source["operation"])), semio_framework_job::Generation(number(&source["generation"])), source_stock(), semio_framework_job::default_now_us, u64::MAX, number(&source["fuel"]))), decoder: semio_framework_job::OriginalJobDecodeOwner::empty() }
+        Self { job: Some(job), caller: Some(semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(number(&source["operation"])), semio_framework_job::Generation(number(&source["generation"])), source_stock(), semio_framework_job::default_now_us, u64::MAX, number(&source["fuel"]))), decoder: semio_framework_job::OriginalJobDecodeOwner::empty() }
     }
 
     fn cancel(&self) { self.caller.as_ref().expect("original Energy caller").cancel().cancel_now(); }
@@ -284,7 +289,7 @@ fn run_job_results_and_final_readout_agree_with_the_batch_engine_oracle() {
     let run = drive(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL);
     assert_eq!(run.settled, Stepped::Complete, "the streamed run completes");
     let results = job.numerical.as_mut().expect("numerical owner").take_results().expect("streamed results");
-    assert_eq!(results.meters, oracle.meters);
+    assert_eq!(results.ledger, oracle.ledger);
     assert_eq!(results.summaries, oracle.summaries);
     assert_eq!(results.time_series, oracle.time_series);
     assert_eq!(results.run_metadata.timesteps, oracle.run_metadata.timesteps);
@@ -327,7 +332,7 @@ fn a_model_beyond_numerical_admission_publishes_a_danger_step_before_the_fault()
     let last = run.ticks.last().expect("the refusal travels in a tick before the fault");
     let step = last.steps.last().expect("danger step");
     assert_eq!(step.kind, ToolRunStepKind::Danger);
-    assert!(matches!(EnergySimulationRunReason::from_code(step.reason), Some(EnergySimulationRunReason::AdmissionRejected | EnergySimulationRunReason::SimulationFaulted)));
+    assert_eq!(EnergySimulationRunReason::from_code(step.reason), Some(EnergySimulationRunReason::ModelRefused(crate::model::ModelRule::NoZones)));
     close(&mut job);
 }
 //#endregion 🦶️RunJob
@@ -422,62 +427,46 @@ fn the_run_refreshes_exactly_the_three_d_model_and_simulation_window_bodies() {
     let schema: serde_json::Value = serde_json::from_str(RUN_SCHEMA).unwrap();
     let declared: Vec<String> = schema["x-semio-toolRun"]["windows"].as_array().expect("the schema declares the refreshed windows").iter().map(|id| id.as_str().unwrap().to_string()).collect();
     assert_eq!(energy_simulation_run_definition().windows, declared, "the run definition mirrors its own source of record");
-    assert_eq!(declared, vec![ENERGY_MODEL_3D_WINDOW_KIND_ID.to_string(), ENERGY_SIMULATION_WINDOW_KIND_ID.to_string()]);
+    assert_eq!(declared, vec![ENERGY_MODEL_3D_WINDOW_KIND_ID.to_string(), ENERGY_SIMULATION_WINDOW_KIND_ID.to_string(), ENERGY_RESULTS_WINDOW_KIND_ID.to_string()]);
 }
 
 #[test]
-fn a_tier_boundary_and_the_completing_tick_carry_the_per_surface_map() {
+fn the_completing_publication_carries_the_surface_index_and_the_result_ledger() {
     let (snapshot, template) = scenario();
     let surfaces = snapshot.model.surfaces.len() + snapshot.model.fenestrations.len();
     let mut job = RunFixture::new(identity(), snapshot, template);
     let run = drive(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL);
     assert_eq!(run.settled, Stepped::Complete, "the streamed run completes");
 
-    let carrying: Vec<&ToolRunTick> = run.ticks.iter().filter(|tick| tick.payload.is_some()).collect();
-    assert!(!carrying.is_empty(), "no tick ever carried a per-surface payload");
-    let tiers = run.ticks.iter().flat_map(|tick| tick.steps.iter()).filter(|step| matches!(EnergySimulationRunReason::from_code(step.reason), Some(EnergySimulationRunReason::DesignDay | EnergySimulationRunReason::CoarseTimestep | EnergySimulationRunReason::SteadyStateEstimate | EnergySimulationRunReason::Final))).count();
-    assert!(carrying.len() <= tiers + 1, "a payload republishes only on a tier boundary or at completion");
-
-    let bytes = carrying.last().expect("the last carrying tick").payload.as_ref().expect("payload");
-    assert_eq!(&bytes[0..4], &ENERGY_SURFACE_PAYLOAD_MAGIC, "the wire carries its own magic");
-    let count = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
+    let mut publication = Vec::new();
+    let mut complete = Vec::new();
+    for tick in run.ticks.iter().filter(|tick| tick.payload.is_some()) {
+        let chunk = tick.payload.as_deref().expect("payload");
+        match tick.payload_update {
+            Some(semio_framework_tool_run::ToolRunPayloadUpdate::Range { offset, final_chunk, .. }) => {
+                if offset == 0 {
+                    publication.clear();
+                }
+                publication.extend_from_slice(chunk);
+                if final_chunk {
+                    complete = publication.clone();
+                }
+            }
+            _ => complete = chunk.to_vec(),
+        }
+    }
+    assert_eq!(&complete[0..4], b"ESF2", "the wire carries its own magic");
+    let count = u32::from_le_bytes(complete[4..8].try_into().unwrap()) as usize + u32::from_le_bytes(complete[8..12].try_into().unwrap()) as usize;
     assert_eq!(count, surfaces, "one row per opaque surface and per fenestration");
-    assert_eq!(bytes.len(), energy_surface_payload_bytes(count));
+    let ledger = &complete[76 + count * 24..];
+    let figures = crate::results::ledger::LedgerFigures::read(&ledger).expect("the ledger follows the surface index");
+    assert_eq!(figures.hours_filled, figures.hours, "the completing publication covers the whole run");
 
     let results = job.numerical.as_mut().expect("numerical owner").take_results().expect("streamed results");
-    let scalar = |row: &[u8], offset: usize| f64::from(f32::from_le_bytes(row[offset..offset + 4].try_into().unwrap()));
-    let published: std::collections::HashMap<u32, (f64, f64)> = bytes[ENERGY_SURFACE_PAYLOAD_HEADER_BYTES..]
-        .chunks_exact(ENERGY_SURFACE_PAYLOAD_ROW_BYTES)
-        .map(|row| (u32::from_le_bytes(row[0..4].try_into().unwrap()), (scalar(row, 4), scalar(row, 12))))
-        .collect();
-    assert_eq!(published.len(), results.per_surface.len());
-    for row in &results.per_surface {
-        let (loss, transmitted) = *published.get(&row.id.0).expect("every result row is published");
-        assert!((loss - row.conduction_loss_kwh).abs() <= row.conduction_loss_kwh.abs() * 1e-5 + 1e-5, "row {:?}", row.id);
-        assert!((transmitted - row.solar_transmitted_kwh).abs() <= row.solar_transmitted_kwh.abs() * 1e-5 + 1e-5, "row {:?}", row.id);
-    }
+    assert_eq!(results.figures().expect("the run's own ledger"), figures, "the completing publication carries the run's figures");
     close(&mut job);
 }
 
-#[test]
-fn a_tick_carrying_two_thousand_surfaces_stays_far_inside_the_tick_byte_ceiling() {
-    let rows: Vec<crate::results::SurfaceEnergySummary> = (0..2_000u32)
-        .map(|id| crate::results::SurfaceEnergySummary { id: crate::model::EntityId(id), conduction_loss_kwh: f64::from(id), conduction_gain_kwh: 0.5, solar_transmitted_kwh: 1.5, solar_absorbed_kwh: 2.5 })
-        .collect();
-    let payload = encode_surface_energy_payload(rows.iter().copied());
-    assert_eq!(payload.len(), energy_surface_payload_bytes(2_000));
-
-    let mut writer = ToolRunTickWriter::new(identity());
-    for index in 0..8u64 {
-        let _ = writer.step(ToolRunStepKind::Success, EnergySimulationRunStage::Run.index(), EnergySimulationRunReason::CoarseTimestep.code(), None, &[ToolRunStepArg::Float(1.0), ToolRunStepArg::Unsigned(index), ToolRunStepArg::Unsigned(2_000)]);
-    }
-    writer.payload(payload.clone());
-    writer.progress(EnergyRunCursor::new().progress(identity(), ToolRunState::Running, EnergySimulationRunStage::Run));
-    let encoded = writer.finish().expect("a pending tick").encode().expect("2 000 surfaces encode inside the tick ceiling");
-    assert!(encoded.len() * 2 < semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX, "2 000 surfaces plus progress and a full step ring is {} of {} tick bytes", encoded.len(), semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX);
-    let decoded = ToolRunTick::decode(&encoded).expect("the tick round-trips");
-    assert_eq!(decoded.payload.as_deref(), Some(payload.as_slice()), "the payload survives the tick codec byte for byte");
-}
 //#endregion 🧱️SurfacePayload
 
 /// 🪪️ Original paid canonical bytes publish monotone activity with unknown total and untouched timestep units.
@@ -516,7 +505,7 @@ fn original_session_child_loans_match_neutral_source_without_duplicate_receipts(
 
 /// 🧮️ Actual retained meter values agree before and after the original final Results transfer.
 #[test]
-fn live_and_final_progress_publish_actual_heating_and_cooling_meters(){
+fn live_and_final_progress_publish_the_ledgers_heating_and_cooling(){
  let(snapshot,template)=scenario();
  let mut run=RunFixture::new(identity(),snapshot,template);
  let mut live=false;
@@ -527,12 +516,11 @@ fn live_and_final_progress_publish_actual_heating_and_cooling_meters(){
    Stepped::Tick(bytes)=>{
     let tick=ToolRunTick::decode(&bytes).unwrap();
     if let Some(progress)=tick.progress{
-     if let Some(numerical)=run.numerical.as_ref(){
-      let meters=numerical.live_meters();
-      for(counter,end_use)in [(EnergySimulationRunCounter::HeatingWh,semio_s_plugin_energy_engine_meters::EndUse::Heating),(EnergySimulationRunCounter::CoolingWh,semio_s_plugin_energy_engine_meters::EndUse::Cooling)]{
-       let joules:f64=meters.meters.values().filter(|meter|meter.end_use==end_use).map(|meter|meter.energy_j).sum();
-       let value=progress.counters.iter().find(|entry|entry.counter==counter.index()).expect("actual meter counter").value;
-       assert_eq!(value,(joules/3600.0).round().max(0.0)as u64);
+     if let Some(image)=run.numerical.as_ref().and_then(|numerical|numerical.ledger_bytes()){
+      for(counter,end_use)in [(EnergySimulationRunCounter::HeatingWh,crate::results::ledger::EndUse::Heating),(EnergySimulationRunCounter::CoolingWh,crate::results::ledger::EndUse::Cooling)]{
+       let kwh=crate::results::ledger::LedgerFigures::read(&image).expect("live ledger").end_uses_kwh().into_iter().find(|(candidate,_)|*candidate==end_use).map_or(0.0,|(_,kwh)|kwh);
+       let value=progress.counters.iter().find(|entry|entry.counter==counter.index()).expect("ledger counter").value;
+       assert_eq!(value,(kwh*1000.0).round().max(0.0)as u64);
        if value>0&&progress.state==ToolRunState::Running{live=true;}
        if value>0&&progress.state==ToolRunState::Complete{final_result=true;}
       }
@@ -549,3 +537,145 @@ fn live_and_final_progress_publish_actual_heating_and_cooling_meters(){
  assert!(final_result,"real meter progress survives the original Results move");
  close(&mut run);
 }
+
+//#region 🌦️WeatherSources
+const WEATHER_SOURCES: &str = include_str!("../🧫️fixtures/🌦️weather-sources/🔣️.json");
+const DENVER_EPW: &str = include_str!("../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
+
+fn weather_law() -> serde_json::Value {
+    serde_json::from_str(WEATHER_SOURCES).expect("weather source law parses")
+}
+
+fn weather_link(uri: &str) -> store::ArtifactLink {
+    store::ArtifactLink { target: semio_framework_artifact_reference::ArtifactRef::parse_uri(uri).expect("law uri"), pin: store::LinkPin::Head, role: "weather".into() }
+}
+
+/// 🚪️ Starts the fixture scenario through the one document path, with the given weather slot and linked reply.
+fn document_run(uri: Option<&str>, reply: Option<Vec<u8>>) -> Result<EnergySimulationRunJob, semio_framework::Fault> {
+    let (_, template) = scenario();
+    let mut model = crate::examples::bestest_600::model();
+    model.run_period.end_month = model.run_period.start_month;
+    model.run_period.end_day = model.run_period.start_day;
+    let value = match uri {
+        Some(uri) => EnergyModelSnapshot::weathered_document_value(&model, &weather_link(uri)),
+        None => EnergyModelSnapshot::document_value(&model),
+    };
+    let snapshot = Arc::new(EnergyModelSnapshot::from_document(value).expect("scenario document"));
+    let port = semio_plugin_decl_views::tool_run_contract::ToolRunJobPort::default();
+    EnergySimulationRunJob::for_document(identity(), snapshot, template, port, |_, waker| {
+        let registry = semio_plugin_actor_host::requests::RequestRegistry::new();
+        let receiver = registry.for_instance(71).request_retained(waker, |req| semio_framework::kernel::Effect::LinkResolve { req, link: "law".into() })?;
+        let requests = registry.drain();
+        assert_eq!(requests.len(), 1, "a linked source asks the host exactly once");
+        let mut reply = reply.map(Ok);
+        assert!(registry.resolve_original(semio_framework::kernel::RequestId(1), &mut reply));
+        registry.release_completed(semio_framework::kernel::RequestId(1));
+        Ok(receiver)
+    })
+}
+
+fn settle(job: EnergySimulationRunJob) -> (Stepped, ToolRunProgress) {
+    let mut fixture = RunFixture::from_job(job);
+    let run = drive(&mut fixture, semio_framework_job::INTERACTIVE_LANE_FUEL);
+    let mut progress = run.ticks.iter().rev().find_map(|tick| tick.progress.clone()).expect("a settled run published progress");
+    progress.steps = ToolRunStepRing::new();
+    for step in run.ticks.iter().flat_map(|tick| tick.steps.iter()) {
+        progress.steps.push(step.clone());
+    }
+    close(&mut fixture);
+    (run.settled, progress)
+}
+
+fn counter_value(progress: &ToolRunProgress, counter: EnergySimulationRunCounter) -> u64 {
+    progress.counters.iter().find(|entry| entry.counter == counter.index()).map_or(0, |entry| entry.value)
+}
+
+fn shifted_denver_pack(offset: f64) -> Vec<u8> {
+    use semio_os_kernel::pack::snapshot::ArtifactPack;
+    let mut epw = semio_s_artifact_stdio_epw::standards::energyplus::subsets::any::io::decode_epw(DENVER_EPW).expect("Denver decodes");
+    for row in &mut epw.records {
+        row.dry_bulb_temp = (row.dry_bulb_temp.parse::<f64>().expect("dry bulb") + offset).to_string();
+    }
+    epw.encode_pack()
+}
+
+#[test]
+fn built_in_weather_choices_are_the_declared_reserved_links() {
+    for (source, row) in EnergyWeatherSource::BUILT_IN.into_iter().zip(weather_law()["builtIn"].as_array().unwrap()) {
+        assert_eq!(source.artifact_id().unwrap(), row["artifactId"].as_str().unwrap());
+        assert_eq!(source.uri().unwrap(), row["uri"].as_str().unwrap());
+        assert_eq!(EnergyWeatherSource::of(&weather_link(row["uri"].as_str().unwrap())), source);
+        assert_ne!(source.label().resolve(semio_ui_locale::Terminology::ALL[0], Locale::En), source.label().resolve(semio_ui_locale::Terminology::ALL[0], Locale::De));
+    }
+}
+
+#[test]
+fn a_document_without_a_usable_weather_link_never_starts_a_run() {
+    for row in weather_law()["refusals"].as_array().unwrap() {
+        let fault = document_run(row["link"].as_str(), None).err().expect("the run is refused");
+        assert_eq!(fault.code.0, row["code"].as_str().unwrap());
+        assert!(fault.message.contains(" / "), "the refusal is stated in both languages: {}", fault.message);
+    }
+}
+
+#[test]
+fn different_weather_through_the_document_run_path_gives_different_results_and_is_recorded() {
+    let law = weather_law();
+    let uri = |index: usize| law["builtIn"][index]["uri"].as_str().unwrap().to_string();
+    let denver = settle(document_run(Some(&uri(0)), None).expect("Denver run"));
+    let synthetic = settle(document_run(Some(&uri(1)), None).expect("synthetic run"));
+    let linked_uri = law["linked"]["uri"].as_str().unwrap();
+    let offsets: Vec<f64> = law["linked"]["dryBulbOffsetsC"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
+    let cold = settle(document_run(Some(linked_uri), Some(shifted_denver_pack(offsets[0]))).expect("linked run"));
+    let warm = settle(document_run(Some(linked_uri), Some(shifted_denver_pack(offsets[1]))).expect("shifted linked run"));
+    for (settled, _) in [&denver, &synthetic, &cold, &warm] {
+        assert_eq!(*settled, Stepped::Complete);
+    }
+    let meters = |progress: &ToolRunProgress| (counter_value(progress, EnergySimulationRunCounter::HeatingWh), counter_value(progress, EnergySimulationRunCounter::CoolingWh));
+    assert_ne!(meters(&denver.1), meters(&synthetic.1));
+    assert_ne!(meters(&cold.1), meters(&warm.1));
+    assert!(meters(&cold.1).0 > meters(&warm.1).0, "the colder file needs more heating");
+    assert_eq!(meters(&cold.1), meters(&denver.1), "the linked and the built-in route read the same file alike");
+
+    let record = run_record(&denver.1);
+    let weather = record.weather.expect("recorded weather");
+    assert_eq!(weather.source, EnergyWeatherSource::DenverTmy3);
+    assert_eq!(weather.hours, Some(law["denverHours"].as_u64().unwrap()));
+    let summary = crate::denver_summary().expect("Denver summary");
+    assert!((weather.latitude_deg.unwrap() - summary.latitude_deg).abs() < 0.005);
+    assert!((weather.mean_dry_bulb_c.unwrap() - summary.mean_dry_bulb_c).abs() < 0.005);
+    let settings = record.settings.expect("recorded settings");
+    assert_eq!(u64::from(settings.warmup_days), law["settings"]["warmupDays"].as_u64().unwrap());
+    assert_eq!(run_record(&synthetic.1).weather.map(|weather| (weather.source, weather.hours)), Some((EnergyWeatherSource::SyntheticTestClimate, None)));
+    assert_eq!(run_record(&warm.1).weather.map(|weather| weather.source), Some(EnergyWeatherSource::Linked));
+}
+
+#[test]
+fn design_conditions_select_their_engine_environment_and_differ() {
+    let law = weather_law();
+    let uri = |index: usize| law["builtIn"][index]["uri"].as_str().unwrap().to_string();
+    let heating = settle(document_run(Some(&uri(2)), None).expect("heating design run"));
+    let cooling = settle(document_run(Some(&uri(3)), None).expect("cooling design run"));
+    assert!(counter_value(&heating.1, EnergySimulationRunCounter::HeatingWh) > counter_value(&cooling.1, EnergySimulationRunCounter::HeatingWh));
+}
+
+#[test]
+fn an_unreadable_linked_file_settles_with_its_own_reason() {
+    let law = weather_law();
+    let (settled, progress) = settle(document_run(law["linked"]["uri"].as_str(), Some(b"not a snapshot pack".to_vec())).expect("linked run"));
+    assert_eq!(settled, Stepped::Fault);
+    assert!(progress.steps.original_steps().iter().any(|step| step.reason == EnergySimulationRunReason::WeatherUnreadable.code()));
+}
+
+#[test]
+fn only_a_final_result_can_be_outdated() {
+    let settings = EnergyRunSettings { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 1 };
+    let record = EnergyRunRecord { weather: None, settings: Some(settings) };
+    let changed = EnergyRunSettings { warmup_days: 2, ..settings };
+    assert!(!results_staleness(ToolRunState::Finalized, [1; 32], Some([1; 32]), &record, settings).outdated());
+    assert_eq!(results_staleness(ToolRunState::Finalized, [1; 32], Some([2; 32]), &record, settings), EnergyResultsStaleness { document: true, settings: false });
+    assert_eq!(results_staleness(ToolRunState::Complete, [1; 32], Some([1; 32]), &record, changed), EnergyResultsStaleness { document: false, settings: true });
+    assert!(!results_staleness(ToolRunState::Running, [1; 32], Some([2; 32]), &record, changed).outdated());
+    assert!(!results_staleness(ToolRunState::Aborted, [1; 32], Some([2; 32]), &record, changed).outdated());
+}
+//#endregion 🌦️WeatherSources

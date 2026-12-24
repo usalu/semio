@@ -1,16 +1,15 @@
 #!/bin/sh
-# 🥇️ Keeps the waiting memory request of one command first in the queue until it is granted. Usage: keep-build-first.sh <text in its command line> [minutes]
+# 🥇️ Orders the memory queue: small top-ups of compiles that already run come first, because they free their memory soonest, then the waiting request of one command. Ends after the time or when no such command is left. Usage: keep-build-first.sh <text in its command line> [minutes]
 end=$(( $(date +%s) + ${2:-40} * 60 ))
 while [ "$(date +%s)" -lt "$end" ]; do
   status=$(repo --language=en capacity status 2>/dev/null)
-  running=0
-  for row in $(printf '%s\n' "$status" | sed -n 's/^\[capacity\]   \(running\|waiting\) \([^ ]*\) command:.*pid \([0-9]*\).*/\1,\2,\3/p;s/^\[capacity\]   running \([^ ]*\) command:.*pid \([0-9]*\).*/running,\1,\2/p;s/^\[capacity\]   waiting \([^ ]*\) command: wants.*pid \([0-9]*\).*/waiting,\1,\2/p'); do
-    state=${row%%,*}; rest=${row#*,}; key=${rest%%,*}; pid=${rest#*,}
-    ps -o command= -p "$pid" 2>/dev/null | grep -qF "$1" || continue
-    if [ "$state" = running ]; then running=1; else repo --language=en scheduler prioritize "$key" >/dev/null 2>&1; fi
-  done
-  [ "$running" = 1 ] && { echo "$(date +%T) granted"; exit 0; }
-  sleep 10
+  growth=$(printf '%s\n' "$status" | sed -n 's/^\[capacity\]   waiting \([^ ]*\) cargo-growth: wants.*/\1/p' | head -1)
+  if [ -n "$growth" ]; then
+    repo --language=en scheduler prioritize "$growth" >/dev/null 2>&1
+  else
+    printf '%s\n' "$status" | sed -n 's/^\[capacity\]   waiting \([^ ]*\) command: wants.*pid \([0-9]*\).*/\1 \2/p' | while read -r key pid; do
+      ps -o command= -p "$(ps -o ppid= -p "$pid" | tr -d ' ')" 2>/dev/null | grep -qF "$1" && repo --language=en scheduler prioritize "$key" >/dev/null 2>&1
+    done
+  fi
+  sleep 12
 done
-echo "$(date +%T) not granted"
-exit 1

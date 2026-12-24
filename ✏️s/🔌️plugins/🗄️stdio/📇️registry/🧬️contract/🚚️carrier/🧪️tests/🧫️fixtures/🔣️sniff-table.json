@@ -1,0 +1,275 @@
+[
+ {
+  "file": "📼️avi/🏅️standards/🔖️1.0/🪆️subsets/🎛️hdrl/📚️examples/🎬️demo/🖼️assets/🎬️.avi",
+  "carrier": "binary",
+  "kind": "s.stdio.avi",
+  "standard": "1.0",
+  "confidence": "high"
+ },
+ {
+  "file": "💬️bcf/🏅️standards/🔖️2.1/🪆️subsets/🖊️markup/📚️examples/🎬️demo/🖼️assets/🧪️example/💬️.bcf",
+  "carrier": "binary",
+  "kind": "s.stdio.bcf",
+  "standard": "2.1",
+  "confidence": "high"
+ },
+ {
+  "file": "💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/💾️.bin",
+  "carrier": "binary",
+  "kind": "s.stdio.binary",
+  "standard": "raw",
+  "confidence": "low"
+ },
+ {
+  "file": "🪟️bmp/🏅️standards/🔖️v3/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/🖼️.bmp",
+  "carrier": "binary",
+  "kind": "s.stdio.bmp",
+  "standard": "v3",
+  "confidence": "high"
+ },
+ {
+  "file": "📊️csv/🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/📊️.csv",
+  "carrier": "text",
+  "kind": "s.stdio.csv",
+  "standard": "rfc4180",
+  "confidence": "low"
+ },
+ {
+  "file": "🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/🗜️.zz",
+  "carrier": "binary",
+  "kind": "s.stdio.deflate",
+  "standard": "rfc1950",
+  "confidence": "medium"
+ },
+ {
+  "file": "📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/📜️example.docx",
+  "carrier": "binary",
+  "kind": "s.stdio.docx",
+  "standard": "ecma-376",
+  "confidence": "high"
+ },
+ {
+  "file": "🖊️dwg/🏅️standards/4️⃣ac1018/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/🖊️.dwg",
+  "carrier": "binary",
+  "kind": "s.stdio.dwg",
+  "standard": "ac1024",
+  "confidence": "high"
+ },
+ {
+  "file": "🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/📚️examples/🎬️demo/🖼️assets/🧪️example/🖊️.dxf",
+  "carrier": "text",
+  "kind": "s.stdio.dxf",
+  "standard": "r12",
+  "confidence": "high"
+ },
+ {
+  "file": "🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🖼️assets/🎬️demo/🧪️example/🌦️.epw",
+  "carrier": "text",
+  "kind": "s.stdio.epw",
+  "standard": "energyplus",
+  "confidence": "high"
+ },
+ {
+  "file": "🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⏸️no-mutation/⬅️before.gif",
+  "carrier": "binary",
+  "kind": "s.stdio.gif",
+  "standard": "87a",
+  "confidence": "high"
+ },
+ {
+  "file": "🎞️gif/🏅️standards/9️⃣89a/🪆️subsets/🎛️graphic-control/🖼️assets/💃️dancing/🧪️dancing/🖼️.gif",
+  "carrier": "binary",
+  "kind": "s.stdio.gif",
+  "standard": "89a",
+  "confidence": "high"
+ },
+ {
+  "file": "🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/🎬️demo/🖼️assets/🔺️example/🧊️.gltf",
+  "carrier": "text",
+  "kind": "s.stdio.gltf",
+  "standard": "2.0",
+  "confidence": "high"
+ },
+ {
+  "file": "🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧪️tests/box.glb",
+  "carrier": "binary",
+  "kind": "s.stdio.gltf",
+  "standard": "2.0",
+  "confidence": "high"
+ },
+ {
+  "file": "🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/🌐️.html",
+  "carrier": "text",
+  "kind": "s.stdio.html",
+  "standard": "5",
+  "confidence": "high"
+ },
+ {
+  "file": "🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/🏗️.ifc",
+  "carrier": "text",
+  "kind": "s.stdio.ifc",
+  "standard": "4",
+  "confidence": "high"
+ },
+ {
+  "file": "🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🧪️example/🏗️.ifc",
+  "carrier": "text",
+  "kind": "s.stdio.ifc",
+  "standard": "2x3",
+  "confidence": "high"
+ },
+ {
+  "file": "📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/📚️examples/🎬️demo/🖼️assets/🖼️.jpg",
+  "carrier": "binary",
+  "kind": "s.stdio.jpg",
+  "standard": "jfif-1.01",
+  "confidence": "high"
+ },
+ {
+  "file": "🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🧪️example/🔣️.json",
+  "carrier": "text",
+  "kind": "s.stdio.json",
+  "standard": "rfc8259",
+  "confidence": "high"
+ },
+ {
+  "file": "☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/📚️examples/🎬️demo/🖼️assets/🧊️.las",
+  "carrier": "binary",
+  "kind": "s.stdio.las",
+  "standard": "1.0",
+  "confidence": "high"
+ },
+ {
+  "file": "📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/📝️.md",
+  "carrier": "text",
+  "kind": "s.stdio.md",
+  "standard": "commonmark",
+  "confidence": "medium"
+ },
+ {
+  "file": "🎵️mp3/🏅️standards/🔖️mpeg1-layer3/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🔊️.mp3",
+  "carrier": "binary",
+  "kind": "s.stdio.mp3",
+  "standard": "mpeg1-layer3",
+  "confidence": "high"
+ },
+ {
+  "file": "🎥️mp4/🏅️standards/🔖️isobmff/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🎬️.mp4",
+  "carrier": "binary",
+  "kind": "s.stdio.mp4",
+  "standard": "isobmff",
+  "confidence": "high"
+ },
+ {
+  "file": "🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/🎨️material/🧪️tests/🧫️fixtures/🧪️pattern-sphere/🧊️.obj",
+  "carrier": "text",
+  "kind": "s.stdio.obj",
+  "standard": "3.0",
+  "confidence": "high"
+ },
+ {
+  "file": "📖️pdf/🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🎬️demo.pdf",
+  "carrier": "binary",
+  "kind": "s.stdio.pdf",
+  "standard": "1.4",
+  "confidence": "high"
+ },
+ {
+  "file": "📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🎬️demo.pdf",
+  "carrier": "binary",
+  "kind": "s.stdio.pdf",
+  "standard": "1.7",
+  "confidence": "high"
+ },
+ {
+  "file": "🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧊️.ply",
+  "carrier": "binary",
+  "kind": "s.stdio.ply",
+  "standard": "1.0",
+  "confidence": "high"
+ },
+ {
+  "file": "📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🖼️.png",
+  "carrier": "binary",
+  "kind": "s.stdio.png",
+  "standard": "1.2",
+  "confidence": "high"
+ },
+ {
+  "file": "📽️pptx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📽️.pptx",
+  "carrier": "binary",
+  "kind": "s.stdio.pptx",
+  "standard": "ecma-376",
+  "confidence": "high"
+ },
+ {
+  "file": "📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/📐️.step",
+  "carrier": "text",
+  "kind": "s.stdio.step",
+  "standard": "ap214",
+  "confidence": "high"
+ },
+ {
+  "file": "🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🧊️.stl",
+  "carrier": "text",
+  "kind": "s.stdio.stl",
+  "standard": "ascii",
+  "confidence": "high"
+ },
+ {
+  "file": "🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🎨️example.svg",
+  "carrier": "text",
+  "kind": "s.stdio.svg",
+  "standard": "1.1",
+  "confidence": "high"
+ },
+ {
+  "file": "🖼️tiff/🏅️standards/🔖️6.0/🪆️subsets/🧾️document/📚️examples/🎬️demo/🖼️assets/🧪️example/🖼️.tiff",
+  "carrier": "binary",
+  "kind": "s.stdio.tiff",
+  "standard": "6.0",
+  "confidence": "high"
+ },
+ {
+  "file": "📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/📊️.tsv",
+  "carrier": "text",
+  "kind": "s.stdio.tsv",
+  "standard": "iana",
+  "confidence": "low"
+ },
+ {
+  "file": "🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🔤️.txt",
+  "carrier": "text",
+  "kind": "s.stdio.txt",
+  "standard": "utf-8",
+  "confidence": "low"
+ },
+ {
+  "file": "🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🎧️example/🔊️.wav",
+  "carrier": "binary",
+  "kind": "s.stdio.wav",
+  "standard": "riff-pcm",
+  "confidence": "high"
+ },
+ {
+  "file": "📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/📕️example.xlsx",
+  "carrier": "binary",
+  "kind": "s.stdio.xlsx",
+  "standard": "ecma-376",
+  "confidence": "high"
+ },
+ {
+  "file": "📰️xml/🏅️standards/🔖️1.0/🪆️subsets/✅️valid/📚️examples/🎬️demo/🖼️assets/🏷️.xml",
+  "carrier": "text",
+  "kind": "s.stdio.xml",
+  "standard": "1.0",
+  "confidence": "high"
+ },
+ {
+  "file": "🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/📚️examples/🎬️demo/🖼️assets/🗜️.zip",
+  "carrier": "binary",
+  "kind": "s.stdio.zip",
+  "standard": "2.0",
+  "confidence": "high"
+ }
+]

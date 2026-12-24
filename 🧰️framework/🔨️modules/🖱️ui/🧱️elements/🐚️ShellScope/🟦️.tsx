@@ -241,8 +241,12 @@ export function useIsActiveShellRoot(rootRef: { readonly current: HTMLElement | 
  * Replaces the old pattern of an unconditional `window`/`document` keydown listener per shell, under
  * which every mounted shell fired its bound action (and could `preventDefault()` out from under another
  * shell) for every keystroke on the page regardless of which shell the user was actually using.
+ * `typing` is for a handler that takes the printable keys nobody claimed: it listens on `window`, behind every shortcut on
+ * `document`, whichever of them registered last. On the same target the order is the registration order, which each render
+ * can change, so a tool key both armed its tool and was typed into the entry field.
+ * `reserved` is for the few document shortcuts that must beat the browser and every field: it listens in the capture phase.
  */
-export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, deps: readonly unknown[]): void {
+export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, deps: readonly unknown[], stage: "shortcut" | "typing" | "reserved" = "shortcut"): void {
   const handlerRef = React.useRef(handler);
   handlerRef.current = handler;
   const root = rootRef.current;
@@ -255,9 +259,11 @@ export function useShellKeydown(rootRef: { readonly current: HTMLElement | null 
       if (!withinThisRoot && activeShellRoot() !== root) return;
       handlerRef.current(event);
     };
-    document.addEventListener("keydown", onKeyDown);
+    const listening = stage === "shortcut" ? document : window;
+    const capture = stage === "reserved";
+    listening.addEventListener("keydown", onKeyDown as EventListener, capture);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      listening.removeEventListener("keydown", onKeyDown as EventListener, capture);
       unregister();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the caller's own dependency list, spread intentionally

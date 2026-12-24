@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sys
+from collections import OrderedDict
 
 
 def digest(text):
@@ -97,6 +98,23 @@ def judge(scenario):
     return result
 
 
+def remember(case):
+    kept, hashed = OrderedDict(), 0
+    gone = set()
+    for at, path in enumerate(case["asks"]):
+        gone |= {name for index, name in case["removed"] if index == at}
+        if path in gone:
+            kept.pop(path, None)
+            continue
+        if path not in kept:
+            hashed += 1
+        kept[path] = True
+        kept.move_to_end(path)
+        while len(kept) > case["rows"]:
+            kept.popitem(last=False)
+    return {"hashed": hashed, "kept": list(kept)}
+
+
 if __name__ == "__main__":
     document = json.load(sys.stdin)
-    json.dump([judge(scenario) for scenario in document["scenarios"]], sys.stdout)
+    json.dump([remember(case) for case in document["memo"]] if "scenarios" not in document else [judge(scenario) for scenario in document["scenarios"]], sys.stdout)

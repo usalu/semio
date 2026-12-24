@@ -2,10 +2,8 @@
 //! reach the host nodes.
 
 use super::*;
-use crate::scene::canvas_layers::{display_list_to_host_layers, CanvasChrome};
 use crate::scene::layout_engine_and_views::build_interactive_display_list;
 use semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document;
-use semio_s_artifact_layout_layout_model::LayoutDropPreviewState;
 
 fn card_document(kind: &str, content: &str) -> LayoutSnapshot {
     let mut doc = default_document();
@@ -14,15 +12,20 @@ fn card_document(kind: &str, content: &str) -> LayoutSnapshot {
     doc
 }
 
-fn layers_of(card: &DisplayCard) {
-    super::layers(card);
+/// 🖼️ The nodes of `card` as the retained render work paints them once its job is done.
+fn nodes_of(card: &DisplayCard) -> Vec<serde_json::Value> {
+    let mut view = advance(card);
+    while !view.status.done() {
+        view = advance(card);
+    }
+    view_layers(card, &view).iter().map(|node| serde_json::from_str(node).expect("canvas node")).collect()
 }
 
 fn layers(doc: &LayoutSnapshot) -> Vec<serde_json::Value> {
     let page = &doc.pages[0];
     let list = build_interactive_display_list(doc, page, &page.id, &[], None, false, 0.0, 0.0, 1.0, None);
     assert_eq!(list.cards.len(), 1);
-    display_list_to_host_layers(&list, false, CanvasChrome::default(), &LayoutDropPreviewState::default())
+    nodes_of(&list.cards[0])
 }
 
 #[test]
@@ -101,7 +104,7 @@ fn cards_of_one_link_share_one_copy_of_its_data_across_renders() {
 fn a_damaged_data_url_is_reported_as_broken_not_as_unlinked() {
     for url in ["data:image/png;base64,%%%%", "data:image/png,plain"] {
         let card = display_cards(&image_document(url, 1)).remove(0);
-        layers_of(&card);
+        nodes_of(&card);
         let issues = shared(|host| host.findings(&card.kind, &card.content, card.asset_hash, [card.bounds[2], card.bounds[3]])).expect("findings");
         assert_eq!(issues.iter().map(|issue| issue.code).collect::<Vec<_>>(), ["card.asset-broken"], "{url}");
     }

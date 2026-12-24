@@ -4,24 +4,22 @@
 
 #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
 
-use semio_os_infinite_world_model::{quarantine_world_owner, World3dBuildContext, World3dMeshAsset, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_DYNAMIC_MESH_CAPACITY, WORLD_INTERACTION_INTENT_CAPACITY, world_reference_width, world_scene_raster_pool, WorldCancelReason, WorldCatalogueDropPreviewRecord, WorldDrawRebuildStep, WorldDynamicEntry, WorldDynamicFault, WorldDynamicRejected, WorldEnvironmentRecord, WorldFlatAction, WorldFlatActionKind, WorldInteractionIntent, WorldInteractionIntentQueue, WorldInteractionObjectKind, WorldInteractionPhase, WorldInteractionPlan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldOpaqueOwner, WorldSceneRaster, WorldSessionState};
+use semio_os_infinite_world_model::{quarantine_world_owner, World3dBuildContext, World3dMeshAsset, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_DYNAMIC_MESH_CAPACITY, WORLD_INTERACTION_INTENT_CAPACITY, world_reference_width, world_scene_raster_pool, WorldCancelReason, WorldDrawRebuildStep, WorldDynamicEntry, WorldDynamicFault, WorldDynamicRejected, WorldFlatAction, WorldFlatActionKind, WorldInteractionIntent, WorldInteractionIntentQueue, WorldInteractionObjectKind, WorldInteractionPhase, WorldInteractionPlan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldOpaqueOwner, WorldSceneRaster, WorldSessionState};
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_model::world_test_mesh_query;
-use semio_os_infinite_world_components::World3dRelocatePlane;
-use semio_os_infinite_world_cursors::{plan_world3d_engagement_pointer, publish_world3d_engagement_pointer, world3d_axis_plane_pick, world3d_ground_plane_pick};
-use semio_os_infinite_world_components::{GumballHandle, pick_targets_instance, TerrainTileMeshPayload, world3d_transform_gumball_is_active, World3dRelocateSession, world_component_preview_target, world_mesh_component_id, WorldCameraState, WorldCameraSync, WorldGumballState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState};
+use semio_os_infinite_world_cursors::{world_tool_pick_silences, WorldToolPress, publish_world3d_tool_pick, plan_world3d_engagement_pointer, publish_world3d_engagement_pointer, world3d_ground_plane_pick};
+use semio_os_infinite_world_components::{GumballHandle, pick_targets_instance, TerrainTileMeshPayload, world3d_transform_gumball_is_active, world_component_preview_target, world_mesh_component_id, WorldCameraState, WorldCameraSync, WorldGumballState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState};
 use semio_os_infinite_world_cursors::{selection_method_wire_str, CLICK_DRAG_THRESHOLD_PX, instance_interaction_granularity_id, instance_interaction_id, live_world3d_mesh_version, PICK_EDGE_SCREEN_PX, PICK_VERTEX_SCREEN_PX, pointer_in_pick_rect, render_pick_viewport, resolved_domain_id, WORLD_INTERACTION_DOMAIN_ID, WORLD_ITEM_GRANULARITY_ID, WORLD_ITEM_PATH_DELIMITER, world_merge_mode, world_pick_rect, world_hover_action_string_bytes, world_write_interaction_target, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldComponentPickPurpose, WorldGumballCommitJob, WorldGumballGesture, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldInteractionText, WorldMarqueeGesture, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldObjectPickPurpose, WorldRayPickCursor, WorldRayPickPurpose};
-use semio_os_infinite_world_scene::{begin_world_terrain_pending, decode_reference_image_bytes, DecodedReferenceImage, environment_scene_material, mesh_id_from_url, parse_color, publish_world3d_inline_asset, publish_world3d_mesh_lease, reserve_terrain_tile_fetch, retire_world_mesh, step_world3d_terrain_retirement, terrain_family_visible, terrain_tile_mesh_key, TerrainTileDraw, TerrainVisibleTileRow, world3d_reference_url_is_current, WorldAssetsState, WorldTerrainMeshProgress, WorldTerrainMeshPublicationStep, WorldTerrainMeshStep, WorldTerrainState};
+use semio_os_infinite_world_scene::{begin_world_terrain_pending, decode_reference_image_bytes, DecodedReferenceImage, parse_color, publish_world3d_inline_asset, publish_world3d_mesh_lease, reserve_terrain_tile_fetch, retire_world_mesh, step_world3d_terrain_retirement, terrain_family_visible, terrain_tile_mesh_key, TerrainTileDraw, TerrainVisibleTileRow, world3d_reference_url_is_current, TerrainMeasureState, TerrainOverlayAction, WorldAssetsState, WorldTerrainMeshProgress, WorldTerrainMeshPublicationStep, WorldTerrainMeshStep, WorldTerrainState};
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 use semio_os_infinite_world_scene::WORLD_REFERENCE_TEXTURE_BYTES;
-use semio_os_infinite_world_bridge::{advance_world3d_view_revision, classify_world_navigation_gestures, component_mode_active, DecodedMeshPaintImage, gumball_preview_in_place, mesh_face_id, reference_image_aspect, retain_world_blocked_owner, scene_mesh_awaits_its_asset, selection_centroid, world3d_camera_zoom, WORLD_NAVIGATION_GESTURE_IDS, world_navigation_snapshot, WorldInteractionActive, WorldInteractionRegistryBuildCursor, WorldRetirementState};
+use semio_os_infinite_world_bridge::{advance_world3d_view_revision, srgb_byte_to_linear, classify_world_navigation_gestures, component_mode_active, DecodedMeshPaintImage, gumball_preview_in_place, mesh_face_id, reference_image_aspect, retain_world_blocked_owner, selection_centroid, world3d_camera_zoom, WORLD_NAVIGATION_GESTURE_IDS, world_navigation_snapshot, WorldInteractionActive, WorldInteractionRegistryBuildCursor, WorldRetirementState, append_terrain_overlay_lines, pick_terrain_position_marker, plan_world3d_relocate, world3d_begin_relocate_drag, world3d_end_relocate_drag, world3d_relocate_active, world3d_relocate_mode, world3d_update_relocate_drag};
 #[cfg(any(test, feature = "testkit"))]
-use semio_os_infinite_world_bridge::{apply_gumball_preview, pointer_drag_distance, reset_gumball_preview};
+use semio_os_infinite_world_bridge::{apply_gumball_preview, pointer_drag_distance, reset_gumball_preview, object_world_position};
 use semio_ui_declaration::layout::ActionDescriptor;
 use ui_scene::math::{axis_rotate_angle, Camera3d, gumball_eye, gumball_project_ray_onto_axis, Instance3d, interpolate_mesh_uv, LineVertex3d, marquee_is_crossing_from_path, Mat4, Mesh3dField, Mesh3dLease, ray_aabb_slab, ray_plane_point, SceneDraw3d, Vec3};
 use semio_ui_wgpu_input::{HitKind, HitTarget, PointerModifiers};
 use semio_ui_theme::geometry::Rect;
-use semio_ui_theme::Rgba;
 use semio_ui_raster_owner::{SceneRasterBegin, SceneRasterDescriptor, SceneRasterLease, SceneRasterProfile, SceneRasterWriteMode};
 use semio_ui_declaration::ui::{UiComponentSceneNode, World3dSnapshotFault};
 use semio_framework::{GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, MergeMode, SelectionMethod, SelectionMode, SelectionSpec};
@@ -29,7 +27,6 @@ use std::collections::{HashMap, HashSet};
 use semio_ui_locale::LocalizedLabel;
 use std::sync::Mutex;
 use semio_framework_value::RetainedCloneGrant;
-#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))] use ui_scene::math::{SceneAuthoredMaterial3d, SceneLighting3d, SceneMaterialAlpha3d};
 #[cfg(any(test, feature = "testkit"))] use semio_ui_draw_contract::gizmo;
 #[cfg(any(test, feature = "testkit"))] use ui_scene::math::{ray_pick_instance, ray_pick_mesh_detail, screen_select_components, screen_select_instances};
 use serde_json::json;
@@ -390,7 +387,7 @@ pub fn world3d_gumball_key(authority_state: &mut WorldAuthorityState, key: &str,
         "Enter" => {
             gesture.keyed_release = true;
             let [x, y] = gesture.pointer;
-            let release = WorldInteractionIntent { phase: WorldInteractionPhase::PointerButton, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false };
+            let release = WorldInteractionIntent { phase: WorldInteractionPhase::PointerButton, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false, contact: Default::default() };
             enqueue_world3d_events(authority_state, [release]).is_ok()
         }
         _ => gesture.lock_key(key, shift),
@@ -411,7 +408,7 @@ pub fn world3d_keyboard_navigation(key: &str, shift: bool, x: f32, y: f32) -> Op
         "-" => return Some(WorldInteractionIntent::wheel(x, y, -200.0, &quiet)),
         _ => return None,
     };
-    Some(WorldInteractionIntent { phase: WorldInteractionPhase::PointerMove, generation: 0, x, y, dx, dy, delta: 0.0, button: 2, down: true, shift: false, ctrl: false, alt: !shift, meta: false })
+    Some(WorldInteractionIntent { phase: WorldInteractionPhase::PointerMove, generation: 0, x, y, dx, dy, delta: 0.0, button: 2, down: true, shift: false, ctrl: false, alt: !shift, meta: false, contact: Default::default() })
 }
 
 /// 💬️ The readout of this surface's running gumball drag, `None` outside one.
@@ -455,7 +452,8 @@ pub fn world3d_interaction_front_generation(camera_state: &WorldCameraState, aut
         return Some(intent.generation);
     }
     let settle_owed = !authority.closing && (camera_state.camera_sync.owed || (camera_state.camera_sync.hover_owed && camera_state.camera_sync.at.is_some()));
-    (authority.active.is_some() || settle_owed).then(|| authority.next_generation.wrapping_sub(1))
+    let hover_owed = !authority.closing && authority.tool_hover.is_some();
+    (authority.active.is_some() || settle_owed || hover_owed).then(|| authority.next_generation.wrapping_sub(1))
 }
 
 pub fn begin_world3d_interaction_close(authority_state: &mut WorldAuthorityState) {
@@ -487,6 +485,7 @@ pub fn close_world3d_interaction_step(authority_state: &mut WorldAuthorityState,
             WorldInteractionActive::GumballPick { cursor, .. } => cursor.close_step(),
             WorldInteractionActive::GumballCommit { job, .. } => job.close_step(input),
             WorldInteractionActive::BrushCommit { job, .. } => job.close_step(input),
+            WorldInteractionActive::ToolPick { .. } => true,
         };
         context.consume_fuel(1);
         if complete {
@@ -554,6 +553,9 @@ use authority_core::*;
 #[path = "📜️plan-and-publish/🦀️.rs"]
 mod plan_and_publish;
 pub use plan_and_publish::*;
+
+#[path = "🎯️tool-pick/🦀️.rs"]
+mod tool_pick;
 
 #[path = "🧲️handle-drag/🦀️.rs"]
 mod handle_drag;

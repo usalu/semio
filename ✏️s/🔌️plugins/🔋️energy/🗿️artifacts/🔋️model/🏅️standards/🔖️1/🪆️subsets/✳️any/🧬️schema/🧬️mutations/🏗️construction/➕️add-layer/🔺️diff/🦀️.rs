@@ -10,7 +10,7 @@ pub fn diff(payload: &super::AddConstructionLayer, base: &EnergyModelSnapshot) -
     let Some(existing) = base.model.constructions.iter().find(|item| item.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Construction {} does not exist.", payload.id.0), [payload.id.0.to_string()]);
     };
-    if !base.model.materials.iter().any(|material| material.id == payload.material_id) {
+    if !crate::construction_layer_exists(base, payload.material_id) {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Material {} does not exist.", payload.material_id.0), [payload.material_id.0.to_string()]);
     }
     if payload.index as usize > existing.layer_material_ids.len() {

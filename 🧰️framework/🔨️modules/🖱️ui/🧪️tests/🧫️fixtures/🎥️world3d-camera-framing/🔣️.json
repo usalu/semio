@@ -289,7 +289,7 @@
         2.75025,
         1.5625625
       ],
-      "zoom": 7.7595,
+      "zoom": 56.06766939587626,
       "distance": 10.086422076517433
     },
     "orthographicTopAfterRawContent": {
@@ -314,7 +314,8 @@
     "newRevisionOrCameraSeed": "reframes",
     "residentGenerationWake": "owed-until-measured",
     "initialProjectionTemplate": "applied-before-fit",
-    "parallelAutoFitAspect": "camera-aspect-or-one"
+    "parallelAutoFitAspect": "camera-aspect-or-one",
+    "parallelAutoFitZoom": "viewport-when-camera-is-preserved"
   },
   "framePolicies": {
     "delivered": "preserveCamera",

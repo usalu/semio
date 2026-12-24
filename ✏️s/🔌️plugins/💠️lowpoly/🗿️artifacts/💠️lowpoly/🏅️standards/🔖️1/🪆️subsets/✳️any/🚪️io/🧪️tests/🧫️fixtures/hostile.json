@@ -1,0 +1,46 @@
+{
+  "nonFinite": [
+    [
+      "nan.obj",
+      "v 0 0 0\nv 1 0 0\nv 0 1 NaN\nf 1 2 3\n"
+    ],
+    [
+      "uv.obj",
+      "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt inf 1\nf 1/1 2/2 3/3\n"
+    ],
+    [
+      "normal.obj",
+      "v 0 0 0\nv 1 0 0\nv 0 1 0\nvn nan 0 1\nf 1//1 2//1 3//1\n"
+    ],
+    [
+      "nan.ply",
+      "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 nan 0\n3 0 1 2\n"
+    ]
+  ],
+  "unreadable": [
+    [
+      "index.obj",
+      "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n"
+    ],
+    [
+      "index.ply",
+      "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 1 0\n3 0 1 7\n"
+    ],
+    [
+      "rows.ply",
+      "ply\nformat ascii 1.0\nelement vertex 4000000000\nend_header\n"
+    ],
+    [
+      "list.ply",
+      "ply\nformat ascii 1.0\nelement vertex 1\nproperty list uint int vertex_indices\nend_header\n4294967295 0\n"
+    ],
+    [
+      "buffer.gltf",
+      "{\"asset\":{\"version\":\"2.0\"},\"accessors\":[{\"componentType\":5126,\"count\":3,\"type\":\"VEC3\",\"bufferView\":0}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0}}]}],\"nodes\":[{\"mesh\":0}],\"scenes\":[{\"nodes\":[0]}]}"
+    ],
+    [
+      "stride.gltf",
+      "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":36,\"uri\":\"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}],\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36,\"byteStride\":9007199254740991}],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0}}]}],\"nodes\":[{\"mesh\":0}],\"scenes\":[{\"nodes\":[0]}]}"
+    ]
+  ]
+}

@@ -7,6 +7,12 @@ use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::D
 use semio_s_artifact_cad_cad_testing::{sample_model_child, sample_reference, sample_scene};
 use protocol::{ColdMutation, Mutation};
 
+/// 🗒️ One aligned dimension between two free points.
+fn sample_annotation(id: &str) -> semio_s_artifact_cad_cad_model::snapshot::CadAnnotation {
+    let anchor = |point: [f64; 3]| semio_s_artifact_cad_cad_model::snapshot::CadAnnotationAnchor { object_id: String::new(), fraction: [0.0; 3], point };
+    semio_s_artifact_cad_cad_model::snapshot::CadAnnotation { id: id.into(), model_definition_id: "spatial.shape".into(), kind: "aligned".into(), anchors: vec![anchor([0.0; 3]), anchor([3.0, 4.0, 0.0])], offset: [0.0, 0.3, 0.0], axis: [0.0; 3], text: String::new(), layer: String::new() }
+}
+
 /// ⚖️ One value per `CadMutation` variant — the closed set every wire law below iterates.
 pub fn every_mutation() -> Vec<CadMutation> {
     let sample = sample_model_child("fresh-model-1");
@@ -23,6 +29,19 @@ pub fn every_mutation() -> Vec<CadMutation> {
         CadMutation::DeleteDrawing(DeleteDrawing { child_id: "drawing-fresh".into() }),
         CadMutation::CreateBrep(semio_s_artifact_cad_cad_mut_documents::create_brep::CreateBrep { child_id: "brep-fresh".into(), target: semio_framework_artifact_reference::ArtifactRef { artifact_id: "topology-fresh".into(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "brep".into() } }, index: 0 }),
         CadMutation::DeleteBrep(semio_s_artifact_cad_cad_mut_documents::delete_brep::DeleteBrep { child_id: "brep-fresh".into() }),
+        CadMutation::CreateAnnotation(semio_s_artifact_cad_cad_mut_documents::create_annotation::CreateAnnotation { annotation: sample_annotation("annotation-fresh"), index: None }),
+        CadMutation::ReplaceAnnotation(semio_s_artifact_cad_cad_mut_documents::replace_annotation::ReplaceAnnotation { annotation: sample_annotation("annotation-fresh") }),
+        CadMutation::DeleteAnnotation(semio_s_artifact_cad_cad_mut_documents::delete_annotation::DeleteAnnotation { annotation_id: "annotation-fresh".into() }),
+        CadMutation::CreateConstructionPlane(semio_s_artifact_cad_cad_mut_documents::create_construction_plane::CreateConstructionPlane { plane: semio_s_artifact_cad_cad_model::snapshot::CadConstructionPlane { id: "plane-fresh".into(), label: "P1".into(), origin: [0.0, 0.0, 3.0], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0], layer: String::new() }, index: None }),
+        CadMutation::DeleteConstructionPlane(semio_s_artifact_cad_cad_mut_documents::delete_construction_plane::DeleteConstructionPlane { plane_id: "plane-fresh".into() }),
+        CadMutation::CreateLayer(semio_s_artifact_cad_cad_mut_layers::create_layer::CreateLayer { layer: semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: "layer-fresh".into(), name: "Walls".into(), color: None, material: None, hidden: false, locked: false }, index: None }),
+        CadMutation::DeleteLayer(semio_s_artifact_cad_cad_mut_layers::delete_layer::DeleteLayer { layer_id: "layer-fresh".into() }),
+        CadMutation::RenameLayer(semio_s_artifact_cad_cad_mut_layers::rename_layer::RenameLayer { layer_id: "layer-fresh".into(), new_name: "Columns".into() }),
+        CadMutation::ReorderLayer(semio_s_artifact_cad_cad_mut_layers::reorder_layer::ReorderLayer { layer_id: "layer-fresh".into(), new_index: 0 }),
+        CadMutation::ChangeLayerHidden(semio_s_artifact_cad_cad_mut_layers::change_layer_hidden::ChangeLayerHidden { layer_id: "layer-fresh".into(), new_hidden: true }),
+        CadMutation::ChangeLayerLocked(semio_s_artifact_cad_cad_mut_layers::change_layer_locked::ChangeLayerLocked { layer_id: "layer-fresh".into(), new_locked: true }),
+        CadMutation::ChangeLayerColor(semio_s_artifact_cad_cad_mut_layers::change_layer_color::ChangeLayerColor { layer_id: "layer-fresh".into(), new_color: Some("#aa0000".into()) }),
+        CadMutation::ChangeLayerMaterial(semio_s_artifact_cad_cad_mut_layers::change_layer_material::ChangeLayerMaterial { layer_id: "layer-fresh".into(), new_material: Some("concrete".into()) }),
         CadMutation::CreateNode(CreateNode { node: semio_s_artifact_cad_cad_model::snapshot::CadNode { id: "node-fresh".into(), label: "Root".into(), kind: "group".into() } , index: None }),
         CadMutation::DeleteNode(DeleteNode { node_id: "node-1".into() }),
         CadMutation::RenameNode(RenameNode { node_id: "node-1".into(), new_label: "Renamed".into() }),

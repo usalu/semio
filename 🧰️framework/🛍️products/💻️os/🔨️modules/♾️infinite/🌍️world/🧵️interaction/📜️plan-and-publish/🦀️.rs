@@ -31,7 +31,7 @@ pub fn world3d_hover_clear_is_owed(selection_state: &WorldSelectionState, author
     match queued {
         Some(WorldInteractionPhase::PointerLeave) => false,
         Some(WorldInteractionPhase::PointerMove) => true,
-        _ => selection_state.local_instance_hover || world3d_hover_is_published(selection_state),
+        _ => selection_state.local_instance_hover || selection_state.tool_pick.hover.is_some() || authority.tool_hover.is_some() || world3d_hover_is_published(selection_state),
     }
 }
 
@@ -132,7 +132,7 @@ pub fn plan_world3d_wheel(session_state: &WorldSessionState, camera_state: &Worl
  * (component mode and the brush/vertex utilities own their own press verbs) and for a point this
  * surface no longer covers, which retires the press as before. */
 pub(super) fn plan_world3d_non_primary_press_pick(session_state: &WorldSessionState, camera_state: &WorldCameraState, selection_state: &WorldSelectionState, generation: u64, intent: &WorldInteractionIntent) -> Option<WorldInteractionActive> {
-    if session_state.active_utility != "select" || component_mode_active(selection_state) || selection_state.granularity == "vertex" {
+    if selection_state.tool_pick.request.is_some() || session_state.active_utility != "select" || component_mode_active(selection_state) || selection_state.granularity == "vertex" {
         return None;
     }
     WorldRayPickCursor::new(session_state, camera_state, generation, WorldRayPickPurpose::Instance, intent.x, intent.y).map(|mut cursor| {
@@ -449,6 +449,11 @@ pub fn publish_world3d_plan_step(
                 return Ok(WorldInteractionStep::Stale);
             }
         }
+        WorldFlatActionKind::ToolPick => {
+            if !publish_world3d_tool_pick(selection_state, plan, action, input)? {
+                return Ok(WorldInteractionStep::Stale);
+            }
+        }
         WorldFlatActionKind::SurfacePlace => {
             let controller = plan.string(action.strings[0].expect("surface controller span"));
             let surface = plan.string(action.strings[1].expect("surface span"));
@@ -646,6 +651,7 @@ pub fn world_interaction_active_census(active: &WorldInteractionActive) -> Strin
         WorldInteractionActive::GumballPick { .. } => "GumballPick".to_string(),
         WorldInteractionActive::GumballCommit { .. } => "GumballCommit".to_string(),
         WorldInteractionActive::BrushCommit { .. } => "BrushCommit".to_string(),
+        WorldInteractionActive::ToolPick { cursor } => format!("ToolPick[{:?}]", cursor.purpose),
     }
 }
 
@@ -673,6 +679,12 @@ pub struct WorldInteractionAuthority {
     /// 🚦️ A retry or cancel press the host has not applied yet.
     pub terrain_load_request: Option<TerrainOverlayAction>,
     pub(crate) engagement_press: bool,
+    /// 👆️ The press the tool pick claimed; it owns the release.
+    pub(crate) tool_press: Option<WorldToolPress>,
+    /// 👻️ The point whose tool hover is still to be found.
+    pub(crate) tool_hover: Option<[f32; 2]>,
+    /// ⏭️ The press that hit nothing pickable and goes on to the other arms.
+    pub(crate) tool_passed: Option<u64>,
     pub(crate) left_orbit: bool,
     pub(crate) left_orbit_origin: [f32; 2],
     pub(crate) left_orbit_moved: bool,
@@ -689,7 +701,7 @@ pub struct WorldInteractionAuthority {
 
 impl Default for WorldInteractionAuthority {
     fn default() -> Self {
-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, tool_press: None, tool_hover: None, tool_passed: None, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
     }
 }
 //#endregion 🧵️WorldInteractionTransaction

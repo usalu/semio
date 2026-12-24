@@ -20,7 +20,7 @@ async fn object_count_reflects_occupied_model_slots() {
 }
 
 fn object_at(id: &str, origin: [f64; 3]) -> CadObject {
-    CadObject { id: id.into(), label: semio_s_artifact_cad_cad_model::geometry::CadObjectName::literal(id), typology: "spatial.shape.box".into(), visible: true, locked: false, origin, orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: Vec::new() }
+    CadObject { id: id.into(), label: semio_s_artifact_cad_cad_model::geometry::CadObjectName::literal(id), typology: "spatial.shape.box".into(), visible: true, locked: false, origin, orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: None, primitives: Vec::new(), styling: Default::default() }
 }
 
 #[semio_framework_async_macros::async_test]

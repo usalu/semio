@@ -429,6 +429,9 @@ def measure(model):
             value = number_of(window_type, name)
             if value is not None:
                 row[key] = value
+        for element in window_type.findall(q("Transmittance")):
+            if element.get("type") == "Visible":
+                row["visible_transmittance"] = float(element.text)
         window_types[text_of(window_type, "Name")] = row
     counts = {
         "campuses": len(model.root.findall(q("Campus"))),

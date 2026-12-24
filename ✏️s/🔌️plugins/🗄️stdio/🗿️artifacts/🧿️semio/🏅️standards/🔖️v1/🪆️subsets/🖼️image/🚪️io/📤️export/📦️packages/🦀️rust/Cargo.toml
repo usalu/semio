@@ -43,7 +43,6 @@ semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true, optional = true }
 semio-s-artifact-stdio-tiff = { workspace = true, optional = true }
 # /🧩️ Capability Dependencies
-semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }
 semio-s-artifact-stdio-semio-video-model = { workspace = true }
 
@@ -51,7 +50,7 @@ semio-s-artifact-stdio-semio-video-model = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
-lopdf = "0.44"
+lopdf = { version = "0.44", default-features = false }
 resvg = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

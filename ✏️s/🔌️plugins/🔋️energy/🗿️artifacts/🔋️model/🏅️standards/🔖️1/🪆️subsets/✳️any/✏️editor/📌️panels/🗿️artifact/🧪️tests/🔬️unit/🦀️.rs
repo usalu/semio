@@ -203,22 +203,31 @@ async fn a_shading_surface_is_listed_when_the_model_has_one() {
     assert!(empty["component"]["window"].is_null(), "an empty container publishes no window: {empty}");
 }
 
-/// 🗓️ A schedule row is read-only: a `ScheduleId` lives in its own id space, so keying a pick by its
-/// raw number would hand the inspector an `EntityId` that belongs to something else entirely.
-///
-/// 📍️ The SITE row is the deliberate exception and is asserted separately below — it has no
-/// `EntityId` either, but it dispatches the framework's CLEARING pick rather than a target.
+/// 🗓️ Every schedule is its own pickable row under a prefixed target id, so it can never collide with an `EntityId`.
 #[semio_framework_async_macros::async_test]
-async fn schedule_rows_are_read_only() {
+async fn every_schedule_is_a_row_picked_by_its_prefixed_id() {
+    let snapshot = demo();
     let view = hosted(vec![opened(&section_key("schedules"))]);
-    let tree = tree_of(&panel(&demo(), &nothing(), Locale::En, &view));
+    let tree = tree_of(&panel(&snapshot, &nothing(), Locale::En, &view));
     let section = node_at(&tree, &section_key("schedules")).expect("the schedules section");
-    let rows = section["children"].as_array().cloned().unwrap_or_default();
-    assert_eq!(rows.len(), 5, "the five schedule families are listed: {section}");
-    for row in &rows {
-        assert!(row["bindings"].as_array().is_none_or(|bindings| bindings.is_empty()), "every schedule row must bind nothing: {row}");
-        assert!(row["component"]["granularity"].is_null(), "and must not be a pick target: {row}");
-        assert!(row["component"]["rowActions"].as_array().is_none_or(|actions| actions.is_empty()), "every schedule row must carry no row action: {row}");
+    let independent: Vec<String> = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&snapshot)).unwrap()["model"]["schedules"]["constants"].as_array().unwrap().iter().map(|row| format!("s{}", row["id"])).collect();
+    assert_eq!(child_keys(section)[..independent.len()], independent[..], "{section}");
+    for row in section["children"].as_array().expect("schedule rows") {
+        assert_eq!(row["component"]["granularity"].as_str(), Some("schedule"), "{row}");
+    }
+}
+
+/// 🗂️ Collections that had no row before are listed, and one the engine ignores says so in both languages.
+#[semio_framework_async_macros::async_test]
+async fn every_collection_is_listed_and_an_ignored_one_says_so() {
+    let mut model = crate::examples::demo::model();
+    model.air_loops.push(crate::model::ModelAirLoop { id: crate::model::EntityId(900), name: "Loop".into(), supply_node_id: 1, return_node_id: 2, design_supply_air_flow_m3_s: 0.5, terminal_zone_ids: Vec::new() });
+    let snapshot = snapshot_of(&model);
+    let view = hosted(vec![opened(&section_key("hvac"))]);
+    for (locale, note) in [(Locale::En, "Not yet used by the simulation"), (Locale::De, "Noch nicht von der Simulation verwendet")] {
+        let tree = tree_of(&panel(&snapshot, &nothing(), locale, &view));
+        let row = node_at(&tree, "900").expect("the air loop row").to_string();
+        assert!(row.contains(note), "{row}");
     }
 }
 
@@ -391,19 +400,18 @@ async fn the_site_row_opens_the_site_form_by_clearing_the_selection() {
     assert!(row.to_string().contains("47.") || row.to_string().contains("°"), "and it still reports the site's own coordinates: {row}");
 }
 
-/// 👆️ `PanelTreeBuilder::selected`/`::highlighted` are declared but do not paint in this SDK wave, so
-/// the state also rides in the label — otherwise a reader cannot see that a 3d pick and a tree row
-/// are the same selection.
+/// 👆️ Selection is the row's own `selected` state, which the host publishes as `aria-selected`; only hover rides in
+/// the label.
 #[semio_framework_async_macros::async_test]
-async fn a_marked_row_carries_its_state_in_the_label() {
+async fn a_marked_row_exposes_selection_as_state_and_hover_in_the_label() {
     let interaction = EnergyModelInteractionSnapshot { selected_ids: vec!["44".into()], hovered_ids: vec!["41".into()] };
     let tree = tree_of(&unhosted(&demo(), &interaction, Locale::En));
-    let selected = node_at(&tree, "44").expect("the selected wall").to_string();
-    let hovered = node_at(&tree, "41").expect("the hovered wall").to_string();
-    let plain = node_at(&tree, "42").expect("an unmarked wall").to_string();
-    assert!(selected.contains(MarkedAs::Selected.prefix().trim()), "the selected row is marked: {selected}");
-    assert!(hovered.contains(MarkedAs::Hovered.prefix().trim()), "the hovered row is marked: {hovered}");
-    assert!(!plain.contains(MarkedAs::Selected.prefix().trim()) && !plain.contains(MarkedAs::Hovered.prefix().trim()), "an unmarked row reads exactly as before: {plain}");
-    assert_eq!(MarkedAs::Unmarked.prefix(), "", "an unmarked label is untouched");
+    let selected = node_at(&tree, "44").expect("the selected wall");
+    let hovered = node_at(&tree, "41").expect("the hovered wall");
+    let plain = node_at(&tree, "42").expect("an unmarked wall");
+    assert_eq!(selected["component"]["selected"].as_bool(), Some(true), "{selected}");
+    assert!(hovered.to_string().contains(MarkedAs::Hovered.prefix().trim()), "{hovered}");
+    assert_ne!(plain["component"]["selected"].as_bool(), Some(true), "{plain}");
+    assert!(!selected.to_string().contains('●'), "no glyph stands in for the state: {selected}");
 }
 //#endregion 📍️SiteRowAndMarkers

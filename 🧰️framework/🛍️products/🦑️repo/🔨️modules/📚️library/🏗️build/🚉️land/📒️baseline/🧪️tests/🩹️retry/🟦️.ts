@@ -1,4 +1,4 @@
-/** 🩹️ Contract: a gate whose every red fails on the live tree too passes and names each of them, a failed gate always prints its non-excused reasons first, and a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree is run once more here, counted as green only when that run passes.
+/** 🩹️ Contract: a gate whose every red fails on the live tree too passes and names each of them, a failed gate always prints its non-excused reasons first, and a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree runs again here up to the declared number of times, counted as green only when such a run passes.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -58,18 +58,18 @@ test("a nameless crash that passes on the live tree is run once more and counts 
  const broken=await split("passed",[],async()=>{throw Error("lost");});expect(broken.refused.length).toBe(1);
 });
 
-test("a named failure and a crash the live tree shares are never retried",async()=>{
+test("a named failure that passes on a rerun is flaky; a crash the live tree shares is never retried",async()=>{
  const asked:(readonly string[])[]=[],retry=async(files:readonly string[])=>{asked.push(files);return new Set(files);};
- const named=await split("passed",["n"],retry);expect(named.refused.length).toBe(1);
+ const named=await split("passed",["n"],retry);expect(named.refused).toEqual([]);expect(named.flaky).toEqual([TEST]);
  const shared=await split("failed",[],retry);expect(shared.preexisting).toEqual([TEST]);expect(shared.refused).toEqual([]);
- expect(asked).toEqual([]);
+ expect(asked).toEqual([[TEST]]);
 });
 
 test("a gate whose nameless crash passes on the second run lands with the flaky warning, one that crashes again is refused",scratch(async()=>{
  const flaky=await land([crash("boom"),green],green);
  expect(flaky.result.status,JSON.stringify(flaky.result.gates)).toBe("checked");expect(flaky.gate.status).toBe("passed");expect(flaky.text).toContain("counted as green");expect(flaky.overlayCalls).toBe(2);
  const real=await land([crash("boom")],green);
- expect(real.result.status).toBe("failed");expect(real.gate.status).toBe("failed");expect(real.text).toContain("green on the live tree: caused by this stage");expect(real.overlayCalls).toBe(2);
+ expect(real.result.status).toBe("failed");expect(real.gate.status).toBe("failed");expect(real.text).toContain("green on the live tree: caused by this stage");expect(real.overlayCalls).toBe(3);
 }));
 
 test("the reason of a refused crash stands in front of its detail, so the line cut of the gate keeps it",scratch(async()=>{

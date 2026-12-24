@@ -265,6 +265,13 @@ impl AppInteractionState {
             if semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::apply_focused_text_editor_key(&action, &modifiers, &mut self.input) {
                 return;
             }
+            if *pressed && !semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::node_graph_note_has_keyboard() {
+                match PointerCtx::of(&mut self.shell).handle_space_press(&modifiers, &mut self.input).await {
+                    Ok(true) => return,
+                    Ok(false) => {}
+                    Err(err) => log_debug(&format!("keyboard failed: {err}")),
+                }
+            }
             self.space_pressed = *pressed;
             semio_renderer_wgpu_scene_state::set_canvas_space_held(*pressed);
             return;

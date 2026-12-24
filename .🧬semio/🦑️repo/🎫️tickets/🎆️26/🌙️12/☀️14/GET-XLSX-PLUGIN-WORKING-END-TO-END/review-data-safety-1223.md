@@ -68,6 +68,7 @@ This table is the condition for landing. Every approval in this file is by readi
 | stages/own-actors (ae4a2f5ebf8f3b0b9): agreed (read, not run) | own-actors corpus and Rust law, db engine history-transition laws, fold invariants, own-actors wire, app-channel codec, history notices, ops text round trip | Rust not compiled; not run |
 | stages/delete-document (aafa010367e528522): agreed (read, not run) | 🗑️stored-document-deletion 13, route 1, shell 10, conflict 10, compare-and-append 4, hub durability 7, Rust twin | TS: author reports green; Rust parses only (job 245); not run by me |
 | xlsx-memory: source Apply records named strings and recalculates (ccc2f491, 623134068a1c, fee450c0): agreed (read, not run) | text_a_replaced_source_took_away_is_in_no_saved_file_until_undo, existing scrub and source-edit laws | not run |
+| a2c Save sequence (natural-save-settle ab4af26a8ee8, scope 2dff6e5f9673): agreed, one MEDIUM open (read, not run) | 💾️natural-save-settle tests, folder-archive-persistence, folder-hub-durability | not run |
 <!-- approvals:end -->
 
 Static review of `scratchpad/features-large/tree` layered over the live tree. No builds, no runs, no browser, no edits to code.
@@ -926,3 +927,14 @@ Agreed. sha256 prefixes of all 7 files matched.
 LOW (confirmed by reading): `🧱️base/🧬️schema/📸️snapshot/🧾️sources/🦀️.rs`, `keep_named_strings`, `!foreign.contains(text)`. Input: in the source, change the text of an entry no cell names, or add one without a cell. Result: the saved file holds it empty (the document keeps it). Fix: after a table change take the entries whose text is in `owned`, then add `named_strings` of every part of `after`. Law: an edited unnamed entry is still in the saved file.
 
 LOW: the hook recalculates with the default environment (no host clock or notation), unlike a grid edit.
+
+## Save sequence (archive read once, no wait for the folder), read, not run
+
+Agreed: the delivered file is not older than the revision the round started on.
+
+- MEDIUM (confirmed by reading): `📤️document-transfer-tabs/🔶️scope/🟦️.tsx`, `handOver: (kept) => kept.submit()`. "File saved" no longer means the folder holds the document, and only typed grid entries have a `beforeunload` guard. Input: Save, then reload or quit while the PUT is in flight or retrying. Result: the folder keeps the older state (the download has it). Closing the program inside the app still waits for the read-back. Fix: guard unload while a folder document has a write in flight, queued or failed.
+- LOW: six attempts, then the generic `file-save-failed` without reason or retry; each attempt also sends the whole archive to the folder.
+- LOW: on the segmented path (XLSX) `sameRevision` is no longer the `beforeDelivery`; `downloadDeclaredMediaFileV1` compares with its own later read, so the file can be newer than the round's revision, never older. The doc comment of `saveRevisionV1` says otherwise.
+- LOW, as before: the submit sends no `localDocumentArchiveCapture`, so edits made between read and post can be counted as written until the next automatic write.
+- Suspected, as before: the `performShellOwnedTransferV1` call of the input funnel passes no typed-entry gate (the command bar and Ctrl+S do); a command still running as a job is in no file exported before it commits.
+- Suspected: only the parent revision is compared, so a member document changed during the export goes unnoticed (the old archive comparison saw it).

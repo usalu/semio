@@ -35,7 +35,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_cad_cad_model::{snapshot::CadBrepChild, snapshot::CadDrawingChild, snapshot::CadModelChild, snapshot::CadNode, snapshot::CadReference};
+use semio_s_artifact_cad_cad_model::{snapshot::CadBrepChild, snapshot::CadDrawingChild, snapshot::CadModelChild, snapshot::CadNode, snapshot::CadReference, snapshot::CadLayer, snapshot::CadAnnotation, snapshot::CadConstructionPlane};
 use framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 use std::collections::BTreeMap;
@@ -66,6 +66,15 @@ pub struct CadDiff {
     pub references_by_model_definition_id: Option<BTreeMap<String, CadReferencesDelta>>,
     #[state(artifact)]
     pub nodes: Option<CadNodesDelta>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub annotations: Option<CadAnnotationsDelta>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub construction_planes: Option<CadConstructionPlanesDelta>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub layers: Option<CadLayersDelta>,
 }
 //#endregion 🔖️Diff
 
@@ -103,6 +112,45 @@ pub(crate) struct CadReferenceKeys;
 impl protocol::list_delta::KeyOf<CadReference> for CadReferenceKeys {
     type Key = String;
     fn key_of(row: &CadReference) -> String { row.id.clone() }
+}
+
+/// 🔑️ Keys annotation rows by `id`.
+pub(crate) struct CadAnnotationKeys;
+
+impl protocol::list_delta::KeyOf<CadAnnotation> for CadAnnotationKeys {
+    type Key = String;
+    fn key_of(row: &CadAnnotation) -> String { row.id.clone() }
+}
+
+/// 🔑️ Keys construction plane rows by `id`.
+pub(crate) struct CadConstructionPlaneKeys;
+
+impl protocol::list_delta::KeyOf<CadConstructionPlane> for CadConstructionPlaneKeys {
+    type Key = String;
+    fn key_of(row: &CadConstructionPlane) -> String { row.id.clone() }
+}
+
+protocol::plain_list_delta! {
+    /// 🗒️ Positional delta for `annotations`; an edit removes the row and inserts it again at its index.
+    pub CadAnnotationsDelta { removal: CadAnnotationRemoval, insertion: CadAnnotationInsertion, relocation: CadAnnotationRelocation, row: CadAnnotation, list: Vec<CadAnnotation>, key: String = by CadAnnotationKeys }
+}
+
+protocol::plain_list_delta! {
+    /// 📐️ Positional delta for `constructionPlanes`.
+    pub CadConstructionPlanesDelta { removal: CadConstructionPlaneRemoval, insertion: CadConstructionPlaneInsertion, relocation: CadConstructionPlaneRelocation, row: CadConstructionPlane, list: Vec<CadConstructionPlane>, key: String = by CadConstructionPlaneKeys }
+}
+
+protocol::list_delta! {
+    /// 🗂️ Positional delta for the ordered layers (`protocol::list_delta`).
+    pub CadLayersDelta { removal: CadLayerRemoval, insertion: CadLayerInsertion, relocation: CadLayerRelocation, modification: CadLayerModification, row: CadLayer, patch: CadLayerPatch, list: Vec<CadLayer>, key: String = by CadLayerKeys }
+}
+
+/// 🔑️ Keys the foreign `CadLayer` rows of their list delta by `id`.
+pub(crate) struct CadLayerKeys;
+
+impl protocol::list_delta::KeyOf<CadLayer> for CadLayerKeys {
+    type Key = String;
+    fn key_of(row: &CadLayer) -> String { row.id.clone() }
 }
 
 /// 🔑️ Keys the foreign drawing child rows by their child id.
@@ -172,6 +220,59 @@ impl RowPatch<CadReference> for CadReferencePatch {
 
     fn is_empty(&self) -> bool {
         *self == CadReferencePatch::default()
+    }
+}
+
+impl RowPatch<CadLayer> for CadLayerPatch {
+    fn commit_into(&self, row: &mut CadLayer, _capability: protocol::ApplyCapability) -> Result<(), protocol::MutationApplyError> {
+        if let Some(name) = &self.name {
+            row.name = name.clone();
+        }
+        if let Some(color) = &self.color {
+            row.color = color.value.clone();
+        }
+        if let Some(material) = &self.material {
+            row.material = material.value.clone();
+        }
+        if let Some(hidden) = self.hidden {
+            row.hidden = hidden;
+        }
+        if let Some(locked) = self.locked {
+            row.locked = locked;
+        }
+        Ok(())
+    }
+
+    fn absorb(&mut self, later: Self) {
+        if later.name.is_some() {
+            self.name = later.name;
+        }
+        if later.color.is_some() {
+            self.color = later.color;
+        }
+        if later.material.is_some() {
+            self.material = later.material;
+        }
+        if later.hidden.is_some() {
+            self.hidden = later.hidden;
+        }
+        if later.locked.is_some() {
+            self.locked = later.locked;
+        }
+    }
+
+    fn inverse(&self, row: &CadLayer) -> Self {
+        Self {
+            name: self.name.as_ref().map(|_| row.name.clone()),
+            color: self.color.as_ref().map(|_| CadTextSet { value: row.color.clone() }),
+            material: self.material.as_ref().map(|_| CadTextSet { value: row.material.clone() }),
+            hidden: self.hidden.map(|_| row.hidden),
+            locked: self.locked.map(|_| row.locked),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        *self == CadLayerPatch::default()
     }
 }
 
@@ -302,6 +403,30 @@ impl protocol::ColdMutationDiff<CadSnapshot> for CadDiff {
             (None, Some(src)) => self.nodes = Some(src),
             _ => {}
         }
+        match (&mut self.layers, other.layers) {
+            (Some(dst), Some(src)) => dst.absorb(src),
+            (None, Some(src)) => self.layers = Some(src),
+            _ => {}
+        }
+        if self.layers.as_ref().is_some_and(CadLayersDelta::is_empty) {
+            self.layers = None;
+        }
+        match (&mut self.annotations, other.annotations) {
+            (Some(dst), Some(src)) => dst.absorb(src),
+            (None, Some(src)) => self.annotations = Some(src),
+            _ => {}
+        }
+        match (&mut self.construction_planes, other.construction_planes) {
+            (Some(dst), Some(src)) => dst.absorb(src),
+            (None, Some(src)) => self.construction_planes = Some(src),
+            _ => {}
+        }
+        if self.annotations.as_ref().is_some_and(CadAnnotationsDelta::is_empty) {
+            self.annotations = None;
+        }
+        if self.construction_planes.as_ref().is_some_and(CadConstructionPlanesDelta::is_empty) {
+            self.construction_planes = None;
+        }
         if self.drawings.as_ref().is_some_and(CadDrawingsDelta::is_empty) {
             self.drawings = None;
         }
@@ -360,6 +485,15 @@ impl protocol::ColdMutationDiff<CadSnapshot> for CadDiff {
         if let Some(delta) = &self.nodes {
             next.nodes = delta.commit_onto(&next.nodes, capability).map_err(|error| error.under(["nodes"]))?;
         }
+        if let Some(delta) = &self.layers {
+            next.layers = delta.commit_onto(&next.layers, capability).map_err(|error| error.under(["layers"]))?;
+        }
+        if let Some(delta) = &self.annotations {
+            next.annotations = delta.commit_onto(&next.annotations, capability).map_err(|error| error.under(["annotations"]))?;
+        }
+        if let Some(delta) = &self.construction_planes {
+            next.construction_planes = delta.commit_onto(&next.construction_planes, capability).map_err(|error| error.under(["constructionPlanes"]))?;
+        }
         *unpublished = next;
         Ok(())
     }
@@ -377,6 +511,9 @@ impl protocol::DiffAlgebra<CadSnapshot> for CadDiff {
             && self.breps.as_ref().is_none_or(CadBrepsDelta::is_empty)
             && self.references_by_model_definition_id.as_ref().is_none_or(|models| models.values().all(CadReferencesDelta::is_empty))
             && self.nodes.as_ref().is_none_or(CadNodesDelta::is_empty)
+            && self.layers.as_ref().is_none_or(CadLayersDelta::is_empty)
+            && self.annotations.as_ref().is_none_or(CadAnnotationsDelta::is_empty)
+            && self.construction_planes.as_ref().is_none_or(CadConstructionPlanesDelta::is_empty)
     }
 }
 
@@ -402,6 +539,9 @@ impl protocol::ColdDiffAlgebra<CadSnapshot> for CadDiff {
                     .collect()
             }),
             nodes: self.nodes.as_ref().map(|delta| delta.inverse(&base.nodes)),
+            layers: self.layers.as_ref().map(|delta| delta.inverse(&base.layers)),
+            annotations: self.annotations.as_ref().map(|delta| delta.inverse(&base.annotations)),
+            construction_planes: self.construction_planes.as_ref().map(|delta| delta.inverse(&base.construction_planes)),
         }
     }
 }
@@ -414,6 +554,22 @@ impl protocol::ColdDiffAlgebra<CadSnapshot> for CadDiff {
 #[value(rename_all = "camelCase")]
 pub struct CadNodePatch {
     pub label: Option<String>,
+}
+/// 🩹 Option-bag field delta for [`crate::snapshot::CadLayer`] — INTERNAL diff-construction glue only.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase")]
+pub struct CadLayerPatch {
+    pub name: Option<String>,
+    pub color: Option<CadTextSet>,
+    pub material: Option<CadTextSet>,
+    pub hidden: Option<bool>,
+    pub locked: Option<bool>,
+}
+/// 🏷️ Explicit set-or-clear of an optional text field (an absent patch field leaves it untouched).
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", default)]
+pub struct CadTextSet {
+    pub value: Option<String>,
 }
 /// 🩹 Option-bag field delta for [`crate::CadReference`] — INTERNAL diff-construction glue only.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]

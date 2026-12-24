@@ -235,7 +235,7 @@ fn a_frame_drains_its_input_actions_before_it_takes_a_settle_step() {
 #[test]
 fn the_boot_arms_the_settle_lane_instead_of_converging_and_the_frame_loop_drives_it() {
     assert!(SHELL_SOURCE().contains("self.settle.owe_settle();\n        Ok(())\n    }"), "settle_boot arms the settle lane and returns instead of driving flush_deferred_actions to a fixed point");
-    let settle_boot = SHELL_SOURCE().split("async fn settle_boot").nth(1).expect("the shell declares settle_boot");
+    let settle_boot = SHELL_SOURCE().split("async fn settle_boot(&mut self) -> Result<(), String> {").nth(1).expect("the shell declares settle_boot");
     let settle_boot = &settle_boot[..["\n    async fn ", "\n    pub(crate) async fn "].iter().filter_map(|marker| settle_boot.find(marker)).min().unwrap_or(settle_boot.len())];
     assert!(!settle_boot.contains("self.flush_deferred_actions("), "settle_boot no longer converges the chain before the first paint");
     assert!(RENDERER_SOURCE().contains("cursor.settle = semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut self.shell).settle_pump_pending();"), "the frame-finish boundary re-reads the settle predicate every frame");

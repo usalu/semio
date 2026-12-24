@@ -1995,6 +1995,10 @@ message EnergyModelMutation {
     ChangePvSystemFaimanHeatLossConstant change_pv_system_faiman_heat_loss_constant = 930;
     ChangePvSystemFaimanHeatLossWind change_pv_system_faiman_heat_loss_wind = 931;
     ChangePvSystemMounting change_pv_system_mounting = 932;
+    CreateGlazingMaterial create_glazing_material = 937;
+    DeleteGlazingMaterial delete_glazing_material = 938;
+    CreateGasMaterial create_gas_material = 939;
+    DeleteGasMaterial delete_gas_material = 940;
   }
 }
 
@@ -2002,3 +2006,7 @@ message ChangePvSystemTemperatureCoefficient { uint32 id = 1; double new_tempera
 message ChangePvSystemFaimanHeatLossConstant { uint32 id = 1; double new_faiman_heat_loss_constant_w_m2k = 2; }
 message ChangePvSystemFaimanHeatLossWind { uint32 id = 1; double new_faiman_heat_loss_wind_w_s_m3k = 2; }
 message ChangePvSystemMounting { uint32 id = 1; string new_mounting = 2; }
+message CreateGlazingMaterial { uint32 index = 1; uint32 id = 2; string name = 3; double thickness_m = 4; double conductivity_w_m_k = 5; double solar_transmittance = 6; double solar_reflectance_front = 7; double solar_reflectance_back = 8; double visible_transmittance = 9; double visible_reflectance_front = 10; double visible_reflectance_back = 11; double infrared_transmittance = 12; double infrared_emissivity_front = 13; double infrared_emissivity_back = 14; }
+message DeleteGlazingMaterial { uint32 id = 1; }
+message CreateGasMaterial { uint32 index = 1; uint32 id = 2; string name = 3; double thickness_m = 4; string gas = 5; }
+message DeleteGasMaterial { uint32 id = 1; }

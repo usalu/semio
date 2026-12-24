@@ -35,6 +35,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-model-diff = { workspace = true }
 semio-s-artifact-cad-cad-mut-documents = { workspace = true }
+semio-s-artifact-cad-cad-mut-layers = { workspace = true }
 semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-mut-references = { workspace = true }
 semio-s-artifact-cad-cad-mut-slots = { workspace = true }

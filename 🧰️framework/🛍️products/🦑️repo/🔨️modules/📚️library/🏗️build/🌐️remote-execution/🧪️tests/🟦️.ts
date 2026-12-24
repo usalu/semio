@@ -47,6 +47,16 @@ test("an action runs on a worker, its outputs land in the store, the result is c
  const forced=await cluster.execute(action,{skipCacheLookup:true});expect(forced.response.cached_result).toBe(false);expect(assigned()).toBe(2);
 });
 
+test("a result that was just reported is read from the action cache while its write is still in progress",async()=>{
+ const held=Promise.withResolvers<void>();
+ const cluster=await start({workers:1,store:content=>({...content,writeActionResult:async(...parameters)=>{await held.promise;return content.writeActionResult(...parameters);}})}),action=await cluster.action({arguments:["/bin/sh","-c","echo slow"],platform:HOST.map(row=>({...row}))});
+ try{
+  expect((await cluster.execute(action)).response.status.code).toBe(0);
+  expect(await cluster.content.readActionResult("main",action.hash)).toBeUndefined();
+  expect((await cluster.client.unary(`${NAMESPACE_V1}.ActionCache/GetActionResult`,{instance_name:"main",action_digest:action})).exit_code).toBe(0);
+ }finally{held.resolve();}
+});
+
 test("a failing action reports its exit code and is not cached; a missing executable is reported as 127",async()=>{
  const cluster=await start({workers:1}),failing=await cluster.action({arguments:["/bin/sh","-c","echo nope >&2; exit 3"]});
  const run=await cluster.execute(failing);

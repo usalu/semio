@@ -1,0 +1,39 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-bim-model-shell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-bim-model: shell"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-dispatch-context = { path = "../../../📮️dispatch-context/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-entities = { path = "../../../🧩️entities/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-gestures = { path = "../../../🧵️gestures/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-inferences = { path = "../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-interaction = { path = "../../../🕹️interaction/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-kit = { path = "../../../🧰️kit/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-move-storey = { path = "../../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-snapshot = { path = "../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-tests = { path = "../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+
+[features]
+testkit = ["semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit"]

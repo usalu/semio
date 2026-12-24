@@ -1,0 +1,24 @@
+{
+  "dxf": {
+    "name": "plan.dxf",
+    "text": "0\nSECTION\n2\nENTITIES\n0\n3DFACE\n8\nfloor\n10\n0\n20\n0\n30\n0\n11\n1\n21\n0\n31\n0\n12\n1\n22\n1\n32\n0\n13\n0\n23\n1\n33\n0\n0\nLINE\n8\nfloor\n10\n0\n20\n0\n30\n0\n11\n2\n21\n2\n31\n0\n0\nENDSEC\n0\nEOF\n",
+    "triangles": 2,
+    "area": 1.0,
+    "skipped": [
+      [
+        "LINE",
+        1
+      ]
+    ],
+    "notice": {
+      "en": "DXF entities without a surface were not imported: 1× LINE.",
+      "de": "DXF-Objekte ohne Fläche wurden nicht importiert: 1× LINE."
+    }
+  },
+  "step": {
+    "metreUnit": "$,.METRE.",
+    "millimetreUnit": ".MILLI.,.METRE.",
+    "openTriangles": 11,
+    "secondPartOffset": 3.0
+  }
+}

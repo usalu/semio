@@ -38,6 +38,13 @@ impl Default for VcsSnapshot {
 }
 //#endregion 🔖️Snapshot
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio kinds a vcs document is read from.
+pub const VCS_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.txt", "stdio.xlsx", "stdio.zip"];
+/// 📤️ The stdio kinds a vcs document is written to.
+pub const VCS_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.txt", "stdio.xlsx", "stdio.zip"];
+//#endregion 🔖️StdioKinds
+
 // 🚪️ `pack::snapshot::ArtifactDsl`/`pack::snapshot::ArtifactPack for VcsSnapshot` — the real codec impls — moved to
 // `🚪️io/📸️snapshot/{📝️text,💾️binary}` (design.md §1 CORRECTION; `🧬️schema` keeps types + pure
 // transforms only, no codecs, per design.md rule 3/`🔖️Exclusivity`).

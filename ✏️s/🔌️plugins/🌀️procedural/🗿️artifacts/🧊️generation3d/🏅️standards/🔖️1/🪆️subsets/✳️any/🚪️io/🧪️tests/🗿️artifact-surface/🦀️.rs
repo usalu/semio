@@ -203,6 +203,8 @@ fn every_geometry_export_format_moves_the_committed_cube_past_the_oracle() {
             "obj" => import_leaves::obj::v3_0::any::mesh_from_bytes(&bytes),
             "ply" => import_leaves::ply::v1_0::any::mesh_from_bytes(&bytes),
             "gltf" | "glb" => import_leaves::gltf::v2_0::any::mesh_from_bytes(&bytes),
+            "dxf" => import_leaves::dxf::v_r12::any::mesh_from_bytes(&bytes),
+            "step" => import_leaves::step::v_ap214::any::mesh_from_bytes(&bytes),
             "las" => semio_s_artifact_stdio_semio_mesh_import::decode_mesh(&bytes, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Las).map_err(|error| mesh_bridge::io_error(error.to_string())),
             "dwg" => import_leaves::dwg::v_ac1024::any::mesh_from_bytes(&bytes),
             other => panic!("{other}: the fixture calls this a geometry row but no import leaf is named"),

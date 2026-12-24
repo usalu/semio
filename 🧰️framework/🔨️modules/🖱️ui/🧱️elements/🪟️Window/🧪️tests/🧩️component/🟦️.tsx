@@ -17,7 +17,7 @@ import paneFolds from "../🧫️fixtures/🔀️pane-fold-independence/🔣️.
 import paneExclusive from "../🧫️fixtures/🔀️pane-fold-exclusive/🔣️.json";
 import { UiMobileProvider } from "../../../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
-import { ShellScopeProvider, createShellScope } from "../../../🐚️ShellScope/🟦️.tsx";
+import { ShellScopeProvider, createShellScope, useShellKeydown } from "../../../🐚️ShellScope/🟦️.tsx";
 import paneEdges from "../🧫️fixtures/pane-edges.json";
 import toolSteps from "../🧫️fixtures/🪜️tool-step/🔣️.json";
 import { Pane } from "../../../📌️WindowPane/🟦️.tsx";
@@ -423,5 +423,53 @@ it("announces the result of a background check once, never its progress", () => 
     view.rerender(window("engagement-result", "Errors: 2"));
     expect(announcement.textContent).toBe("Errors: 2");
     expect(live.textContent).toBe("Storey 1");
+  } finally { view.unmount(); }
+});
+
+it("shows the check result on neutral ground, never as an active control", () => {
+  const view = render(<Window id="result-window" engagement={{ sessionActive: false, status: [{ id: "engagement-result", content: "No problems" }] }}>Body</Window>);
+  try {
+    const shown = view.container.querySelector('[data-slot="window-tool-result"] span')!;
+    expect(shown.textContent).toBe("No problems");
+    expect(shown.className).toContain("bg-background");
+    expect(shown.className).not.toContain("bg-active");
+  } finally { view.unmount(); }
+});
+
+it("types a key into the entry field only when no shortcut took it, however late the shortcut registered", async () => {
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+  const taken: string[] = [], sent: string[] = [];
+  const Shortcuts = ({ round }: { round: number }) => {
+    useShellKeydown(scope.rootRef, (event) => { if (event.key === "m") { taken.push(event.key); event.preventDefault(); } }, [round]);
+    return null;
+  };
+  const shell = (round: number) => <div ref={(node) => { scope.rootRef.current = node; }}><ShellScopeProvider scope={scope}><Window id="order-window" active search={{ input: { id: "order-window.entry", placeholder: uiDataLabel("Length"), value: "", onChange: (text) => sent.push(text) } }}><button type="button" data-testid="drawing">Drawing</button></Window><Shortcuts round={round} /></ShellScopeProvider></div>;
+  const view = render(shell(0));
+  try {
+    for (const round of [1, 2, 3]) view.rerender(shell(round));
+    const drawing = view.getByTestId("drawing");
+    drawing.focus();
+    fireEvent.keyDown(drawing, { key: "m" });
+    await Promise.resolve();
+    expect(taken).toEqual(["m"]);
+    expect(document.activeElement).toBe(drawing);
+    fireEvent.keyDown(drawing, { key: "5" });
+    await vi.waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe("5"));
+    expect(sent, "the program hears each key once").toEqual(["5"]);
+  } finally { view.unmount(); }
+});
+
+it("renders only the window whose descriptor changed", () => {
+  const renders: Record<string, number> = {};
+  const windowOf = (id: string) => ({ id, title: uiDataLabel(id), children: <p>{id}</p>, get skeleton() { renders[id] = (renders[id] ?? 0) + 1; return null; } });
+  const kept = { plan: windowOf("plan"), world: windowOf("world"), section: windowOf("section") };
+  const layout = { kind: "split" as const, axis: "horizontal" as const, children: Object.keys(kept).map((id) => ({ kind: "stack" as const, children: [{ kind: "window" as const, windowKindId: id }] })) };
+  const mode = (windows: Record<string, ReturnType<typeof windowOf>>) => <Mode windows={Object.values(windows)} activeWindowId="plan" onActiveWindowChange={() => {}} layout={layout} />;
+  const view = render(mode(kept));
+  try {
+    const before = { ...renders };
+    expect(Object.keys(before).sort()).toEqual(["plan", "section", "world"]);
+    view.rerender(mode({ ...kept, plan: windowOf("plan") }));
+    expect({ plan: renders.plan! > before.plan!, world: renders.world! - before.world!, section: renders.section! - before.section! }).toEqual({ plan: true, world: 0, section: 0 });
   } finally { view.unmount(); }
 });

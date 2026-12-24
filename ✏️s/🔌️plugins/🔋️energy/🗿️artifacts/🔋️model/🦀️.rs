@@ -49,6 +49,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.energy.model.inference.simulation", "inference", "s.energy.model.simulation", &[("schema", "s.energy.model.simulation")], None),
         ("s.energy.model.composer.native", "composer", "s.energy.model@1/*", &[("dialect", "s.energy.model@1/*")], None),
         ("s.energy.model.composer.idf", "composer", "s.stdio.idf@25.2/*", &[("composition-route", "18:s.energy.model@1/*18:s.stdio.idf@25.2/*")], None),
+        ("s.energy.model.composer.epjson", "composer", "s.stdio.json@rfc8259/epjson", &[("composition-route", "18:s.energy.model@1/*27:s.stdio.json@rfc8259/epjson")], None),
         ("s.energy.model.composer.format-1", "composer", "s.stdio.zip@2.0/*", &[("composition-route", "18:s.energy.model@1/*17:s.stdio.zip@2.0/*")], None),
         ("s.energy.model.composer.format-4", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "18:s.energy.model@1/*22:s.stdio.json@rfc8259/*")], None),
         ("s.energy.model.grammar.1", "grammar", "energy.model", &[("grammar", "energy.model")], None),

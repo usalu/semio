@@ -22,7 +22,7 @@ import {ownerPoolStagingIoV1,ownerPoolStagingSweepV1} from "../../../🕸️grap
 import {casHostAreasV1} from "../../../🗄️cas/📂️areas/🟦️.ts";
 import type {ImageReclaimOutcomeV1} from "../🖼️image-slack/🟦️.ts";
 import {collectReplicaStoreV1,readReplicaStoreRoleV1,type ReplicaCompactionV1} from "../🗃️replica-store/🟦️.ts";
-import {collectCasV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
+import {collectCasV1,type CasCollectionV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
 import {casPartitionPolicyForV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {casUsageV1} from "../../../🗄️cas/🗃️store/📏️usage/🟦️.ts";
@@ -52,6 +52,12 @@ type VolumePressureV1=Readonly<{path:string;requiredFreeBytes:number}>;
 
 const expand=(template:string,context:RealDiskContextV1):string=>template.replaceAll("{store}",readReplicaStoreRoleV1(context.workspace).storeRoot??"").replaceAll("{workspace}",context.workspace).replaceAll("{home}",context.home).replaceAll("{tmp}",context.tmp.replace(/\/+$/u,"")).replaceAll("{uid}",String(context.uid));
 const aliveByDefault=(pid:number):boolean=>processRecordAliveV1(pid);
+
+/** 🗄️ The one collection of the disk recovery on the store at `root`: the whole result, so a caller can say what was kept or that the store was locked. */
+export async function casRecoveryCollectionV1(root:string,home:string,request:Readonly<{dryRun:boolean;signal?:AbortSignal}>):Promise<CasCollectionV1>{
+ const partition=measureCasPartitionV1(root);
+ return collectCasV1({root,policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition),role:"recovery",areas:await casHostAreasV1(home),partition,...request});
+}
 
 /** 🪪️ Reads the birth metadata only from a physical run manifest. */
 function readPhysicalRunRecordV1(directory:string):ReturnType<typeof readRunRecordV1>{
@@ -209,10 +215,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     return(await compactSparseImagesV1(context.workspace,realImageCompactionPortsV1(signal),{dryRun,language:context.language??"both",...pressure===undefined?{}:{pressure},...context.report===undefined?{}:{report:context.report},...signal===undefined?{}:{signal}})).filter(row=>row.result==="compacted").reduce((sum,row)=>sum+Math.max(0,row.beforeBytes-row.afterBytes),0);
    }};
    case "leaked-images":return{...base,measure:async()=>0,collect:async({signal})=>{if(process.platform==="darwin"&&!dryRun)await sweepWorkspaceSandboxImagesV1(context.workspace,signal);return 0;}};
-   case "cas-lru":return{...base,measure:async signal=>(await casUsageV1(root,signal)).bytes,collect:async({signal})=>{
-    const partition=measureCasPartitionV1(root);
-    return (await collectCasV1({root,policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition),role:"recovery",areas:await casHostAreasV1(context.home),partition,signal,dryRun})).freedBytes;
-   }};
+   case "cas-lru":return{...base,measure:async signal=>(await casUsageV1(root,signal)).bytes,collect:async({signal})=>(await casRecoveryCollectionV1(root,context.home,{dryRun,signal})).freedBytes};
    case "replica-store":{const role=readReplicaStoreRoleV1(context.workspace);return{...base,root:role.storeRoot??"",measure:async signal=>{if(role.kind!=="server"||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;const{storeReportV1,compactionDefaultsV1}=await import("../../../../../🤝️shared-worktree/🗜️compaction/🟦️.ts"),report=await storeReportV1(role.storeRoot!,compactionDefaultsV1,now(),signal,true);return report.reclaimable.bytes+(report.reclaimable.blobs?.bytes??0);},describe:async()=>({root:role.storeRoot??"",command:role.kind==="worker"?"on "+role.groupId+"-server: "+row.command:row.command}),collect:async({signal})=>{
     if(dryRun||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;
     const free=context.free??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),before=free()??0;

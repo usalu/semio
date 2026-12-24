@@ -13,6 +13,11 @@ extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
 use crate::snapshot::reference::EnergyModelSnapshot;
 
+/// 🧱️ A layer is an opaque material, a glazing pane or a gas gap.
+pub(crate) fn construction_layer_exists(base: &EnergyModelSnapshot, id: crate::model::EntityId) -> bool {
+    base.model.materials.iter().any(|layer| layer.id == id) || base.model.glazing_materials.iter().any(|layer| layer.id == id) || base.model.gas_materials.iter().any(|layer| layer.id == id)
+}
+
 #[path = "."]
 pub mod add_construction_layer {
     #[path = "➕️add-layer/🦀️.rs"]

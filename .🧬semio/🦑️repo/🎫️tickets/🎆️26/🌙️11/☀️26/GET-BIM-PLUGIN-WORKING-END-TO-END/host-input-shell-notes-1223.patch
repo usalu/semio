@@ -1,0 +1,209 @@
+diff --git a/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs b/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs
+index 0649cd1..d4f2ca3 100644
+--- a/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs
+@@ -140,7 +140,7 @@ pub fn host_event_action_definition() -> ActionDefinition {
+ 
+ /// 📓️ The framework-injected `noteShellCommand` Shell action (never in the palette): records a
+ /// shell-kind effect that already happened into the session command log, for effects dispatched
+-/// outside the normal `ActionDescriptor` path. `commandId` and `label` are required; `detail` is an
++/// outside the normal `ActionDescriptor` path. `followedBy` carries further rows, so a batch costs one command. `commandId` and `label` are required; `detail` is an
+ /// optional free-text elaboration shown in the history panel. A note is an UNDO TARGET only when the
+ /// shell also declares `inverseCommandId` (plus optional `inverseArgs`): chrome whose prior state the
+ /// shell never captured has no computable inverse, so it stays a log row the document undo ledger
+@@ -158,6 +158,10 @@ pub fn note_shell_command_action_definition() -> ActionDefinition {
+             ))
+             .required(),
+         ActionArgDef::text("detail", LocalizedLabel::native("Detail", "Detail")),
++        ActionArgDef::any("followedBy", LocalizedLabel::native("Further Commands", "Weitere Befehle")).describe(LocalizedLabel::native(
++            "Further rows in the order they happened, each with the same fields, recorded after this one by the same command.",
++            "Weitere Zeilen in der Reihenfolge ihres Geschehens, jeweils mit denselben Feldern, die derselbe Befehl nach dieser vermerkt.",
++        )),
+     ])
+ }
+ 
+diff --git a/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/⚖️shared-framework-action-routes-law.json b/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/⚖️shared-framework-action-routes-law.json
+index 6206a32..e83f78d 100644
+--- a/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/⚖️shared-framework-action-routes-law.json
++++ b/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/⚖️shared-framework-action-routes-law.json
+@@ -4,7 +4,7 @@
+     { "id": "copy", "factory": "FrameworkCopyJobFactory", "schemaId": "framework.reserved.copy.v1", "descriptorDisposition": "migrated", "routeIndex": 7, "maximumRawBytes": 8192, "maximumItems": 4096, "workUnits": 256, "maximumOutputBytes": 6307840 },
+     { "id": "cut", "factory": "FrameworkCutJobFactory", "schemaId": "framework.reserved.cut.v1", "descriptorDisposition": "migrated", "routeIndex": 8, "maximumRawBytes": 8192, "maximumItems": 4096, "workUnits": 256, "maximumOutputBytes": 6307840 },
+     { "id": "paste", "factory": "FrameworkPasteJobFactory", "schemaId": "framework.reserved.paste.v1", "descriptorDisposition": "migrated", "routeIndex": 9, "maximumRawBytes": 6324224, "maximumItems": 4096, "workUnits": 4096, "maximumOutputBytes": 12615680 },
+-    { "id": "noteShellCommand", "factory": "FrameworkNoteShellCommandJobFactory", "schemaId": "framework.reserved.noteShellCommand.v1", "descriptorDisposition": "migrated", "routeIndex": 11, "maximumRawBytes": 65536, "maximumItems": 64, "workUnits": 4096, "maximumOutputBytes": 65536 },
++    { "id": "noteShellCommand", "factory": "FrameworkNoteShellCommandJobFactory", "schemaId": "framework.reserved.noteShellCommand.v1", "descriptorDisposition": "migrated", "routeIndex": 11, "maximumRawBytes": 65536, "maximumItems": 512, "workUnits": 4096, "maximumOutputBytes": 65536 },
+     { "id": "setHistoryCommandFilter", "factory": "FrameworkSetHistoryCommandFilterJobFactory", "schemaId": "framework.reserved.setHistoryCommandFilter.v1", "descriptorDisposition": "migrated", "routeIndex": 12, "maximumRawBytes": 4096, "maximumItems": 16, "workUnits": 1024, "maximumOutputBytes": 4096 },
+     { "id": "recordTutorial", "factory": "FrameworkRecordTutorialJobFactory", "schemaId": "framework.reserved.recordTutorial.v1", "descriptorDisposition": "migrated", "routeIndex": 13, "maximumRawBytes": 4096, "maximumItems": 16, "workUnits": 1024, "maximumOutputBytes": 4096 },
+     { "id": "clearSelection", "factory": "FrameworkClearSelectionJobFactory", "schemaId": "framework.reserved.clearSelection.v1", "descriptorDisposition": "migrated", "routeIndex": 14, "maximumRawBytes": 4096, "maximumItems": 4096, "workUnits": 256, "maximumOutputBytes": 65536 },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts
+index a9505ba..bfc6c23 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts
+@@ -5,6 +5,7 @@
+ 
+ import { issueShellInputV1 } from "../🚧️agent-replacement-guard/🟦️";
+ import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
++import { createShellNoteOutboxV1, shellNotesGoFirstV1, type ShellNoteOutboxV1 } from "../📓️shell-notes/🟦️.ts";
+ import { beginActiveInput } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { resolveDispatchTarget } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+ import { declaredProgramCommandV1, withDeclaredCommandAddressV1 } from "../📨️program-invocation/🟦️.ts";
+@@ -120,6 +121,19 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
+    * `refused(reason)` for every gate that used to be a silent `return`. A refusal prints one plain
+    * `console.warn` line and, for a user-origin input whose reason the notice table admits, one throttled
+    * notice (§G). `propagateFailure` keeps rethrowing AFTER the ledger is settled (the tutorial director). */
++  const shellNotesRef = useRef<ShellNoteOutboxV1<InputOutcomeV1> | null>(null);
++  const shellNotes = (shellNotesRef.current ??= createShellNoteOutboxV1<InputOutcomeV1>({
++    send: (action) => core.onActionRef.current(action),
++    current: (owner) => core.sessionRef.current !== null && owner === `${core.sessionRef.current.app.controllerId}:${core.sessionRef.current.instanceId}`,
++  }));
++  useEffect(() => {
++    const flushWhenHidden = () => {
++      if (document.visibilityState === "hidden") void shellNotes.flush();
++    };
++    document.addEventListener("visibilitychange", flushWhenHidden);
++    return () => document.removeEventListener("visibilitychange", flushWhenHidden);
++  }, [shellNotes]);
++
+   const onAction = useCallback(
+     async (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure = false, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ReturnType<typeof captureEffectOwner>): Promise<InputOutcomeV1> => {
+       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
+@@ -165,6 +179,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
+         const workspaceClipboard = isWorkspaceClipboardAction(addressed, owner);
+         const clipboardWindowIsCurrent = workspaceClipboard ? captureClipboardWindowMount(() => core.mountedWindowOwnersRef.current, entry.provenance.windowId) : undefined;
+         const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);
++        if (shellNotes.pending() && shellNotesGoFirstV1(requested.action)) await shellNotes.flush();
+         return await clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);
+       } catch (unexpected) {
+         const outcome = refuse("dispatch-failed", `unexpected: ${String(unexpected instanceof Error ? unexpected.message : unexpected)}`, false, unexpected instanceof SemioFaultError ? inputDiagnosticV1(unexpected.fault) : undefined, unexpected instanceof SemioFaultError ? historyInputDraftDispositionV1(unexpected.fault) : undefined);
+@@ -226,18 +241,22 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
+    * plugin's session-only command-history panel — routed through the exact same `onAction` funnel as every
+    * other action (see `NOTE_SHELL_COMMAND_ACTION_ID`) so it lands on `targetSession.instanceId` via the
+    * standard `handleAction` call, just tagged with an id the plugin intercepts before the app sees it.
+-   * Answers the ledger outcome, so a caller that retires the target instance right after (closing a spawned
+-   * program's last window) can wait for the note to land first. The target is the session live at CALL time, never the one a
++   * The row waits in the shell's note outbox and
++   * travels with the next batch; a caller that retires the target instance right after (closing a spawned program's last window) passes
++   * `"now"` and waits for the outcome. The target is the session live at CALL time, never the one a
+  * long-lived window callback captured: a note for a sealed or replaced instance is dropped, not dispatched. No-ops when there's no active app session. */
+   const noteShellCommand = useCallback(
+-    (commandId: string, label: ShellLabelTextV1, detail?: Record<string, unknown>): Promise<InputOutcomeV1 | null> => {
++    (commandId: string, label: ShellLabelTextV1, detail?: Record<string, unknown>, delivery?: "now"): Promise<InputOutcomeV1 | null> => {
+       const current = core.sessionRef.current;
+       if (current === null) return Promise.resolve(null);
+       const action = buildNoteShellCommandAction(current.app.controllerId, commandId, label, detail);
+       const live = liveChromeTargetV1({ hostMode: core.hostMode, panel: parsePanelState(current.viewState), loadedPlugins: core.loadedPluginsRef.current, activeWindowIdRef: core.activeWindowIdRef, spawnedIdsRef: core.spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session: current, action, sealed: core.sealedInstancesRef.current });
+-      return live === null ? Promise.resolve(null) : core.onActionRef.current(action);
++      if (live === null) return Promise.resolve(null);
++      const landed = shellNotes.add(`${current.app.controllerId}:${current.instanceId}`, action);
++      if (delivery === "now") void shellNotes.flush();
++      return landed;
+     },
+-    [core],
++    [core, shellNotes],
+   );
+ 
+   const onActionRef = useRef(onAction);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
+index 6507e54..bfe6c17 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
+@@ -129,7 +129,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
+                     retirement = await admitProgramRetirementRef.current([{ handle, name: closedSpawned.label, session: { pluginId: closedSpawned.pluginId, instanceId: closedSpawned.instanceId, app: closedApp, viewState: sessionRef.current?.viewState ?? session.viewState } }], ownsProgram);
+                     if (retirement === null || !retirement.current()) return false;
+                   }
+-                  await noteShellCommand("shell.windowClose", shellLabelTextV1("ui.shellCommand.windowClose"), { windowId });
++                  await noteShellCommand("shell.windowClose", shellLabelTextV1("ui.shellCommand.windowClose"), { windowId }, "now");
+                   if (closedSpawned && remaining.length === 0) {
+                     if (!ownsProgram() || retirement === null || !await retirement.retire()) return false;
+                     updateSpacePanelFrom((latest) => {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
+index 58cb767..1efcdaa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
+@@ -263,7 +263,7 @@ framework_reserved_job!(FrameworkPasteJob, FrameworkPasteJobFactory, "paste", 9,
+ // four of its call sites stayed — ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+ framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child, Interaction]);
+ 
+-framework_reserved_job!(FrameworkNoteShellCommandJob, FrameworkNoteShellCommandJobFactory, "noteShellCommand", 11, 65_536, 64, 4_096, 65_536, lanes: [HostOnly]);
++framework_reserved_job!(FrameworkNoteShellCommandJob, FrameworkNoteShellCommandJobFactory, "noteShellCommand", 11, 65_536, 512, 4_096, 65_536, lanes: [HostOnly]);
+ 
+ framework_reserved_job!(FrameworkSetHistoryCommandFilterJob, FrameworkSetHistoryCommandFilterJobFactory, "setHistoryCommandFilter", 12, 4_096, 16, 1_024, 4_096, lanes: [HostOnly]);
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/↩️reserved-undo-and-note-shell-command/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/↩️reserved-undo-and-note-shell-command/🦀️.rs
+index 680e2b0..cfe8741 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/↩️reserved-undo-and-note-shell-command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/↩️reserved-undo-and-note-shell-command/🦀️.rs
+@@ -235,6 +235,33 @@
+         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+     }
+ 
++    #[semio_framework_async_macros::async_test]
++    async fn one_note_shell_command_records_every_row_it_carries_in_order() {
++        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
++
++        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
++        let identity_started = std::time::Instant::now();
++        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
++            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
++        };
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
++
++        let mut app = contract_app(mounted_policy, &mut identity).await;
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📓️shell-notes/🧫️fixtures/🔣️.json")).expect("shell notes fixture");
++        let args = dv(fixture["batched"].clone());
++        reserved_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(&args), &mut identity, cx).await;
++        assert!(app.test_app().await.received_actions.borrow().is_empty());
++        let history = app.render_ctx().test_history().await;
++        let expected = fixture["notes"].as_array().expect("fixture notes").iter().map(|note| note["commandId"].as_str().expect("command id")).collect::<Vec<_>>();
++        let mut recorded = history.commands.iter().collect::<Vec<_>>();
++        recorded.sort_by_key(|entry| entry.seq);
++        assert_eq!(recorded.iter().map(|entry| entry.action_id.as_str()).collect::<Vec<_>>(), expected);
++        artifact_app_laws::close_registered_fixture_app(&mut *app, mounted_policy,cx).expect("original contract fixture paid terminal close");
++
++        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
++    }
++
+     /// 🏁️ A `noteShellCommand` admitted while a typed operation is in flight commits and records its row after that operation committed a document edit: its terminal completion is never lost to a stale refusal (the shell waited out its watchdog on `completion-unconfirmed`).
+     #[semio_framework_async_macros::async_test]
+     async fn note_shell_command_commits_after_a_document_edit_landed_between_its_admission_and_its_commit() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+index 8d10f8f..31d13f5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -513,15 +513,27 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+             .await);
+         }
+         if action == NOTE_SHELL_COMMAND_ACTION_ID {
+-            let command_id = args.and_then(|value| value.get("commandId")).and_then(DslValue::as_str).ok_or_else(|| "noteShellCommand missing required commandId".to_string())?;
+-            let detail = args.and_then(|value| value.get("detail")).cloned();
+-            let label = note_shell_command_label(args.and_then(|value| value.get("label")), command_id, detail.as_ref());
+-            let inverse = args
+-                .and_then(|value| value.get("inverseCommandId"))
+-                .and_then(DslValue::as_str)
+-                .map(|inverse_command_id| InverseAction { action_id: inverse_command_id.to_string(), args: args.and_then(|value| value.get("inverseArgs")).cloned().or(detail) });
++            let followed = match args.and_then(|value| value.get("followedBy")) {
++                Some(DslValue::Array(rows)) => rows.as_slice(),
++                _ => &[],
++            };
++            let rows = std::iter::once(args)
++                .chain(followed.iter().map(Some))
++                .map(|row| {
++                    let command_id = row.and_then(|value| value.get("commandId")).and_then(DslValue::as_str).ok_or_else(|| "noteShellCommand missing required commandId".to_string())?;
++                    let detail = row.and_then(|value| value.get("detail")).cloned();
++                    let label = note_shell_command_label(row.and_then(|value| value.get("label")), command_id, detail.as_ref());
++                    let inverse = row
++                        .and_then(|value| value.get("inverseCommandId"))
++                        .and_then(DslValue::as_str)
++                        .map(|inverse_command_id| InverseAction { action_id: inverse_command_id.to_string(), args: row.and_then(|value| value.get("inverseArgs")).cloned().or(detail) });
++                    Ok((command_id, label, inverse))
++                })
++                .collect::<Result<Vec<_>, String>>()?;
+             self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
+-            self.tools.record_command(&mut *self.history, command_id, ActionKind::Shell, Some(label), None, Vec::new(), inverse);
++            for (command_id, label, inverse) in rows {
++                self.tools.record_command(&mut *self.history, command_id, ActionKind::Shell, Some(label), None, Vec::new(), inverse);
++            }
+             return Ok(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![FRAMEWORK_HISTORY_BODY_KEY.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }).await);
+         }
+         if action == RECORD_TUTORIAL_ACTION_ID {

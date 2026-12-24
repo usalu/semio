@@ -90,8 +90,8 @@ fn text_snapshot(rows: &Value) -> SemioTextSnapshot {
 }
 
 #[test]
-fn io_declares_fourteen_entries_seven_counterparts_both_directions() {
-    assert_eq!(entries().len(), 14);
+fn io_declares_sixteen_entries_eight_counterparts_both_directions() {
+    assert_eq!(entries().len(), 16);
 }
 
 /// 🧪️ Native registration and both client oracles share one neutral descriptor fixture.

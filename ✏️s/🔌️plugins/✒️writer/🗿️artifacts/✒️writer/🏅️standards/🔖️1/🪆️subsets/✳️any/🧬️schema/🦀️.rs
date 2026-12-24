@@ -660,6 +660,12 @@ use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 //#region 🔖️Constants
 pub const WRITER_DOCUMENT_SCHEMA: &str = "writer.document";
 
+/// 📥️ The stdio kinds a writer document is read from.
+pub const WRITER_IMPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.pdf", "stdio.txt"];
+
+/// 📤️ The stdio kinds a writer document is written to.
+pub const WRITER_EXPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.pdf", "stdio.txt"];
+
 /// 🪪️ Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1's canonical surface
 /// coordinate for this artifact — lives at the ARTIFACT level (not under `editor`/`viewer`) so a
 /// viewer file can read it without ever importing through the sibling `editor` module.
@@ -697,6 +703,21 @@ pub type WriterDocumentChild = store::os_store::artifact_child::ArtifactChild<Se
 pub fn document_snapshot_from_text(text: &str, language_id: &str) -> SemioDocumentSnapshot {
     let language = (!language_id.is_empty() && language_id != "plaintext").then(|| language_id.to_string());
     SemioDocumentSnapshot { schema: STDIO_SEMIODOCUMENT_DOCUMENT_SCHEMA.into(), styles: Vec::new(), images: Vec::new(), blocks: vec![DocBlock::Code { language, text: text.to_string() }] }
+}
+
+/// 🌉 Inverse of [`document_snapshot_from_text`] — concatenates every `Code` block's body (the
+/// common, lossless case is exactly one); any non-`Code` block is honestly skipped rather than
+/// fabricating prose from block content this plugin never authored.
+pub fn text_from_document_snapshot(snapshot: &SemioDocumentSnapshot) -> String {
+    snapshot
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            DocBlock::Code { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// 🕸️ Deterministic content-addressed CHILD handle for the document — same `(child_id, target)`

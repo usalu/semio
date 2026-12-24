@@ -1,0 +1,12 @@
+{
+  "name": "Nakagin",
+  "query": "MATCH (a)-[e]->(b) RETURN a, b",
+  "nodes": [
+    { "id": "core", "kind": "piece", "name": "Kern", "x": 12.5, "y": -40.0, "width": 160.0, "height": 72.0,
+      "ports": [ { "id": "out", "kind": "socket", "direction": "out", "properties": { "angle": 90.5 } } ],
+      "properties": { "label": "tower", "fixed": true, "tags": ["a", "b"], "meta": { "floor": 3 } } },
+    { "id": "capsule", "kind": "piece", "name": "Capsule <1>", "x": 300.0, "y": 80.0, "width": 120.0, "height": 60.0,
+      "ports": [ { "id": "in", "kind": "plug", "direction": "in", "properties": {} } ], "properties": { "empty": null } }
+  ],
+  "edges": [ { "id": "c1", "kind": "connection", "source": "core@out", "target": "capsule@in", "properties": { "u": 1.5 } } ]
+}

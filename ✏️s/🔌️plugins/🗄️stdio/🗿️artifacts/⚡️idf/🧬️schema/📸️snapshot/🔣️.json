@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:stdio.idf/snapshot",
+  "title": "IdfSnapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "objects", "trailingComments"],
+  "properties": {
+    "schema": { "const": "stdio.idf" },
+    "objects": { "type": "array", "items": { "$ref": "#/$defs/object" } },
+    "trailingComments": { "$ref": "#/$defs/comments" }
+  },
+  "$defs": {
+    "comments": { "type": "array", "items": { "type": "string", "pattern": "^([^\\r\\n\\u0000]*[^\\s\\u0000])?$" } },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "leadingComments", "comment"],
+      "properties": {
+        "value": { "type": "string", "pattern": "^([^,;!\\r\\n\\u0000\\s]([^,;!\\r\\n\\u0000]*[^,;!\\r\\n\\u0000\\s])?)?$" },
+        "leadingComments": { "$ref": "#/$defs/comments" },
+        "comment": { "type": ["string", "null"] }
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "fields"],
+      "properties": {
+        "class": { "$ref": "#/$defs/field" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      }
+    }
+  }
+}

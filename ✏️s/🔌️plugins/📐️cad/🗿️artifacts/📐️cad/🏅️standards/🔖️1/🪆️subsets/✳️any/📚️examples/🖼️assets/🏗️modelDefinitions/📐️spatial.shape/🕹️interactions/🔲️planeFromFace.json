@@ -1,0 +1,250 @@
+{
+  "schema": "spatial.interaction",
+  "id": "plane.fromFace",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Plane from a face",
+      "de": "Ebene aus einer Fläche"
+    },
+    "reuse": {
+      "en": "Plane from a face",
+      "de": "Ebene aus einer Fläche"
+    }
+  },
+  "key": "pf",
+  "produces": {
+    "typology": "spatial.shape.plane.fromFace"
+  },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": [],
+    "groundPointerMoveStates": [],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
+  "definitions": [
+    {
+      "name": "pickedCount",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "path",
+          "root": "event",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "targets"
+            }
+          ]
+        },
+        "then": {
+          "kind": "call",
+          "function": "count",
+          "args": [
+            {
+              "kind": "path",
+              "root": "event",
+              "segments": [
+                {
+                  "kind": "field",
+                  "name": "targets"
+                }
+              ]
+            }
+          ]
+        },
+        "else": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "hasPick",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "definition",
+          "name": "pickedCount"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "selectFace",
+    "states": [
+      {
+        "name": "selectFace",
+        "selection": {
+          "accept": [
+            "face"
+          ],
+          "multiple": false,
+          "prompt": {
+            "native": {
+              "en": "Select the face the plane lies on",
+              "de": "Fläche auswählen, auf der die Ebene liegt"
+            },
+            "reuse": {
+              "en": "Select the face the plane lies on",
+              "de": "Fläche auswählen, auf der die Ebene liegt"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "hasPick",
+                "key": "s",
+                "label": {
+                  "native": {
+                    "en": "Select",
+                    "de": "Auswählen"
+                  },
+                  "reuse": {
+                    "en": "Select",
+                    "de": "Auswählen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "faceId"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "targets"
+                        },
+                        {
+                          "kind": "index",
+                          "index": 0
+                        },
+                        {
+                          "kind": "field",
+                          "name": "id"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "selectFace",
+                "key": "x",
+                "label": {
+                  "native": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  },
+                  "reuse": {
+                    "en": "Cancel",
+                    "de": "Abbrechen"
+                  }
+                },
+                "effects": [
+                  {
+                    "mutation": "clear",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "faceId"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "selectFace",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Select the face the plane lies on",
+                "de": "Fläche auswählen, auf der die Ebene liegt"
+              },
+              "reuse": {
+                "en": "Select the face the plane lies on",
+                "de": "Fläche auswählen, auf der die Ebene liegt"
+              }
+            },
+            "position": {
+              "kind": "const",
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "commit": {
+    "fromStates": [
+      "committed"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "plane.fromFace",
+      "params": {
+        "faceId": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "faceId"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

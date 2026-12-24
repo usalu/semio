@@ -1,13 +1,6 @@
-//! 🚪️ IO `s.wfc.wfc2d` (1/✳️any) — `io() -> IoDeclaration`: the native codec and the foreign leaves.
-//!
-//! This root owns three native-codec facets, each in its own child directory: `📸️snapshot/📝️text` +
-//! `📸️snapshot/💾️binary` (the real `ArtifactDsl`/`ArtifactPack` impls for `Wfc2dSnapshot`),
-//! `🧬️mutations/📝️text` + `🧬️mutations/💾️binary` (the real `OpText`/`OpBinary` impls for
-//! `Wfc2dMutation`), and `🔺️diff/📝️text` + `🔺️diff/💾️binary` (grammar/protocol spec assets only —
-//! the diff never rides its own envelope; its algebra lives in `🧬️schema/🔺️diff/🦀️.rs`).
-//!
-//! Foreign formats cross through the leaves under `📥️import/🧩️deserializers` / `📤️export/🧵️serializers`: json and txt carry the
-//! whole problem both ways; svg, png, pdf, dxf and dwg write the board's picture and are never read back.
+//! 🚪️ IO `s.wfc.wfc2d` (1/✳️any) — `io() -> IoDeclaration`: the native codec plus the text carrier and drawing hub rows
+//! of `hubs`, and the foreign leaves under `📥️import/🧩️deserializers` / `📤️export/🧵️serializers`: json carries the whole problem
+//! both ways; svg, png, pdf, dxf and dwg write the board's picture and are never read back.
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
     crate::schema::snapshot::WFC_2D_IMPORT_STDIO_KINDS
@@ -85,21 +78,22 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         })
     }
 
+    /// 🧾️ The hub rows plus the json and picture leaves.
     fn entries() -> &'static [IoEntry] {
         static ENTRIES: OnceLock<Vec<IoEntry>> = OnceLock::new();
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut rows = vec![
                     serializer_entry::<Wfc2dSnapshot, out::json::v_rfc8259::any::Wfc2dIntoJson>(WFC_2D_DIALECT),
                     deserializer_entry::<Wfc2dSnapshot, into::json::v_rfc8259::any::JsonIntoWfc2d>(WFC_2D_DIALECT),
-                    serializer_entry::<Wfc2dSnapshot, out::txt::v_utf_8::any::Wfc2dIntoTxt>(WFC_2D_DIALECT),
-                    deserializer_entry::<Wfc2dSnapshot, into::txt::v_utf_8::any::TxtIntoWfc2d>(WFC_2D_DIALECT),
                     serializer_entry::<Wfc2dSnapshot, out::svg::v_1_1::any::Wfc2dIntoSvg>(WFC_2D_DIALECT),
                     serializer_entry::<Wfc2dSnapshot, out::png::v_1_2::any::Wfc2dIntoPng>(WFC_2D_DIALECT),
                     serializer_entry::<Wfc2dSnapshot, out::pdf::v_1_4::any::Wfc2dIntoPdf>(WFC_2D_DIALECT),
                     serializer_entry::<Wfc2dSnapshot, out::dxf::v_r12::any::Wfc2dIntoDxf>(WFC_2D_DIALECT),
                     serializer_entry::<Wfc2dSnapshot, out::dwg::v_ac1024::any::Wfc2dIntoDwg>(WFC_2D_DIALECT),
-                ]
+                ];
+                rows.extend(hubs::entries());
+                rows
             })
             .as_slice()
     }
@@ -117,6 +111,9 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+#[path = "🌉️hubs/🦀️.rs"]
+pub mod hubs;
 
 #[path = "🖼️picture/🦀️.rs"]
 pub mod picture;

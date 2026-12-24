@@ -7,7 +7,7 @@ import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
 import { useShellKeydown, useShellScopeOptional, NULL_SHELL_ROOT_REF } from "../../🐚️ShellScope/🟦️.tsx";
 import { type WindowLayoutDropZone, type WindowLayoutNode, type WindowLayoutPath, type WindowStackCorner, setActiveWindow } from "@semio-tech/ui-layout";
-import { focusActiveSearchInput, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
+import { focusActiveSearchInput, queryWindowSearchInput, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
 import { type ModeWindowDescriptor } from "../🪟️template-drag/🟦️.ts";
 import { resolveModeLayout } from "../🗺️layout/🟦️.ts";
 import { type ModeDragState, type ModePendingDrag } from "../🎯️drop/🟦️.ts";
@@ -85,12 +85,21 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
         event.stopPropagation();
         return;
       }
-      if (!routeWindowSearchKeydown(search, event)) return;
+    },
+    [activeWindowId, windowsById, windowsKey],
+  );
+
+  useShellKeydown(
+    shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
+    (event) => {
+      if (!activeWindowId || queryWindowSearchInput() === null) return;
+      if (!routeWindowSearchKeydown(windowsById.get(activeWindowId)?.search, event)) return;
       event.preventDefault();
       event.stopPropagation();
       queueMicrotask(() => focusActiveSearchInput());
     },
     [activeWindowId, windowsById, windowsKey],
+    "typing",
   );
   return { stackDropElementsRef, setLayoutState, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag, pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag, windowsById, dropZone, layoutState, maximizedStackPath, modeT };
 }

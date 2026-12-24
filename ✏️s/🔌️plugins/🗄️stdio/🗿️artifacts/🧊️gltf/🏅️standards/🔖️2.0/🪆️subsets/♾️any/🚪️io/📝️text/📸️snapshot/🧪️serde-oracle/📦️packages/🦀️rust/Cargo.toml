@@ -44,6 +44,7 @@ serde_json = { workspace = true }
 testing = ["semio-s-artifact-stdio-gltf-model-snapshot/testing", "semio-s-artifact-stdio-gltf-model-snapshot-root/testing"]
 
 [dev-dependencies]
+gltf = { version = "1.4", default-features = false, features = ["import", "utils"] }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-dsl = { workspace = true }

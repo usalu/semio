@@ -41,7 +41,7 @@ import type { ChangeWaterSystemFixtureCount, ChangeWaterSystemPeakFlow, ChangeWa
 import type { ChangeShwSystemHeaterCapacity, ChangeShwSystemSchedule, ChangeShwSystemSetpoint, ChangeShwSystemStorageVolume, CreateShwSystem, DeleteShwSystem } from "./🚿️shw-system/🟦️.ts";
 import type { ChangeSpaceFloorArea, ChangeSpaceZone, CreateSpace, DeleteSpace, RenameSpace } from "./🛋️space/🟦️.ts";
 import type { ChangeRoomAirModel, CreateRoomAirModelAssignment, DeleteRoomAirModelAssignment } from "./🛏️room-air/🟦️.ts";
-import type { ChangeGasMaterialGas, ChangeGasMaterialThickness, ChangeGlazingMaterialConductivity, ChangeGlazingMaterialInfraredEmissivity, ChangeGlazingMaterialSolarTransmittance, ChangeGlazingMaterialThickness, ChangeGlazingMaterialVisibleTransmittance, RenameGasMaterial, RenameGlazingMaterial } from "./🥂️window-layer/🟦️.ts";
+import type { ChangeGasMaterialGas, ChangeGasMaterialThickness, ChangeGlazingMaterialConductivity, ChangeGlazingMaterialInfraredEmissivity, ChangeGlazingMaterialSolarTransmittance, ChangeGlazingMaterialThickness, ChangeGlazingMaterialVisibleTransmittance, RenameGasMaterial, RenameGlazingMaterial, CreateGlazingMaterial, DeleteGlazingMaterial, CreateGasMaterial, DeleteGasMaterial } from "./🥂️window-layer/🟦️.ts";
 import type { ChangeSurfaceClass, ChangeSurfaceConstruction, ChangeSurfaceMultiplier, ChangeSurfaceZone, CreateSurface, DeleteSurface, RenameSurface, ReplaceSurfaceVertices } from "./🧱️surface/🟦️.ts";
 import type { ChangeFenestrationArea, ChangeFenestrationHeight, ChangeFenestrationSillHeight, ChangeFenestrationSurface, CreateFenestration, DeleteFenestration, RenameFenestration, ReplaceFenestrationVertices } from "./🪟️fenestration/🟦️.ts";
 import type { ChangeMaterialConductivity, ChangeMaterialDensity, ChangeMaterialSpecificHeat, ChangeMaterialThickness, CreateMaterial, DeleteMaterial, RenameMaterial } from "./🪨️material/🟦️.ts";
@@ -381,6 +381,10 @@ export type EnergyModelMutation =
   | ChangeGasMaterialThickness
   | ChangeGasMaterialGas
   | RenameGasMaterial
+  | CreateGlazingMaterial
+  | DeleteGlazingMaterial
+  | CreateGasMaterial
+  | DeleteGasMaterial
   | ChangeMaterialRoughness
   | ChangeGlazingMaterialSolarReflectanceFront
   | ChangeGlazingMaterialSolarReflectanceBack

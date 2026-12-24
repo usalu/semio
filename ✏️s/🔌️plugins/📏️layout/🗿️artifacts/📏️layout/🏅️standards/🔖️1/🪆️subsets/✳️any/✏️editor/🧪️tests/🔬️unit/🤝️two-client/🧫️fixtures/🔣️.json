@@ -1,0 +1,54 @@
+{
+  "actors": { "a": "actor-a", "b": "actor-b" },
+  "scenarios": [
+    {
+      "id": "move-and-move-the-same-frame",
+      "a": [{ "move": "frame-1", "dx": 30, "dy": 0 }],
+      "b": [{ "move": "frame-1", "dx": 0, "dy": 50 }],
+      "frames": { "frame-1": "present" }
+    },
+    {
+      "id": "move-and-delete-the-same-frame",
+      "a": [{ "move": "frame-1", "dx": 30, "dy": 0 }],
+      "b": [{ "select": "frame-1", "page": "page-1" }, { "delete": true }],
+      "frames": { "frame-1": "absent" }
+    },
+    {
+      "id": "text-edits-of-the-same-story",
+      "a": [{ "frame": "frame-text-1", "field": "storyContent", "value": "Hello layout, world" }],
+      "b": [{ "frame": "frame-text-1", "field": "storyContent", "value": "Oh Hello layout" }],
+      "story": "Oh Hello layout, world"
+    },
+    {
+      "id": "layer-delete-and-frame-add",
+      "setup": [{ "page": "page-2", "field": "addLayer", "value": "Spare" }],
+      "a": [{ "page": "page-2", "field": "layer-1.delete", "value": "" }],
+      "b": [{ "add": "rect", "page": "page-2" }],
+      "frameCount": { "page-2": 1 }
+    },
+    {
+      "id": "page-delete-and-frame-edit",
+      "a": [{ "deletePage": "page-1" }],
+      "b": [{ "move": "frame-1", "dx": 30, "dy": 0 }],
+      "pages": ["page-2"]
+    },
+    {
+      "id": "typing-and-dragging-through-a-connection-loss",
+      "a": [
+        { "frame": "frame-text-1", "field": "storyContent", "value": "Hello layout a" },
+        { "frame": "frame-text-1", "field": "storyContent", "value": "Hello layout ab" },
+        { "frame": "frame-text-1", "field": "storyContent", "value": "Hello layout abc" },
+        { "move": "frame-1", "dx": 5, "dy": 5 },
+        { "move": "frame-1", "dx": 5, "dy": 5 }
+      ],
+      "b": [{ "move": "frame-image-1", "dx": 10, "dy": 0 }],
+      "story": "Hello layout abc",
+      "positions": { "frame-1": [20, 20], "frame-image-1": [146, 435] }
+    }
+  ],
+  "undo": [
+    { "id": "undo-a-move-after-a-foreign-move", "first": { "move": "frame-1", "dx": 30, "dy": 0 }, "second": { "move": "frame-image-1", "dx": 0, "dy": 20 } },
+    { "id": "undo-a-move-after-a-foreign-edit-of-the-same-frame", "first": { "move": "frame-1", "dx": 30, "dy": 0 }, "second": { "frame": "frame-1", "field": "width", "value": "90" } },
+    { "id": "undo-a-frame-after-a-foreign-move-of-it", "first": { "add": "rect", "page": "page-2" }, "second": { "page": "page-2", "field": "name", "value": "Second" } }
+  ]
+}

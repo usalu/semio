@@ -41,7 +41,7 @@ async fn a_picked_face_or_edge_of_a_solid_resolves() {
     let body = fixture.get("box").expect("box");
     let id = body.get("id").and_then(DslValue::as_str).expect("id");
     let triple = |key: &str| <[f64; 3]>::try_from(numbers(body.get(key))).expect("three numbers");
-    let object = semio_s_artifact_cad_cad_model::geometry::CadObject { id: id.into(), label: CadObjectName::literal(id), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin: triple("origin"), orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(triple("extent")), solid_handle: None, primitives: Vec::new() };
+    let object = semio_s_artifact_cad_cad_model::geometry::CadObject { id: id.into(), label: CadObjectName::literal(id), typology: "spatial.shape.primitive.box".into(), visible: true, locked: false, origin: triple("origin"), orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: Some(triple("extent")), solid_handle: None, primitives: Vec::new(), styling: Default::default() };
     let scene = CommitScene::new(vec![object], None);
     let sorted = |mut values: Vec<f64>| {
         values.sort_by(f64::total_cmp);

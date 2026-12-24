@@ -1,0 +1,50 @@
+{
+  "ports": [
+    {
+      "command": "importMapFileContent",
+      "accept": [
+        ".geojson",
+        ".json",
+        ".gpx",
+        ".kml",
+        ".csv"
+      ],
+      "maximumBytes": 262144,
+      "readAs": "text"
+    }
+  ],
+  "files": [
+    {
+      "name": "sites.geojson",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.json",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "Tour.GPX",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.kml",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.csv",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.kmz",
+      "command": null
+    },
+    {
+      "name": "grid.asc",
+      "command": null
+    },
+    {
+      "name": "csv",
+      "command": null
+    }
+  ]
+}

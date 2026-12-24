@@ -8,14 +8,21 @@ import {
   cadContractObject,
   cadContractString,
   parseCadChild,
+  parseCadAnnotation,
+  parseCadConstructionPlane,
+  parseCadLayer,
   parseCadNode,
   parseCadReference,
   type ArtifactChild,
   type CadBrepChild,
+  type CadAnnotation,
+  type CadConstructionPlane,
+  type CadLayer,
   type CadNode,
   type CadReference,
 } from "../🟦️.ts";
 
+export interface CadRowsDelta<R> { removed: CadNodeRemoval[]; inserted: Array<{ index: number; row: R }>; moved: CadNodeRelocation[] }
 export interface CadNodePatch { label?: string | null }
 export interface CadNodeModification { id: string; patch: CadNodePatch }
 export interface CadNodeRemoval { id: string; index: number }
@@ -48,6 +55,11 @@ export interface CadReferencePatch {
 export interface CadReferenceModification { id: string; patch: CadReferencePatch }
 export interface CadReferencesDelta { removed: CadReferenceRemoval[]; inserted: Array<{ index: number; row: CadReference }>; moved: CadReferenceRelocation[]; modified: CadReferenceModification[] }
 
+export interface CadTextSet { value: string | null }
+export interface CadLayerPatch { name?: string | null; color?: CadTextSet | null; material?: CadTextSet | null; hidden?: boolean | null; locked?: boolean | null }
+export interface CadLayerModification { id: string; patch: CadLayerPatch }
+export interface CadLayersDelta extends CadRowsDelta<CadLayer> { modified: CadLayerModification[] }
+
 export interface CadDiff {
   /** 🔄️ @state artifact */ schema?: string | null;
   /** 📝️ @state artifact */ id?: string | null;
@@ -59,6 +71,9 @@ export interface CadDiff {
   /** 🧊️ @state artifact @child kind=s.stdio.semio many */ breps?: CadBrepsDelta | null;
   /** 🔗️ @state artifact */ referencesByModelDefinitionId?: Record<string, CadReferencesDelta> | null;
   /** 🔘️ @state artifact */ nodes?: CadNodesDelta | null;
+  /** 🔘️ @state artifact */ annotations?: CadRowsDelta<CadAnnotation> | null;
+  /** 🔘️ @state artifact */ constructionPlanes?: CadRowsDelta<CadConstructionPlane> | null;
+  /** 🔘️ @state artifact */ layers?: CadLayersDelta | null;
 }
 
 
@@ -108,6 +123,37 @@ function parseNodesDelta(value: unknown, at: string): CadNodesDelta {
   };
 }
 
+function parseLayerPatch(value: unknown, at: string): CadLayerPatch {
+  const row = cadContractObject(value, at);
+  cadContractExact(row, ["name", "color", "material", "hidden", "locked"], [], at);
+  const result: CadLayerPatch = {};
+  const optional = <T>(key: keyof CadLayerPatch, parse: (input: unknown, path: string) => T) => {
+    if (Object.hasOwn(row, key)) (result as Record<string, unknown>)[key] = row[key] === null ? null : parse(row[key], `${at}.${key}`);
+  };
+  optional("name", cadContractString);
+  optional("color", (input, path) => parseSet(input, path, cadContractString));
+  optional("material", (input, path) => parseSet(input, path, cadContractString));
+  optional("hidden", cadContractBoolean);
+  optional("locked", cadContractBoolean);
+  return result;
+}
+
+function parseLayersDelta(value: unknown, at: string): CadLayersDelta {
+  const row = cadContractObject(value, at);
+  const keys = ["removed", "inserted", "moved", "modified"];
+  cadContractExact(row, keys, keys, at);
+  return {
+    removed: parseRemovals(row.removed, `${at}.removed`),
+    inserted: parseInsertions(row.inserted, `${at}.inserted`, parseCadLayer),
+    moved: parseRelocations(row.moved, `${at}.moved`),
+    modified: cadContractArray(row.modified, `${at}.modified`).map((item, index) => {
+      const path = `${at}.modified[${index}]`, patch = cadContractObject(item, path);
+      cadContractExact(patch, ["id", "patch"], ["id", "patch"], path);
+      return { id: cadContractString(patch.id, `${path}.id`), patch: parseLayerPatch(patch.patch, `${path}.patch`) };
+    }),
+  };
+}
+
 function parseModelSlot(value: unknown, at: string): CadModelSlot {
   const row = cadContractObject(value, at);
   cadContractExact(row, ["child"], ["child"], at);
@@ -123,6 +169,13 @@ function parseChildrenDelta<S extends "drawing" | "brep">(value: unknown, subset
     inserted: parseInsertions(row.inserted, `${at}.inserted`, (input, path) => parseCadChild(input, subset, path)),
     moved: parseRelocations(row.moved, `${at}.moved`),
   };
+}
+
+function parseRowsDelta<R>(value: unknown, parse: (input: unknown, path: string) => R, at: string): CadRowsDelta<R> {
+  const row = cadContractObject(value, at);
+  const keys = ["removed", "inserted", "moved"];
+  cadContractExact(row, keys, keys, at);
+  return { removed: parseRemovals(row.removed, `${at}.removed`), inserted: parseInsertions(row.inserted, `${at}.inserted`, parse), moved: parseRelocations(row.moved, `${at}.moved`) };
 }
 
 function parseSet<T>(value: unknown, at: string, parse: (input: unknown, path: string) => T): { value: T | null } {
@@ -169,7 +222,7 @@ function parseReferencesDelta(value: unknown, at: string): CadReferencesDelta {
 /** 🪪️ Parses only the sparse fields implemented by native CadDiff. */
 export function parseCadDiff(value: unknown, at = "$"): CadDiff {
   const row = cadContractObject(value, at);
-  const keys = ["schema", "id", "shapeModel", "buildingModel", "energyModel", "structureClassicModel", "drawings", "breps", "referencesByModelDefinitionId", "nodes"];
+  const keys = ["schema", "id", "shapeModel", "buildingModel", "energyModel", "structureClassicModel", "drawings", "breps", "referencesByModelDefinitionId", "nodes", "annotations", "constructionPlanes", "layers"];
   cadContractExact(row, keys, [], at);
   const result: CadDiff = {};
   if (Object.hasOwn(row, "schema")) result.schema = row.schema === null ? null : cadContractString(row.schema, `${at}.schema`);
@@ -183,5 +236,8 @@ export function parseCadDiff(value: unknown, at = "$"): CadDiff {
     result.referencesByModelDefinitionId = row.referencesByModelDefinitionId === null ? null : Object.fromEntries(Object.entries(cadContractObject(row.referencesByModelDefinitionId, `${at}.referencesByModelDefinitionId`)).map(([model, delta]) => [model, parseReferencesDelta(delta, `${at}.referencesByModelDefinitionId.${model}`)]));
   }
   if (Object.hasOwn(row, "nodes")) result.nodes = row.nodes === null ? null : parseNodesDelta(row.nodes, `${at}.nodes`);
+  if (Object.hasOwn(row, "annotations")) result.annotations = row.annotations === null ? null : parseRowsDelta(row.annotations, parseCadAnnotation, `${at}.annotations`);
+  if (Object.hasOwn(row, "constructionPlanes")) result.constructionPlanes = row.constructionPlanes === null ? null : parseRowsDelta(row.constructionPlanes, parseCadConstructionPlane, `${at}.constructionPlanes`);
+  if (Object.hasOwn(row, "layers")) result.layers = row.layers === null ? null : parseLayersDelta(row.layers, `${at}.layers`);
   return result;
 }

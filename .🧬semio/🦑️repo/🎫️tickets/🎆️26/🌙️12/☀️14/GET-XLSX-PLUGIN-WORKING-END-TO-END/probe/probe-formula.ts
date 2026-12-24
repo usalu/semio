@@ -5,7 +5,7 @@ import { inBrowser } from "../xlsx-user-grid.ts";
 import { rowCells, workbook } from "../xlsx-user-workbook.ts";
 
 const [label, check] = process.argv.slice(2);
-for (const rows of [100, 3000]) {
+for (const rows of check === "source-only" ? [100] : [100, 3000]) {
   await inBrowser(async (j) => {
     await j.open(workbook([{ name: "Data", cells: rowCells(Array.from({ length: rows }, (_, row) => Array.from({ length: 10 }, (_, column) => row * 10 + column))) }]), "Formula.xlsx", "Data", { A1: "0" });
     await j.page.waitForTimeout(5_000);
@@ -22,9 +22,13 @@ for (const rows of [100, 3000]) {
       await j.page.waitForTimeout(1_500);
     }
     console.log(`[probe] ${label} ${rows * 10} formula entry, Source tab hidden: median ${[...times].sort((a, b) => a - b)[2]} ms of ${times.join(" ")}`);
-    if (check !== "source" || rows !== 100) return;
+    if (!check?.startsWith("source") || rows !== 100) return;
+    j.page.on("console", (message) => { if (message.type() === "error" || message.type() === "warning") console.log(`[probe] ${label} console ${message.type()}: ${message.text().slice(0, 400)}`); });
     const tab = (name: string) => j.page.locator(`[id^="mode-dock-tab-"][id*="${name}"]`).first();
-    const content = () => tab("snapshot-source").evaluate((element) => (element.closest('[data-slot="mode-dock-stack"]') as HTMLElement).innerText);
+    const content = () => tab("snapshot-source").evaluate((element) => {
+      const stack = element.closest('[data-slot="mode-dock-stack"]') as HTMLElement;
+      return [stack.innerText, ...[...stack.querySelectorAll("textarea, input")].map((field) => (field as HTMLInputElement).value)].join("\n");
+    });
     await tab("snapshot-source").click({ timeout: 15_000 });
     await j.page.waitForTimeout(5_000);
     const before = await content();

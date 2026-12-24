@@ -1,4 +1,4 @@
-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, canvas_scene, dispatch_in, history_verb, view, world_scene};
+use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, canvas_scene, dispatch_in, dispatch_scoped, history_verb, view, world_scene};
 use semio_s_artifact_bim_model_bim::editor::bim::BimCommand;
 use semio_plugin::app::TypedOperationResultLane;
 use semio_plugin::{Effect, PluginApp, ViewModel};
@@ -51,7 +51,7 @@ fn release(x: f64, y: f64) -> BimCommand {
 #[test]
 fn two_clicks_of_the_wall_tool_write_one_wall_in_one_undoable_row_through_the_mounted_app() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         let first = dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
         assert!(!first.edited_document(), "the first click only sets the start");
@@ -70,7 +70,7 @@ fn two_clicks_of_the_wall_tool_write_one_wall_in_one_undoable_row_through_the_mo
 #[test]
 fn a_move_shows_the_preview_in_the_window_transient_and_never_touches_the_document() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
         let before = app.document_pack().await.expect("pack");
@@ -94,7 +94,7 @@ fn batch(samples: &[(f64, f64)]) -> BimCommand {
 #[test]
 fn a_move_batch_follows_every_coalesced_sample_and_each_move_paints_only_the_overlay() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
         let plan = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY;
@@ -120,7 +120,7 @@ fn a_move_batch_follows_every_coalesced_sample_and_each_move_paints_only_the_ove
 #[ignore = "release benchmark"]
 fn a_wall_rubber_band_move_fits_the_one_millisecond_interactive_lane_at_the_95th_percentile() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
         for step in 0..200 {
@@ -134,7 +134,7 @@ fn a_wall_rubber_band_move_fits_the_one_millisecond_interactive_lane_at_the_95th
 #[test]
 fn escape_cancels_the_chain_and_a_double_click_ends_it() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
         dispatch_in(&mut app, BimCommand::CanvasEscape(semio_s_artifact_bim_model_gestures::editor::bim::commands::canvas_escape::CanvasEscape {}), &wall).await;
@@ -149,7 +149,7 @@ fn escape_cancels_the_chain_and_a_double_click_ends_it() {
 #[test]
 fn switching_the_utility_cancels_the_gesture_of_the_window() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         dispatch_in(&mut app, press(10.0, 10.0), &armed("wall")).await;
         assert!(!dispatch_in(&mut app, press(14.0, 10.0), &armed("beam")).await.edited_document(), "the beam tool starts its own gesture: the wall chain died with the utility");
         assert_eq!(app.snapshot().expect("snapshot").walls.len(), 4);
@@ -159,7 +159,7 @@ fn switching_the_utility_cancels_the_gesture_of_the_window() {
 #[test]
 fn the_select_utility_selects_the_wall_under_the_press_and_a_hotkey_arms_a_utility() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let selected = dispatch_in(&mut app, press(4.0, 0.0), &armed("select")).await;
         assert!(!selected.edited_document());
         let selection = app.interaction_state().await.selection.get(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
@@ -172,7 +172,7 @@ fn the_select_utility_selects_the_wall_under_the_press_and_a_hotkey_arms_a_utili
 #[test]
 fn the_world_window_draws_with_the_ground_point_of_its_ray() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let windows = [("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)];
         let wall = ViewModel { active_utility_id: Some("wall".into()), ..view(Locale::En, &windows, Some("bim-world")) };
         let down = |x: f64, y: f64| BimCommand::WorldPointerDown(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_down::WorldPointerDown { position: vec![x, y, 0.0], ..Default::default() });
@@ -193,7 +193,7 @@ fn submitted(value: &str) -> BimCommand {
 #[test]
 fn a_wall_is_typed_through_the_entry_field_of_the_mounted_window_and_escape_empties_the_field() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         let typing = dispatch_in(&mut app, typed_in("20, 20"), &wall).await;
         assert!(typing.wrote(TypedOperationResultLane::WindowTransient) && typing.wrote(TypedOperationResultLane::Presence) && !typing.edited_document(), "typing keeps the line locally and shares it, and never touches the document");
@@ -216,7 +216,7 @@ fn a_wall_is_typed_through_the_entry_field_of_the_mounted_window_and_escape_empt
 fn tab_takes_the_typed_line_with_it_even_when_it_locks_nothing() {
     use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys::{GestureNext, GesturePrevious};
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         for command in [BimCommand::GestureNext(GestureNext {}), BimCommand::GesturePrevious(GesturePrevious {})] {
             dispatch_in(&mut app, typed_in("3, 3"), &wall).await;
@@ -229,7 +229,7 @@ fn tab_takes_the_typed_line_with_it_even_when_it_locks_nothing() {
 #[test]
 fn the_gesture_in_progress_shows_in_the_3d_window_as_its_engagement_preview() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let windows = [("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)];
         let wall = ViewModel { active_utility_id: Some("wall".into()), ..view(Locale::En, &windows, Some("bim-world")) };
         assert!(world_scene(&mut app, &wall).await.engagement_preview_json.is_none(), "nothing in progress, nothing shown");
@@ -246,7 +246,7 @@ fn the_gesture_in_progress_shows_in_the_3d_window_as_its_engagement_preview() {
 fn a_wall_is_drawn_with_the_arrow_keys_alone_through_the_mounted_window() {
     use semio_s_artifact_bim_model_gestures::editor::bim::commands::cursor_keys::{CursorLeft, CursorPlace, CursorRightFar, CursorUp};
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let wall = armed("wall");
         let far = || BimCommand::CursorRightFar(CursorRightFar {});
         let moved = dispatch_in(&mut app, far(), &wall).await;
@@ -271,7 +271,7 @@ fn a_wall_is_drawn_with_the_arrow_keys_alone_through_the_mounted_window() {
 #[test]
 fn an_offset_previews_in_the_window_transient_and_its_closing_click_writes_one_undoable_row() {
     on_a_big_stack(|| async {
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let offset = armed("offset");
         assert!(!dispatch_in(&mut app, press(4.0, 0.0), &offset).await.edited_document(), "the press only holds the wall");
         let before = app.document_pack().await.expect("pack");
@@ -294,7 +294,7 @@ fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
     on_a_big_stack(|| async {
         let cases: serde_json::Value = serde_json::from_str(include_str!("🗃️gesture-running.json")).expect("fixture");
         for case in cases.as_array().expect("cases") {
-            let mut app = bim_app().await;
+            let mut app = bim_app_with_demo().await;
             let wall = armed("wall");
             for step in case["steps"].as_array().expect("steps") {
                 let words: Vec<&str> = step.as_str().expect("step").split(' ').collect();
@@ -314,7 +314,7 @@ fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
             assert_eq!(scene.overlay_layers_json.as_deref().is_some_and(|layers| layers.contains("\"gesture\":true")), running, "{case}");
             assert!(!scene.layers_json.contains("\"gesture\":true"), "the drawing lane never carries the flag: {case}");
         }
-        let mut app = bim_app().await;
+        let mut app = bim_app_with_demo().await;
         let windows = [("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)];
         let wall = ViewModel { active_utility_id: Some("wall".into()), ..view(Locale::En, &windows, Some("bim-world")) };
         let flagged = |scene: semio_plugin::World3dScene| scene.selection_json.contains("\"engagementGesture\":true");
@@ -326,5 +326,63 @@ fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
         let window = ViewModel { active_utility_id: Some("window".into()), ..view(Locale::En, &windows, Some("bim-world")) };
         let idle = world_scene(&mut app, &window).await;
         assert!(idle.selection_json.contains("\"engagementCycle\":true") && !flagged(idle), "Tab cycles the end distances of a new opening before its first click");
+    });
+}
+
+#[test]
+fn the_plan_frames_an_opened_document_and_never_again_once_the_author_draws() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app_with_demo().await;
+        let plan = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY;
+        let (select, wall) = (armed("select"), armed("wall"));
+        assert!(canvas_scene(&mut app, plan, &select).await.framing.is_some(), "an opened document is framed");
+        assert!(canvas_scene(&mut app, plan, &wall).await.framing.is_none(), "an active tool holds the view");
+        dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
+        dispatch_in(&mut app, release(10.0, 10.0), &wall).await;
+        dispatch_in(&mut app, press(14.0, 10.0), &wall).await;
+        assert!(canvas_scene(&mut app, plan, &select).await.framing.is_none(), "putting the tool down does not move the view");
+    });
+}
+
+#[test]
+fn a_line_submitted_with_no_tool_active_is_refused_with_its_reason() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app_with_demo().await;
+        let refused = dispatch_scoped(&mut app, submitted("20, 20"), &armed("select")).await.expect_err("no tool hears the line");
+        assert!(refused.contains(semio_s_artifact_bim_model_gestures::editor::bim::gestures::NONE_ACTIVE), "{refused}");
+        assert_eq!(app.snapshot().expect("snapshot").walls.len(), 4);
+    });
+}
+
+fn armed_in(kind: &str, utility: &str) -> ViewModel {
+    ViewModel { active_utility_id: Some(utility.into()), ..view(Locale::En, &[(WINDOW, kind)], Some(WINDOW)) }
+}
+
+#[test]
+fn the_section_frames_an_opened_document_and_holds_while_a_tool_is_armed() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app_with_demo().await;
+        use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
+        assert!(canvas_scene(&mut app, section::BODY_KEY, &armed_in(section::WINDOW_KIND_ID, "select")).await.framing.is_some());
+        assert!(canvas_scene(&mut app, section::BODY_KEY, &armed_in(section::WINDOW_KIND_ID, "wall")).await.framing.is_none());
+    });
+}
+
+#[test]
+fn the_3d_window_frames_the_whole_model_and_stands_still_once_the_author_draws() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app_with_demo().await;
+        let kind = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID;
+        let opened = world_scene(&mut app, &armed_in(kind, "select")).await;
+        let fit = opened.fit_json.expect("a fit record");
+        assert!(fit.contains("boundsMin") && fit.contains("boundsMax"), "the fit is that of the whole model, not of the meshes already loaded: {fit}");
+        let armed = world_scene(&mut app, &armed_in(kind, "wall")).await;
+        assert!(!armed.fit_json.expect("a fit record").contains("boundsMin"), "an armed tool holds the view");
+        assert_eq!(armed.camera_json, opened.camera_json);
+        let ground = |x: f64, y: f64| BimCommand::WorldPointerDown(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_down::WorldPointerDown { position: vec![x, y, 0.0], ..Default::default() });
+        dispatch_in(&mut app, ground(40.0, 40.0), &armed_in(kind, "wall")).await;
+        dispatch_in(&mut app, ground(44.0, 40.0), &armed_in(kind, "wall")).await;
+        assert_eq!(app.snapshot().expect("snapshot").walls.len(), 5);
+        assert_eq!(world_scene(&mut app, &armed_in(kind, "select")).await.camera_json, opened.camera_json, "a wall far outside does not move the camera");
     });
 }

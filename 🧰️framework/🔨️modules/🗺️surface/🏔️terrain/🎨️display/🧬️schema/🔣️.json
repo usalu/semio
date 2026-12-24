@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/surface/terrain/display.json",
+  "title": "TerrainDisplayCatalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["modes", "ramps", "sun", "slopeMaximumDegrees", "aspectFlatRadius"],
+  "properties": {
+    "modes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": { "id": { "enum": ["elevation", "slope", "aspect", "hillshade"] }, "label": { "$ref": "#/definitions/label" } }
+      }
+    },
+    "ramps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "stops", "compass", "flat"],
+        "properties": {
+          "id": { "enum": ["hypsometric", "grayscale", "viridis"] },
+          "label": { "$ref": "#/definitions/label" },
+          "stops": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "array", "items": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/definitions/colour" }], "minItems": 2, "maxItems": 2 }
+          },
+          "compass": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/definitions/colour" } },
+          "flat": { "$ref": "#/definitions/colour" }
+        }
+      }
+    },
+    "sun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["azimuthDegrees", "altitudeDegrees"],
+      "properties": { "azimuthDegrees": { "type": "number", "minimum": 0, "maximum": 360 }, "altitudeDegrees": { "type": "number", "minimum": 0, "maximum": 90 } }
+    },
+    "slopeMaximumDegrees": { "type": "number", "exclusiveMinimum": 0, "maximum": 90 },
+    "aspectFlatRadius": { "type": "number", "minimum": 0, "maximum": 1 }
+  },
+  "definitions": {
+    "colour": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "label": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } }
+  }
+}

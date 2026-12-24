@@ -1,0 +1,10 @@
+{
+  "roofs": {
+    "rf-main": {
+      "entry": "Patched",
+      "value": {
+        "roof_type": "rt-green"
+      }
+    }
+  }
+}

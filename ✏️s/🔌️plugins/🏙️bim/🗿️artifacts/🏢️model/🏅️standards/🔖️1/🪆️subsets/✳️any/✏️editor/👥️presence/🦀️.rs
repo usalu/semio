@@ -148,40 +148,37 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for BimPr
 //#endregion 🔖️Presence
 
 //#region 🔖️PresenceMutation
-/// 👥️ The one presence mutation: set the whole shareable record.
+/// 👥️ One field of the shareable presence each, so two writers of different fields never overwrite each other: every mutation applies to the presence that is current at publication.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BimPresenceMutation {
-    #[dsl(key = "set")]
-    Snapshot {
+    /// ⌨️ The line the author is typing into a window's entry field.
+    #[dsl(key = "type-line")]
+    Typed { engagement_input: String },
+    /// 🔭️ The plan camera the author is looking through.
+    #[dsl(key = "look-through")]
+    LookedThrough {
         #[dsl(block)]
-        transient: BimPresence,
+        camera: store::Viewport2d,
     },
+    /// 🏢️ The storey the author is working on.
+    #[dsl(key = "move-to-storey")]
+    MovedToStorey { storey: String },
+    /// 🔐️ An ephemeral shared workset claim taken or released, independent of every authored model snapshot.
+    #[dsl(key = "claim-workset")]
+    ClaimedWorkset { workset: String, claimed: bool },
 }
 
-protocol::retained_root_record!(
-    state: BimPresence,
-    mutation: BimPresenceMutation,
-    diff: BimPresenceDiff,
-    fields: {
-        engagement_input: String,
-        storey: String,
-        camera: store::Viewport2d,
-        owned_worksets: Vec<String>,
-    }
-);
-
-impl Mutation<BimPresence> for BimPresenceMutation {
-    type Diff = BimPresenceDiff;
-
-    const DESCRIPTORS: &'static [protocol::MutationLeafDescriptor] = &[protocol::MutationLeafDescriptor {
+/// 🧷️ The metadata of one presence mutation leaf.
+const fn leaf(semantic_kind: &'static str, display_name: &'static str, emoji: &'static str, aggregate_variant: &'static str) -> protocol::MutationLeafDescriptor {
+    protocol::MutationLeafDescriptor {
         schema_version: 1,
         owner: "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence",
-        semantic_kind: "set-presence",
-        display_name: "Set Presence",
-        emoji: "👥️",
-        aggregate_variant: "Snapshot",
+        semantic_kind,
+        display_name,
+        emoji,
+        aggregate_variant,
         payload_schema: "🧬️schema/🔣️.json",
         text_opcode: None,
         binary_tag: None,
@@ -190,26 +187,61 @@ impl Mutation<BimPresence> for BimPresenceMutation {
         outcome_classes: &[protocol::MutationOutcomeClass::Applied],
         composition: protocol::MutationComposition::Atomic,
         required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-    }];
+    }
+}
+
+impl Mutation<BimPresence> for BimPresenceMutation {
+    type Diff = BimPresenceDiff;
+
+    const DESCRIPTORS: &'static [protocol::MutationLeafDescriptor] = &[
+        leaf("type-line", "Type Line", "⌨️", "Typed"),
+        leaf("look-through", "Look Through", "🔭️", "LookedThrough"),
+        leaf("move-to-storey", "Move To Storey", "🏢️", "MovedToStorey"),
+        leaf("claim-workset", "Claim Workset", "🔐️", "ClaimedWorkset"),
+    ];
+
+    fn overtaking_target(&self) -> Option<&str> {
+        match self {
+            Self::ClaimedWorkset { workset, .. } => Some(workset),
+            _ => None,
+        }
+    }
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
-        &Self::DESCRIPTORS[0]
+        &Self::DESCRIPTORS[match self {
+            Self::Typed { .. } => 0,
+            Self::LookedThrough { .. } => 1,
+            Self::MovedToStorey { .. } => 2,
+            Self::ClaimedWorkset { .. } => 3,
+        }]
     }
 }
 
 impl protocol::ColdMutation<BimPresence> for BimPresenceMutation {
     type ReferenceDiff = BimPresenceDiff;
     fn diff(&self, base: &BimPresence) -> protocol::MutationOutcome<BimPresenceDiff> {
-        let Self::Snapshot { transient: presence } = self;
-        protocol::MutationOutcome::new(BimPresenceDiff {
-            engagement_input: (base.engagement_input != presence.engagement_input).then(|| presence.engagement_input.clone()),
-            storey: (base.storey != presence.storey).then(|| presence.storey.clone()),
-            owned_worksets: (base.owned_worksets != presence.owned_worksets).then(|| presence.owned_worksets.clone()),
-            camera: (base.camera != presence.camera).then_some(presence.camera),
+        protocol::MutationOutcome::new(match self {
+            Self::Typed { engagement_input } => BimPresenceDiff { engagement_input: (base.engagement_input != *engagement_input).then(|| engagement_input.clone()), ..Default::default() },
+            Self::LookedThrough { camera } => BimPresenceDiff { camera: (base.camera != *camera).then_some(*camera), ..Default::default() },
+            Self::MovedToStorey { storey } => BimPresenceDiff { storey: (base.storey != *storey).then(|| storey.clone()), ..Default::default() },
+            Self::ClaimedWorkset { workset, claimed } => {
+                let mut owned_worksets = base.owned_worksets.clone();
+                owned_worksets.retain(|owned| owned != workset);
+                if *claimed {
+                    owned_worksets.push(workset.clone());
+                    owned_worksets.sort();
+                }
+                BimPresenceDiff { owned_worksets: (base.owned_worksets != owned_worksets).then_some(owned_worksets), ..Default::default() }
+            }
         })
     }
     fn inverse(&self, base: &BimPresence) -> Result<Vec<Self>, semio_framework_value::ValueError> {
-        Ok(vec![Self::Snapshot { transient: base.clone() }])
+        Ok(vec![match self {
+            Self::Typed { .. } => Self::Typed { engagement_input: base.engagement_input.clone() },
+            Self::LookedThrough { .. } => Self::LookedThrough { camera: base.camera },
+            Self::MovedToStorey { .. } => Self::MovedToStorey { storey: base.storey.clone() },
+            Self::ClaimedWorkset { workset, .. } => Self::ClaimedWorkset { workset: workset.clone(), claimed: base.owned_worksets.contains(workset) },
+        }])
     }
 }
 
@@ -237,33 +269,6 @@ impl protocol::OpBinary for BimPresenceMutation {
 ::semio_os_kernel::artifact_persisted_binary_operation!(BimPresenceMutation);
 //#endregion 🔖️PresenceMutation
 
-impl BimPresence {
-    /// 👥️ The presence of an author working on `storey`, keeping the rest of the record.
-    pub fn on_storey(&self, storey: &str) -> BimPresenceMutation {
-        BimPresenceMutation::Snapshot { transient: Self { storey: storey.to_owned(), ..self.clone() } }
-    }
-
-    /// 👥️ The presence of an author typing `input` into a window entry field, keeping the rest of the record.
-    pub fn typing(&self, input: &str) -> BimPresenceMutation {
-        BimPresenceMutation::Snapshot { transient: Self { engagement_input: input.to_owned(), ..self.clone() } }
-    }
-
-    /// 👥️ The presence of an author looking through `camera`, keeping the rest of the record.
-    pub fn looking_through(&self, camera: store::Viewport2d) -> BimPresenceMutation {
-        BimPresenceMutation::Snapshot { transient: Self { camera, ..self.clone() } }
-    }
-}
-
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
-
-impl BimPresence {
-    /// 🔐️ Ephemeral shared workset claims, independent of every authored model snapshot.
-    pub fn claim_workset(&self, id: &str, claim: bool) -> BimPresenceMutation {
-        let mut owned_worksets = self.owned_worksets.clone();
-        owned_worksets.retain(|workset| workset != id);
-        if claim { owned_worksets.push(id.to_owned()); owned_worksets.sort(); }
-        BimPresenceMutation::Snapshot { transient: Self { owned_worksets, ..self.clone() } }
-    }
-}

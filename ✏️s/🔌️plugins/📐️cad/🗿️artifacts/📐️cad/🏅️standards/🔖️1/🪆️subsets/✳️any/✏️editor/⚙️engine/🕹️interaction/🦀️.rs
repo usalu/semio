@@ -7,7 +7,7 @@
 
 
 use semio_s_artifact_cad_cad_model::{geometry::CadObject, geometry::CadObjectName};
-use semio_s_artifact_cad_cad_interaction_spec::{as_point, evaluate_expr, truthy, DefinitionPass, DefinitionSpec, DisplayItemSpec, Effect, Expr, ExprEnv, ExprPathRoot, ExprPathSegment, ExprPathTarget, InteractionSpec, StateDefSpec, TransitionSpec};
+use semio_s_artifact_cad_cad_interaction_spec::{as_point, evaluate_expr, truthy, DefinitionPass, DefinitionSpec, DisplayItemSpec, EdgeBlendShape, Effect, Expr, ExprEnv, ExprPathRoot, ExprPathSegment, ExprPathTarget, InteractionSpec, ReleaseSpec, StateDefSpec, TransitionSpec};
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 
 use semio_framework_value::DslValue;
@@ -24,11 +24,19 @@ pub mod line;
 pub mod index;
 #[path = "🖼️display/🦀️.rs"]
 pub mod display;
+#[path = "🔮️result/🦀️.rs"]
+pub mod result;
+#[path = "👻️ghost/🦀️.rs"]
+pub mod ghost;
 #[path = "⌨️typed/🦀️.rs"]
 mod typed;
+#[path = "🧭️preview-frame/🦀️.rs"]
+mod preview_frame;
+pub use preview_frame::preview_to_world;
 
-pub use semio_s_artifact_cad_cad_interaction_commits::{measures, operands, results, scene, wires};
-use semio_s_artifact_cad_cad_interaction_commits::{hosts, parts, perform, quantities, Request, distance, parse_vec3, target_id, vec3_json};
+pub use semio_s_artifact_cad_cad_interaction_commits::solid_tools::{parameters, reshape_parameter, SHAPE_ATTRIBUTE};
+pub use semio_s_artifact_cad_cad_interaction_commits::{annotations, measures, operands, results, scene, wires, work_plane};
+use semio_s_artifact_cad_cad_interaction_commits::{edge_blends, edits, hosts, parts, perform, quantities, Request, distance, parse_vec3, target_id, vec3_json};
 #[cfg(test)]
 use semio_s_artifact_cad_cad_interaction_commits::{commit_command_finish, commit_primitive_box, construct, curves, solid_object, surfaces, transforms};
 #[cfg(test)]
@@ -40,7 +48,7 @@ pub use typed::{fold_name, mark_value, named_value, offered_values, remember_val
 use typed::offered_scalar_entries;
 use typed::{typed_entry, TypedEntry};
 pub use display::{Mark, PreviewAnnotation, ReadoutRow, Tone, ViewportPreview};
-pub use index::{scene_index, AttachedScene, SceneIndex};
+pub use index::{scene_index, AttachedScene, SceneIndex, SnapKind, SnapOff};
 
 //#region 🔖️Types
 /// 🧮️ Arbitrary interaction-statechart scratch data — genuinely opaque JSON with no `dsl`/`value`
@@ -99,8 +107,14 @@ pub struct CadEngagementScratch {
     pub last_response: Option<String>,
     #[value(default)]
     pub frames: Vec<CadCallFrame>,
+    /// ↩️ The state the tool was confirmed in, while it is in its final one.
+    #[value(default)]
+    pub confirmed_in: Option<String>,
     #[value(skip)]
     pub scene: AttachedScene,
+    /// 🔮️ The result of the tool's commit as far as it is computed, held beside the persisted state like the scene.
+    #[value(skip)]
+    pub result: result::AttachedResult,
 }
 
 /// 📞️ A suspended caller: the interaction that fired an `interaction.call`, the state it resumes in once the callee
@@ -159,19 +173,25 @@ pub(crate) struct Compiled<'s> {
     displays: HashMap<&'s str, &'s [DisplayItemSpec]>,
     guards: HashMap<&'s str, &'s Expr>,
     uses_scene: bool,
+    /// 🎨️ The shape of the interaction's `scene.edgeBlend` effect, where it has one.
+    edge_blend: Option<EdgeBlendShape>,
 }
 
 impl<'s> Compiled<'s> {
     pub(crate) fn new(spec: &'s InteractionSpec) -> Self {
         let handlers = || spec.machine.states.iter().flat_map(|state| state.on.iter());
         let uses_scene = handlers().any(|handler| handler.event == "selection.changed") || handlers().flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).any(|effect| matches!(effect, Effect::SceneSnap { .. } | Effect::SceneHost { .. } | Effect::SceneWires { .. }))
-            || spec.display.states.iter().flat_map(|state| state.items.iter()).any(|item| matches!(item, DisplayItemSpec::EntityHighlight { .. }));
+            || spec.display.states.iter().flat_map(|state| state.items.iter()).any(|item| matches!(item, DisplayItemSpec::EntityHighlight { .. } | DisplayItemSpec::Result { .. }));
         Self {
             spec,
             states: spec.machine.states.iter().map(|state| (state.name.as_str(), state)).collect(),
             displays: spec.display.states.iter().map(|state| (state.state.as_str(), state.items.as_slice())).collect(),
             guards: spec.guards.iter().map(|guard| (guard.name.as_str(), &guard.expr)).collect(),
             uses_scene,
+            edge_blend: handlers().flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).find_map(|effect| match effect {
+                Effect::SceneEdgeBlend { shape, .. } => Some(*shape),
+                _ => None,
+            }),
         }
     }
 
@@ -187,10 +207,12 @@ impl<'s> Compiled<'s> {
         self.displays.get(state).copied().unwrap_or_default()
     }
 
+    /// 🛂️ Evaluates the guard `name`, within the caller's definition pass when `env` carries one.
     fn guard(&self, name: &str, env: &ExprEnv<'_>) -> bool {
-        let pass = DefinitionPass::new(&self.spec.definitions);
-        let env = ExprEnv { context: env.context, event: env.event, definitions: Some(&pass) };
-        self.guards.get(name).is_some_and(|expr| truthy(&evaluate_expr(expr, &env, &HashMap::new())))
+        let Some(expr) = self.guards.get(name) else { return false };
+        let own = env.definitions.is_none().then(|| DefinitionPass::new(&self.spec.definitions));
+        let env = ExprEnv { context: env.context, event: env.event, definitions: env.definitions.or(own.as_ref()), result: env.result };
+        truthy(&evaluate_expr(expr, &env, &HashMap::new()))
     }
 }
 
@@ -239,7 +261,7 @@ pub fn interaction_by_id(id: &str) -> Option<&'static InteractionCatalogEntry> {
 //#region 🔖️Statechart
 pub fn start_session(interaction_id: &str, pane: CadPaneId) -> Option<CadEngagementScratch> {
     let spec = spec_by_id(interaction_id)?;
-    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None, frames: Vec::new(), scene: AttachedScene::default() })
+    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None, frames: Vec::new(), confirmed_in: None, scene: AttachedScene::default(), result: result::AttachedResult::default() })
 }
 
 pub fn keyed_transitions(session: &CadEngagementScratch) -> Vec<KeyedTransition> {
@@ -249,7 +271,7 @@ pub fn keyed_transitions(session: &CadEngagementScratch) -> Vec<KeyedTransition>
     let Some(state) = compiled.state(&session.state) else {
         return Vec::new();
     };
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: None, result: session.result.record() };
     let mut out: Vec<KeyedTransition> = Vec::new();
     for handler in &state.on {
         let needs_payload = handler.event.starts_with("set.") || handler.event.starts_with("pointer.");
@@ -274,6 +296,11 @@ pub fn can_commit(session: &CadEngagementScratch) -> bool {
     compiled_by_id(&session.interaction_id).is_some_and(|compiled| can_commit_compiled(compiled, session))
 }
 
+/// 🏁️ Whether the tool has reached a final state and only its commit is left.
+pub fn at_end(session: &CadEngagementScratch) -> bool {
+    compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.state(&session.state)).is_some_and(|state| state.r#final)
+}
+
 fn can_commit_compiled(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> bool {
     let spec = compiled.spec;
     let named_from_state = spec.commit.from_states.iter().any(|state| state == &session.state);
@@ -285,7 +312,7 @@ fn can_commit_compiled(compiled: &Compiled<'_>, session: &CadEngagementScratch) 
     match &spec.commit.when {
         None => true,
         Some(guard_name) => {
-            let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+            let env = ExprEnv { context: &session.context.0, event: None, definitions: None, result: session.result.record() };
             compiled.guard(guard_name, &env)
         }
     }
@@ -520,9 +547,66 @@ pub fn click(session: &mut CadEngagementScratch, point: Option<&DslValue>) -> bo
     apply_event(session, "pointer.down", point) || moved
 }
 
+/// 🖱️ One pointer event as a viewport sends it: the world point (none along a drag axis), how many metres one screen pixel
+/// covers there, and the held modifier keys. `alt` turns snapping off; what `shift` constrains is each tool's own choice.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pointer {
+    pub point: Option<[f64; 3]>,
+    pub units_per_pixel: Option<f64>,
+    pub shift: bool,
+    pub ctrl: bool,
+    pub alt: bool,
+    pub meta: bool,
+}
+
+impl Pointer {
+    /// 📨️ The event payload; none without a point.
+    pub fn payload(&self) -> Option<DslValue> {
+        let mut fields = vec![("point".to_string(), vec3_json(self.point?))];
+        fields.extend(self.units_per_pixel.filter(|unit| unit.is_finite() && *unit > 0.0).map(|unit| ("unitsPerPixel".to_string(), DslValue::float(unit))));
+        fields.extend([("shift", self.shift), ("ctrl", self.ctrl), ("alt", self.alt), ("meta", self.meta)].into_iter().filter(|(_, held)| *held).map(|(key, held)| (key.to_string(), DslValue::Bool(held))));
+        Some(DslValue::object(fields))
+    }
+}
+
+/// 🤏️ The context field that holds where the pointer was pressed.
+const POINTER_PRESS: &str = "pointerPress";
+/// 📏️ How many screen pixels a pointer travels before letting go counts as a drag and no longer as a click.
+const DRAG_PIXELS: f64 = 5.0;
+/// 📏️ The metres one screen pixel is taken for when a viewport cannot tell.
+const PLAIN_PIXEL: f64 = 0.01;
+/// 🧲️ How many screen pixels a snap reaches, whatever the zoom.
+const SNAP_PIXELS: f64 = 12.0;
+/// 📏️ The farthest a snap reaches in metres, so that a distant view still examines few cells of the scene.
+const SNAP_LIMIT: f64 = 8.0;
+
+/// 🤏️ Whether the tool can be drawn with by press, drag and release, so that the viewport reports the release too.
+pub fn takes_release(session: &CadEngagementScratch) -> bool {
+    compiled_by_id(&session.interaction_id).is_some_and(|compiled| compiled.spec.machine.states.iter().any(|state| state.release.is_some()))
+}
+
+/// 👇️ The pointer goes down: a click as always, remembering the place for a drag that may follow.
+pub fn press(session: &mut CadEngagementScratch, pointer: &Pointer) -> bool {
+    session.context.0.remove(POINTER_PRESS);
+    let reacted = click(session, pointer.payload().as_ref());
+    if let Some(point) = pointer.point.filter(|_| takes_release(session)) {
+        session.context.0.insert(POINTER_PRESS.into(), vec3_json(point));
+        return true;
+    }
+    reacted
+}
+
+/// 👆️ The pointer goes up: after a drag it is the next click where the state says so, otherwise nothing happens.
+pub fn release(session: &mut CadEngagementScratch, pointer: &Pointer) -> bool {
+    let (Some(pressed), Some(point)) = (session.context.0.remove(POINTER_PRESS).as_ref().and_then(parse_vec3), pointer.point) else { return false };
+    let unit = pointer.units_per_pixel.filter(|unit| unit.is_finite() && *unit > 0.0).unwrap_or(PLAIN_PIXEL);
+    let clicks = compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.state(&session.state)).is_some_and(|state| state.release == Some(ReleaseSpec::Click));
+    clicks && distance(pressed, point) > DRAG_PIXELS * unit && click(session, pointer.payload().as_ref())
+}
+
 /// 🧷️ Gives `session` the index its `scene.snap` and `scene.host` effects read.
 pub fn attach_scene(session: &mut CadEngagementScratch, index: Arc<SceneIndex>) {
-    session.scene = AttachedScene(Some(index));
+    session.scene.0 = Some(index);
 }
 
 fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpec], axis: Option<([f64; 3], [f64; 3])>, payload: Option<&DslValue>, effect: &Effect, raised: &mut Vec<String>) {
@@ -531,7 +615,7 @@ fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpe
     match effect {
         Effect::Assign { target, value } => {
             if let Some(field) = context_target_field(target) {
-                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
                 let evaluated = evaluate_expr(value, &env, &empty_vars);
                 session.context.0.insert(field.to_string(), evaluated);
             }
@@ -543,7 +627,7 @@ fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpe
         }
         Effect::Append { target, value } => {
             if let Some(field) = context_target_field(target) {
-                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
                 let evaluated = evaluate_expr(value, &env, &empty_vars);
                 let entry = session.context.0.entry(field.to_string()).or_insert_with(|| DslValue::Array(Vec::new()));
                 if let DslValue::Array(array) = entry {
@@ -555,7 +639,7 @@ fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpe
         }
         Effect::Raise { event } => raised.push(event.clone()),
         Effect::KernelQuery { query, assign_to, params } => {
-            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
             let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), <semio_s_artifact_cad_cad_interaction_spec::Expr as semio_framework_value::FromValue>::from_value(value.clone()).map_or_else(|_| value.clone(), |expr| evaluate_expr(&expr, &env, &empty_vars)))).collect();
             if let (Some("face.resolveIds"), Some(field)) = (query.as_deref(), assign_to.as_ref().and_then(context_target_field)) {
                 let resolved: Vec<DslValue> = evaluated.get("faceId").filter(|id| !id.is_null()).map(|id| vec![DslValue::String(target_id(id).unwrap_or_default())]).unwrap_or_default();
@@ -564,15 +648,19 @@ fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpe
         }
         Effect::SceneSnap { point, tolerance, assign_to } => {
             if let Some(field) = context_target_field(assign_to) {
-                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
                 let request = as_point(&evaluate_expr(point, &env, &empty_vars)).zip(scene_tolerance(tolerance.as_ref(), &env));
-                let value = request.map_or(DslValue::Null, |(point, tolerance)| along_axis(attached_index(session).snap(point, tolerance), axis));
+                let from = compiled_by_id(&session.interaction_id).and_then(|compiled| typed::anchor_point(compiled, session));
+                let held = |key: &str| payload.and_then(|payload| payload.get(key));
+                let free = held("alt").and_then(DslValue::as_bool) == Some(true);
+                let reach = held("unitsPerPixel").and_then(DslValue::as_f64).map(|unit| (unit * SNAP_PIXELS).min(SNAP_LIMIT));
+                let value = request.map_or(DslValue::Null, |(point, tolerance)| if free { index::unsnapped(point) } else { along_axis(attached_index(session).snap_from(point, reach.unwrap_or(tolerance), from, session.scene.1), axis) });
                 session.context.0.insert(field.to_string(), value);
             }
         }
         Effect::SceneHost { point, typologies, tolerance, by, below, above, assign_to } => {
             if let Some(field) = context_target_field(assign_to) {
-                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
                 let request = as_point(&evaluate_expr(point, &env, &empty_vars)).zip(scene_tolerance(tolerance.as_ref(), &env));
                 let value = request.map_or(DslValue::Null, |(point, tolerance)| {
                     let height = |expr: &Option<Expr>| expr.as_ref().and_then(|expr| evaluate_expr(expr, &env, &empty_vars).as_f64());
@@ -584,13 +672,21 @@ fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpe
         }
         Effect::SceneWires { selection, assign_to } => {
             if let Some(field) = context_target_field(assign_to) {
-                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
                 let value = attached_index(session).wires(&evaluate_expr(selection, &env, &empty_vars));
                 session.context.0.insert(field.to_string(), value);
             }
         }
+        Effect::SceneEdgeBlend { selection, shape, assign_to } => {
+            if let Some(field) = context_target_field(assign_to) {
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
+                let ids: Vec<String> = evaluate_expr(selection, &env, &empty_vars).as_array().into_iter().flatten().filter_map(target_id).collect();
+                let known = if ids.is_empty() { None } else { attached_index(session).blend(&edge_blends::blend_key(&ids, *shape)) };
+                session.context.0.insert(field.to_string(), known.map_or(DslValue::Null, |known| edge_blends::record(&ids, &known)));
+            }
+        }
         Effect::Action { action, params, .. } => {
-            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
             let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, &env, &empty_vars))).collect();
             run_named_action_effect(&mut session.context, payload, action, &evaluated);
         }
@@ -602,7 +698,15 @@ fn apply_event_generic(session: &mut CadEngagementScratch, event_kind: &str, raw
     compiled_by_id(&session.interaction_id).is_some_and(|compiled| apply_event_compiled(compiled, session, event_kind, raw_payload, depth))
 }
 
+/// 🪜️ How many suspended callers a session holds at most; a call beyond them is refused before it changes anything.
+pub const MAXIMUM_CALL_FRAMES: usize = 32;
+
 fn apply_event_compiled(compiled: &Compiled<'_>, session: &mut CadEngagementScratch, event_kind: &str, raw_payload: Option<&DslValue>, depth: u8) -> bool {
+    apply_event_on_axis(compiled, session, event_kind, raw_payload, depth, None)
+}
+
+/// 📍️ [`apply_event_compiled`] with the drag axis the caller already evaluated for this state, if it did.
+fn apply_event_on_axis(compiled: &Compiled<'_>, session: &mut CadEngagementScratch, event_kind: &str, raw_payload: Option<&DslValue>, depth: u8, known_axis: Option<Option<([f64; 3], [f64; 3])>>) -> bool {
     if depth > 8 {
         return false;
     }
@@ -614,10 +718,11 @@ fn apply_event_compiled(compiled: &Compiled<'_>, session: &mut CadEngagementScra
     };
     let normalized = normalize_event_payload(event_kind, raw_payload);
     let payload = normalized.as_deref();
+    let pass = DefinitionPass::new(&compiled.spec.definitions);
     let chosen = handler.transitions.iter().find(|transition| match &transition.guard {
         None => true,
         Some(name) => {
-            let env = ExprEnv { context: &session.context.0, event: payload, definitions: None };
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass), result: session.result.record() };
             compiled.guard(name, &env)
         }
     });
@@ -628,38 +733,75 @@ fn apply_event_compiled(compiled: &Compiled<'_>, session: &mut CadEngagementScra
         Effect::InteractionCall { interaction, .. } => Some(interaction.as_str()),
         _ => None,
     });
+    let callee = match called {
+        Some(interaction) if session.frames.len() >= MAXIMUM_CALL_FRAMES || compiled_by_id(interaction).is_none() => return false,
+        Some(interaction) => start_session(interaction, session.pane),
+        None => None,
+    };
     let call_state = called.map(|_| session.state.clone());
     let mut raised = Vec::new();
-    let axis = pointer_axis_of(compiled, session);
+    let axis = known_axis.unwrap_or_else(|| pointer_axis_of(compiled, session));
     for effect in &transition.effects {
         apply_effect(session, &compiled.spec.definitions, axis, payload, effect, &mut raised);
     }
     if let Some(target) = &transition.target {
-        session.state.clone_from(target);
+        let left = std::mem::replace(&mut session.state, target.clone());
+        if left != *target {
+            session.confirmed_in = compiled.state(target).is_some_and(|state| state.r#final).then_some(left);
+        }
     }
     for raised_event in raised {
         apply_event_generic(session, &raised_event, None, depth + 1);
     }
-    if let (Some(callee), Some(call_state)) = (called.and_then(|interaction| start_session(interaction, session.pane)), call_state) {
+    if let (Some(callee), Some(call_state)) = (callee, call_state) {
         let frame = CadCallFrame { interaction_id: session.interaction_id.clone(), resume_state: session.state.clone(), call_state, context: session.context.clone() };
         let mut frames = std::mem::take(&mut session.frames);
         frames.push(frame);
-        let scene = std::mem::take(&mut session.scene);
-        *session = CadEngagementScratch { frames, scene, ..callee };
+        let (scene, result) = (std::mem::take(&mut session.scene), std::mem::take(&mut session.result));
+        *session = CadEngagementScratch { frames, scene, result, ..callee };
         apply_event_generic(session, "start", None, depth + 1);
     }
     true
 }
 
 pub fn apply_event(session: &mut CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> bool {
-    if event_kind.starts_with("pointer.") && pointer_axis(session).is_some() {
+    let compiled = compiled_by_id(&session.interaction_id);
+    let axis = compiled.filter(|_| event_kind.starts_with("pointer.")).map(|compiled| pointer_axis_of(compiled, session));
+    if axis.flatten().is_some() {
         if payload.is_none() {
             session.context.0.insert(POINTER_AXIS_PARALLEL.into(), DslValue::Bool(true));
             return false;
         }
         session.context.0.remove(POINTER_AXIS_PARALLEL);
     }
-    apply_event_generic(session, event_kind, payload, 0)
+    if event_kind == "undo.pick" && !tool_picks(session).is_empty() {
+        session.context.0.insert(TOOL_PICKS.into(), held_picks(&session.state, &[]));
+    }
+    let held = (session.interaction_id.clone(), session.state.clone(), session.context.clone());
+    let applied = compiled.is_some_and(|compiled| apply_event_on_axis(compiled, session, event_kind, payload, 0, axis));
+    if applied && session.interaction_id == held.0 && session.state != held.1 && can_commit(session) {
+        hold(session, held.1, held.2);
+    }
+    applied
+}
+
+/// 🧷️ The context field that holds the step a commit-ready state was entered from.
+const BEFORE_COMMIT: &str = "beforeCommit";
+
+fn hold(session: &mut CadEngagementScratch, state: String, mut context: CadEngagementContext) {
+    context.0.remove(BEFORE_COMMIT);
+    let fields = semio_framework_value::ToValue::to_value(&context);
+    session.context.0.insert(BEFORE_COMMIT.into(), DslValue::object([("state".to_string(), DslValue::String(state)), ("context".to_string(), fields)]));
+}
+
+/// ↩️ The tool after a refused commit: back in the step the refused event was given in, with every value picked or typed
+/// before it. A session that was not led into its commit by an event stays as it is.
+pub fn reopen(session: &CadEngagementScratch) -> CadEngagementScratch {
+    let held = session.context.0.get(BEFORE_COMMIT).and_then(|held| Some((held.get("state")?.as_str()?.to_string(), held.get("context")?.as_object()?.to_vec())));
+    match held {
+        Some((state, context)) => CadEngagementScratch { state, context: CadEngagementContext(context.into_iter().collect()), ..session.clone() },
+        None => session.clone(),
+    }
 }
 
 /// 🚧️ The context flag of a pointer whose ray runs along the drag axis, so it names no point on it.
@@ -688,7 +830,7 @@ pub fn pointer_axis(session: &CadEngagementScratch) -> Option<([f64; 3], [f64; 3
 fn pointer_axis_of(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<([f64; 3], [f64; 3])> {
     let axis = compiled.state(&session.state)?.pointer_axis.as_ref()?;
     let pass = DefinitionPass::new(compiled.definitions());
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass), result: session.result.record() };
     let point = |expr: &Expr| as_point(&evaluate_expr(expr, &env, &HashMap::new()));
     Some((point(&axis.origin)?, scene::unit(point(&axis.direction)?)?))
 }
@@ -730,6 +872,11 @@ pub fn accepts_selection(session: &CadEngagementScratch) -> bool {
 /// 🗃️ The context field of the operands a tool was given by picking, for the state named in it.
 const TOOL_PICKS: &str = "toolPicks";
 
+/// 🗃️ The value of [`TOOL_PICKS`]: the operands picked in `state`.
+fn held_picks(state: &str, ids: &[String]) -> DslValue {
+    DslValue::object([("state".to_string(), DslValue::String(state.to_string())), ("ids".to_string(), DslValue::Array(ids.iter().map(|id| DslValue::String(id.clone())).collect()))])
+}
+
 /// 🎯️ The operands picked for the current state.
 fn tool_picks(session: &CadEngagementScratch) -> Vec<String> {
     let Some(held) = session.context.0.get(TOOL_PICKS).filter(|held| held.get("state").and_then(|state| state.as_str()) == Some(session.state.as_str())) else { return Vec::new() };
@@ -748,6 +895,20 @@ pub fn tool_pick(session: &CadEngagementScratch) -> Option<(Vec<String>, Vec<Str
     }
     let selection = compiled_by_id(&session.interaction_id)?.state(&session.state)?.selection.as_ref()?;
     Some((selection.accept.clone(), tool_picks(session)))
+}
+
+/// 🎨️ Analyses the edge picks `ids` of a tool that blends edges, so that its effect and its outline read them by key.
+fn prepare_blend(session: &CadEngagementScratch, ids: &[String], analyse: impl FnOnce(EdgeBlendShape) -> Result<edge_blends::EdgeBlend, edge_blends::RefusedBlend>) {
+    let Some(shape) = compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.edge_blend).filter(|_| !ids.is_empty()) else { return };
+    if let Some(index) = session.scene.0.as_deref() {
+        index.prepare_blend(edge_blends::blend_key(ids, shape), || analyse(shape));
+    }
+}
+
+/// 🔄️ After the scene changed under a running tool that blends edges: analyses its held picks against the new scene.
+pub fn refresh_picks(session: &CadEngagementScratch, scene: impl FnOnce() -> std::sync::Arc<CommitScene>) {
+    let held: Vec<String> = session.context.0.get(TOOL_PICKS).and_then(|held| held.get("ids")).and_then(DslValue::as_array).into_iter().flatten().filter_map(target_id).collect();
+    prepare_blend(session, &held, |shape| edge_blends::analyse(&scene(), &held, shape));
 }
 
 /// 🖱️ Picks or unpicks one operand and feeds all operands of the state to it as one `selection.changed` event. A state that
@@ -771,9 +932,10 @@ pub fn pick_for_tool(session: &mut CadEngagementScratch, scene: &CommitScene, id
     }
     session.context.0.insert(
         TOOL_PICKS.into(),
-        DslValue::object([("state".to_string(), DslValue::String(session.state.clone())), ("ids".to_string(), DslValue::Array(picks.iter().map(|held| DslValue::String(held.clone())).collect()))]),
+        held_picks(&session.state, &picks),
     );
     let index = session.scene.0.clone();
+    prepare_blend(session, &picks, |shape| edge_blends::analyse(scene, &picks, shape));
     let targets = picks
         .iter()
         .map(|held| {
@@ -797,13 +959,21 @@ fn component_record(scene: &CommitScene, id: &str) -> Option<DslValue> {
     let points = &component.points;
     let first = *points.first()?;
     let (low, high) = points.iter().fold((first, first), |(low, high), point| (std::array::from_fn(|axis| low[axis].min(point[axis])), std::array::from_fn(|axis| high[axis].max(point[axis]))));
-    let mut fields = vec![("id".to_string(), DslValue::String(id.to_string())), ("kind".to_string(), DslValue::String(element.to_string())), ("min".to_string(), vec3_json(low)), ("max".to_string(), vec3_json(high))];
+    let mut fields = vec![
+        ("id".to_string(), DslValue::String(id.to_string())),
+        ("kind".to_string(), DslValue::String(element.to_string())),
+        ("owner".to_string(), DslValue::String(component.object.id.clone())),
+        ("ownerKind".to_string(), DslValue::String(scene::operand_kind(component.object).selection_kind().into())),
+        ("min".to_string(), vec3_json(low)),
+        ("max".to_string(), vec3_json(high)),
+    ];
     match element {
         "vertex" => fields.push(("point".to_string(), vec3_json(first))),
         "edge" => {
             let last = *points.last()?;
             fields.push(("start".to_string(), vec3_json(first)));
             fields.push(("end".to_string(), vec3_json(last)));
+            fields.extend((component.polyline().len() == 2).then(|| ("length".to_string(), DslValue::float(distance(first, last)))));
             fields.extend(scene::unit(scene::sub(last, first)).map(|direction| ("direction".to_string(), vec3_json(direction))));
         }
         _ => fields.extend(points.chunks_exact(3).find_map(|triangle| scene::unit(scene::cross(scene::sub(triangle[1], triangle[0]), scene::sub(triangle[2], triangle[0])))).map(|normal| ("normal".to_string(), vec3_json(normal)))),
@@ -857,6 +1027,7 @@ pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene,
         return false;
     }
     let index = session.scene.0.clone();
+    prepare_blend(session, ids, |shape| edge_blends::analyse(scene, ids, shape));
     let targets = DslValue::Array(ids.iter().map(|id| selection_record(scene, index.as_deref(), id)).collect());
     apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), targets)])))
 }
@@ -866,7 +1037,7 @@ pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene,
 pub fn return_from_call(callee: &CadEngagementScratch, committed: &[CadObject]) -> Option<CadEngagementScratch> {
     let mut frames = callee.frames.clone();
     let frame = frames.pop()?;
-    let mut caller = CadEngagementScratch { interaction_id: frame.interaction_id.clone(), state: frame.resume_state.clone(), context: frame.context.clone(), pane: callee.pane, last_response: None, frames, scene: callee.scene.clone() };
+    let mut caller = CadEngagementScratch { interaction_id: frame.interaction_id.clone(), state: frame.resume_state.clone(), context: frame.context.clone(), pane: callee.pane, last_response: None, frames, confirmed_in: None, scene: callee.scene.clone(), result: callee.result.clone() };
     let empty_vars = HashMap::new();
     if let Some(spec) = spec_by_id(&frame.interaction_id) {
         let outputs = spec.state(&frame.call_state).into_iter().flat_map(|state| state.on.iter()).flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).find_map(|effect| match effect {
@@ -874,7 +1045,7 @@ pub fn return_from_call(callee: &CadEngagementScratch, committed: &[CadObject]) 
             _ => None,
         });
         let pass = DefinitionPass::new(&spec.definitions);
-        let env = ExprEnv { context: &callee.context.0, event: None, definitions: Some(&pass) };
+        let env = ExprEnv { context: &callee.context.0, event: None, definitions: Some(&pass), result: callee.result.record() };
         for output in outputs.into_iter().flatten() {
             let value = evaluate_expr(&output.value, &env, &empty_vars);
             if let (false, Some(field)) = (value.is_null(), context_target_field(&output.target)) {
@@ -910,7 +1081,7 @@ pub fn state_prompt(session: &CadEngagementScratch, terminology: Terminology, lo
         if let Some(prompt) = spec.state(&session.state).and_then(|state| state.selection.as_ref()).and_then(|selection| selection.prompt.as_ref()) {
             return prompt.resolve(terminology, locale).to_string();
         }
-        let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+        let env = ExprEnv { context: &session.context.0, event: None, definitions: None, result: session.result.record() };
         if let Some(text) = spec.display.states.iter().find(|state| state.state == session.state).and_then(|state| {
             state.items.iter().find_map(|item| match item {
                 DisplayItemSpec::Label { role, text, when, .. } if role.as_deref() == Some("prompt") && when.as_ref().is_none_or(|guard| spec.guard(guard, &env)) => Some(text.resolve(terminology, locale).to_string()),
@@ -1018,7 +1189,7 @@ fn commit_compiled(kernel: &mut Brep, compiled: &Compiled<'_>, session: &CadEnga
 fn commit_operation(kernel: &mut Brep, compiled: &Compiled<'_>, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
     let spec = compiled.spec;
     let pass = DefinitionPass::new(&spec.definitions);
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass), result: session.result.record() };
     let empty_vars = HashMap::new();
     let params: HashMap<String, DslValue> = spec.commit.operation.params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, &env, &empty_vars))).collect();
     let action = spec.commit.operation.action.as_str();
@@ -1026,11 +1197,15 @@ fn commit_operation(kernel: &mut Brep, compiled: &Compiled<'_>, session: &CadEng
     let typology = spec.produces.typology.clone().unwrap_or_else(|| format!("spatial.shape.{}", spec.id));
     let context = &session.context.0;
     let request = Request { scene, context, params: &params, typology: &typology, name: &name, next_id: &next_id };
+    if let Some(finished) = session.result.outcome(result::key(session, action, &params)) {
+        return Some(finished.map_or_else(CommitOutcome::Rejected, |edit| CommitOutcome::Replace(edit.named(&name).replacement)));
+    }
     perform(kernel, action, &request)
 }
 
 /// 🏁️ What committing a session produced: every outcome in order (a delegating caller commits after its callee), and
-/// the caller left waiting in a state of its own when the callee returned to one that is not yet committable.
+/// the caller left waiting in a state of its own when the callee returned to one that is not yet committable, or the tool
+/// whose computed result was refused, back where its operands can be changed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommitRun {
     pub outcomes: Vec<CommitOutcome>,
@@ -1043,15 +1218,22 @@ pub struct CommitRun {
 fn restarted(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<CadEngagementScratch> {
     let commit = &compiled.spec.commit;
     let pass = DefinitionPass::new(&compiled.spec.definitions);
-    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass), result: session.result.record() };
     if !truthy(&evaluate_expr(&commit.repeat.as_ref()?.0, &env, &HashMap::new())) {
         return None;
     }
     let carried: Vec<(String, DslValue)> = commit.carry.iter().map(String::as_str).chain([typed::MARKED_VALUE]).filter_map(|field| session.context.0.get(field).filter(|value| !value.is_null()).map(|value| (field.to_string(), value.clone()))).collect();
-    let mut next = CadEngagementScratch { interaction_id: session.interaction_id.clone(), state: compiled.spec.machine.initial.clone(), context: CadEngagementContext(carried.iter().cloned().collect()), pane: session.pane, last_response: None, frames: Vec::new(), scene: AttachedScene::default() };
+    let mut next = CadEngagementScratch { interaction_id: session.interaction_id.clone(), state: compiled.spec.machine.initial.clone(), context: CadEngagementContext(carried.iter().cloned().collect()), pane: session.pane, last_response: None, frames: Vec::new(), confirmed_in: None, scene: AttachedScene(None, session.scene.1), result: result::AttachedResult::default() };
     apply_event_compiled(compiled, &mut next, "start", None, 0);
     next.context.0.extend(carried);
     Some(next)
+}
+
+/// ↩️ A tool whose computed result was refused, back in the state it was confirmed in, which shows the reason.
+fn reopened(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<CadEngagementScratch> {
+    let state = session.confirmed_in.clone()?;
+    let shows_result = compiled.display(&state).iter().any(|item| matches!(item, DisplayItemSpec::Result { .. }));
+    shows_result.then(|| CadEngagementScratch { state, confirmed_in: None, ..session.clone() })
 }
 
 fn outcome_created(outcome: &CommitOutcome) -> Vec<CreatedObject> {
@@ -1076,8 +1258,8 @@ pub fn commit_run(kernel: &mut Brep, session: &CadEngagementScratch, scene: &Com
         scene = scene.with_created(&made);
         produced += created.len();
         let Some(caller) = (!rejected).then(|| return_from_call(&current, &created)).flatten() else {
-            run.resumed = compiled_by_id(&current.interaction_id).filter(|_| !rejected).and_then(|compiled| restarted(compiled, &current));
-            run.restarted = run.resumed.is_some();
+            run.resumed = compiled_by_id(&current.interaction_id).and_then(|compiled| if rejected { reopened(compiled, &current) } else { restarted(compiled, &current) });
+            run.restarted = !rejected && run.resumed.is_some();
             break;
         };
         if !can_commit(&caller) {
@@ -1110,6 +1292,16 @@ pub fn preview_display_items(session: &CadEngagementScratch, terminology: Termin
 /// 🌍️ The current state's display as the primitives the world viewport draws.
 pub fn preview_viewport(session: &CadEngagementScratch, terminology: Terminology) -> ViewportPreview {
     compiled_by_id(&session.interaction_id).map_or_else(ViewportPreview::default, |compiled| display::viewport(compiled, session, terminology))
+}
+
+/// ⏳️ The words that say how far the live result is, while it is computed.
+pub fn computing_text(session: &CadEngagementScratch, locale: Locale) -> Option<String> {
+    let record = session.result.record().filter(|record| record.get("status").and_then(DslValue::as_str) == Some("computing"))?;
+    let percent = (record.get("progress").and_then(DslValue::as_f64).unwrap_or(0.0) * 100.0).round();
+    Some(match locale {
+        Locale::En => format!("Computing … {percent} %"),
+        Locale::De => format!("Wird berechnet … {percent} %"),
+    })
 }
 
 /// 📋️ The current state's readout rows.

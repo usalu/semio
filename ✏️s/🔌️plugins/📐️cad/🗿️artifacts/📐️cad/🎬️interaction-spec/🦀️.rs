@@ -25,6 +25,8 @@ pub enum ExprPathRoot {
     Context,
     Event,
     Params,
+    /// 🔮️ The live result of the tool's commit: its `status`, its measures or the `reason` it is refused.
+    Result,
 }
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
@@ -338,6 +340,14 @@ pub enum Effect {
         #[value(rename = "assignTo")]
         assign_to: ExprPathTarget,
     },
+    /// 🎨️ Assigns what a fillet or chamfer of the picked solid edges allows, or why they cannot be blended; `null` without picks.
+    #[value(rename = "scene.edgeBlend")]
+    SceneEdgeBlend {
+        selection: Expr,
+        shape: EdgeBlendShape,
+        #[value(rename = "assignTo")]
+        assign_to: ExprPathTarget,
+    },
     #[value(rename = "kernel.query")]
     KernelQuery {
         #[value(default)]
@@ -433,6 +443,17 @@ pub struct StateDefSpec {
     pub on: Vec<EventHandlerSpec>,
     #[value(default)]
     pub pointer_axis: Option<PointerAxisSpec>,
+    /// 🤏️ What letting go after a press and a drag means in this state; without it the release means nothing.
+    #[value(default)]
+    pub release: Option<ReleaseSpec>,
+}
+
+/// 🤏️ The end of a press, drag and release gesture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum ReleaseSpec {
+    /// 👆️ The release is the next click, at the point where the pointer let go.
+    #[value(rename = "click")]
+    Click,
 }
 
 /// 📍️ The line a state's pointer runs along while it drags a height or a distance: the viewport projects the mouse ray
@@ -624,6 +645,24 @@ pub enum DisplayItemSpec {
         role: Option<String>,
         items: Expr,
     },
+    /// 🔮️ The edges of what the tool's commit would build now, computed while the tool runs.
+    Result {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+    },
+    /// 🎨️ The new edges a fillet or chamfer of `size` on the picked solid edges creates.
+    #[value(rename = "blend-outline")]
+    BlendOutline {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        selection: Expr,
+        shape: EdgeBlendShape,
+        size: Expr,
+        #[value(default)]
+        tone: Option<Expr>,
+    },
     Dimension {
         id: String,
         #[value(default)]
@@ -685,6 +724,15 @@ pub enum DisplayItemSpec {
         #[value(rename = "snapKind")]
         snap_kind: Expr,
     },
+}
+
+/// 🎨️ What replaces an edge: a rolling ball sized by its radius, or a flat cut sized by its distance from the edge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum EdgeBlendShape {
+    #[value(rename = "fillet")]
+    Fillet,
+    #[value(rename = "chamfer")]
+    Chamfer,
 }
 
 /// 📐️ What a displayed number measures; it decides the unit and the default precision.
@@ -846,7 +894,7 @@ impl InteractionSpec {
 
     pub fn guard(&self, name: &str, env: &ExprEnv<'_>) -> bool {
         let pass = DefinitionPass::new(&self.definitions);
-        let env = ExprEnv { context: env.context, event: env.event, definitions: Some(&pass) };
+        let env = ExprEnv { context: env.context, event: env.event, definitions: Some(&pass), result: env.result };
         self.guards.iter().find(|guard| guard.name == name).is_some_and(|guard| truthy(&evaluate_expr(&guard.expr, &env, &std::collections::HashMap::new())))
     }
 }

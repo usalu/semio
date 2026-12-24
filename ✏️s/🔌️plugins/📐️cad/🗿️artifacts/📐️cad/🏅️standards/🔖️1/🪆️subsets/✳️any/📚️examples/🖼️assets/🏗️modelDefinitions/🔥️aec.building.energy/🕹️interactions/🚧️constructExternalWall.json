@@ -1747,12 +1747,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "External wall: click the start of the baseline (p points, w line, a surface)",
-                "de": "Außenwand: Anfang der Grundlinie anklicken (p Punkte, w Linie, a Fläche)"
+                "en": "External wall: click the start of the baseline",
+                "de": "Außenwand: Anfang der Basislinie anklicken"
               },
               "reuse": {
-                "en": "External wall: click the start of the baseline (p points, w line, a surface)",
-                "de": "Außenwand: Anfang der Grundlinie anklicken (p Punkte, w Linie, a Fläche)"
+                "en": "External wall: click the start of the baseline",
+                "de": "Außenwand: Anfang der Basislinie anklicken"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -2018,12 +2018,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "External wall: drag or type the height, then f; the arrow marks the outside (azimuth), r flips it",
-                "de": "Außenwand: Höhe ziehen oder eingeben, dann f; der Pfeil zeigt die Außenseite (Azimut), r wechselt sie"
+                "en": "Drag or type the wall height; the arrow marks the outside",
+                "de": "Wandhöhe ziehen oder eingeben; der Pfeil zeigt nach außen"
               },
               "reuse": {
-                "en": "External wall: drag or type the height, then f; the arrow marks the outside (azimuth), r flips it",
-                "de": "Außenwand: Höhe ziehen oder eingeben, dann f; der Pfeil zeigt die Außenseite (Azimut), r wechselt sie"
+                "en": "Drag or type the wall height; the arrow marks the outside",
+                "de": "Wandhöhe ziehen oder eingeben; der Pfeil zeigt nach außen"
               }
             },
             "position": {"kind": "definition", "name": "wallPromptAnchor"}
@@ -2215,12 +2215,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "External wall: i U-value preset, s thickness, type a U-value, f creates",
-                "de": "Außenwand: i U-Wert, s Dicke, U-Wert eingeben, f erstellt"
+                "en": "Set U-value and thickness, then press Enter",
+                "de": "U-Wert und Stärke festlegen, dann Enter drücken"
               },
               "reuse": {
-                "en": "External wall: i U-value preset, s thickness, type a U-value, f creates",
-                "de": "Außenwand: i U-Wert, s Dicke, U-Wert eingeben, f erstellt"
+                "en": "Set U-value and thickness, then press Enter",
+                "de": "U-Wert und Stärke festlegen, dann Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "wallPromptAnchor"}

@@ -20,6 +20,7 @@
         "maximumDiagnostics": 200,
         "maximumMessageCharacters": 2000,
         "loadTimeoutPerCpuMinimum": 2,
+        "flakyReruns": 2,
         "unverifiedRetries": 1,
         "unverifiedRetryBudgetMilliseconds": 900000,
         "scopeInputs": ["/📣️publication/🔣️.json"],
@@ -115,7 +116,20 @@
         "version": {"type": "integer", "const": 1},
         "at": {"type": "integer", "minimum": 0},
         "reds": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Red"}},
-        "typecheck": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/TypecheckRed"}}
+        "typecheck": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/TypecheckRed"}},
+        "flaky": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Flaky"}}
+      }
+    },
+    "Flaky": {
+      "type": "object",
+      "required": ["file", "names", "message", "at", "count"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "names": {"type": "array", "items": {"type": "string"}},
+        "message": {"type": "string", "maxLength": 2000},
+        "at": {"type": "integer", "minimum": 0},
+        "count": {"type": "integer", "minimum": 1}
       }
     },
     "Case": {
@@ -305,6 +319,7 @@
         "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "live-red.crashed": {"en": "{file}: fails on the live tree too without a named test, not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: scheitert auch auf dem Live-Baum ohne benannten Test, nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "flaky": {"en": "{file}: crashed once without a named test, passed on a second run here and passes on the live tree; counted as green (a load or capacity fault, not the stage)", "de": "{file}: ist einmal ohne benannten Test abgestürzt, lief beim zweiten Durchlauf hier durch und läuft auf dem Live-Baum durch; gilt als grün (ein Last- oder Kapazitätsfehler, nicht die Stage)"},
+        "flaky.tests": {"en": "{file}: red once here ({names}), green on a run of its own and green on the live tree; counted as flaky, not as a fault of the stage, and recorded in {ledger}", "de": "{file}: hier einmal rot ({names}), in einem eigenen Durchlauf grün und auf dem Live-Baum grün; gilt als unzuverlässig (flaky), nicht als Fehler der Stage, und steht in {ledger}"},
         "load-timeout": {"en": "{file}: {count} test(s) timed out under host load ({load} runnable on {cpus} CPUs: {names}) and passed on a second run against the same stage; counted as a load timeout, not as a pass of the stage: make the test small enough to finish within its bound under load", "de": "{file}: {count} Test(s) liefen unter Rechnerlast in die Zeitgrenze ({load} lauffähig auf {cpus} CPUs: {names}) und liefen beim zweiten Durchlauf gegen dieselbe Stage durch; gilt als Lastzeitüberschreitung, nicht als bestandene Stage: den Test so klein machen, dass er unter Last in seiner Grenze fertig wird"},
         "refused.timeout-quiet": {"en": " [timed out while the host was not loaded ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [Zeitüberschreitung bei unbelastetem Rechner ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},
         "refused.timeout-again": {"en": " [timed out again on a second run against the same stage ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [auch im zweiten Durchlauf gegen dieselbe Stage in die Zeitgrenze gelaufen ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},

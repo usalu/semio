@@ -212,6 +212,7 @@
         "scale",
         "seal",
         "set",
+        "splice",
         "split",
         "stage",
         "start",
@@ -435,6 +436,12 @@
           "const": {
             "verb": "set",
             "record": "Set"
+          }
+        },
+        {
+          "const": {
+            "verb": "splice",
+            "record": "Spliced"
           }
         },
         {

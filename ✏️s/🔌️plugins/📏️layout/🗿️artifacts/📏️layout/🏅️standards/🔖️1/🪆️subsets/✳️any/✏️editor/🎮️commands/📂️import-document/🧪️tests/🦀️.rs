@@ -9,7 +9,7 @@ fn operation() -> AppOperationContext {
     AppOperationContext { app_instance_id: 1, parent_document_id: "layout-a".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], retained: Default::default(), authoring_seed: "open".into() }
 }
 
-fn data_url(mime: &str, source: &str) -> String { format!("data:{mime};base64,{}", base64_codec::base64_standard_encode(source.as_bytes())) }
+fn data_url(mime: &str, source: &str) -> String { format!("data:{mime};base64,{}", semio_framework_io_base64::base64_standard_encode(source.as_bytes())) }
 
 #[test]
 fn an_opened_file_replaces_the_document_and_brings_its_drawings() {

@@ -961,6 +961,7 @@ message SetViewport {
   optional int32 scale = 5;
   optional ViewCrop crop = 6;
   optional map<string, google.protobuf.Value> label = 7;
+  optional map<string, google.protobuf.Value> table = 8;
 }
 
 message DeleteViewport {
@@ -1156,6 +1157,7 @@ message SetSpaceConditions {
   optional map<string, google.protobuf.Value> heating_setpoint = 4;
   optional map<string, google.protobuf.Value> cooling_setpoint = 5;
   optional map<string, google.protobuf.Value> ventilation_rate = 6;
+  optional map<string, google.protobuf.Value> air_change_rate = 10;
   optional map<string, google.protobuf.Value> lighting_power_density = 7;
   optional map<string, google.protobuf.Value> equipment_power_density = 8;
   optional map<string, google.protobuf.Value> schedule = 9;
@@ -1169,6 +1171,7 @@ message SetTypeThermalData {
   string id = 1;
   optional map<string, google.protobuf.Value> u_value = 2;
   optional map<string, google.protobuf.Value> g_value = 3;
+  optional map<string, google.protobuf.Value> visible_transmittance = 5;
   optional map<string, google.protobuf.Value> frame_fraction = 4;
 }
 

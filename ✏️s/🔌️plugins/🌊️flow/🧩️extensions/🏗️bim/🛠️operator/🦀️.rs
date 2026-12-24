@@ -7,7 +7,6 @@ use neural_engine::{Atom, ChannelSpec, ColdDictionaryBuilder, OperatorImpl, Oper
 use std::future::Future;
 use std::pin::Pin;
 
-pub const ELEMENTS: &[&str] = &["material", "space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture"];
 pub const MODELS: &[&str] = &["site", "building", "story", "space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture"];
 pub const ANY: &[&str] = &["material", "space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture", "site", "building", "story", "zone", "group"];
 pub const SCALARS: &[&str] = &["number", "text", "boolean"];

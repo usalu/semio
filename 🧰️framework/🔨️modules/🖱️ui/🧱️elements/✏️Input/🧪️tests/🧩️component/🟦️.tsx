@@ -1,11 +1,15 @@
 /** ⌨️ Shared lazy fields compose consumer callbacks and cancel drafts without dispatching. */
 import * as React from "react";
+import { computeAccessibleName } from "dom-accessibility-api";
+import { registerUiTranslationBundles } from "../../../../🌐️i18n/🟦️.ts";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Input } from "../../🟦️.tsx";
 import { Textarea } from "../../../🔤️Textarea/🟦️.tsx";
 import law from "../🧫️fixtures/⌨️draft-lifecycle/🔣️.json";
 import defaults from "../🧫️fixtures/⌨️default-value/🔣️.json";
+
+registerUiTranslationBundles({ en: { translation: { "collapsed-default": "Amount", "collapsed-notes": "Notes" } }, de: { translation: { "collapsed-default": "Betrag", "collapsed-notes": "Notizen" } } });
 
 afterEach(() => {
   cleanup();
@@ -170,4 +174,17 @@ for (const row of law.cases) it(`composes ${row.kind} callbacks and commits once
   expect(blur).toHaveBeenCalledTimes(1);
   expect(key).toHaveBeenCalledTimes(1);
   if (row.key === "Escape") expect(field.value).toBe(row.base);
+});
+
+it.each([["input", <Input id="collapsed-default" showLabel defaultValue="240" />], ["textarea", <Textarea id="collapsed-notes" showLabel value="240" onChange={() => {}} />]] as const)("keeps the labelled, focusable %s under its collapsed text", (selector, element) => {
+  const view = render(element);
+  const field = view.container.querySelector<HTMLInputElement>(selector)!;
+  const collapsed = view.container.querySelector('[data-collapsed="true"]')!;
+  expect(view.container.querySelectorAll('[role="textbox"], [aria-readonly]')).toHaveLength(0);
+  expect(collapsed.getAttribute("aria-hidden")).toBe("true");
+  expect(computeAccessibleName(field)).toBe(selector === "input" ? "Amount" : "Notes");
+  act(() => field.focus());
+  expect(view.container.querySelector(selector)).toBe(field);
+  expect(view.container.querySelector('[data-collapsed="true"]')).toBeNull();
+  expect(document.activeElement).toBe(field);
 });

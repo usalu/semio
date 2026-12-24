@@ -10,7 +10,8 @@ extern crate semio_framework_value_derive as value_derive;
 #[path = "../../../../../../../../🔨️modules/🎞️rule-media/🦀️.rs"]
 pub mod rule_media;
 
-pub use standards::v1::subsets::any::schema::{application::compile_rule, rule::Rule};
+pub use standards::v1::subsets::any::schema::{application::{compile_rule, effective_bindings}, rule::Rule};
+pub use semio_s_trinity_port_graph_rewriting as engine;
 
 #[path = "."]
 pub mod standards {
@@ -25,6 +26,7 @@ pub mod standards {
                     pub use semio_s_artifact_trinity_rewriting_layout::standards::v1::subsets::any::schema::layout;
                     pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::errors;
                     pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::model;
+                    pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::expression;
                     #[path = "../../../../../../../../🔨️modules/▶️rule-application/🦀️.rs"]
                     pub mod application;
                     #[cfg(any(test, feature = "testkit"))]

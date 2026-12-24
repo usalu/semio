@@ -1,0 +1,141 @@
+{
+ "cases": [
+  {
+   "name": "comments-blank-fields-and-crlf",
+   "text": "! head\r\nVersion,25.2;  !- Version Identifier\r\n\r\nZone,\r\n  North Wing,  !- Name\r\n  ,\r\n  ! about x\r\n  1.5;\r\n! tail\r\n",
+   "snapshot": {
+    "schema": "stdio.idf",
+    "objects": [
+     {
+      "class": {
+       "value": "Version",
+       "leadingComments": [
+        " head"
+       ],
+       "comment": null
+      },
+      "fields": [
+       {
+        "value": "25.2",
+        "leadingComments": [],
+        "comment": "- Version Identifier"
+       }
+      ]
+     },
+     {
+      "class": {
+       "value": "Zone",
+       "leadingComments": [],
+       "comment": null
+      },
+      "fields": [
+       {
+        "value": "North Wing",
+        "leadingComments": [],
+        "comment": "- Name"
+       },
+       {
+        "value": "",
+        "leadingComments": [],
+        "comment": null
+       },
+       {
+        "value": "1.5",
+        "leadingComments": [
+         " about x"
+        ],
+        "comment": null
+       }
+      ]
+     }
+    ],
+    "trailingComments": [
+     " tail"
+    ]
+   }
+  },
+  {
+   "name": "bom-one-line-and-bare-object",
+   "text": "﻿Timestep,6;Output:Diagnostics;",
+   "snapshot": {
+    "schema": "stdio.idf",
+    "objects": [
+     {
+      "class": {
+       "value": "Timestep",
+       "leadingComments": [],
+       "comment": null
+      },
+      "fields": [
+       {
+        "value": "6",
+        "leadingComments": [],
+        "comment": null
+       }
+      ]
+     },
+     {
+      "class": {
+       "value": "Output:Diagnostics",
+       "leadingComments": [],
+       "comment": null
+      },
+      "fields": []
+     }
+    ],
+    "trailingComments": []
+   }
+  },
+  {
+   "name": "delimiters-on-following-lines",
+   "text": "Zone\n, A !one\n;\n",
+   "snapshot": {
+    "schema": "stdio.idf",
+    "objects": [
+     {
+      "class": {
+       "value": "Zone",
+       "leadingComments": [],
+       "comment": null
+      },
+      "fields": [
+       {
+        "value": "A",
+        "leadingComments": [],
+        "comment": "one"
+       }
+      ]
+     }
+    ],
+    "trailingComments": []
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "name": "truncated-object",
+   "text": "Version,25.2;\nZone,A,",
+   "code": "stdio.idf.unterminated-object"
+  },
+  {
+   "name": "truncated-last-field",
+   "text": "Timestep,6",
+   "code": "stdio.idf.unterminated-object"
+  },
+  {
+   "name": "empty-class",
+   "text": ";",
+   "code": "stdio.idf.empty-class"
+  },
+  {
+   "name": "nul",
+   "text": "Zone,\u0000;",
+   "code": "stdio.idf.nul"
+  },
+  {
+   "name": "field-broken-across-lines",
+   "text": "Zone,a\nb;",
+   "code": "stdio.idf.field-line-break"
+  }
+ ]
+}

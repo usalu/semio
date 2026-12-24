@@ -42,5 +42,9 @@
     "Issue 39: Tür schwingt in die Wand"
   ],
   "mutations": 80,
-  "leastBytes": 1048576
+  "leastBytes": 1048576,
+  "unlinked": {
+    "foreign": { "imported": 1, "skipped": 0, "missing": 1 },
+    "frame": { "imported": 3, "skipped": 0, "missing": 3 }
+  }
 }

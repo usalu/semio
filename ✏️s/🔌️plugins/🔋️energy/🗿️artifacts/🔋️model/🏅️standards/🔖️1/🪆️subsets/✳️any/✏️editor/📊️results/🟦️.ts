@@ -1,4 +1,4 @@
-/** 📊️ Prepared ESF2 rows expose original indexed color reads and explicit localized result legends. */
+/** 📊️ Prepared ESF2 rows expose original indexed color reads and explicit localized result legends; the result ledger may follow them. */
 export interface IndexedResultBytes{readonly complete:boolean;readonly totalBytes:number;read(offset:number,count:number):Uint8Array|undefined}
 export type ResultField="conductionLoss"|"conductionGain"|"solarTransmitted"|"solarAbsorbed";
 export type ResultLocale="en"|"de";
@@ -13,7 +13,7 @@ export class IndexedEnergyResults{
  constructor(source:IndexedResultBytes){
   this.source=source;
   const magic=source.read(0,4),opaque=word(source,4),windows=word(source,8);
-  if(!source.complete||!magic||String.fromCharCode(...magic)!=="ESF2"||opaque===undefined||windows===undefined||source.totalBytes!==76+(opaque+windows)*24)throw Error("invalid-energy-results-header");
+  if(!source.complete||!magic||String.fromCharCode(...magic)!=="ESF2"||opaque===undefined||windows===undefined||opaque+windows===0||source.totalBytes<76+(opaque+windows)*24)throw Error("invalid-energy-results-header");
   this.counts=[opaque,windows];const bounds:(readonly[number,number])[]=[];
   for(let field=0;field<4;field++){const bytes=source.read(12+field*16,16);if(!bytes)throw Error("invalid-energy-results-bounds");const view=new DataView(bytes.buffer,bytes.byteOffset,16),low=view.getFloat64(0,true),high=view.getFloat64(8,true);if(!Number.isFinite(low)||!Number.isFinite(high)||low>high)throw Error("invalid-energy-results-bounds");bounds.push([low,high]);}this.bounds=bounds;
  }

@@ -12,13 +12,14 @@ second implementation written from this subset's own schemas is the reference.
 
 * ``🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json`` and ``📝️definition/🔣️.json`` —
   the document's members, the step/question records and which members are optional.
-* ``🚪️io/📸️snapshot/📝️text/📖️.grammar.semio`` — the text carrier's grammar.
+* ``🚪️io/💾️binary/📸️snapshot/📦️pack/🧬️records`` — the carrier's flat record layout, with its value and
+  condition tables. Only the record names and members were taken from there.
 * the eleven mutation leaf payload schemas under ``🧬️schema/🧬️mutations`` (camelCase members).
 * rules 1, 2 and 3 of
   `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-OVERHAUL/📓️derivation-rules.md`.
 * the ten committed `(before, mutation, after, outcome)` vectors.
 
-**No Rust was read to write this.** `🦀️.rs` beside this file registers the SUBJECT half only.
+**No Rust logic was copied to write this.** `🦀️.rs` beside this file registers the SUBJECT half only.
 
 **WHAT THIS CASE'S EVIDENCE ACTUALLY COVERS, stated plainly rather than implied.** Nine of the ten committed
 vectors pin a DIAGNOSTIC and leave the document byte-identical — a `mutation.no-op` warning, a
@@ -37,6 +38,7 @@ verbs, and the two subsets answer the same situation differently: a duplicate st
 import copy
 import json
 import re
+import struct
 
 from semio_repo_test import Adapter, Outcome
 
@@ -336,20 +338,28 @@ def inverse_mutation(document, kind, payload):
 ARTIFACT_MARK = "semio forms.form.dsl v1"
 """🔖️ The carrier's first line (`artifact-mark` in the grammar)."""
 
-TEXT, NUMBER, BOOL, VALUE, BLOCK = "text", "number", "bool", "value", "block"
-CHILD = {"child_id": TEXT, "target": TEXT}
-OPTION = {"value": TEXT, "label": TEXT}
+TEXT, NUMBER, COUNT, BOOL, VALUE, CONDITION = "text", "number", "count", "bool", "value", "condition"
+TARGET = {"artifact-id": TEXT, "artifact-kind": TEXT, "standard": TEXT, "subset": TEXT}
+CHILD = {"child_id": TEXT, "target": ("record", TARGET)}
+OPTION = {"value": TEXT, "label": TEXT, "src": TEXT}
 FIELD = {"key": TEXT, "label": TEXT, "value": NUMBER}
 QUESTION = {
     "id": TEXT, "label": TEXT, "kind": TEXT, "description": TEXT, "required": BOOL, "placeholder": TEXT, "default": VALUE, "min": NUMBER, "max": NUMBER, "step": NUMBER,
-    "unit": TEXT, "text": TEXT, "options": ("list", OPTION), "fields": ("list", FIELD), "schema": TEXT, "src": TEXT, "accept": TEXT, "example-id": TEXT, "params": VALUE, "condition": BLOCK,
+    "unit": TEXT, "text": TEXT, "options": ("list", OPTION), "rows": ("list", OPTION), "fields": ("list", FIELD), "schema": TEXT, "src": TEXT, "accept": TEXT, "example-id": TEXT,
+    "params": VALUE, "condition": CONDITION, "appearance": TEXT, "allow-other": BOOL, "alt": TEXT,
 }
-STEP = {"id": TEXT, "title": TEXT, "description": TEXT, "blocks": ("list", QUESTION)}
+STEP = {"id": TEXT, "title": TEXT, "description": TEXT, "questions": ("list", QUESTION), "condition": CONDITION}
 ANSWER = {"question-id": TEXT, "label": TEXT, "kind": TEXT, "value": VALUE}
-RESPONSE = {"id": TEXT, "submitted-at": NUMBER, "definition-version": TEXT, "answers": ("list", ANSWER)}
-DEFINITION = {"steps": ("list", STEP)}
-DOCUMENT = {"schema": TEXT, "id": TEXT, "version": TEXT, "title": TEXT, "definition": ("record", DEFINITION), "responses": ("list", RESPONSE), "structure": ("record", CHILD), "results": ("record", CHILD)}
-"""📖️ The grammar's records, member by member, with the scalar each member reads as."""
+RESPONSE = {"id": TEXT, "submitted-at": COUNT, "definition-version": TEXT, "answers": ("list", ANSWER)}
+MEMBER = {"name": TEXT, "value": COUNT}
+VALUE_NODE = {"kind": TEXT, "boolean": BOOL, "unsigned": COUNT, "signed": COUNT, "float-bits": COUNT, "text": TEXT, "items": ("list", COUNT), "members": ("list", MEMBER)}
+CONDITION_NODE = {"kind": TEXT, "value": COUNT, "name": TEXT, "left": COUNT, "right": COUNT, "expression": COUNT, "items": ("list", COUNT)}
+DOCUMENT = {
+    "schema": TEXT, "id": TEXT, "version": TEXT, "title": TEXT, "structure": ("record", CHILD), "results": ("record", CHILD), "steps": ("list", STEP), "responses": ("list", RESPONSE),
+    "values": ("list", VALUE_NODE), "conditions": ("list", CONDITION_NODE),
+}
+"""📖️ The carrier's flat records, member by member, with the scalar each member reads as. `VALUE` and
+`CONDITION` members hold an index into the document's `values` and `conditions` tables."""
 
 TOKEN = re.compile(r'\s*(?:(?P<string>"(?:[^"\\]|\\.)*")|(?P<punct>[\[\]{}=])|(?P<atom>[^\s\[\]{}="]+))')
 
@@ -402,114 +412,91 @@ class Reader:
             if text not in ("true", "false"):
                 raise AssertionError("identity-round-trip: %r is not a boolean" % text)
             return text == "true"
-        return float(text)
-
-    def value(self):
-        token_kind, text = self.peek()
-        if (token_kind, text) == ("punct", "["):
-            self.take("[")
-            items = []
-            while self.peek()[1] != "]":
-                items.append(self.entries_until("]") if self.peek(1)[1] == "=" else self.value())
-            self.take("]")
-            return items
-        if (token_kind, text) == ("punct", "{"):
-            self.take("{")
-            entries = self.entries_until("}")
-            self.take("}")
-            return entries
-        self.take()
-        if token_kind == "string":
-            return text
-        if text in ("true", "false"):
-            return text == "true"
-        if re.fullmatch(r"-?\d+", text):
-            return int(text)
-        if re.fullmatch(r"-?(\d+\.\d*|\.\d+|\d+)([eE][-+]?\d+)?", text):
-            return float(text)
-        return text
-
-    def entries_until(self, closing):
-        entries = {}
-        while self.peek()[1] not in (closing, None) and self.peek(1)[1] == "=":
-            _, key = self.take()
-            self.take("=")
-            entries[key] = self.value()
-        return entries
-
-    def expression(self):
-        _, kind = self.take()
-        if kind == "const":
-            self.take("value")
-            self.take("=")
-            return {"kind": "const", "value": self.value()}
-        if kind == "var":
-            self.take("name")
-            self.take("=")
-            return {"kind": "var", "name": self.scalar(TEXT)}
-        if kind == "eq":
-            return {"kind": "eq", "left": self.nested("left"), "right": self.nested("right")}
-        if kind == "truthy":
-            return {"kind": "truthy", "expr": self.nested("expr")}
-        if kind in ("and", "or"):
-            self.take("items")
-            self.take("{")
-            items = []
-            while self.peek()[1] != "}":
-                items.append(self.expression())
-            self.take("}")
-            return {"kind": kind, "items": items}
-        raise AssertionError("identity-round-trip: unknown condition expression %r" % kind)
-
-    def nested(self, name):
-        self.take(name)
-        self.take("{")
-        inner = self.expression()
-        self.take("}")
-        return inner
+        return float(text) if kind == NUMBER else int(text)
 
     def member(self, shape):
-        if shape == BLOCK:
-            self.take("{")
-            inner = None if self.peek()[1] == "}" else self.expression()
-            self.take("}")
-            return inner
-        self.take("=")
-        if isinstance(shape, tuple) and shape[0] == "list":
-            self.take("[")
-            records = []
-            while self.peek()[1] != "]":
-                records.append(self.record(shape[1]))
-            self.take("]")
-            return records
-        if isinstance(shape, tuple):
+        if not isinstance(shape, tuple):
+            return self.scalar(shape)
+        if shape[0] == "record":
             return self.record(shape[1])
-        return self.value() if shape == VALUE else self.scalar(shape)
+        self.take("[")
+        items = []
+        while self.peek()[1] != "]":
+            if isinstance(shape[1], dict):
+                self.take("{")
+                items.append(self.record(shape[1]))
+                self.take("}")
+            else:
+                items.append(self.scalar(shape[1]))
+        self.take("]")
+        return items
 
     def record(self, spec):
         document = {}
         while True:
             _, key = self.peek()
-            follows = self.peek(1)[1]
-            if key not in spec or camel(key) in document or follows not in ("=", "{") or (follows == "{") != (spec[key] == BLOCK):
+            if key not in spec or camel(key) in document or self.peek(1)[1] != "=":
                 break
             self.take()
-            read = self.member(spec[key])
-            if read is not None:
-                document[camel(key)] = read
+            self.take("=")
+            document[camel(key)] = self.member(spec[key])
         if not document:
             raise AssertionError("identity-round-trip: an empty record at token %d (%r)" % (self.at, self.peek()[1]))
         return document
 
 
 def child_handle(record):
-    """🧩️ A composed child handle as the document carries it: the inline `target` URI
-    `<artifactId>!<artifactKind>@<standard>/<subset>` expanded into its parts."""
-    match = re.fullmatch(r"([^!]+)!([^@]+)@([^/]+)/(.+)", record["target"])
-    if match is None:
-        raise AssertionError("identity-round-trip: %r is not a child target URI" % record["target"])
-    artifact, kind, standard, subset = match.groups()
-    return {"childId": record["childId"], "target": {"artifactId": artifact, "dialect": {"artifactKind": kind, "standard": standard, "subset": subset}}}
+    """🧩️ A composed child handle as the document carries it: the flat target record split into artifact and dialect."""
+    target = record["target"]
+    return {"childId": record["childId"], "target": {"artifactId": target["artifactId"], "dialect": {"artifactKind": target["artifactKind"], "standard": target["standard"], "subset": target["subset"]}}}
+
+
+class Forest:
+    """🌳️ The flat `values` and `conditions` tables resolved into nested trees; every node has exactly one owner."""
+
+    def __init__(self, values, conditions):
+        self.values, self.conditions, self.owned = values, conditions, set()
+
+    def node(self, table, index):
+        nodes = getattr(self, table)
+        if index >= len(nodes) or (table, index) in self.owned:
+            raise AssertionError("identity-round-trip: %s node %d is missing or owned twice" % (table, index))
+        self.owned.add((table, index))
+        return nodes[index]
+
+    def value(self, index):
+        node = self.node("values", index)
+        kind = node["kind"]
+        if kind == "null":
+            return None
+        if kind == "array":
+            return [self.value(item) for item in node["items"]]
+        if kind == "object":
+            return {member["name"]: self.value(member["value"]) for member in node["members"]}
+        if kind == "float":
+            return struct.unpack("<d", struct.pack("<Q", node["floatBits"]))[0]
+        if kind in ("boolean", "unsigned", "signed", "text"):
+            return node[kind]
+        raise AssertionError("identity-round-trip: unknown value kind %r" % kind)
+
+    def condition(self, index):
+        node = self.node("conditions", index)
+        kind = node["kind"]
+        if kind == "const":
+            return {"kind": kind, "value": self.value(node["value"])}
+        if kind == "var":
+            return {"kind": kind, "name": node["name"]}
+        if kind in ("eq", "greater", "less", "contains"):
+            return {"kind": kind, "left": self.condition(node["left"]), "right": self.condition(node["right"])}
+        if kind in ("truthy", "not"):
+            return {"kind": kind, "expr": self.condition(node["expression"])}
+        if kind in ("and", "or"):
+            return {"kind": kind, "items": [self.condition(item) for item in node["items"]]}
+        raise AssertionError("identity-round-trip: unknown condition kind %r" % kind)
+
+    def settled(self):
+        if len(self.owned) != len(self.values) + len(self.conditions):
+            raise AssertionError("identity-round-trip: the carrier holds values or conditions nothing refers to")
 
 
 def read_carrier(text):
@@ -521,11 +508,24 @@ def read_carrier(text):
     document = reader.record(DOCUMENT)
     if reader.peek()[0] is not None:
         raise AssertionError("identity-round-trip: unread carrier text from token %r on" % (reader.peek()[1],))
+    forest = Forest(document.pop("values"), document.pop("conditions"))
     for member in ("structure", "results"):
         document[member] = child_handle(document[member])
-    for response in document.get("responses", []):
-        if "submittedAt" in response:
-            response["submittedAt"] = int(response["submittedAt"])
+    steps = document.pop("steps")
+    for step in steps:
+        step["blocks"] = step.pop("questions")
+        for record in [step, *step["blocks"]]:
+            if "condition" in record:
+                record["condition"] = forest.condition(record["condition"])
+        for block in step["blocks"]:
+            for member in ("default", "params"):
+                if member in block:
+                    block[member] = forest.value(block[member])
+    document["definition"] = {"steps": steps}
+    for response in document["responses"]:
+        for answer in response["answers"]:
+            answer["value"] = forest.value(answer["value"])
+    forest.settled()
     return document
 # endregion 🔖️TextCarrier
 
@@ -576,8 +576,8 @@ def validate(document, where):
     if set(document["definition"]) != {"steps"}:
         raise AssertionError("%s: the definition carries only steps, found %r" % (where, sorted(document["definition"])))
     for step in steps_of(document):
-        if not {"id", "title", "blocks"} <= set(step) or not set(step) <= {"id", "title", "description", "blocks"}:
-            raise AssertionError("%s: step %r must carry id, title and blocks, optionally a description" % (where, step.get("id")))
+        if not {"id", "title", "blocks"} <= set(step) or not set(step) <= {"id", "title", "description", "blocks", "condition"}:
+            raise AssertionError("%s: step %r must carry id, title and blocks, optionally a description and a condition" % (where, step.get("id")))
         for block in step["blocks"]:
             if not {"id", "label", "kind"} <= set(block) or not set(block) <= {camel(name) for name in QUESTION}:
                 raise AssertionError("%s: question %r carries %r" % (where, block.get("id"), sorted(block)))

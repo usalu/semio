@@ -1,0 +1,189 @@
+{
+  "document": {
+    "markdown": "# Title\n\nHello **bold**, *italic*, **_both_** and [link](https://semio.tech).\n\n- one\n- two\n  1. a\n\n> quoted\n\n```rust\nfn main() {}\n```",
+    "outline": [
+      [
+        "heading",
+        1,
+        [
+          [
+            "Title",
+            ""
+          ]
+        ]
+      ],
+      [
+        "paragraph",
+        [
+          [
+            "Hello ",
+            ""
+          ],
+          [
+            "bold",
+            "bold"
+          ],
+          [
+            ", ",
+            ""
+          ],
+          [
+            "italic",
+            "italic"
+          ],
+          [
+            ", ",
+            ""
+          ],
+          [
+            "both",
+            "bold italic"
+          ],
+          [
+            " and ",
+            ""
+          ],
+          [
+            "link",
+            "link=https://semio.tech"
+          ],
+          [
+            ".",
+            ""
+          ]
+        ]
+      ],
+      [
+        "list",
+        false,
+        [
+          [
+            [
+              "paragraph",
+              [
+                [
+                  "one",
+                  ""
+                ]
+              ]
+            ]
+          ],
+          [
+            [
+              "paragraph",
+              [
+                [
+                  "two",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "list",
+              true,
+              [
+                [
+                  [
+                    "paragraph",
+                    [
+                      [
+                        "a",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          [
+            "paragraph",
+            [
+              [
+                "quoted",
+                ""
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "code",
+        "rust",
+        "fn main() {}"
+      ]
+    ]
+  },
+  "code": {
+    "languageId": "jack",
+    "text": "MATCH (a:Piece)\nRETURN a.name\n"
+  },
+  "lossyDocument": {
+    "keptText": [
+      "styled",
+      "cell one",
+      "cell two",
+      "a figure"
+    ],
+    "codes": [
+      "writer.io.color-dropped",
+      "writer.io.font-dropped",
+      "writer.io.font-size-dropped",
+      "writer.io.image-data-dropped",
+      "writer.io.image-size-dropped",
+      "writer.io.page-break-as-rule",
+      "writer.io.style-reference-dropped",
+      "writer.io.styles-dropped",
+      "writer.io.table-structure-not-restored",
+      "writer.io.underline-dropped"
+    ]
+  },
+  "literal": {
+    "text": "# not a heading",
+    "codes": [
+      "writer.io.markdown-literal-reinterpreted"
+    ]
+  },
+  "textRuns": {
+    "markdown": "Say **hi** to *them*\n\n`x()` or [docs](https://semio.tech)",
+    "runs": [
+      [
+        "Say ",
+        ""
+      ],
+      [
+        "hi",
+        "bold"
+      ],
+      [
+        " to ",
+        ""
+      ],
+      [
+        "them",
+        "italic"
+      ],
+      [
+        "\n\n",
+        ""
+      ],
+      [
+        "x()",
+        "code"
+      ],
+      [
+        " or ",
+        ""
+      ],
+      [
+        "docs",
+        "link=https://semio.tech"
+      ]
+    ]
+  }
+}

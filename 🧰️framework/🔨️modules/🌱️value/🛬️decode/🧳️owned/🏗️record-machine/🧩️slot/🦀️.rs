@@ -19,6 +19,7 @@ impl<T:NativeReceive<dyn NativeValueSource>> RecordSlotView for NativeReceiveSlo
 }
 impl<T:NativeReceive<dyn NativeValueSource>> RecordSlot<T> for NativeReceiveSlot<dyn NativeValueSource,T,$frame>{
  fn slot_work(&self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize)->Result<u64,ValueError>{self.advance_work_demand(source.ok_or_else(invalid)?,body)}
+ fn slot_nests(&self)->bool{!self.ready()&&!self.advance_pending()}
  fn slot_nested(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>{
   let source=match source.ok_or_else(invalid){Ok(s)=>s,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
   self.advance(source,control,witness,body,maximum,grant).map(|s|Step::Progress(s.progress()))}

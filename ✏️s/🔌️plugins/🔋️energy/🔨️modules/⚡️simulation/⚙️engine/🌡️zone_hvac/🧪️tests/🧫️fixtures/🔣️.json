@@ -1,0 +1,235 @@
+{
+ "cases": [
+  {
+   "name": "electric baseboard part load",
+   "equipment": {
+    "Baseboard": {
+     "heater": {
+      "capacity_w": 2000.0,
+      "source": {
+       "Electric": {
+        "efficiency": 0.97
+       }
+      }
+     }
+    }
+   },
+   "request": {
+    "zone_temperature_c": 18.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 1200.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1200.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.6,
+    "heating_coil_w": 1200.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 1237.1134020618556,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "electric baseboard at capacity",
+   "equipment": {
+    "Baseboard": {
+     "heater": {
+      "capacity_w": 2000.0,
+      "source": {
+       "Electric": {
+        "efficiency": 0.97
+       }
+      }
+     }
+    }
+   },
+   "request": {
+    "zone_temperature_c": 15.0,
+    "outdoor_temperature_c": -15.0,
+    "heating_load_w": 5000.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 2000.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 1.0,
+    "heating_coil_w": 2000.0,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 0.0,
+    "electric_heating_w": 2061.855670103093,
+    "compressor_w": 0.0,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "gas unit heater",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "Gas": {
+        "efficiency": 0.8
+       }
+      }
+     },
+     "cooler": null,
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.0
+    }
+   },
+   "request": {
+    "zone_temperature_c": 19.0,
+    "outdoor_temperature_c": 0.0,
+    "heating_load_w": 1500.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1500.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.4838709677419355,
+    "heating_coil_w": 1451.6129032258066,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 0.0,
+    "fan_w": 48.38709677419355,
+    "electric_heating_w": 0.0,
+    "compressor_w": 0.0,
+    "gas_w": 1814.516129032258
+   }
+  },
+  {
+   "name": "heat pump unit with outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 3000.0,
+      "source": {
+       "HeatPump": {
+        "cop": 3.2
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05
+    }
+   },
+   "request": {
+    "zone_temperature_c": 20.0,
+    "outdoor_temperature_c": -5.0,
+    "heating_load_w": 1500.0,
+    "cooling_load_w": 0.0
+   },
+   "expected": {
+    "delivered_heating_w": 1500.0,
+    "delivered_cooling_w": 0.0,
+    "part_load_ratio": 0.9428032683846638,
+    "heating_coil_w": 2828.4098051539913,
+    "cooling_coil_sensible_w": 0.0,
+    "outdoor_air_loss_w": 1422.6901319924577,
+    "fan_w": 94.28032683846638,
+    "electric_heating_w": 0.0,
+    "compressor_w": 883.8780641106223,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "packaged cooling with outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": {
+      "capacity_w": 2000.0,
+      "source": {
+       "Electric": {
+        "efficiency": 0.97
+       }
+      }
+     },
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 32.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 1800.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 1800.0000000000002,
+    "part_load_ratio": 0.7092645714465845,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 2127.7937143397535,
+    "outdoor_air_loss_w": -256.867257195095,
+    "fan_w": 70.92645714465846,
+    "electric_heating_w": 0.0,
+    "compressor_w": 945.6860952621126,
+    "gas_w": 0.0
+   }
+  },
+  {
+   "name": "cooling at capacity with cool outdoor air",
+   "equipment": {
+    "ForcedAir": {
+     "heater": null,
+     "cooler": {
+      "capacity_w": 4000.0,
+      "cop": 3.0,
+      "sensible_heat_ratio": 0.75
+     },
+     "fan": {
+      "flow_m3_s": 0.2,
+      "pressure_rise_pa": 300.0,
+      "total_efficiency": 0.6
+     },
+     "outdoor_air_m3_s": 0.05
+    }
+   },
+   "request": {
+    "zone_temperature_c": 26.0,
+    "outdoor_temperature_c": 18.0,
+    "heating_load_w": 0.0,
+    "cooling_load_w": 9000.0
+   },
+   "expected": {
+    "delivered_heating_w": 0.0,
+    "delivered_cooling_w": 3382.88,
+    "part_load_ratio": 1.0,
+    "heating_coil_w": 0.0,
+    "cooling_coil_sensible_w": 3000.0,
+    "outdoor_air_loss_w": 482.88,
+    "fan_w": 100.0,
+    "electric_heating_w": 0.0,
+    "compressor_w": 1333.3333333333333,
+    "gas_w": 0.0
+   }
+  }
+ ]
+}

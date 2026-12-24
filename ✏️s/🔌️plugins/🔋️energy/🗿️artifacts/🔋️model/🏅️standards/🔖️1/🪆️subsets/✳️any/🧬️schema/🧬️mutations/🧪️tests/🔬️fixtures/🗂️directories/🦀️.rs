@@ -310,6 +310,10 @@ pub const DIRECTORIES: &[(&str, &str)] = &[
     ("change-gas-material-thickness", "🥂️window-layer/🟣️change-gas-thickness"),
     ("change-gas-material-gas", "🥂️window-layer/🟤️change-gas-type"),
     ("rename-gas-material", "🥂️window-layer/🔘️rename-gas"),
+    ("create-glazing-material", "🥂️window-layer/🧊️create-glazing"),
+    ("delete-glazing-material", "🥂️window-layer/🫗️delete-glazing"),
+    ("create-gas-material", "🥂️window-layer/🫧️create-gas"),
+    ("delete-gas-material", "🥂️window-layer/💨️delete-gas"),
     ("change-material-roughness", "🎨️finish/🗻️change-roughness"),
 ];
 //#endregion 🔖️Roster

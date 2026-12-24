@@ -43,6 +43,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.draw.drawing.composer.json", "composer", "s.stdio.json@rfc8259/*", &[("dialect", "s.stdio.json@rfc8259/*")], None),
         ("s.draw.drawing.composer.dwg", "composer", "s.stdio.dwg@ac1018/*", &[("dialect", "s.stdio.dwg@ac1018/*")], None),
         ("s.draw.drawing.composer.dxf", "composer", "s.stdio.dxf@r12/*", &[("dialect", "s.stdio.dxf@r12/*")], None),
+        ("s.draw.drawing.composer.txt", "composer", "s.stdio.txt@utf-8/*", &[("dialect", "s.stdio.txt@utf-8/*")], None),
         ("s.draw.drawing.grammar.document", "grammar", "drawing.document", &[("grammar", "drawing.document")], None),
         ("s.draw.drawing.grammar.op", "grammar", "drawing.op", &[("grammar", "drawing.op")], None),
         ("s.draw.drawing.grammar.diff", "grammar", "drawing.diff", &[("grammar", "drawing.diff")], None),
@@ -121,6 +122,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<DrawingSnapshot, export::dwg::v_ac1018::any::DrawingIntoDwg>(DRAWING_DIALECT),
                     serializer_entry::<DrawingSnapshot, export::dxf::v_r12::any::DrawingIntoDxf>(DRAWING_DIALECT),
                     serializer_entry::<DrawingSnapshot, export::txt::v_utf_8::any::DrawingIntoTxt>(DRAWING_DIALECT),
+                    deserializer_entry::<DrawingSnapshot, import::dwg::v_ac1018::any::DwgIntoDraw>(DRAWING_DIALECT),
+                    deserializer_entry::<DrawingSnapshot, import::dxf::v_r12::any::DxfIntoDraw>(DRAWING_DIALECT),
+                    deserializer_entry::<DrawingSnapshot, import::pdf::v1_4::any::PdfIntoDraw>(DRAWING_DIALECT),
+                    deserializer_entry::<DrawingSnapshot, import::txt::v_utf_8::any::TxtIntoDraw>(DRAWING_DIALECT),
                 ]
             })
             .as_slice()

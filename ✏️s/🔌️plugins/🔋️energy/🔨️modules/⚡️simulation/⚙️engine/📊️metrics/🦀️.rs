@@ -1,45 +1,7 @@
-//! 🌿️ Environmental and resilience metrics.
+//! 🛡️ Resilience metrics. Primary energy and emissions are evaluated on the result ledger with explicit factors.
 
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
-
-// #region 🔖️Environmental
-/// 🌿️ Source energy conversion factors by fuel [J/J delivered].
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
-pub struct SourceEnergyFactors {
-    pub electricity: f64,
-    pub natural_gas: f64,
-    pub district_heating: f64,
-    pub district_cooling: f64,
-}
-
-impl Default for SourceEnergyFactors {
-    fn default() -> Self {
-        Self { electricity: 3.0, natural_gas: 1.05, district_heating: 1.2, district_cooling: 1.1 }
-    }
-}
-
-/// 🌿️ Greenhouse gas emission factors [kg CO2e per kWh].
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
-pub struct EmissionFactors {
-    pub electricity_kg_per_kwh: f64,
-    pub natural_gas_kg_per_kwh: f64,
-}
-
-impl Default for EmissionFactors {
-    fn default() -> Self {
-        Self { electricity_kg_per_kwh: 0.4, natural_gas_kg_per_kwh: 0.2 }
-    }
-}
-
-/// 🌿️ Environmental metrics summary.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
-pub struct EnvironmentalMetrics {
-    pub site_energy_kwh: f64,
-    pub source_energy_kwh: f64,
-    pub co2_kg: f64,
-}
-// #endregion 🔖️Environmental
 
 // #region 🔖️Resilience
 /// 🛡️ Resilience exposure metrics.
@@ -75,16 +37,6 @@ pub fn compute_resilience(zone_temps_c: &[f64], heating_setpoint_c: f64, cooling
     m
 }
 // #endregion 🔖️Resilience
-
-// #region 🔖️Compute
-/// 🌿️ Compute environmental metrics from meter totals.
-pub fn compute_environmental(electricity_kwh: f64, gas_kwh: f64, factors: &SourceEnergyFactors, emissions: &EmissionFactors) -> EnvironmentalMetrics {
-    let site = electricity_kwh + gas_kwh;
-    let source = electricity_kwh * factors.electricity + gas_kwh * factors.natural_gas;
-    let co2 = electricity_kwh * emissions.electricity_kg_per_kwh + gas_kwh * emissions.natural_gas_kg_per_kwh;
-    EnvironmentalMetrics { site_energy_kwh: site, source_energy_kwh: source, co2_kg: co2 }
-}
-// #endregion 🔖️Compute
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

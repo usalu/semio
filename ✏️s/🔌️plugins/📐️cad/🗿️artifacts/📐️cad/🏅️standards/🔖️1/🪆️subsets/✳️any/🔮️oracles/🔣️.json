@@ -412,6 +412,229 @@
               "directoryName": "🔁️warns"
             }
           ]
+        },
+        {
+          "mutationId": "create-annotation",
+          "sourceMutationDirectoryName": "🗒️create-annotation",
+          "mutationDirectoryName": "🗒️create-annotation",
+          "scenarios": [
+            {
+              "id": "appends-the-entry",
+              "directoryName": "🌱️appends"
+            },
+            {
+              "id": "refuses-the-entry",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "replace-annotation",
+          "sourceMutationDirectoryName": "🖍️replace-annotation",
+          "mutationDirectoryName": "🖍️replace-annotation",
+          "scenarios": [
+            {
+              "id": "relabels-the-entry",
+              "directoryName": "✏️relabels"
+            },
+            {
+              "id": "warns-the-entry",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses-the-entry",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-annotation",
+          "sourceMutationDirectoryName": "🚮delete-annotation",
+          "mutationDirectoryName": "🚮delete-annotation",
+          "scenarios": [
+            {
+              "id": "removes-first-the-entry",
+              "directoryName": "🚮️removes-first"
+            },
+            {
+              "id": "refuses-the-entry",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-construction-plane",
+          "sourceMutationDirectoryName": "🛬create-construction-plane",
+          "mutationDirectoryName": "🛬create-construction-plane",
+          "scenarios": [
+            {
+              "id": "appends-the-entry",
+              "directoryName": "🌱️appends"
+            },
+            {
+              "id": "refuses-the-entry",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-construction-plane",
+          "sourceMutationDirectoryName": "🛫delete-construction-plane",
+          "mutationDirectoryName": "🛫delete-construction-plane",
+          "scenarios": [
+            {
+              "id": "removes-the-entry",
+              "directoryName": "🛫️removes"
+            },
+            {
+              "id": "refuses-the-entry",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-layer",
+          "sourceMutationDirectoryName": "➕create-layer",
+          "mutationDirectoryName": "➕create-layer",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🌱️inserts"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-layer",
+          "sourceMutationDirectoryName": "🗑️delete-layer",
+          "mutationDirectoryName": "🗑️delete-layer",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🚫️removes"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "rename-layer",
+          "sourceMutationDirectoryName": "🏷️rename-layer",
+          "mutationDirectoryName": "🏷️rename-layer",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🔤️renames"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "reorder-layer",
+          "sourceMutationDirectoryName": "🔀️reorder-layer",
+          "mutationDirectoryName": "🔀️reorder-layer",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🔝️raises"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-hidden",
+          "sourceMutationDirectoryName": "👁️change-layer-hidden",
+          "mutationDirectoryName": "👁️change-layer-hidden",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🙈️hides"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-locked",
+          "sourceMutationDirectoryName": "🔒change-layer-locked",
+          "mutationDirectoryName": "🔒change-layer-locked",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🔒️locks"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-color",
+          "sourceMutationDirectoryName": "🎨️change-layer-color",
+          "mutationDirectoryName": "🎨️change-layer-color",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🎨️paints"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-material",
+          "sourceMutationDirectoryName": "🧱️change-layer-material",
+          "mutationDirectoryName": "🧱️change-layer-material",
+          "scenarios": [
+            {
+              "id": "applies",
+              "directoryName": "🧱️assigns"
+            },
+            {
+              "id": "repeats",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses",
+              "directoryName": "🚫️refuses"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -435,7 +658,20 @@
         "replace-reference-media",
         "replace-references",
         "create-brep",
-        "delete-brep"
+        "delete-brep",
+        "create-layer",
+        "delete-layer",
+        "rename-layer",
+        "reorder-layer",
+        "change-layer-hidden",
+        "change-layer-locked",
+        "change-layer-color",
+        "change-layer-material",
+        "create-annotation",
+        "replace-annotation",
+        "delete-annotation",
+        "create-construction-plane",
+        "delete-construction-plane"
       ],
       "deferredKinds": [
         "create-object",
@@ -908,6 +1144,280 @@
             }
           ],
           "subset": "reference"
+        },
+        {
+          "id": "create-annotation",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-annotation",
+            "bridgeVersion": 1,
+            "variant": "CreateAnnotation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "annotation"
+        },
+        {
+          "id": "replace-annotation",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "replace-annotation",
+            "bridgeVersion": 1,
+            "variant": "ReplaceAnnotation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "annotation"
+        },
+        {
+          "id": "delete-annotation",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-annotation",
+            "bridgeVersion": 1,
+            "variant": "DeleteAnnotation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "annotation"
+        },
+        {
+          "id": "create-construction-plane",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-construction-plane",
+            "bridgeVersion": 1,
+            "variant": "CreateConstructionPlane"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "construction-plane"
+        },
+        {
+          "id": "delete-construction-plane",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-construction-plane",
+            "bridgeVersion": 1,
+            "variant": "DeleteConstructionPlane"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "construction-plane"
+        },
+        {
+          "id": "create-layer",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-layer",
+            "bridgeVersion": 1,
+            "variant": "CreateLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "delete-layer",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-layer",
+            "bridgeVersion": 1,
+            "variant": "DeleteLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "rename-layer",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "rename-layer",
+            "bridgeVersion": 1,
+            "variant": "RenameLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "reorder-layer",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "reorder-layer",
+            "bridgeVersion": 1,
+            "variant": "ReorderLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "change-layer-hidden",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-hidden",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerHidden"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "change-layer-locked",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-locked",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerLocked"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "change-layer-color",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-color",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerColor"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
+        },
+        {
+          "id": "change-layer-material",
+          "capability": "cad-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-material",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "cad-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "node"
         }
       ]
     }

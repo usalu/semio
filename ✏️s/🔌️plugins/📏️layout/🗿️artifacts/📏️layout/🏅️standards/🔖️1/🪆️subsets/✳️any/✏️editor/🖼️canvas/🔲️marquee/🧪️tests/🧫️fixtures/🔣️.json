@@ -1,0 +1,30 @@
+{
+  "page": { "width": 400, "height": 300 },
+  "layers": [
+    { "id": "open", "visible": true, "locked": false },
+    { "id": "hidden", "visible": false, "locked": false },
+    { "id": "locked", "visible": true, "locked": true }
+  ],
+  "frames": [
+    { "id": "plain", "layer": "open", "x": 10, "y": 10, "w": 40, "h": 20, "rotation": 0 },
+    { "id": "diamond", "layer": "open", "x": 100, "y": 100, "w": 80, "h": 80, "rotation": 0.7853981633974483 },
+    { "id": "bar", "layer": "open", "x": 200, "y": 40, "w": 120, "h": 10, "rotation": 1.5707963267948966 },
+    { "id": "tilted", "layer": "open", "x": 250, "y": 180, "w": 100, "h": 30, "rotation": 0.5 },
+    { "id": "locked-frame", "layer": "open", "x": 10, "y": 60, "w": 40, "h": 20, "rotation": 0, "locked": true },
+    { "id": "hidden-frame", "layer": "open", "x": 10, "y": 90, "w": 40, "h": 20, "rotation": 0, "visible": false },
+    { "id": "on-hidden-layer", "layer": "hidden", "x": 10, "y": 120, "w": 40, "h": 20, "rotation": 0 },
+    { "id": "on-locked-layer", "layer": "locked", "x": 10, "y": 150, "w": 40, "h": 20, "rotation": 0 }
+  ],
+  "cases": [
+    { "name": "touching one edge selects", "rect": [50, 0, 60, 40], "hits": ["plain"] },
+    { "name": "inside a frame selects it", "rect": [20, 15, 25, 20], "hits": ["plain"] },
+    { "name": "the box corner of a turned square misses its outline", "rect": [88, 88, 104, 104], "hits": [] },
+    { "name": "the tip of a turned square is hit", "rect": [134, 80, 146, 86], "hits": ["diamond"] },
+    { "name": "a quarter turned bar is hit where it stands", "rect": [255, 90, 265, 100], "hits": ["bar"] },
+    { "name": "a quarter turned bar is missed where it lay", "rect": [202, 42, 212, 48], "hits": [] },
+    { "name": "a sweep skips locked and hidden frames and layers", "rect": [0, 0, 60, 200], "hits": ["plain"] },
+    { "name": "a reversed drag reads the same", "rect": [60, 40, 50, 0], "hits": ["plain"] },
+    { "name": "a sweep over the page takes every free frame", "rect": [0, 0, 400, 300], "hits": ["plain", "diamond", "bar", "tilted"] },
+    { "name": "empty canvas selects nothing", "rect": [360, 0, 390, 30], "hits": [] }
+  ]
+}

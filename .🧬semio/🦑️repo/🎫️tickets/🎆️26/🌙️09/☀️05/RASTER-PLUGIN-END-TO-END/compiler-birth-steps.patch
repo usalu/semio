@@ -1,0 +1,80 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/✅️funded.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/✅️funded.ts
+index f6c46d29f..9fd3cf853 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/✅️funded.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/✅️funded.ts
+@@ -11,8 +11,16 @@ import {readPartitionReceiptBytesV1} from "../../../📦️budget/📌️receipt
+ import {DARWIN_RUST_COMPILER_SUBSTRATE_V1 as purpose} from "../🟦️.ts";
+ import {captureFundedDarwinSubstrateReceiptV1} from "../🌱️birth/🧾️receipt/🟦️.ts";
+ import birth from "../🌱️birth/🧬️schema/🔣️.json" with {type:"json"};
++import steps from "./👣️steps.json" with {type:"json"};
+ import {readDarwinCompilerMountV1,type DarwinCompilerMountObservationV1} from "./🟦️.ts";
+ 
++/** 👣️ Names every await of the funded mount verification, so a birth that stops says at which one.
++ * @see ./🧪️tests/👣️steps.test.ts */
++export async function compilerMountStepV1<T>(publish:ResourceLeaseControl["publish"],step:typeof steps[number],started:number,work:()=>Promise<T>):Promise<T>{
++ await publish({resource:"compiler-child:verifying:"+step,mode:"exclusive",elapsedMs:performance.now()-started});
++ return work();
++}
++
+ /** 🔎️ Observes one funded mounted compiler candidate while its original writers and allocation remain live. */
+ export async function verifyFundedDarwinCompilerMountV1(invocation:ScriptInvocation,control:ResourceLeaseControl,rustWriter:ResourceLeaseWriterProofV1,reservation:NativeStorageReservationV1,issuance:ResourceLeaseControl,substrateWriter:ResourceLeaseWriterProofV1,intent:string):Promise<DarwinCompilerMountObservationV1>{
+  requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(issuance,control);
+@@ -21,20 +29,21 @@ export async function verifyFundedDarwinCompilerMountV1(invocation:ScriptInvocat
+  if(!child||policy.leaseDirectory!==declaration.leaseDirectory)throw Error("Exact dedicated funded compiler placement required");
+  const binding=(directory:string)=>{const resource=purpose.resourcePrefix+directory;return{directory:policy.leaseDirectory,resource,path:resourceLeasePathV1(policy.leaseDirectory,resource)};},rustBinding=binding(declaration.directory),substrateBinding=binding(child.directory);
+  const check=()=>{checkResourceLeaseControl(control);requireResourceLeaseWriterProofV1(rustWriter,rustBinding,control);requireResourceLeaseWriterProofV1(substrateWriter,substrateBinding,control);};
+- check();const {allocation,mountPoint,compilerDirectory}=await projectFundedDarwinCompilerPlacementV1(invocation,reservation,issuance,control,substrateWriter);check();
++ const started=performance.now(),step=<T>(name:typeof steps[number],work:()=>Promise<T>)=>compilerMountStepV1(control.publish,name,started,work);
++ check();const {allocation,mountPoint,compilerDirectory}=await step("placement",()=>projectFundedDarwinCompilerPlacementV1(invocation,reservation,issuance,control,substrateWriter));check();
+  const receiptRequest={directory:child.directory,purpose:purpose.purpose,intent},request={version:1 as const,image:join(child.directory,birth.definitions.Protocol.const.backing),mountPoint};
+  requireFundedDarwinCompilerGeometryV1(child,declaration,purpose.allocationUnitBytes);
+- const original=await captureFundedDarwinSubstrateReceiptV1(reservation,issuance,control,substrateWriter,receiptRequest,"mounted");check();
++ const original=await step("receipt",()=>captureFundedDarwinSubstrateReceiptV1(reservation,issuance,control,substrateWriter,receiptRequest,"mounted"));check();
+  if(original.allocation!==allocation)throw Error("Original funded compiler allocation changed");
+- const observed=await withNativeStorageReadCustodyV1(reservation,control,2,async recheck=>{
+-  await recheck();check();const first=await readDarwinCompilerMountV1(request,invocation,control);check();
++ const observed=await step("custody",()=>withNativeStorageReadCustodyV1(reservation,control,2,async recheck=>{
++  await step("recheck",recheck);check();const first=await step("first-mount-read",()=>readDarwinCompilerMountV1(request,invocation,control));check();
+   if(!probeNativeDirectoryCaseSensitivityV1(request.mountPoint))throw Error("Case-sensitive compiler mount required");
+   check();const published=readPartitionReceiptBytesV1(compilerDirectory);
+   if(published!=="missing"&&published!==child.maximumPhysicalBytes)throw Error("Exact dedicated funded compiler geometry required");
+-  const second=await readDarwinCompilerMountV1(request,invocation,control);check();
++  const second=await step("second-mount-read",()=>readDarwinCompilerMountV1(request,invocation,control));check();
+   if(JSON.stringify(first)!==JSON.stringify(second)||readPartitionReceiptBytesV1(compilerDirectory)!==published)throw Error("Funded compiler mount changed during case verification");
+-  await recheck();check();return second;
+- });
+- check();const after=await captureFundedDarwinSubstrateReceiptV1(reservation,issuance,control,substrateWriter,receiptRequest,"mounted");check();
++  await step("final-recheck",recheck);check();return second;
++ }));
++ check();const after=await step("receipt-after",()=>captureFundedDarwinSubstrateReceiptV1(reservation,issuance,control,substrateWriter,receiptRequest,"mounted"));check();
+  if(JSON.stringify(original)!==JSON.stringify(after))throw Error("Original funded compiler receipt changed during mount verification");return observed;
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/👣️steps.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/👣️steps.json
+new file mode 100644
+index 000000000..830733042
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/👣️steps.json
+@@ -0,0 +1 @@
++["placement", "receipt", "custody", "recheck", "first-mount-read", "second-mount-read", "final-recheck", "receipt-after"]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/🧪️tests/👣️steps.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/🧪️tests/👣️steps.test.ts
+new file mode 100644
+index 000000000..88d52da1a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/🧪️tests/👣️steps.test.ts
+@@ -0,0 +1,16 @@
++import {expect,test} from "bun:test";
++import {readFileSync} from "node:fs";
++import steps from "../👣️steps.json" with {type:"json"};
++import {compilerMountStepV1} from "../✅️funded.ts";
++
++test("every step is published before its await, so a step that never ends is the last one named",async()=>{
++ const published:string[]=[];
++ void compilerMountStepV1(async row=>{published.push(row.resource);},"first-mount-read",0,()=>new Promise<never>(()=>{}));
++ await new Promise(done=>setTimeout(done,0));
++ expect(published).toEqual(["compiler-child:verifying:first-mount-read"]);
++});
++
++test("the verification runs every declared step once and in the declared order",()=>{
++ const source=readFileSync(new URL("../✅️funded.ts",import.meta.url),"utf8");
++ expect([...source.matchAll(/step\("([a-z-]+)"/gu)].map(row=>row[1])).toEqual(steps);
++});

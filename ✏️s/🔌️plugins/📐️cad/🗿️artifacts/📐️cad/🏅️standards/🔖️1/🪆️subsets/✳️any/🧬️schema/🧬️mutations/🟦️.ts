@@ -1,6 +1,6 @@
 import {parseArtifactRef,type ArtifactRef} from "@semio-tech/framework/schema/artifact-reference";
 /** 📐️ Cad direct-mutation discriminated union. */
-import type { CadNode } from "../🟦️.ts";
+import type { CadAnnotation, CadConstructionPlane, CadLayer, CadNode } from "../🟦️.ts";
 
 /** 📎️ One reference overlay — mirrors `crate::artifacts::cad::CadReference`. */
 export interface CadReference {
@@ -131,8 +131,36 @@ export interface ReplaceReferences {
   references: CadReference[];
 }
 
+/** 🗒️ `create-annotation` payload — adds a dimension or note at `index`, appending when absent. */
+export interface CreateAnnotation { annotation: CadAnnotation; index?: number | null }
+/** 🖍️ `replace-annotation` payload — replaces the annotation of the same id. */
+export interface ReplaceAnnotation { annotation: CadAnnotation }
+/** 🚮️ `delete-annotation` payload. */
+export interface DeleteAnnotation { annotationId: string }
+/** 🛬️ `create-construction-plane` payload. */
+export interface CreateConstructionPlane { plane: CadConstructionPlane; index?: number | null }
+/** 🛫️ `delete-construction-plane` payload. */
+export interface DeleteConstructionPlane { planeId: string }
+
 /** 🪆️ The model pane a composed `s.stdio.semio@v1/model` child belongs to. */
 export type CadPaneId = "shape" | "building" | "energy" | "structure-classic";
+
+/** ➕️ `create-layer` payload — adds a layer at `index`, appending when absent. */
+export interface CreateLayer { layer: CadLayer; index?: number | null }
+/** 🗑️ `delete-layer` payload. */
+export interface DeleteLayer { layerId: string }
+/** 🏷️ `rename-layer` payload. */
+export interface RenameLayer { layerId: string; newName: string }
+/** 🔀️ `reorder-layer` payload — moves a layer to `newIndex`. */
+export interface ReorderLayer { layerId: string; newIndex: number }
+/** 👁️ `change-layer-hidden` payload. */
+export interface ChangeLayerHidden { layerId: string; newHidden: boolean }
+/** 🔒️ `change-layer-locked` payload. */
+export interface ChangeLayerLocked { layerId: string; newLocked: boolean }
+/** 🎨️ `change-layer-color` payload — `null` clears the colour. */
+export interface ChangeLayerColor { layerId: string; newColor?: string | null }
+/** 🧱️ `change-layer-material` payload — `null` clears the material. */
+export interface ChangeLayerMaterial { layerId: string; newMaterial?: string | null }
 
 export type CadMutation =
   | ({ mutation: "createShapeModel" } & CreateShapeModel)
@@ -155,7 +183,20 @@ export type CadMutation =
   | ({ mutation: "replaceReferenceMedia" } & ReplaceReferenceMedia)
   | ({ mutation: "replaceReferences" } & ReplaceReferences)
   | ({ mutation: "createBrep" } & CreateBrep)
-  | ({ mutation: "deleteBrep" } & DeleteBrep);
+  | ({ mutation: "deleteBrep" } & DeleteBrep)
+  | ({ mutation: "createAnnotation" } & CreateAnnotation)
+  | ({ mutation: "replaceAnnotation" } & ReplaceAnnotation)
+  | ({ mutation: "deleteAnnotation" } & DeleteAnnotation)
+  | ({ mutation: "createConstructionPlane" } & CreateConstructionPlane)
+  | ({ mutation: "deleteConstructionPlane" } & DeleteConstructionPlane)
+  | ({ mutation: "createLayer" } & CreateLayer)
+  | ({ mutation: "deleteLayer" } & DeleteLayer)
+  | ({ mutation: "renameLayer" } & RenameLayer)
+  | ({ mutation: "reorderLayer" } & ReorderLayer)
+  | ({ mutation: "changeLayerHidden" } & ChangeLayerHidden)
+  | ({ mutation: "changeLayerLocked" } & ChangeLayerLocked)
+  | ({ mutation: "changeLayerColor" } & ChangeLayerColor)
+  | ({ mutation: "changeLayerMaterial" } & ChangeLayerMaterial);
 
 /** 🪪️ Admits the exact owned child identity without native URI interpretation. */
 export function parseCadChildPayload(value:unknown,subset:"model"|"drawing"|"brep"):{childId:string;target:ArtifactRef}{if(value===null||typeof value!=="object"||Array.isArray(value))throw new TypeError("CAD child payload must be an object");const row=value as Record<string,unknown>;if(Object.keys(row).some(k=>k!=="childId"&&k!=="target")||typeof row.childId!=="string"||row.childId==="")throw new TypeError("CAD child identity is invalid");const target=parseArtifactRef(row.target);if(target.artifactId===""||target.dialect.artifactKind!=="s.stdio.semio"||target.dialect.standard!=="v1"||target.dialect.subset!==subset)throw new TypeError("CAD child target dialect differs");return{childId:row.childId,target};}

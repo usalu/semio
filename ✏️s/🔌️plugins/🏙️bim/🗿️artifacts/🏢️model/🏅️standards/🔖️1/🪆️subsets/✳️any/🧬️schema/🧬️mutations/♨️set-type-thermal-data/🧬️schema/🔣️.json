@@ -104,6 +104,44 @@
         "order": 30
       }
     },
+    "visible_transmittance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Visible transmittance",
+              "de": "Lichttransmissionsgrad"
+            },
+            "step": 0.01,
+            "precision": 3
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Visible transmittance",
+          "de": "Lichttransmissionsgrad"
+        },
+        "group": "value",
+        "order": 31
+      }
+    },
     "frame_fraction": {
       "type": "object",
       "additionalProperties": false,

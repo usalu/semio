@@ -835,7 +835,7 @@ const POLICY_COMMAND_VERBS = new Set<string>([
   "create", "delete", "insert", "remove", "add", "rename", "change", "update", "move",
   "drag", "resize", "rotate", "scale", "reorder", "edit", "replace", "duplicate",
   "connect", "disconnect", "bind", "unbind", "group", "ungroup", "flatten", "unflatten",
-  "split", "merge", "extract", "inline", "clear", "fix", "toggle", "apply", "set",
+  "splice", "split", "merge", "extract", "inline", "clear", "fix", "toggle", "apply", "set",
   "format", "open", "load", "save", "import", "export", "lint", "request", "select",
   "hover", "evaluate", "run", "retry", "calibrate", "place", "commit", "input",
   "submit", "abort", "patch", "paint", "nudge", "reset", "focus", "step", "query",

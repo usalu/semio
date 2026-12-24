@@ -28,3 +28,12 @@ fn bypass_factor_reduces_effect() {
     let out_high_bf = cooling_coil_output_w(&coil, &inlet, 8000.0, 0.4);
     assert!(out_low_bf.outlet.temperature_c < out_high_bf.outlet.temperature_c);
 }
+
+#[test]
+fn an_electric_coil_consumes_electricity_and_a_gas_coil_consumes_gas() {
+    let inlet = CoilAirState { temperature_c: 15.0, humidity_ratio: 0.008, mass_flow_kg_s: 0.5, pressure_pa: 101_325.0 };
+    let electric = heating_coil_output_w(&HeatingCoil::Electric { capacity_w: 10_000.0, efficiency: 0.8 }, &inlet, 4000.0);
+    let gas = heating_coil_output_w(&HeatingCoil::Gas { capacity_w: 10_000.0, efficiency: 0.8 }, &inlet, 4000.0);
+    assert_eq!((electric.electric_power_w, electric.gas_consumption_w), (5000.0, 0.0));
+    assert_eq!((gas.electric_power_w, gas.gas_consumption_w), (0.0, 5000.0));
+}

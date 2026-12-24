@@ -133,6 +133,10 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
                     .with_factory_type::<EditorApp<Self>, commands::query::job::JackQueryJobFactory<C>>(),
             );
         }
+        proofs.push(
+            semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(OWNER_FILE, CONTROLLER, "JackGraphImportJobFactory", "importGraph", TRINITY_GRAPH_SCHEMA, commands::query::job::graph_edit::JACK_GRAPH_IMPORT_EXECUTION_CONTRACT)
+                .with_factory_type::<EditorApp<Self>, commands::query::job::graph_edit::JackGraphImportJobFactory<C>>(),
+        );
         proofs
     }
 
@@ -142,6 +146,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         registry.register(JackRetainedTransientJobFactory::<C>::new(&controller))?;
         registry.register(JackRetainedDocumentJobFactory::<C>::new(&controller))?;
         registry.register(commands::query::job::graph_edit::JackGraphEditJobFactory::<C>::new(&controller))?;
+        registry.register(commands::query::job::graph_edit::JackGraphImportJobFactory::<C>::new(&controller))?;
         registry.register(commands::query::job::JackQueryJobFactory::<C>::new(&controller))
     }
 
@@ -150,7 +155,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         if commands::query::job::JACK_QUERY_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return commands::query::job::build_job::<C>(request, output, cx);
         }
-        if commands::query::job::graph_edit::JACK_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if commands::query::job::graph_edit::JACK_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) || commands::query::job::graph_edit::JACK_GRAPH_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return commands::query::job::graph_edit::build_job::<C>(request, output, cx);
         }
         if JACK_RETAINED_TRANSIENT_TOOL_IDS.contains(&original.tool_id.as_str()) {
@@ -258,6 +263,15 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         args_bridge::command_from_action(action, args.as_ref())
     }
 
+    /// 📥️ A graph file arrives as one base64 payload.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importGraph" { commands::graph_files::JACK_GRAPH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<TrinityJackCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, jack_command_maximum_raw_bytes))
+    }
+
     fn command_id(command: &TrinityJackCommand) -> &'static str {
         match command {
             TrinityJackCommand::LoadDocumentJson { .. } => "loadDocumentJson",
@@ -271,6 +285,9 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
             TrinityJackCommand::TextSelect { .. } => "textSelect",
             TrinityJackCommand::FormatDocument => "formatDocument",
             TrinityJackCommand::SetLodMode { .. } => "setLodMode",
+            TrinityJackCommand::ExportGraph { .. } => "exportGraph",
+            TrinityJackCommand::ImportGraphRequest => "importGraphRequest",
+            TrinityJackCommand::ImportGraph { .. } => "importGraph",
         }
     }
 
@@ -294,6 +311,9 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
             TrinityJackCommand::TextSelect { .. } => return Err(Fault::from("text selection requires its retained transient operation owner")),
             TrinityJackCommand::FormatDocument => commands::format_document::format_document(&snapshot.query),
             TrinityJackCommand::SetLodMode { value } => return commands::set_lod_mode::set_lod_mode(value, view_state),
+            TrinityJackCommand::ExportGraph { format } => commands::graph_files::export_graph::<C>(format, snapshot, &doc.children, view_state)?,
+            TrinityJackCommand::ImportGraphRequest => commands::graph_files::import_graph_request(),
+            TrinityJackCommand::ImportGraph { .. } => return Err(Fault::from("graph edits require their retained operation owner")),
         })
     }
 
@@ -367,3 +387,13 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
  }
 }
 //#endregion 🔖️TrinityJackPlayApp
+
+/// 📏️ The wire ceiling of one command: the file payload for `importGraph`, one bounded edit for every other verb.
+fn jack_command_maximum_raw_bytes(command: &TrinityJackCommand) -> usize {
+    match command {
+        TrinityJackCommand::ImportGraph { .. } => commands::query::job::graph_edit::JACK_GRAPH_IMPORT_EXECUTION_CONTRACT.max_raw_wire_bytes,
+        TrinityJackCommand::RunQuery { .. } | TrinityJackCommand::LoadExampleQuery { .. } => commands::query::job::JACK_QUERY_EXECUTION_CONTRACT.max_raw_wire_bytes,
+        TrinityJackCommand::SetViewport { .. } | TrinityJackCommand::SetLodMode { .. } | TrinityJackCommand::TextSelect { .. } => JACK_RETAINED_RAW_BYTES,
+        _ => JACK_RETAINED_DOCUMENT_RAW_BYTES,
+    }
+}

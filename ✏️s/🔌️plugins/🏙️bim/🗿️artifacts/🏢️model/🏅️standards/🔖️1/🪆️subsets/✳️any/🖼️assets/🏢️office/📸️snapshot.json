@@ -326,6 +326,7 @@
       "material": "m-steel",
       "u_value": 1.3,
       "g_value": 0.45,
+      "visible_transmittance": 0.68,
       "frame_fraction": 0.2
     }
   },
@@ -12194,7 +12195,8 @@
       },
       "panel": "Glass",
       "panel_material": "m-glass",
-      "mullion_material": "m-steel"
+      "mullion_material": "m-steel",
+      "visible_transmittance": 0.65
     }
   },
   "curtain_panel_overrides": {
@@ -12242,6 +12244,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12252,6 +12255,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12261,6 +12265,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12270,6 +12275,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12279,6 +12285,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12301,6 +12308,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12311,6 +12319,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12320,6 +12329,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12329,6 +12339,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12338,6 +12349,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12360,6 +12372,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12370,6 +12383,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12379,6 +12393,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12388,6 +12403,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12397,6 +12413,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12419,6 +12436,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12429,6 +12447,7 @@
       "heating_setpoint": 21,
       "cooling_setpoint": 25,
       "ventilation_rate": 1.5,
+      "air_change_rate": 0.1,
       "lighting_power_density": 8,
       "equipment_power_density": 12,
       "schedule": "Office 08-18"
@@ -12438,6 +12457,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12447,6 +12467,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12456,6 +12477,7 @@
       "occupancy_density": 0.02,
       "heating_setpoint": 18,
       "ventilation_rate": 0.3,
+      "air_change_rate": 0.1,
       "lighting_power_density": 4,
       "equipment_power_density": 1,
       "schedule": "Office 08-18"
@@ -12749,6 +12771,21 @@
     }
   },
   "viewports": {
+    "vp-plans-doors": {
+      "sheet": "sh-plans",
+      "view": "sch-doors",
+      "position": {
+        "x": 30,
+        "y": 470
+      },
+      "scale": 100,
+      "table": {
+        "width": 320,
+        "height": 0,
+        "columns": 1,
+        "text_size": 2.5
+      }
+    },
     "vp-plans-plan-st-0": {
       "sheet": "sh-plans",
       "view": "v-plan-st-0",

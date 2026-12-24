@@ -51,7 +51,7 @@ const tail=(output:string):string=>output.split("\n").filter(Boolean).slice(-3).
 /** 🎛️ A lock request: `stale` also regenerates every lock of the overlay that fails the lock check, whether or not the stage touches its manifests. */
 export type StageLockRequestV1=StageRunRequestV1&Readonly<{stale?:boolean}>;
 
-/** 🔐️ `repo stage lock`: regenerates, inside the overlay of the stage, the Cargo.lock of every workspace whose manifests the stage changes, adds or deletes (the path-dependency closure of the workspace, read from the overlay and, for deletions, from the live tree) with the offline Cargo ingress command of the protocol, one workspace after the other with a progress line each and cancellation between and during the calls; every lock must then resolve its manifests (the lock check of `repo limits`). Only when all of that holds are the locks written into the stage (a new base per live lock, a staged deletion for the lock of a vanished workspace), so a later `repo land` applies manifests and locks atomically; a failed or cancelled run stages nothing. With `stale` the locks that already fail the lock check are regenerated too.
+/** 🔐️ `repo stage lock`: regenerates, inside the overlay of the stage, the Cargo.lock of every workspace whose manifests the stage changes, adds or deletes (the path-dependency closure of the workspace, read from the overlay and, for deletions, from the live tree) with the offline Cargo ingress command of the protocol, one workspace after the other with a progress line each and cancellation between and during the calls; every lock must then resolve its manifests (the lock check of `repo limits`). Only when all of that holds are the locks written into the stage (a new base per live lock, a staged deletion for the lock of a vanished workspace), so a later `repo land` applies manifests and locks atomically; a failed or cancelled run stages nothing. With `stale` the locks that already fail the lock check are regenerated too; one of these that cannot be regenerated is named and fails the run, while every other lock is still staged.
  * @see ../../🟦️.ts landCheckoutV1 the staging of a base */
 export async function stageLockV1(request:StageLockRequestV1,ports:StageLockPortsV1={},now:()=>number=Date.now):Promise<StageRunResultV1>{
  const begin=now(),notice=request.notice??(()=>{}),text=(key:StageRunTextKeyV1,values:Record<string,string|number>={})=>stageRunTextV1(request.language,key,values),seconds=():number=>Math.round((now()-begin)/100)/10;
@@ -75,7 +75,7 @@ export async function stageLockV1(request:StageLockRequestV1,ports:StageLockPort
    regenerate=[...new Set([...regenerate,...failing])].sort();
   }
   if(!regenerate.length&&!plan.remove.length)return answer(overlay,"passed",[text(request.stale?"none.stale":"none.lock")]);
-  const lines:string[]=[],run=ports.cargo??stageCargoIngressV1,environment=stageCargoEnvironmentV1(request),store=rule.store,configuration=STAGE_CARGO_PROTOCOL_V1.defaultConfiguration;
+  const lines:string[]=[],failed:string[]=[],locked:string[]=[],required=new Set(plan.regenerate),run=ports.cargo??stageCargoIngressV1,environment=stageCargoEnvironmentV1(request),store=rule.store,configuration=STAGE_CARGO_PROTOCOL_V1.defaultConfiguration;
   for(const [index,workspace] of regenerate.entries()){
    if(request.signal?.aborted)return answer(overlay,"cancelled",lines);
    notice(text("progress.lock",{index:index+1,count:regenerate.length,workspace}));
@@ -83,12 +83,13 @@ export async function stageLockV1(request:StageLockRequestV1,ports:StageLockPort
    let outcome:Awaited<ReturnType<typeof stageCargoIngressV1>>;
    try{outcome=await run({root:request.root,overlay,store,configuration,arguments:rule.arguments.map(argument=>argument.replace("{manifest}",manifest)),environment,...request.signal?{signal:request.signal}:{}});}
    catch(error){if(request.signal?.aborted)return answer(overlay,"cancelled",lines);throw error;}
-   if(outcome.status!==0)return answer(overlay,"failed",[...lines,text("lock.failed",{workspace,status:outcome.status??"-",detail:tail(outcome.output)})]);
+   if(outcome.status!==0){const line=text("lock.failed",{workspace,status:outcome.status??"-",detail:tail(outcome.output)});if(required.has(workspace))return answer(overlay,"failed",[line]);notice(line);failed.push(line);continue;}
+   const unresolved=lockCheckV1(overlay,here.get(workspace)?.members??[]);
+   if(unresolved.length){const found=unresolved.map(finding=>text("lock.unresolved",{file:finding.file,item:finding.item,code:finding.code}));if(required.has(workspace))return answer(overlay,"failed",found);failed.push(...found);continue;}
+   locked.push(workspace);
   }
-  const unresolved=lockCheckV1(overlay,[...new Set(regenerate.flatMap(workspace=>here.get(workspace)?.members??[]))]);
-  if(unresolved.length)return answer(overlay,"failed",unresolved.map(finding=>text("lock.unresolved",{file:finding.file,item:finding.item,code:finding.code})));
   const directory=request.directory,staged=new Set(readLandStageV1(directory).deletes);
-  for(const workspace of regenerate){
+  for(const workspace of locked){
    const path=posix.join(workspace,rule.lock),bytes=readFileSync(join(overlay,path)),held=existsSync(join(request.root,path))?landLiveBytesV1(join(request.root,path)):undefined;
    if(held!==undefined&&landHashV1(held)===landHashV1(bytes)&&!existsSync(join(directory,"tree",path))){lines.push(text("lock.current",{path}));continue;}
    landCheckoutV1(request.root,directory,[path],{lane:"",title:""},request.root);atomic(join(directory,"tree",path),bytes);lines.push(text("lock.staged",{path}));
@@ -98,6 +99,6 @@ export async function stageLockV1(request:StageLockRequestV1,ports:StageLockPort
    if(!existsSync(join(request.root,path))||staged.has(path)){lines.push(text("lock.current",{path}));continue;}
    landDeleteV1(request.root,directory,[path],request.root);lines.push(text("lock.deleted",{path}));
   }
-  return answer(overlay,"passed",lines);
+  return answer(overlay,failed.length?"failed":"passed",[...lines,...failed]);
  });
 }

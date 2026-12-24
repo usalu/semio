@@ -37,6 +37,7 @@ export class ShardClientState {
   readonly createWorker: CreateShardWorker;
   readonly onShardLost?: ShardClientOptions["onShardLost"];
   readonly onActorTrap?: ShardClientOptions["onActorTrap"];
+  readonly onActorDead?: ShardClientOptions["onActorDead"];
   readonly onLiveness?: ShardClientOptions["onLiveness"];
   readonly onHostEffect?: HostEffectHandler;
   readonly maxOutstandingEffectsPerActor: number;
@@ -70,6 +71,7 @@ export class ShardClientState {
     this.heartbeatSabView = options.heartbeatSab ? new Int32Array(options.heartbeatSab) : null;
     this.onShardLost = options.onShardLost;
     this.onActorTrap = options.onActorTrap;
+    this.onActorDead = options.onActorDead;
     this.onLiveness = options.onLiveness;
     this.onHostEffect = options.onHostEffect;
     this.maxOutstandingEffectsPerActor = options.maxOutstandingEffectsPerActor ?? DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR;

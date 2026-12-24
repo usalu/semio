@@ -84,7 +84,7 @@ export function remoteExecutionPlatformKeyV1(properties:readonly RemoteExecution
 }
 
 /** 🎚️ The properties an Execute request may carry for the scheduler itself: `semio-offload` (`if-idle`: answer RESOURCE_EXHAUSTED at once when no other machine has headroom; `queue`: wait in the queue for a machine, the action is only refused when no machine could ever take it), `semio-origin` (the origin id of the requester, which never runs its own offload and whose platform key the action must match) and `semio-peak-mb` (the megabytes the action is predicted to need at its peak: a worker whose machine reports less free memory than that, beside what the scheduler already placed on it, is not given the action) and `semio-need-class` (the gate class of a land gate action, `typecheck` or `test-file`: placement and worker judge it by the memory physically free against the need of its class, see `🌡️load/🧮️need`). They are never matched against workers. */
-export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb","semio-avoid",REMOTE_EXECUTION_NEED_POLICY_V1.property]);
+export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb","semio-avoid","semio-implementation",REMOTE_EXECUTION_NEED_POLICY_V1.property]);
 
 /** 🚫️ The workers a request asks not to be placed on (`semio-avoid`, names or origins separated by commas, at most 16 of 128 characters): the machines that just failed it or that are unhealthy. A control property, never matched against workers. */
 export function remoteExecutionAvoidV1(properties:readonly RemoteExecutionPropertyV1[]):readonly string[]{

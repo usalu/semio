@@ -59,14 +59,14 @@ async fn round_trip_preserves_the_ashrae_140_window_and_envelope_numbers() {
 async fn infiltration_coefficients_a_constant_design_flow_cannot_carry_are_reported() {
     let model = crate::bestest::model("600").expect("case 600");
     let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
-    assert!(!decode_model(&Value::Object(root.clone())).expect("decode").diagnostics.iter().any(|diagnostic| diagnostic.code == "epjson.infiltration.coefficients-dropped"), "the codec's own constant design flow is carried whole");
+    assert!(!decode_model(&Value::Object(root.clone())).expect("decode").diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.coefficients-dropped"), "the codec's own constant design flow is carried whole");
     let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
     for (_, value) in group.iter_mut() {
         let Value::Object(entry) = value else { panic!("object") };
         entry.insert("temperature_term_coefficient", Value::from(0.03));
     }
     let import = decode_model(&Value::Object(root)).expect("decode");
-    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code == "epjson.infiltration.coefficients-dropped"), "expected a coefficients-dropped diagnostic, got {:?}", import.diagnostics);
+    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.coefficients-dropped"), "expected a coefficients-dropped diagnostic, got {:?}", import.diagnostics);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -75,7 +75,7 @@ async fn an_unknown_object_type_is_reported_not_merged() {
     let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
     root.insert("Boiler:HotWater", Value::Object(Object::from_iter([("Main Boiler".to_string(), Value::Object(Object::new()))])));
     let import = decode_model(&Value::Object(root)).expect("decode");
-    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code == "epjson.object.unknown-type" && diagnostic.subject == "Boiler:HotWater"), "expected an unknown-type diagnostic, got {:?}", import.diagnostics);
+    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.object.unknown-type" && crate::export::report::object_of(diagnostic) == ("Boiler:HotWater", "Main Boiler")), "expected an unknown-type diagnostic, got {:?}", import.diagnostics);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -111,4 +111,28 @@ async fn reference_names_follow_energyplus_case_insensitive_identity() {
     assert_eq!(imported.model.surfaces, original.model.surfaces);
     assert_eq!(imported.model.fenestrations, original.model.fenestrations);
     assert_eq!(imported.model.constructions, original.model.constructions);
+}
+
+/// 🌍️ A document no semio codec wrote: clockwise relative geometry, a zone list, named schedules and zone totals.
+#[semio_framework_async_macros::async_test]
+async fn a_foreign_document_is_converted_and_every_loss_is_named() {
+    let law = semio_framework_pack_json::parse(include_str!("foreign-document.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let import = decode_model(law.get("document").unwrap()).unwrap();
+    let expected = law.get("expected").unwrap();
+    let number = |key: &str| expected.get(key).and_then(Value::as_f64).unwrap();
+    let first = import.model.surfaces[0].vertices_m[0];
+    let xy = expected.get("firstFloorVertexXY").and_then(Value::as_array).unwrap();
+    assert_eq!([Some(first[0]), Some(first[1])], [xy[0].as_f64(), xy[1].as_f64()], "the clockwise ring is reversed and moved to the zone origin");
+    assert!((import.model.people[0].people_per_area - number("peoplePerAreaM2")).abs() < 1e-9);
+    assert!((import.model.lighting[0].watts_per_area - number("lightingWattsPerM2")).abs() < 1e-9);
+    let week = &import.model.schedules.weekly[0];
+    assert_eq!(import.model.schedules.daily_value(week.daily_schedule_ids[1], 12), Some(number("workdayHour12")));
+    assert_eq!(import.model.schedules.daily_value(week.daily_schedule_ids[0], 12), Some(number("weekendHour12")));
+    assert_eq!(import.model.people[0].schedule_id, week.id, "references resolve by name without regard to case");
+    let about: Vec<[&str; 3]> = import.diagnostics.iter().map(|notice| [notice.code.as_str(), crate::export::report::object_of(notice).0, crate::export::report::object_of(notice).1]).collect();
+    for row in expected.get("notices").and_then(Value::as_array).unwrap() {
+        let row = row.as_array().unwrap();
+        let wanted = [row[0].as_str().unwrap(), row[1].as_str().unwrap(), row[2].as_str().unwrap()];
+        assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
+    }
 }

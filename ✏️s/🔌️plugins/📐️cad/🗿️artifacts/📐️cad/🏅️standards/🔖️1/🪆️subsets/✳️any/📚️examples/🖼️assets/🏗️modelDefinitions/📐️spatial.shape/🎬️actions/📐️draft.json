@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "solid.draft",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Draft", "de": "Entformungsschräge" },
+    "reuse": { "en": "Draft", "de": "Entformungsschräge" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

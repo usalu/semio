@@ -143,11 +143,11 @@ class CapturedShardActivation implements ShardActorActivationLease {
   }
 }
 
-export type ShardActivation = { readonly originalAdmission: OriginalOperationAdmission; readonly slot: ShardSlot; readonly actorId: string; readonly generation: bigint; available: boolean; activated: boolean; teardownPosted: boolean; operationsAllowed: boolean; operationGeneration: bigint; lastGuestLifetime: bigint; lastReturnSequence: bigint; returned: CapturedReturn | null; instance: ShardInstanceOwner | null; close: ShardInstanceOwner | null };
+export type ShardActivation = { readonly originalAdmission: OriginalOperationAdmission; readonly slot: ShardSlot; readonly actorId: string; readonly generation: bigint; available: boolean; activated: boolean; teardownPosted: boolean; operationsAllowed: boolean; operationGeneration: bigint; lastGuestLifetime: bigint; lastReturnSequence: bigint; returned: CapturedReturn | null; instance: ShardInstanceOwner | null; close: ShardInstanceOwner | null; dead: boolean };
 export type PendingHostEffect = { readonly activation: ShardActivation; readonly controller: AbortController; readonly requestId: string; previous: PendingHostEffect | null; next: PendingHostEffect | null };
 export type HostEffectLedger = { readonly activation: ShardActivation; readonly requests: Map<string, PendingHostEffect>; head: PendingHostEffect | null; tail: PendingHostEffect | null };
 type ShardInstancePhase = "opening" | "captured" | "open" | "closing" | "accepted" | "retired" | "complete";
-type ShardInstanceFailure = "transport-refused" | "worker-refused" | "worker-lost" | "invalid-receipt";
+type ShardInstanceFailure = "transport-refused" | "worker-refused" | "worker-lost" | "guest-dead" | "invalid-receipt";
 export type ShardInstanceOwner = {
   readonly activation: ShardActivation;
   readonly operation: ShardActorActivationLease;

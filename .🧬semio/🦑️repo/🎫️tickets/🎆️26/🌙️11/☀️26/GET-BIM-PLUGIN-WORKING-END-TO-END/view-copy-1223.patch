@@ -1,0 +1,267 @@
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🎁️option/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🎁️option/🦀️.rs
+index 31f815c..cd3311e 100644
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🎁️option/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🎁️option/🦀️.rs
+@@ -36,6 +36,12 @@ impl<T: RetainedClone> RetainedCloneCursor<Option<T>> for OptionCursor<T> {
+ 
+ 
+ 
++ fn advance_selection(&self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64)->Result<RetainedCloneSelection,ValueError>{
++  if self.route.is_none()&&!self.closing&&!self.spent&&self.output.is_none()&&maximum!=0&&self.source.is_some()&&self.child_value.is_none()&&!self.child.output_ready()&&source.get().is_some()&&source.binding_demand(&self.source)?.is_none(){
++   let child=self.child.advance_selection(source.try_project(1,|value|value.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"retained optional child is absent")))?,body,maximum)?;return Ok(if child.work()==0{RetainedCloneSelection::new(Default::default(),0)}else{child})
++  }
++  Ok(RetainedCloneSelection::new(self.advance_demands(source,body,maximum)?,self.advance_work_demand(source,body,maximum)?))
++ }
+  fn advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,false)}
+  fn recover_advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Option<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,true)}
+  fn begin_close_into<'r>(&mut self,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{if self.route.is_some(){return Err(ValueError::invariant("optional original action remains pending"))}let turn=crate::retained_clone::start_retained_close(&mut self.closing,effect);Ok(reply.complete(turn.result.map(RetainedCloneStep::Progress).map_err(Into::into)))}
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🗃️box/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🗃️box/🦀️.rs
+index ae7debf..bddb84d 100644
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🗃️box/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🗃️box/🦀️.rs
+@@ -37,6 +37,12 @@ impl<T: RetainedClone> RetainedCloneCursor<Box<T>> for BoxCursor<T> {
+ 
+ 
+ 
++ fn advance_selection(&self,source:RetainedCloneRef<'_,Box<T>>,body:usize,maximum:u64)->Result<RetainedCloneSelection,ValueError>{
++  if self.route.is_none()&&!self.closing&&!self.spent&&self.output.is_none()&&maximum!=0&&self.source.is_some()&&self.child_value.is_none()&&!self.child.output_ready()&&true&&source.binding_demand(&self.source)?.is_none(){
++   let child=self.child.advance_selection(source.project(1,|value|value.as_ref()),body,maximum)?;return Ok(if child.work()==0{RetainedCloneSelection::new(Default::default(),0)}else{child})
++  }
++  Ok(RetainedCloneSelection::new(self.advance_demands(source,body,maximum)?,self.advance_work_demand(source,body,maximum)?))
++ }
+  fn advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Box<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,false)}
+  fn recover_advance_into<'r>(&mut self,source:RetainedCloneRef<'_,Box<T>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.advance_reply(source,body,maximum,effect,reply,true)}
+  fn begin_close_into<'r>(&mut self,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{if self.route.is_some(){return Err(ValueError::invariant("boxed original action remains pending"))}let turn=crate::retained_clone::start_retained_close(&mut self.closing,effect);Ok(reply.complete(turn.result.map(RetainedCloneStep::Progress).map_err(Into::into)))}
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🏗️record-cursor/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🏗️record-cursor/🦀️.rs
+index 1103794..5261793 100644
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🏗️record-cursor/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🏗️record-cursor/🦀️.rs
+@@ -204,7 +204,7 @@ impl<O:RetainedClone,R:RetainedRecordRows<O>> RetainedRecordCursor<O,R>{
+   let n=R::ROWS;
+   let code=if let Some((_,code))=self.route{code}else{
+    if recover{return Err(ValueError::invariant("record recovery has no original advance"))}
+-   let demand=RetainedCloneCursor::advance_demands(self,source,body,maximum)?;let work=RetainedCloneCursor::advance_work_demand(self,source,body,maximum)?;
++   let selection=RetainedCloneCursor::advance_selection(self,source,body,maximum)?;let(demand,work)=(selection.demand(),selection.work());
+    if work==0&&!RetainedCloneCursor::output_ready(self)||effect.remaining_work_units()?<work||!retained_clone_grant_admits(effect.grant(),demand){return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+    if RetainedCloneCursor::output_ready(self){return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
+    if self.source.is_none(){let turn=source.bind(&mut self.source,effect);return Ok(reply.complete(turn.result.map(|progress|RetainedCloneStep::Progress(progress.unwrap_or_default())).map_err(Into::into)))}
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/♻️close/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/♻️close/🦀️.rs
+index ada2fff..df6eb62 100644
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/♻️close/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/♻️close/🦀️.rs
+@@ -116,3 +116,15 @@ fn paired_captured_selection_visits_each_controller_once(){
+  for _ in 0..256{if cursor.ready(){break}let maximum=source.wallet().remaining_work().min(law["perTurnWork"].as_u64().unwrap());crate::retained_clone::selection_observation::begin();let(d,work)=cursor.quote(&source,Op::Advance,4096,maximum);let visits=crate::retained_clone::selection_observation::finish();assert!(visits>0&&visits<=bound,"paired quote repeated a native controller: {visits}");let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();crate::retained_clone::selection_observation::begin();let(step,heap)=cursor.drive(&mut source,Op::Advance,4096,maximum,grant,work);let visits=crate::retained_clone::selection_observation::finish();assert!(visits>0&&visits<=bound,"native dispatch reselected its captured frontier: {visits}");assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
+  assert!(cursor.ready());let maximum=source.wallet().remaining_work().min(4096);let(d,work)=cursor.quote(&source,Op::Take,0,maximum);let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Take,0,maximum,grant,work);finish_depth_harness(&mut source,&mut cursor);assert_eq!(observe(||drop(cursor)).1,(0,0));for _ in 0..128{if source.terminal_is_empty(){break}source.close_once().unwrap();}assert!(source.terminal_is_empty());assert_eq!(observe(||drop(source)).1,(0,0));
+ }
++
++fn widest_quote<T:RetainedClone>(owner:T)->usize{
++ use depth_producer::{Harness,Op};let mut source=RetainedCloneSource::from_owner(owner);let mut cursor=Harness::<T>::new(&source);let mut widest=0;
++ for _ in 0..1024{if cursor.ready(){break}let maximum=source.wallet().remaining_work().min(4096);crate::retained_clone::selection_observation::begin();let(d,work)=cursor.quote(&source,Op::Advance,4096,maximum);widest=widest.max(crate::retained_clone::selection_observation::finish());let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Advance,4096,maximum,grant,work);}
++ assert!(cursor.ready());let maximum=source.wallet().remaining_work().min(4096);let(d,work)=cursor.quote(&source,Op::Take,0,maximum);let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Take,0,maximum,grant,work);finish_depth_harness(&mut source,&mut cursor);drop(cursor);for _ in 0..1024{if source.terminal_is_empty(){break}source.close_once().unwrap();}assert!(source.terminal_is_empty());widest
++}
++
++#[test]
++fn optional_and_boxed_quotes_grow_linearly_with_nesting(){
++ let shallow=widest_quote(Some(Box::new(Some("x".to_owned()))));let deep=widest_quote(Some(Box::new(Some(Box::new(Some(Box::new(Some("x".to_owned()))))))));
++ assert!(shallow>0&&deep<=shallow*4,"a quote repeated its child: {shallow} selections at depth 3, {deep} at depth 7");
++}
+diff --git a/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs b/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs
+index 362f179..80e364b 100644
+--- a/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs
+@@ -192,6 +192,28 @@ pub struct ViewSessionIdentity {
+ }
+ 
+ impl ViewModel {
++    /// 🧮️ The values and owned heap bytes a native copy of this view allocates; ordered maps share their pages.
++    pub fn copy_extent(&self) -> (usize, usize) {
++        let Self { active_mode_id, active_tool_id, active_utility_by_window_id: _, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, locale: _, panel_json, session_identity, terminology: _, tool_run_trace_cursor_by_window_id: _, tree_viewport_rows: _, tree_windows, window_id, window_instances } = self;
++        let texts = [active_mode_id, active_tool_id, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, panel_json, window_id];
++        let mut values = 16;
++        let mut bytes: usize = texts.into_iter().flatten().map(String::len).sum();
++        if let Some(ViewSessionIdentity { user_id, display_name }) = session_identity {
++            values += 2;
++            bytes += user_id.len() + display_name.len();
++        }
++        bytes += std::mem::size_of_val(tree_windows.as_slice()) + std::mem::size_of_val(window_instances.as_slice());
++        for TreeWindowRequest { body_key, node_key, open: _, offset: _, rows: _ } in tree_windows {
++            values += 5;
++            bytes += body_key.len() + node_key.len();
++        }
++        for ViewWindowInstance { id, window_kind_id } in window_instances {
++            values += 2;
++            bytes += id.len() + window_kind_id.len();
++        }
++        (values, bytes)
++    }
++
+     /// 🌐️ Creates empty host context with the caller's explicit language and terminology.
+     pub fn new(locale: Locale, terminology: Terminology) -> Self {
+         Self {
+@@ -581,6 +603,10 @@ mod view_context_capacity_tests;
+ #[path = "../🧪️tests/🔢️integer-carriers/🦀️.rs"]
+ mod view_context_integer_carrier_tests;
+ 
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️view-copy-extent/🦀️.rs"]
++mod view_copy_extent_tests;
++
+ //#endregion 📏️ViewContextCapacity
+ //#region 🔖️UiRefreshSection
+ #[cfg(test)]
+diff --git b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs
+new file mode 100644
+index 0000000..3851db0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-copy-extent/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🔬️ Law: the copy extent of a view is exactly what its native copy allocates.
++use super::*;
++
++#[test]
++fn copy_extent_is_the_allocation_of_a_native_copy() {
++    for rows in [0usize, 1, 300] {
++        let mut view = ViewModel::new(Locale::De, Terminology::Native);
++        view.panel_json = Some("α🙂".repeat(rows));
++        view.session_identity = Some(ViewSessionIdentity { user_id: "user".into(), display_name: "Ueli".into() });
++        view.tree_windows = (0..rows).map(|row| TreeWindowRequest { body_key: "library".into(), node_key: format!("folder-{row}"), open: None, offset: 0, rows: 24 }).collect();
++        view.window_instances = vec![ViewWindowInstance { id: "plan".into(), window_kind_id: "bim-plan".into() }; rows];
++        let (copy, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| view.clone());
++        assert_eq!(heap.requested_bytes, view.copy_extent().1, "{rows} rows");
++        assert_eq!(copy, view);
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
+index 244ec60..fc83626 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs
+@@ -81,21 +81,29 @@ pub fn original_manifest_surface_refresh_law(){
+ pub fn original_manifest_surface_read_law(){surface_read_law(false)}
+ #[doc(hidden)]
+ pub fn original_manifest_binding_read_law(){surface_read_law(true)}
++#[cfg(test)]
++#[test]
++fn a_surface_view_read_copies_in_one_turn(){surface_read_law(false)}
++#[cfg(test)]
++#[test]
++fn a_bound_view_read_copies_in_one_turn(){surface_read_law(true)}
+ fn surface_read_law(selected:bool){
+  use semio_plugin_plugin_program::surface_context::{SurfaceContexts,OriginalSurfaceViewCapture};
+  let read_law:serde_json::Value=serde_json::from_str(include_str!("binding-read.json")).unwrap();let surface=read_law["surface"].as_str().unwrap();
+  let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();
+- for cut in [0,1,8,32,128,1024,1000000]{
+-  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String("α🙂".repeat(8197));let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut metadata=None;let mut metadata_admission=Default::default();let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=1<<24;limits.max_depth=64;
+-  turn(&mut caller,&mut decoder,TURN,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits,cx,&mut metadata_admission,&mut metadata));for index in 0..1000000{if turn(&mut caller,&mut decoder,TURN,|cx|metadata.as_mut().unwrap().advance("actor-71",71,cx)){break}assert!(index<999999)}
++ let mut copy_turns=[0usize;2];
++ for (size,rows) in [0usize,300].into_iter().enumerate(){for cut in [0,1,8,32,128,1024,1000000]{
++  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String("α🙂".repeat(8197));if rows>0{value["treeWindows"]=serde_json::Value::Array((0..rows).map(|row|serde_json::json!({"bodyKey":"library","nodeKey":format!("folder-{row}"),"offset":0,"rows":24})).collect());}let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let bytes_len=bytes.len();let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut metadata=None;let mut metadata_admission=Default::default();let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=1<<24;limits.max_depth=64;
++  turn(&mut caller,&mut decoder,TURN,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits,cx,&mut metadata_admission,&mut metadata));let decoding=std::time::Instant::now();for index in 0..1000000{if turn(&mut caller,&mut decoder,TURN,|cx|metadata.as_mut().unwrap().advance("actor-71",71,cx)){if cut==1000000{eprintln!("view decode: {rows} tree rows, {} bytes, {index} turns, {:?}",bytes_len,decoding.elapsed())}break}assert!(index<999999)}
+   let input=metadata.as_ref().unwrap().meta.as_ref().unwrap().view_state.as_deref().unwrap();let mut registry=if selected{SurfaceContexts::original_surface_read_fixture(surface,input)}else{SurfaceContexts::original_read_fixture(input)};let view=if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()};let original=(view.panel_json.as_ref().unwrap().as_ptr(),view.window_instances.as_ptr(),view.active_utility_by_window_id.original_root_identity(),view.tool_run_trace_cursor_by_window_id.original_root_identity());let mut capture=None;let mut capture_admission=Default::default();
+   let d=OriginalSurfaceViewCapture::birth_demand();for denied in [RetainedCloneGrant{maximum_items:0,..TURN},RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-1,..TURN},RetainedCloneGrant{maximum_capacity_bytes:d.capacity_bytes-1,..TURN},RetainedCloneGrant{maximum_depth:0,..TURN}]{assert!(!turn(&mut caller,&mut decoder,denied,|cx|OriginalSurfaceViewCapture::admit(cx,&mut capture_admission,&mut capture)));assert!(capture.is_none());assert_eq!(if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()}.panel_json.as_ref().unwrap().as_ptr(),original.0)}
+   turn(&mut caller,&mut decoder,TURN,|cx|OriginalSurfaceViewCapture::admit(cx,&mut capture_admission,&mut capture));let mut foreign=OriginalJobDecodeOwner::empty();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(TURN,&mut foreign,|cx|if selected{capture.as_mut().unwrap().advance_surface(&mut registry,surface,cx)}else{capture.as_mut().unwrap().advance(&mut registry,cx)}));assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let mut output=None;
+-  for index in 0..cut{if selected&&index==1{let foreign_surface=surface.to_string();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(TURN,&mut decoder,|cx|capture.as_mut().unwrap().advance_surface(&mut registry,&foreign_surface,cx)));assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}let view=if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()};assert_eq!((view.panel_json.as_ref().unwrap().as_ptr(),view.window_instances.as_ptr(),view.active_utility_by_window_id.original_root_identity(),view.tool_run_trace_cursor_by_window_id.original_root_identity()),original);if turn(&mut caller,&mut decoder,TURN,|cx|if selected{capture.as_mut().unwrap().advance_surface(&mut registry,surface,cx)}else{capture.as_mut().unwrap().advance(&mut registry,cx)}){break}assert!(index<999999,"native cached view read stalled")}
++  let copying=std::time::Instant::now();for index in 0..cut{if selected&&index==1{let foreign_surface=surface.to_string();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(TURN,&mut decoder,|cx|capture.as_mut().unwrap().advance_surface(&mut registry,&foreign_surface,cx)));assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}let view=if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()};assert_eq!((view.panel_json.as_ref().unwrap().as_ptr(),view.window_instances.as_ptr(),view.active_utility_by_window_id.original_root_identity(),view.tool_run_trace_cursor_by_window_id.original_root_identity()),original);if turn(&mut caller,&mut decoder,TURN,|cx|if selected{capture.as_mut().unwrap().advance_surface(&mut registry,surface,cx)}else{capture.as_mut().unwrap().advance(&mut registry,cx)}){if cut==1000000{copy_turns[size]=index;eprintln!("view copy: {rows} tree rows, {bytes_len} bytes, {index} turns, {:?}",copying.elapsed())}break}assert!(index<999999,"native cached view read stalled")}
+   if cut==1000000{assert!(turn(&mut caller,&mut decoder,TURN,|cx|capture.as_mut().unwrap().take_into(&mut output,cx)));let actual=output.as_ref().unwrap();if selected{assert_eq!(actual.window_id.as_deref(),read_law["expectedWindow"].as_str());}assert_eq!(serde_json::to_value(actual).unwrap(),value);assert_eq!(actual.active_utility_by_window_id.original_root_identity(),original.2);assert_eq!(actual.tool_run_trace_cursor_by_window_id.original_root_identity(),original.3);}else{caller.cancel().cancel_now()}
+   for index in 0..1000000{if capture.as_ref().unwrap().terminal_is_empty(){break}let d=capture.as_ref().unwrap().close_demands(&registry).unwrap();for axis in 0..5{let mut denied=TURN;match axis{0=>denied.maximum_items=0,1 if d.copy_bytes>0=>denied.maximum_copy_bytes=d.copy_bytes-1,2 if d.capacity_bytes>0=>denied.maximum_capacity_bytes=d.capacity_bytes-1,3 if d.release_bytes>0=>denied.maximum_release_bytes=d.release_bytes-1,4 if d.depth>0=>denied.maximum_depth=d.depth-1,_=>continue}turn(&mut caller,&mut decoder,denied,|cx|cx.with_original_retirement(|cx|capture.as_mut().unwrap().close_step(&mut registry,cx)));assert_eq!(caller.receipt(),Default::default());assert_eq!(capture.as_ref().unwrap().close_demands(&registry).unwrap(),d);}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|capture.as_mut().unwrap().close_step(&mut registry,cx)));assert!(index<999999,"cached view read closure stalled")}
+   let view=if selected{registry.borrow(surface).unwrap().view_state}else{registry.view().unwrap()};assert_eq!((view.panel_json.as_ref().unwrap().as_ptr(),view.window_instances.as_ptr(),view.active_utility_by_window_id.original_root_identity(),view.tool_run_trace_cursor_by_window_id.original_root_identity()),original);turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalSurfaceViewCapture::release_demand();forgotten(cx,d,||{capture.take();})?;Ok(())}));
+   let mut output_close=RetainedCloneClose::default();for index in 0..1000000{if output.is_none()&&output_close.is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=output_close.next_owner_demands::<ViewModel>(output.is_some(),&None,32768)?;semio_plugin_job_receiving::original_steps::retired_poll(cx,d,|effect|begin(&mut output_close,&mut output,effect))?;Ok(())}));assert!(index<999999)}
+   for index in 0..1000000{if registry.original_terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|registry.close_original_step(cx)));assert!(index<999999)}for index in 0..1000000{if metadata.as_ref().unwrap().terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|metadata.as_mut().unwrap().close_step(cx)));assert!(index<999999)}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{metadata.take();})?;Ok(())}));for decoder in [&mut decoder,&mut foreign]{while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(32768)?;decoder.close_on_source(cx)?;Ok(())})).unwrap()}}caller.retire(TURN);
+- }
++ }}
++ assert_eq!(copy_turns[0],copy_turns[1],"a view copy takes the same turns at every size");
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
+index c6c910e..4b2106d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs
+@@ -18,7 +18,7 @@ impl OriginalSourceProjection<ViewModel> for ViewLease{
+ type Displaced=(Option<SurfaceBinding>,Option<ViewModel>,[Option<String>;4]);
+ type ViewCursor=RetainedCloneOwner<ViewModel>;
+ /// 🧷️ Cancellation retains its original input and partial projections until paid closure.
+-pub struct OriginalSurfaceRefresh{binding:OriginalSourceBinding,decoder:(NativeAllocationIdentity,u64),registry:Option<usize>,body:usize,source:ManuallyDrop<Option<RetainedCloneSource<ViewModel,ViewLease>>>,admission:SourceAdmission<ViewModel,ViewLease,()>,cursor:Option<Box<ViewCursor>>,new:ManuallyDrop<Option<ViewModel>>,returned:ManuallyDrop<Option<ViewLease>>,unit:read::Unit,strings:ManuallyDrop<[Option<String>;3]>,displaced:ManuallyDrop<Option<Displaced>>,retirement:RetainedCloneClose,selector:ViewModelWindowSelection,slot:usize,field:usize,utility:usize,offset:usize,phase:u8,focus_valid:bool,closing:bool}
++pub struct OriginalSurfaceRefresh{binding:OriginalSourceBinding,decoder:(NativeAllocationIdentity,u64),registry:Option<usize>,body:usize,source:ManuallyDrop<Option<RetainedCloneSource<ViewModel,ViewLease>>>,admission:SourceAdmission<ViewModel,ViewLease,()>,cursor:Option<Box<ViewCursor>>,new:ManuallyDrop<Option<ViewModel>>,returned:ManuallyDrop<Option<ViewLease>>,unit:read::Unit,strings:ManuallyDrop<[Option<String>;3]>,displaced:ManuallyDrop<Option<Displaced>>,retirement:RetainedCloneClose,selector:ViewModelWindowSelection,slot:usize,field:usize,utility:usize,offset:usize,phase:u8,focus_valid:bool,closing:bool,stepped:bool}
+ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"surface refresh changed its original source, registry or lifecycle")}
+ fn step(d:RetirementDemand)->RetainedCloneStep{RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes})}
+ fn demand<T>()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<T>(),depth:1,..Default::default()}}
+@@ -26,7 +26,7 @@ fn paid(cx:&mut StepContext<'_>,d:RetirementDemand)->Result<bool,OriginalTurnFai
+ impl OriginalSurfaceRefresh{
+  pub fn admit(cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,slot:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>{
+   let d=RetirementDemand{copy_bytes:size_of::<Self>()+size_of::<Option<Box<Self>>>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()};let binding=OriginalSourceBinding::borrow(cx);let body=cx.retained_grant().maximum_copy_bytes;
+-  let settled=built_with(cx,admission,slot,construction(d),|control|{let decoder=(control.ledger_identity(),control.retirement_recipient_identity().ok_or_else(invalid)?);Ok((Box::write(Box::new_uninit(),Self{binding,decoder,registry:None,body,source:ManuallyDrop::new(None),admission:Default::default(),cursor:None,new:ManuallyDrop::new(None),returned:ManuallyDrop::new(None),unit:Default::default(),strings:ManuallyDrop::new(Default::default()),displaced:ManuallyDrop::new(None),retirement:Default::default(),selector:Default::default(),slot:0,field:0,utility:0,offset:0,phase:0,focus_valid:true,closing:false}),step(d).progress()))})?;
++  let settled=built_with(cx,admission,slot,construction(d),|control|{let decoder=(control.ledger_identity(),control.retirement_recipient_identity().ok_or_else(invalid)?);Ok((Box::write(Box::new_uninit(),Self{binding,decoder,registry:None,body,source:ManuallyDrop::new(None),admission:Default::default(),cursor:None,new:ManuallyDrop::new(None),returned:ManuallyDrop::new(None),unit:Default::default(),strings:ManuallyDrop::new(Default::default()),displaced:ManuallyDrop::new(None),retirement:Default::default(),selector:Default::default(),slot:0,field:0,utility:0,offset:0,phase:0,focus_valid:true,closing:false,stepped:false}),step(d).progress()))})?;
+   Ok(adopted(settled,admission,slot,|owner|&mut owner.unit.admission))
+  }
+  fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.binding.matches(cx)||cx.native_receiving_identity()!=Some(self.decoder){return Err(invalid().into())}Ok(())}
+@@ -47,12 +47,12 @@ impl OriginalSurfaceRefresh{
+    },
+    9=>{
+     let source=self.source.as_ref().ok_or_else(invalid)?.borrow();let cursor=self.cursor.as_mut().ok_or_else(invalid)?;
+-    if cursor.output_ready(){take_cursor(cx,cursor,&mut *self.new)?;if self.new.is_some(){self.phase=3}}else{advance_cursor(cx,cursor,source,body)?}
++    if copy_view(cx,source.get(),body,&mut self.stepped,&mut self.new)?{if self.new.is_some(){self.phase=3}}else if cursor.output_ready(){take_cursor(cx,cursor,&mut *self.new)?;if self.new.is_some(){self.phase=3}}else{advance_cursor(cx,cursor,source,body)?}
+    },
+    3=>{if self.close_projection_cursor(cx)?&&paid(cx,demand::<u8>())?{self.phase=4}},
+    4=>{if self.slot==registry.slots.len()||!matches!(registry.slots[self.slot].as_ref().ok_or_else(invalid)?.role,SurfaceRole::Window(_)){if paid(cx,demand::<u8>())?{self.phase=5}}else{let binding=registry.slots[self.slot].as_ref().unwrap();let target=binding.role.window_id().ok_or_else(invalid)?;let source=self.source.as_ref().unwrap().borrow();let input=source.get();let window=self.selector.selected(input,target,0)?.ok_or_else(invalid)?;if self.field==2{if let Some((key,_))=input.active_utility_by_window_id.entry_at_rank(self.utility){let n=if key.len()==target.len(){(key.len()-self.offset).min(64)}else{0};if !paid(cx,RetirementDemand{copy_bytes:2*n+3*size_of::<usize>(),depth:1,..Default::default()})?{return Ok(false)}if key.len()!=target.len()||key.as_bytes()[self.offset..self.offset+n]!=target.as_bytes()[self.offset..self.offset+n]{self.utility+=1;self.offset=0;return Ok(false)}self.offset+=n;if self.offset<key.len(){return Ok(false)}self.offset=0;self.field=3;}else if paid(cx,demand::<usize>())?{self.field=4}return Ok(false)}let text=match self.field{0=>Some(window.id.as_str()),1=>Some(window.window_kind_id.as_str()),3=>input.active_utility_by_window_id.entry_at_rank(self.utility).and_then(|(_, value)| value.as_deref()),_=>None};let index=if self.field==3{2}else{self.field};if let Some(text)=text{if self.strings[index].is_none(){let d=RetirementDemand{capacity_bytes:text.len(),..demand::<Option<String>>()};built(cx,&mut self.unit.admission,&mut self.strings[index],construction(d),||Ok((String::with_capacity(text.len()),step(d).progress())))?;}else{let mut end=(self.offset+64).min(text.len());while !text.is_char_boundary(end){end-=1}let d=RetirementDemand{copy_bytes:end-self.offset+2*size_of::<usize>(),depth:1,..Default::default()};if paid(cx,d)?{self.strings[index].as_mut().unwrap().push_str(&text[self.offset..end]);self.offset=end;if end==text.len(){self.offset=0;self.field+=1}}}}else if paid(cx,demand::<u8>())?{self.phase=5}}},
+    5=>{if paid(cx,demand::<Displaced>())?{let mut next=self.new.take().ok_or_else(invalid)?;let mut old: [Option<String>;4]=Default::default();if self.slot<registry.slots.len(){old[0]=next.window_id.take();old[1]=next.active_window_kind_id.take();old[2]=next.active_utility_id.take();if !self.focus_valid{old[3]=next.focused_window_id.take()}next.window_id=self.strings[0].take();next.active_window_kind_id=self.strings[1].take();next.active_utility_id=self.strings[2].take();let previous=registry.slots[self.slot].as_mut().ok_or_else(invalid)?.view_state.replace(next);*self.displaced=Some((None,previous,old));}else{*self.displaced=Some((None,registry.view_state.replace(next),old));}self.phase=6}},
+-   6=>{let reset=demand::<(ViewModelWindowSelection,usize,usize,usize,usize,u8,bool)>();if self.close_displaced(cx)?&&paid(cx,reset)?{self.selector=Default::default();self.field=0;self.utility=0;self.offset=0;self.focus_valid=true;self.slot+=1;self.phase=1}},
++   6=>{let reset=demand::<(ViewModelWindowSelection,usize,usize,usize,usize,u8,bool)>();if self.close_displaced(cx)?&&paid(cx,reset)?{self.selector=Default::default();self.stepped=false;self.field=0;self.utility=0;self.offset=0;self.focus_valid=true;self.slot+=1;self.phase=1}},
+    7=>{
+     let source=self.source.as_mut().ok_or_else(invalid)?;
+     if source.terminal_is_empty(){if paid(cx,demand::<u8>())?{self.source.take();self.phase=8}}
+@@ -144,7 +144,7 @@ impl SurfaceContexts{
+ }
+ 
+ #[path="read.rs"]mod read;
+-use read::{advance_cursor,close_cursor,take_cursor};
++use read::{advance_cursor,close_cursor,copy_view,take_cursor};
+ pub use read::{OriginalSurfaceViewCapture,OriginalSurfaceViewRead};
+ 
+ #[cfg(feature="original-surface-testing")]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/read.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/read.rs
+index 3473aaf..0bfab70 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/read.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/read.rs
+@@ -14,6 +14,17 @@ pub(super) fn advance_cursor<T:RetainedClone>(cx:&mut StepContext<'_>,cursor:&mu
+  let maximum=cx.fuel_remaining();let d=cursor.advance_demands(source,body,maximum)?;
+  funded(cx,d,|effect|replied::<OriginalRetirementFailure>(effect,|effect,reply|cursor.advance_into(source,body,maximum,effect,reply).map(drop)))?;Ok(())
+ }
++/// 📦️ Copies a view as one accounted chunk when the turn pays all of it (bytes, capacity, one fuel unit per value); otherwise the stepped cursor is chosen for good. Reports whether the chunk path owns this turn.
++pub(super) fn copy_view(cx:&mut StepContext<'_>,view:&ViewModel,body:usize,stepped:&mut bool,output:&mut Option<ViewModel>)->Result<bool,OriginalTurnFailure>{
++ if *stepped{return Ok(false)}
++ if cx.should_yield(){return Ok(true)}
++ let flat=size_of::<ViewModel>().saturating_add(std::mem::size_of_val(view.tree_windows.as_slice())).saturating_add(std::mem::size_of_val(view.window_instances.as_slice()));
++ if flat<=body{
++  let(values,heap)=view.copy_extent();let d=RetirementDemand{copy_bytes:size_of::<ViewModel>().saturating_add(heap),capacity_bytes:heap,depth:1,..Default::default()};
++  if d.copy_bytes<=body&&cx.fuel_remaining()>=values as u64&&retained_clone_grant_admits(cx.retained_grant(),d){cx.consume_retained(step(d).progress())?;cx.consume_fuel(values as u64);*output=Some(view.clone());return Ok(true)}
++ }
++ *stepped=true;Ok(false)
++}
+ /// 📤️ One funded cursor take of its finished output.
+ pub(super) fn take_cursor<T:RetainedClone>(cx:&mut StepContext<'_>,cursor:&mut RetainedCloneOwner<T>,output:&mut Option<T>)->Result<(),OriginalTurnFailure>{
+  let d=cursor.take_demand()?;funded(cx,d,|effect|replied::<ValueError>(effect,|effect,reply|cursor.take(output,effect,reply).map(drop)))?;Ok(())
+@@ -127,14 +138,14 @@ impl OriginalSurfaceViewRead{
+ }
+ impl Drop for OriginalSurfaceViewRead{fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"original surface view read requires exact source restoration and paid closure")}}
+ /// 🎟️ The existing typed clone capture embeds the same stable source pin.
+-pub struct OriginalSurfaceViewCapture{read:OriginalSurfaceViewRead,cursor:RetainedCloneOwner<ViewModel>,output:ManuallyDrop<Option<ViewModel>>,retirement:RetainedCloneClose,unit:Unit,phase:u8,closing:bool}
++pub struct OriginalSurfaceViewCapture{read:OriginalSurfaceViewRead,cursor:RetainedCloneOwner<ViewModel>,output:ManuallyDrop<Option<ViewModel>>,retirement:RetainedCloneClose,unit:Unit,phase:u8,closing:bool,stepped:bool}
+ impl OriginalSurfaceViewCapture{
+  pub fn birth_demand()->RetirementDemand{RetirementDemand{capacity_bytes:size_of::<Self>(),..demand::<Self>()}}
+  pub fn admit(cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,slot:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>{
+   let d=Self::birth_demand();let binding=OriginalSourceBinding::borrow(cx);let body=cx.retained_grant().maximum_copy_bytes;
+   let settled=built_with(cx,admission,slot,construction(d),|control|{
+    let recipient=control.retirement_recipient_identity().ok_or_else(invalid)?;
+-   Ok((Box::new(Self{read:OriginalSurfaceViewRead::new(binding,(control.ledger_identity(),recipient),body),cursor:Default::default(),output:ManuallyDrop::new(None),retirement:Default::default(),unit:Default::default(),phase:0,closing:false}),step(d).progress()))
++   Ok((Box::new(Self{read:OriginalSurfaceViewRead::new(binding,(control.ledger_identity(),recipient),body),cursor:Default::default(),output:ManuallyDrop::new(None),retirement:Default::default(),unit:Default::default(),phase:0,closing:false,stepped:false}),step(d).progress()))
+   })?;
+   Ok(adopted(settled,admission,slot,|owner|&mut owner.unit.admission))
+  }
+@@ -147,7 +158,8 @@ impl OriginalSurfaceViewCapture{
+    0=>{if self.read.ready(){self.unit.step(cx,demand::<u8>(),||{self.phase=if registry.cached_source.is_some(){1}else{2}})?;}else{self.read.advance_selected(registry,surface,cx)?;}},
+    1=>{
+     let source=self.read.borrow(registry,cx)?.ok_or_else(invalid)?;
+-    if self.cursor.output_ready(){take_cursor(cx,&mut self.cursor,&mut *self.output)?;if self.output.is_some(){self.phase=2}}
++    if copy_view(cx,source.get(),self.read.body,&mut self.stepped,&mut self.output)?{if self.output.is_some(){self.phase=2}}
++    else if self.cursor.output_ready(){take_cursor(cx,&mut self.cursor,&mut *self.output)?;if self.output.is_some(){self.phase=2}}
+     else{advance_cursor(cx,&mut self.cursor,source,self.read.body)?}
+    },
+    2=>{if self.cursor.terminal_is_empty(){self.unit.step(cx,demand::<u8>(),||self.phase=3)?;}else{close_cursor(cx,&mut self.cursor,self.read.body)?}},

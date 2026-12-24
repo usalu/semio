@@ -104,12 +104,29 @@ utilities! {
 }
 //#endregion 🔖️Registry
 
+/// 🗂️ The ribbon groups of the registry and what people read for each.
+pub static GROUPS: &[(&str, LabelOf)] = &[
+    ("analysis", |labels| labels.utility_group_analysis),
+    ("select", |labels| labels.utility_group_select),
+    ("structure", |labels| labels.utility_group_structure),
+    ("openings", |labels| labels.utility_group_openings),
+    ("circulation", |labels| labels.utility_group_circulation),
+    ("components", |labels| labels.utility_group_components),
+    ("spaces", |labels| labels.utility_group_spaces),
+    ("modify", |labels| labels.utility_group_modify),
+    ("annotate", |labels| labels.utility_group_annotate),
+    ("sheet", |labels| labels.utility_group_sheet),
+];
+
 //#region 🔖️Projection
 /// 🧱️ The manifest definitions of every utility.
 pub fn definitions() -> Vec<UtilityDefinition> {
     UTILITIES
         .iter()
-        .map(|row| UtilityDefinition { group: row.group.map(Into::into), keys: row.keys.map(Into::into), ..UtilityDefinition::new(row.id, BimLabels::localized(row.label), row.icon) })
+        .map(|row| {
+            let group_label = row.group.and_then(|group| GROUPS.iter().find(|(id, _)| *id == group)).map(|(_, label)| BimLabels::localized(*label));
+            UtilityDefinition { group: row.group.map(Into::into), group_label, keys: row.keys.map(Into::into), allows_actions_while_active: true, ..UtilityDefinition::new(row.id, BimLabels::localized(row.label), row.icon) }
+        })
         .collect()
 }
 

@@ -11,6 +11,12 @@
 import { Slider } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
 import { useState } from "react";
+import { registerUiTranslationBundles } from "@semio-tech/ui/i18n";
+
+registerUiTranslationBundles({
+  en: { translation: { "slider-default": "Amount", "slider-ready": "Ready range" } },
+  de: { translation: { "slider-default": "Menge", "slider-ready": "Bereiter Bereich" } },
+});
 
 // 💻️#region 🏩️Slider
 const meta = {

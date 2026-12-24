@@ -1,5 +1,6 @@
 //! 🧵️ Dedicated browser Worker owner for the complete frame transaction and OffscreenCanvas surface.
 
+use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use semio_renderer_wgpu_program_bridge::{filter_plugins, parse_plugin_entries, ProgramBridgeEntry};
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_frame_actions::AppInteractionState;

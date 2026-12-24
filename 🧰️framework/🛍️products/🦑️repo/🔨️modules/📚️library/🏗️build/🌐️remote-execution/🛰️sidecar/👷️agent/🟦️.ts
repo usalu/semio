@@ -22,6 +22,7 @@ import {detectWorkerCheckoutTestsV1} from "../../🚀️offload/🔬️checkout-
 import {remoteExecutionWorkerWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
 import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
 import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
+import {keepFsmonitorBoundV1} from "../../../../../🤝️shared-worktree/🌿️git/🧯️fsmonitor/🟦️.ts";
 import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
 import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
 import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
@@ -135,9 +136,10 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
  return Object.freeze({async stop():Promise<void>{if(drained!==undefined)await drained;ended.abort();await Promise.race([finished,new Promise<void>(done=>{setTimeout(done,Math.max(15_000,grace+5000)).unref();})]);try{child?.kill("SIGKILL");}catch{}}});
 }
 
-/** 👷️ The build agent (worker and load reporter) of this machine (which also keeps the fleet mirror state of the machine fresh, so a machine that has nothing to install still learns whether the mirror is healthy): finds the scheduler through the fleet facts (waiting, with the facts refreshed, until one is published), joins it with the fleet credential and runs the worker and the load reporter until the scheduler moves or the signal aborts. A worker that cannot be offered for a reason that is not the disk (no policy, no worker key, no sandbox, no compiler) is looked at again every 15 seconds and joins as soon as the reason is gone; free disk space is judged by the running worker with every admission, not here. */
+/** 👷️ The build agent (worker and load reporter) of this machine (which also holds git's fsmonitor daemon of the checkout below its memory bound, see `keepFsmonitorBoundV1`, and keeps the fleet mirror state of the machine fresh, so a machine that has nothing to install still learns whether the mirror is healthy): finds the scheduler through the fleet facts (waiting, with the facts refreshed, until one is published), joins it with the fleet credential and runs the worker and the load reporter until the scheduler moves or the signal aborts. A worker that cannot be offered for a reason that is not the disk (no policy, no worker key, no sandbox, no compiler) is looked at again every 15 seconds and joins as soon as the reason is gone; free disk space is judged by the running worker with every admission, not here. */
 export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
+ void keepFsmonitorBoundV1({worktree:context.root,signal:context.signal,write:say});
  const roles=createAgentRoleStateV1({file:agentRolesFileV1(context.root),store:agentRolesStoreV1(context.environment),pid:process.pid,agentVersion:code,report:say});
  const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"graph",{roles}),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool",{roles}),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool",{roles});
  const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready",{roles});

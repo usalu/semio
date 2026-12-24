@@ -98,9 +98,9 @@ fn docx_text(bytes: &[u8]) -> String {
     let (mut text, mut inside) = (String::new(), false);
     loop {
         match reader.read_event().expect("well-formed document xml") {
-            quick_xml::events::Event::Start(start) if start.name().as_ref() == b"w:t" => inside = true,
-            quick_xml::events::Event::End(end) if end.name().as_ref() == b"w:t" => inside = false,
-            quick_xml::events::Event::End(end) if end.name().as_ref() == b"w:p" => text.push('\n'),
+            quick_xml::events::Event::Start(start) if start.name().as_ref() == "w:t" => inside = true,
+            quick_xml::events::Event::End(end) if end.name().as_ref() == "w:t" => inside = false,
+            quick_xml::events::Event::End(end) if end.name().as_ref() == "w:p" => text.push('\n'),
             quick_xml::events::Event::Text(content) if inside => text.push_str(&content.decode().unwrap()),
             quick_xml::events::Event::GeneralRef(entity) if inside => {
                 let name = entity.decode().unwrap();

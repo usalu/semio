@@ -124,3 +124,7 @@ impl Snapper {
         self.resolve(point).point
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -10,7 +10,13 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{
     STDIO_SEMIODRAWING_DOCUMENT_SCHEMA,
 };
 use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
-use semio_s_artifact_stdio_semio_drawing_export::encode_drawing;
+use semio_s_artifact_stdio_semio_drawing_export::encode_drawing_reporting;
+use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize};
+use std::collections::HashMap;
+
+/// 🔤️ The family and size of the text of each named style, which a neutral vector scene does not state.
+pub(super) type Typography = HashMap<String, (String, f64)>;
 
 fn point(point: VectorPoint2) -> SemioPoint2 {
     SemioPoint2 { x: point.x, y: point.y }
@@ -45,25 +51,28 @@ fn segment(value: VectorSegment) -> PathSegment {
     }
 }
 
-fn node(value: VectorNode) -> DrawNode {
+fn node(value: VectorNode, typography: &Typography) -> DrawNode {
     match value {
         VectorNode::Path { segments, style } =>
             DrawNode::Path { segments: segments.into_iter().map(segment).collect(), style },
-        VectorNode::Text { value, at, style } => DrawNode::Text { value, at: point(at), style, metadata: None },
+        VectorNode::Text { value, at, style } => {
+            let metadata = style.as_ref().and_then(|name| typography.get(name)).map(|(family, size)| DrawingSourceTextMetadata { family: DrawingNamedFamily::new(family.clone()).ok(), size: DrawingSourceTextSize::unitless(*size).ok(), transform: None });
+            DrawNode::Text { value, at: point(at), style, metadata }
+        }
         VectorNode::Group { transform: placement, children } =>
-            DrawNode::Group { transform: transform(placement), children: children.into_iter().map(node).collect() },
+            DrawNode::Group { transform: transform(placement), children: children.into_iter().map(|child| node(child, typography)).collect() },
         VectorNode::Image { at, width, height, mime, bytes } =>
             DrawNode::Image { at: point(at), width, height, mime, bytes },
     }
 }
 
 /// 🖼️ Projects an owned vector scene into one standard file.
-pub(super) fn encode_vector_scene(scene: VectorScene, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
-    encode_drawing(&drawing_snapshot(scene), format)
+pub(super) fn encode_vector_scene(scene: VectorScene, format: SemioDrawingFormat, typography: &Typography) -> Result<Noticed<Vec<u8>>, String> {
+    encode_drawing_reporting(&drawing_snapshot(scene, typography), format)
 }
 
 /// 🖊️ The same scene as the drawing hub's document.
-pub(super) fn drawing_snapshot(scene: VectorScene) -> SemioDrawingSnapshot {
+pub(super) fn drawing_snapshot(scene: VectorScene, typography: &Typography) -> SemioDrawingSnapshot {
     SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas {
@@ -83,7 +92,7 @@ pub(super) fn drawing_snapshot(scene: VectorScene) -> SemioDrawingSnapshot {
             id: layer.id,
             name: layer.name,
             visible: layer.visible,
-            root: node(layer.root),
+            root: node(layer.root, typography),
         }).collect(),
     }
 }

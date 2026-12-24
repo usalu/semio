@@ -85,6 +85,10 @@ pub use flow_and_scene_converters::{
 
 //#endregion 🔖️Workshop
 //#region 🔖️ArtifactKind
+/// 📥️ The stdio kinds a process document is imported from: the one list every declaration reads.
+pub const PROCESS3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.step", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply", "stdio.dwg", "stdio.dxf", "stdio.json", "stdio.txt"];
+/// 📤️ The stdio kinds a process document is exported as: the one list every declaration reads.
+pub const PROCESS3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.step", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply", "stdio.dwg", "stdio.dxf", "stdio.png", "stdio.json", "stdio.txt"];
 /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
 /// `crate::editor::process3d::create_process3d_app`'s `🔖️Manifest` region.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -99,8 +103,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: PROCESS_3D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.json".into()],
+        export_stdio_kinds: PROCESS3D_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: PROCESS3D_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

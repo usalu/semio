@@ -617,12 +617,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the height or type it. r flips, Enter applies, u back",
-                "de": "Höhe anklicken oder eingeben. r kehrt um, Enter übernimmt, u zurück"
+                "en": "Click the height or type it, then press Enter",
+                "de": "Höhe anklicken oder eingeben, dann Enter drücken"
               },
               "reuse": {
-                "en": "Click the height or type it. r flips, Enter applies, u back",
-                "de": "Höhe anklicken oder eingeben. r kehrt um, Enter übernimmt, u zurück"
+                "en": "Click the height or type it, then press Enter",
+                "de": "Höhe anklicken oder eingeben, dann Enter drücken"
               }
             },
             "position": {"kind": "const", "value": [0, 0.25, 1.55]}

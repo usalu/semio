@@ -1,0 +1,1 @@
+{ "slots": [ { "id": "a", "x": 1.0, "y": 2.0, "width": 4.0, "height": 2.0, "pinned": "wedge" }, { "id": "b", "x": 6.0, "y": 5.0, "width": 1.0, "height": 3.0, "pinned": null } ], "wedge": [[0.0, 0.0], [1.0, 0.25], [0.5, 1.0]] }

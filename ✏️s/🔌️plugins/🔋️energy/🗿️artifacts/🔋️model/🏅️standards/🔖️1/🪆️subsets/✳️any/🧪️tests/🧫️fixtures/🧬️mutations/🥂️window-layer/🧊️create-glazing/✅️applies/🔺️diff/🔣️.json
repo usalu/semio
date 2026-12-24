@@ -1,0 +1,26 @@
+{
+  "model": {
+    "glazing_materials": {
+      "inserted": [
+        {
+          "index": 2,
+          "row": {
+            "id": 3,
+            "name": "THIRD",
+            "thickness_m": 0.006,
+            "conductivity_w_m_k": 0.9,
+            "solar_transmittance": 0.6,
+            "solar_reflectance_front": 0.17,
+            "solar_reflectance_back": 0.22,
+            "visible_transmittance": 0.84,
+            "visible_reflectance_front": 0.055,
+            "visible_reflectance_back": 0.078,
+            "infrared_transmittance": 0.0,
+            "infrared_emissivity_front": 0.84,
+            "infrared_emissivity_back": 0.1
+          }
+        }
+      ]
+    }
+  }
+}

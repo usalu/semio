@@ -1,0 +1,42 @@
+{
+  "draw": [
+    { "name": "box", "footprint": [[0, 0], [5, 0], [5, 4], [0, 4]], "base": 0, "height": 3, "area": 20, "volume": 60, "wallAreas": [15, 12, 15, 12] },
+    { "name": "clockwise box", "footprint": [[0, 0], [0, 4], [5, 4], [5, 0]], "base": 3, "height": 3, "area": 20, "volume": 60, "wallAreas": [15, 12, 15, 12] },
+    { "name": "l shape", "footprint": [[0, 0], [6, 0], [6, 3], [3, 3], [3, 5], [0, 5]], "base": 0, "height": 2.5, "area": 24, "volume": 60, "wallAreas": [15, 7.5, 7.5, 5, 7.5, 12.5] }
+  ],
+  "refusedFootprints": [
+    { "name": "two points", "footprint": [[0, 0], [5, 0]], "height": 3, "code": "energy.gesture.too-few-points" },
+    { "name": "bowtie", "footprint": [[0, 0], [4, 4], [4, 0], [0, 3]], "height": 3, "code": "energy.gesture.self-intersecting" },
+    { "name": "no height", "footprint": [[0, 0], [5, 0], [5, 4]], "height": 0, "code": "energy.gesture.bad-height" },
+    { "name": "sliver", "footprint": [[0, 0], [5, 0], [2, 0]], "height": 3, "code": "energy.gesture.too-small" },
+    { "name": "over a zone", "footprint": [[4, 1], [8, 1], [8, 3], [4, 3]], "height": 3, "beside": [[0, 0], [5, 0], [5, 4], [0, 4]], "code": "energy.gesture.zone-overlaps" }
+  ],
+  "windows": {
+    "footprint": [[0, 0], [5, 0], [5, 4], [0, 4]],
+    "height": 3,
+    "wall": { "width": 5, "height": 3 },
+    "cases": [
+      { "name": "centred", "width": 2, "height": 1.2, "sill": 0.9, "offset": null, "rect": [1.5, 0.9, 3.5, 2.1] },
+      { "name": "from the left", "width": 1, "height": 1, "sill": 1, "offset": 0.5, "rect": [0.5, 1, 1.5, 2] },
+      { "name": "too wide", "width": 5.5, "height": 1, "sill": 1, "offset": null, "code": "energy.gesture.window-outside" },
+      { "name": "above the roof", "width": 1, "height": 2.5, "sill": 1, "offset": null, "code": "energy.gesture.window-outside" },
+      { "name": "no size", "width": 0, "height": 1, "sill": 1, "offset": null, "code": "energy.gesture.window-too-small" }
+    ],
+    "ratios": [
+      { "ratio": 0.2, "sill": 0.9, "area": 3 },
+      { "ratio": 0.4, "sill": 0.9, "area": 6 },
+      { "ratio": 0.9, "sill": 0.9, "area": 13.5 },
+      { "ratio": 0.95, "sill": 0.9, "code": "energy.gesture.ratio-too-large" },
+      { "ratio": 1.5, "sill": 0.9, "code": "energy.gesture.ratio-out-of-range" }
+    ]
+  },
+  "moves": [
+    { "name": "push the east wall out", "footprint": [[0, 0], [5, 0], [5, 4], [0, 4]], "height": 3, "wall": 1, "delta": [1, 0.7, 0], "moved": [[0, 0], [6, 0], [6, 4], [0, 4]], "area": 24, "volume": 72 },
+    { "name": "pull the south wall in", "footprint": [[0, 0], [5, 0], [5, 4], [0, 4]], "height": 3, "wall": 0, "delta": [0, 1, 0], "moved": [[0, 1], [5, 1], [5, 4], [0, 4]], "area": 15, "volume": 45 }
+  ],
+  "matches": [
+    { "name": "equal neighbours", "zones": [[[0, 0], [5, 0], [5, 4], [0, 4]], [[5, 0], [8, 0], [8, 4], [5, 4]]], "height": 3, "paired": 1, "skipped": 0, "interzoneArea": 12, "surfaces": 12 },
+    { "name": "smaller neighbour", "zones": [[[0, 0], [5, 0], [5, 4], [0, 4]], [[5, 1], [8, 1], [8, 3], [5, 3]]], "height": 3, "paired": 1, "skipped": 0, "interzoneArea": 6, "surfaces": 14 },
+    { "name": "apart", "zones": [[[0, 0], [5, 0], [5, 4], [0, 4]], [[6, 0], [8, 0], [8, 4], [6, 4]]], "height": 3, "paired": 0, "skipped": 0, "interzoneArea": 0, "surfaces": 12 }
+  ]
+}

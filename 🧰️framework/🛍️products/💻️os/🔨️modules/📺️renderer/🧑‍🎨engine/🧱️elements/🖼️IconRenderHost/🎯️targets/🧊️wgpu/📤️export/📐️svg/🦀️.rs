@@ -53,7 +53,7 @@ const QUANTUM: usize = 8192;
 const PROGRESS_TOTAL: usize = 1000;
 /// 📏️ Distance between hatch lines and the width of one, on the sheet.
 const HATCH_SPACING_MILLIMETRES: f64 = 1.5;
-const HATCH_WIDTH: f32 = 0.5;
+const HATCH_WIDTH: f32 = 0.75;
 
 /// 🧺️ Which parts of the drawing an export writes; the raster export composes them with its own surfaces.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -504,6 +504,7 @@ impl IconSvgExport {
             blank: request.background.as_deref().map(str::trim).filter(|background| drawing.background && !background.is_empty() && !background.eq_ignore_ascii_case("transparent")).map_or([255; 3], |background| encode(parse_linear(background))),
             surfaced: fill,
             spacing: HATCH_SPACING_MILLIMETRES / 25.4 * request.dpi(),
+            thin: HATCH_SPACING_MILLIMETRES / 25.4 * request.dpi() + f64::from(drawing.section_width.unwrap_or(2.0 * drawing.outline_width) * line_scale),
         });
         Ok(Settings {
             view,

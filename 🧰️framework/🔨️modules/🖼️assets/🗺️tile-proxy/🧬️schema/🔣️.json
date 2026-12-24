@@ -37,7 +37,22 @@
       "minLength": 1,
       "maxLength": 512,
       "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "maxZoom": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "staticDelivery": {
+      "enum": ["copy", "direct"]
     }
+  },
+  "if": {
+    "required": ["staticDelivery"],
+    "properties": { "staticDelivery": { "const": "direct" } }
+  },
+  "then": {
+    "properties": { "upstream": { "type": "string", "pattern": "^https://(?=[^\\s]*\\{z\\})(?=[^\\s]*\\{x\\})(?=[^\\s]*\\{y\\})[^\\s]+$" } }
   },
   "definitions": {
     "TileProxyTransportLimitsV1": {
@@ -47,7 +62,14 @@
         "tileBytes",
         "templateBytes",
         "requestMs",
-        "templateTtlMs"
+        "templateTtlMs",
+        "zoomCeiling",
+        "missTtlMs",
+        "errorTtlMs",
+        "negativeEntries",
+        "retryAfterMs",
+        "upstreamConcurrency",
+        "upstreamQueue"
       ],
       "properties": {
         "tileBytes": {
@@ -65,13 +87,48 @@
         "templateTtlMs": {
           "type": "integer",
           "const": 604800000
+        },
+        "zoomCeiling": {
+          "type": "integer",
+          "const": 30
+        },
+        "missTtlMs": {
+          "type": "integer",
+          "const": 60000
+        },
+        "errorTtlMs": {
+          "type": "integer",
+          "const": 5000
+        },
+        "negativeEntries": {
+          "type": "integer",
+          "const": 4096
+        },
+        "retryAfterMs": {
+          "type": "integer",
+          "const": 300000
+        },
+        "upstreamConcurrency": {
+          "type": "integer",
+          "const": 6
+        },
+        "upstreamQueue": {
+          "type": "integer",
+          "const": 1024
         }
       },
       "default": {
         "tileBytes": 2097152,
         "templateBytes": 262144,
         "requestMs": 30000,
-        "templateTtlMs": 604800000
+        "templateTtlMs": 604800000,
+        "zoomCeiling": 30,
+        "missTtlMs": 60000,
+        "errorTtlMs": 5000,
+        "negativeEntries": 4096,
+        "retryAfterMs": 300000,
+        "upstreamConcurrency": 6,
+        "upstreamQueue": 1024
       }
     }
   }

@@ -1,5 +1,5 @@
 //! 🛠️ The utility hotkeys: one command per tool, each arming its utility in the addressed window (`Effect::SetActiveUtility`). A utility is host-owned window state, never a document
-//! operation, so these commands write nothing; the keybinding table binds a key to each (W wall, C column, B beam, S slab, R roof, N window, D door, T stair, L railing,
+//! operation, so these commands write no model; they empty the window's entry line and ghost under a new stamp, so nothing of the tool put down stays or returns; the keybinding table binds a key to each (W wall, C column, B beam, S slab, R roof, N window, D door, T stair, L railing,
 //! P space, G grid, M measure, V select, E move, Q rotate, Shift+S slab from walls, Shift+W split wall). Arming a utility drops the gesture another utility had in progress.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
@@ -7,6 +7,7 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+use semio_s_artifact_bim_model_tests::editor::bim::presence::BimPresenceMutation;
 
 /// 🛠️ A command that arms one utility.
 pub trait Armed {
@@ -90,6 +91,11 @@ pub fn handle<P: Armed>(_payload: &P, _doc: &ArtifactView<'_, ModelSnapshot>, _c
     let mut emit = Emit::default();
     if let Some(window) = ctx.view.as_ref().and_then(|view| view.window_id.clone()) {
         emit.effects.push(Effect::SetActiveUtility { window_id: window, utility_id: P::UTILITY.to_string() });
+    }
+    ctx.end_entry();
+    ctx.drop_ghost();
+    if !ctx.presence.engagement_input.is_empty() {
+        ctx.presence_out.push(BimPresenceMutation::Typed { engagement_input: String::new() });
     }
     Ok(emit)
 }

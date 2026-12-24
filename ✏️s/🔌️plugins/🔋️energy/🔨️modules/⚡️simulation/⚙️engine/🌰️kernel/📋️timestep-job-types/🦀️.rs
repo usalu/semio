@@ -10,11 +10,11 @@ pub enum TimestepStage {
     Balance,
     ZoneCommit,
     SecondaryPlant,
-    SecondaryPv,
-    SecondaryBattery,
     SecondaryServiceHotWater,
     SecondaryRefrigeration,
     SecondaryWater,
+    SecondaryPv,
+    SecondaryBattery,
     Complete,
 }
 
@@ -52,10 +52,13 @@ pub(super) struct ZonePreparationWork {
     pub(super) daylight_area_m2: f64,
     pub(super) lighting_dim: f64,
     pub(super) internal_gain: GainDecomposition,
+    pub(super) lighting_w: f64,
+    pub(super) equipment_w: f64,
     pub(super) infiltration_flow_m3_s: f64,
     pub(super) airflow_zone_node: Option<u32>,
     pub(super) airflow_flow_m3_s: f64,
     pub(super) mechanical_flow_m3_s: f64,
+    pub(super) ventilation_fan_w: f64,
     pub(super) heating_setpoint_c: f64,
     pub(super) cooling_setpoint_c: f64,
     pub(super) thermostat_schedule: u8,
@@ -71,6 +74,7 @@ pub(crate) struct ZoneLoads {
     pub(super) radiant_w: f64,
     pub(super) latent_w: f64,
     pub(super) outdoor_air_m3_s: f64,
+    pub(super) ventilation_fan_w: f64,
     pub(super) heating_setpoint_c: f64,
     pub(super) cooling_setpoint_c: f64,
     pub(super) floor_area_m2: f64,
@@ -112,11 +116,11 @@ pub const P7C1_TIMESTEP_STAGES: [TimestepStage; 10] = [
     TimestepStage::Balance,
     TimestepStage::ZoneCommit,
     TimestepStage::SecondaryPlant,
-    TimestepStage::SecondaryPv,
-    TimestepStage::SecondaryBattery,
     TimestepStage::SecondaryServiceHotWater,
     TimestepStage::SecondaryRefrigeration,
     TimestepStage::SecondaryWater,
+    TimestepStage::SecondaryPv,
+    TimestepStage::SecondaryBattery,
     TimestepStage::Complete,
 ];
 
@@ -198,7 +202,6 @@ pub(super) struct PlantWork {
 
 #[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub(super) struct BatteryWork {
-    pub(super) battery_index: usize,
     pub(super) zone_cursor: usize,
     pub(super) net_load_w: f64,
 }

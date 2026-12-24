@@ -25,6 +25,10 @@ pub use spatial_material_and_gain_entities::*;
 mod hvac_entities;
 pub use hvac_entities::*;
 
+#[path = "🚫️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::*;
+
 #[path = "🧬️model-aggregate-and-fixtures/🦀️.rs"]
 mod model_aggregate_and_fixtures;
 pub use model_aggregate_and_fixtures::*;

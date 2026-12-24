@@ -134,7 +134,7 @@ impl<'a> BitReader<'a> {
         self.pos += 1;
         Some(b)
     }
-    fn read_bit(&mut self) -> Result<u8, JpgError> {
+    pub(crate) fn read_bit(&mut self) -> Result<u8, JpgError> {
         if self.nbits == 0 {
             match self.next_byte() {
                 Some(b) => {
@@ -147,7 +147,7 @@ impl<'a> BitReader<'a> {
         self.nbits -= 1;
         Ok(((self.acc >> self.nbits) & 1) as u8)
     }
-    fn read_bits(&mut self, n: u8) -> Result<u16, JpgError> {
+    pub(crate) fn read_bits(&mut self, n: u8) -> Result<u16, JpgError> {
         let mut v = 0u16;
         for _ in 0..n {
             v = (v << 1) | self.read_bit()? as u16;
@@ -199,7 +199,7 @@ impl<'a> BitReader<'a> {
 /// ➕ Sign-extends a JPEG-encoded magnitude/sign pair (T.81 F.12): values
 /// below `2^(size-1)` are negative, encoded as `value - (2^size - 1)`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn extend_sign(value: u16, size: u8) -> i32 {
+pub(crate) fn extend_sign(value: u16, size: u8) -> i32 {
     if size == 0 {
         return 0;
     }

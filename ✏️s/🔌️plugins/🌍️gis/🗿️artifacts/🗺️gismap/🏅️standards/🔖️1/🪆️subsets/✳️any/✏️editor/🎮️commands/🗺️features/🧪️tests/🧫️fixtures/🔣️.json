@@ -1,0 +1,26 @@
+{
+  "document": {
+    "positions": [{ "id": "p", "label": "Depot", "floors": 3, "open": true, "lon": 8.5, "lat": 47.4 }],
+    "routes": [{ "id": "r", "label": "Tour", "points": [[8.5, 47.4], [8.6, 47.5]] }],
+    "regions": []
+  },
+  "cases": [
+    { "id": "add-unknown-collection", "command": "addFeature", "args": { "collection": "layers" }, "fault": "gis.map.collection-unknown" },
+    { "id": "move-unknown-collection", "command": "moveFeature", "args": { "collection": "layers" }, "fault": "gis.map.collection-unknown" },
+    { "id": "move-empty-collection", "command": "moveFeature", "args": { "collection": "regions" }, "fault": "mutation.target-missing" },
+    { "id": "rename-unknown-feature", "command": "renameFeature", "args": { "collection": "positions", "featureId": "absent", "label": "x" }, "fault": "mutation.target-missing" },
+    { "id": "rename-empty-label", "command": "renameFeature", "args": { "collection": "positions", "featureId": "p", "label": " " }, "fault": "gis.map.label-empty" },
+    { "id": "rename", "command": "renameFeature", "args": { "collection": "positions", "featureId": "p", "label": "Harbour" }, "mutations": 1 },
+    { "id": "delete-unnamed", "command": "deleteFeature", "args": { "collection": "positions" }, "fault": "mutation.target-missing" },
+    { "id": "delete", "command": "deleteFeature", "args": { "collection": "routes", "featureId": "r" }, "mutations": 1 },
+    { "id": "property-number", "command": "setFeatureProperty", "args": { "collection": "positions", "featureId": "p", "key": "floors", "value": "4" }, "mutations": 1 },
+    { "id": "property-unchanged", "command": "setFeatureProperty", "args": { "collection": "positions", "featureId": "p", "key": "open", "value": "true" }, "mutations": 0 },
+    { "id": "property-wrong-kind", "command": "setFeatureProperty", "args": { "collection": "positions", "featureId": "p", "key": "floors", "value": "many" }, "fault": "app.command.invalid-args" },
+    { "id": "property-geometry", "command": "setFeatureProperty", "args": { "collection": "positions", "featureId": "p", "key": "lon", "value": "1" }, "fault": "gis.map.property-not-editable" },
+    { "id": "property-absent", "command": "setFeatureProperty", "args": { "collection": "positions", "featureId": "p", "key": "none", "value": "1" }, "fault": "gis.map.property-not-editable" },
+    { "id": "positions-not-json", "command": "patchPositions", "args": { "positionsJson": "not json" }, "fault": "app.command.invalid-args" },
+    { "id": "positions-not-a-list", "command": "patchPositions", "args": { "positionsJson": "{}" }, "fault": "app.command.invalid-args" },
+    { "id": "route-unknown", "command": "patchRoute", "args": { "routeId": "absent", "field": "label", "value": "x" }, "fault": "mutation.target-missing" },
+    { "id": "route-without-field", "command": "patchRoute", "args": { "routeId": "r", "value": "x" }, "fault": "app.command.invalid-args" }
+  ]
+}

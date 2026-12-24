@@ -1182,6 +1182,8 @@
     { "case": 0, "format": "glb", "codes": [] },
     { "case": 0, "format": "png", "codes": ["normal", "uv", "picture"] },
     { "case": 1, "format": "json", "codes": [] },
+    { "case": 0, "format": "dxf", "codes": ["normal", "uv", "color"] },
+    { "case": 0, "format": "step", "codes": ["normal", "uv", "color", "facets", "open-surface"] },
     {
       "case": 0,
       "format": "gltf",

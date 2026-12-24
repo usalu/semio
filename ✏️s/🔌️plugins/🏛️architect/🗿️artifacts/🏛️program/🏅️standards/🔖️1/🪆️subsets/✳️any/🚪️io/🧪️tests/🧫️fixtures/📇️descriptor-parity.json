@@ -1,0 +1,319 @@
+{
+  "entries": [
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "graph"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "graph"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "model"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "model"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.json",
+        "standard": "rfc8259",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.txt",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.txt",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Exact",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.csv",
+        "standard": "rfc4180",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.csv",
+        "standard": "rfc4180",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.tsv",
+        "standard": "iana",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.zip",
+        "standard": "2.0",
+        "subset": "*"
+      },
+      "fidelity": "Semantic",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
+    }
+  ],
+  "unsupportedPairs": [
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "document"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.tsv",
+        "standard": "iana",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.zip",
+        "standard": "2.0",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      }
+    }
+  ],
+  "invalidEntries": [
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "fidelity": "Perfect",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.architect.program",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "fidelity": "Lossy"
+    }
+  ],
+  "mismatches": [
+    {
+      "index": 0,
+      "field": "fidelity",
+      "value": "Exact"
+    },
+    {
+      "index": 1,
+      "field": "sniffs",
+      "value": false
+    }
+  ]
+}

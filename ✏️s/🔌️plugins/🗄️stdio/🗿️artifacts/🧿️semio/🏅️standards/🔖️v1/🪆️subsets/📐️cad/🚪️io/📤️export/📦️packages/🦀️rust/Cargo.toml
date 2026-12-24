@@ -16,6 +16,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-async = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
+semio-s-artifact-stdio-contract = { workspace = true }
+semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -32,10 +36,11 @@ semio-s-artifact-stdio-step-snapshot = { workspace = true }
 # /🧩️ Capability Dependencies
 
 [dev-dependencies]
-semio-framework-async = { workspace = true }
+dxf = "0.6"
+ruststep = "0.4"
+serde_json = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }
 semio-s-artifact-stdio-semio-cad-import = { workspace = true }
-semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }

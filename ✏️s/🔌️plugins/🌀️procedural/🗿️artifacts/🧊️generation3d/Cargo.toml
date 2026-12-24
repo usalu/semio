@@ -133,9 +133,6 @@ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📦️packages
 [workspace.dependencies.semio-framework-3d-brep-engine]
 path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
-path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
-
 [workspace.dependencies.semio-framework-diagnostic]
 path = "../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
 
@@ -235,9 +232,6 @@ path = "../../../../../🧰️framework/🔨️modules/⏯️tool-run/📦️pac
 
 [workspace.dependencies.semio-framework-trace]
 path = "../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust"
-
-[workspace.dependencies.semio-s-artifact-stdio-dxf]
-path = "../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-ui-contract]
 path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
@@ -622,3 +616,9 @@ redundant_clone = "warn"
   level = "warn"
   priority = -1
 
+
+[workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
+path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dxf]
+path = "../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust"

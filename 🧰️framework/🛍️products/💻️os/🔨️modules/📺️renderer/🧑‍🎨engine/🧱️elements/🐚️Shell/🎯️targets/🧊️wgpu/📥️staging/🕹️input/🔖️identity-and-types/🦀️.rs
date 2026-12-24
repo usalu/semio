@@ -319,7 +319,12 @@ pub struct RightClickState {
     pub pending: bool,
     pub x: f32,
     pub y: f32,
+    /// 🖱️ The press began over the viewport of a running tool: its release without a drag steps the tool back.
+    pub engagement: bool,
 }
+
+/// 📏️ How far the right button may travel and still be a click rather than a camera drag, pixels.
+pub const RIGHT_CLICK_SLOP_PX: f32 = 4.0;
 
 //#endregion ShellTypes
 

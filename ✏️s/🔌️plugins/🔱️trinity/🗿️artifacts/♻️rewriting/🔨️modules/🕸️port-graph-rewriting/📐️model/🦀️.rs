@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 pub use semio_framework_graph_manifest::{PropertyBag, PropertyValue};
-use semio_framework_value_derive::{FromValue, ToValue};
+use semio_framework_value::{DslValue, FromValue, ToValue, ValueError};
 
 use crate::expression::Expression;
 
@@ -83,6 +83,12 @@ pub struct PatternPort {
     pub kind: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<PortDirection>,
+    /// 🃏️ `id` is a name bound to any port of this kind and direction.
+    #[value(default)]
+    pub any: bool,
+    /// 🕊️ No edge may use the matched port.
+    #[value(default)]
+    pub free: bool,
 }
 
 /// 🔲️ A node variable.
@@ -97,7 +103,7 @@ pub struct PatternNode {
     pub ensure: bool,
 }
 
-fn directed_by_default() -> bool {
+fn yes() -> bool {
     true
 }
 
@@ -109,7 +115,7 @@ pub struct PatternEdge {
     pub kind: Option<String>,
     pub source: Endpoint,
     pub target: Endpoint,
-    #[value(default = "directed_by_default")]
+    #[value(default = "yes")]
     pub directed: bool,
     #[value(default)]
     pub ensure: bool,
@@ -132,13 +138,24 @@ pub struct Assignment {
     pub value: Expression,
 }
 
+/// 🚫️ A named extension of the left side that must not exist, optionally only while a condition holds.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+pub struct ForbiddenPattern {
+    #[value(default)]
+    pub group: String,
+    #[value(default)]
+    pub pattern: PatternGraph,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<Expression>,
+}
+
 /// 📜️ A two-sided rewriting rule.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 pub struct Rule {
     #[value(default)]
     pub left: PatternGraph,
     #[value(default)]
-    pub forbidden: Vec<PatternGraph>,
+    pub forbidden: Vec<ForbiddenPattern>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<Expression>,
     #[value(default)]
@@ -168,44 +185,125 @@ pub enum Dangling {
     Refuse,
 }
 
+fn default_steps() -> u32 {
+    Limits::default().steps
+}
+
+fn default_elements() -> u32 {
+    Limits::default().elements
+}
+
+fn default_matches() -> u32 {
+    Limits::default().matches
+}
+
 /// 🚧️ Bounds of a run; `elements` counts nodes plus edges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
-#[value(default)]
 pub struct Limits {
+    #[value(default = "default_steps")]
     pub steps: u32,
+    #[value(default = "default_elements")]
     pub elements: u32,
+    #[value(default = "default_matches")]
     pub matches: u32,
 }
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { steps: 1_000, elements: 100_000, matches: 10_000 }
+        Self { steps: 1_000, elements: 16_384, matches: 4_096 }
     }
 }
 
 /// ♟️ Application strategy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
-#[value(default)]
 pub struct Strategy {
+    #[value(default)]
     pub mode: Mode,
+    #[value(default)]
     pub dangling: Dangling,
+    #[value(default = "yes")]
     pub injective: bool,
+    #[value(default)]
     pub limits: Limits,
+    /// 🔟️ In `exhaustive`, stop successfully after this many steps.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub times: Option<u32>,
 }
 
 impl Default for Strategy {
     fn default() -> Self {
-        Self { mode: Mode::Once, dangling: Dangling::Delete, injective: true, limits: Limits::default() }
+        Self { mode: Mode::Once, dangling: Dangling::Delete, injective: true, limits: Limits::default(), times: None }
     }
 }
 
-/// 🎯️ Images of the left side variables.
-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue)]
+/// 🎯️ Images of the left side variables, and the port ids bound to `any` ports by node variable and port name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Match {
-    #[value(default)]
     pub nodes: BTreeMap<String, String>,
-    #[value(default)]
     pub edges: BTreeMap<String, String>,
+    pub ports: BTreeMap<(String, String), String>,
+}
+
+#[derive(ToValue, FromValue)]
+struct PortBinding {
+    var: String,
+    port: String,
+    id: String,
+}
+
+#[derive(ToValue, FromValue)]
+struct MatchForm {
+    #[value(default)]
+    nodes: BTreeMap<String, String>,
+    #[value(default)]
+    edges: BTreeMap<String, String>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    ports: Vec<PortBinding>,
+}
+
+impl ToValue for Match {
+    fn to_value(&self) -> DslValue {
+        let ports = self.ports.iter().map(|((var, port), id)| PortBinding { var: var.clone(), port: port.clone(), id: id.clone() }).collect();
+        MatchForm { nodes: self.nodes.clone(), edges: self.edges.clone(), ports }.to_value()
+    }
+}
+
+impl FromValue for Match {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        let form = MatchForm::from_value(value)?;
+        Ok(Self { nodes: form.nodes, edges: form.edges, ports: form.ports.into_iter().map(|binding| ((binding.var, binding.port), binding.id)).collect() })
+    }
+}
+
+/// 🧬️ What a new node of a kind starts with.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+pub struct NodeTemplate {
+    #[value(default)]
+    pub ports: Vec<Port>,
+    #[value(default)]
+    pub properties: Properties,
+    #[value(default)]
+    pub width: f64,
+    #[value(default)]
+    pub height: f64,
+}
+
+/// 🤝️ An allowed edge from a port kind to a port kind.
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue)]
+pub struct PortLink {
+    pub source: String,
+    pub target: String,
+}
+
+/// 🏛️ Optional knowledge of the graph's domain: templates by node kind, allowed connections and one edge per port.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+pub struct Domain {
+    #[value(default)]
+    pub nodes: BTreeMap<String, NodeTemplate>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub links: Option<Vec<PortLink>>,
+    #[value(default)]
+    pub exclusive_ports: bool,
 }
 
 /// 🏷️ The element a property belongs to.

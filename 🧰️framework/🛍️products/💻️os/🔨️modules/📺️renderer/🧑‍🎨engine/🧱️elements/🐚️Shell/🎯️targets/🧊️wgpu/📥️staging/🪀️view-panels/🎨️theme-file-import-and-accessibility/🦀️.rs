@@ -368,6 +368,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             if let Some(text) = self.shell_announcement_text().filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
                 nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, "shell.announcement", text));
             }
+            if let Some(step) = self.tool_step_text().filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
+                nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, "shell.tool-step", step));
+            }
             for (surface_id, text) in semio_renderer_wgpu_engine_board::paint2d::paint2d_keyboard_announcements() {
                 if nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY {
                     nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, &format!("shell.paint2d.announcement.{surface_id}"), text));
@@ -391,6 +394,15 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             }
             nodes
         })
+    }
+
+    /// 🪜️ What the active window's running tool expects next, spoken politely whenever it changes.
+    pub fn tool_step_text(&self) -> Option<String> {
+        let engagement = self.windows.window_engagements.get(self.windows.active_window_id.as_deref()?)?;
+        if !engagement.session_active.unwrap_or(false) {
+            return None;
+        }
+        engagement.status.iter().flatten().find(|row| row.id == "engagement-step").map(|row| row.text.clone())
     }
 
     /// 📢️ The held shell announcement in the viewer's language.

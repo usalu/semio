@@ -180,6 +180,7 @@ pub mod io {
             pub use semio_s_artifact_dag_dag_document_behavior_tests::editor::dag::commands::delete_selection;
             pub use semio_s_artifact_dag_dag_schema::editor::dag::commands::disconnect;
             pub use semio_s_artifact_dag_dag_schema::editor::dag::commands::graph_pointer_down;
+            pub use semio_s_artifact_dag_dag_dag::editor::dag::commands::{export_graph, graph_files, import_graph, import_graph_request};
             pub use semio_s_artifact_dag_dag_dag::editor::dag::commands::move_media_node;
             pub use semio_s_artifact_dag_dag_dag::editor::dag::commands::node_graph_edit;
             pub use semio_s_artifact_dag_dag_schema::editor::dag::commands::node_graph_viewport;

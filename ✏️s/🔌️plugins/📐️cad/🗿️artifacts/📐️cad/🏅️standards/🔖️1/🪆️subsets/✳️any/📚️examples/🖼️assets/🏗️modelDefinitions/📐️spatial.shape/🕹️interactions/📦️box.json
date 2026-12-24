@@ -260,6 +260,106 @@
         "else": {"kind": "definition", "name": "pointerPosition"}
       }
     },
+    {
+      "name": "draggedCorner",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "shift"}]},
+        "then": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "a",
+              "value": {
+                "kind": "if",
+                "condition": {
+                  "kind": "binop",
+                  "operation": "==",
+                  "left": {"kind": "definition", "name": "boxMode"},
+                  "right": {"kind": "const", "value": "diagonal"}
+                },
+                "then": {"kind": "definition", "name": "diagA"},
+                "else": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "definition", "name": "boxMode"},
+                    "right": {"kind": "const", "value": "center"}
+                  },
+                  "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rectCenter"}]},
+                  "else": {"kind": "definition", "name": "origin"}
+                }
+              }
+            },
+            {"name": "p", "value": {"kind": "definition", "name": "pickedPoint"}},
+            {
+              "name": "dx",
+              "value": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 0}]},
+                "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 0}]}
+              }
+            },
+            {
+              "name": "dy",
+              "value": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 1}]},
+                "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 1}]}
+              }
+            },
+            {
+              "name": "side",
+              "value": {
+                "kind": "call",
+                "function": "max",
+                "args": [{"kind": "abs", "arg": {"kind": "var", "name": "dx"}}, {"kind": "abs", "arg": {"kind": "var", "name": "dy"}}]
+              }
+            }
+          ],
+          "in": {
+            "kind": "vector",
+            "x": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 0}]},
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "dx"}, "right": {"kind": "const", "value": 0}},
+                  "then": {"kind": "const", "value": -1},
+                  "else": {"kind": "const", "value": 1}
+                },
+                "right": {"kind": "var", "name": "side"}
+              }
+            },
+            "y": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "a"}, {"kind": "const", "value": 1}]},
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "dy"}, "right": {"kind": "const", "value": 0}},
+                  "then": {"kind": "const", "value": -1},
+                  "else": {"kind": "const", "value": 1}
+                },
+                "right": {"kind": "var", "name": "side"}
+              }
+            },
+            "z": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "p"}, {"kind": "const", "value": 2}]}
+          }
+        },
+        "else": {"kind": "definition", "name": "pickedPoint"}
+      }
+    },
     {"name": "snapKind", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}}
   ],
   "guards": [
@@ -583,6 +683,7 @@
       },
       {
         "name": "first_corner_other_or_length",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -599,7 +700,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
-                    "value": {"kind": "definition", "name": "pickedPoint"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   }
                 ]
               }
@@ -620,7 +721,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
-                    "value": {"kind": "definition", "name": "pickedPoint"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   },
                   {
                     "mutation": "assign",
@@ -708,6 +809,7 @@
       },
       {
         "name": "diagonal_rubber",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -724,7 +826,7 @@
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
-                    "value": {"kind": "definition", "name": "pickedPoint"}
+                    "value": {"kind": "definition", "name": "draggedCorner"}
                   }
                 ]
               }
@@ -742,7 +844,7 @@
                     "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
                     "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {"mutation": "action", "action": "box.aabbFromDiagonalCorners", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
+                  {"mutation": "action", "action": "box.aabbFromDiagonalCorners", "params": {"point": {"kind": "definition", "name": "draggedCorner"}}},
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
@@ -784,6 +886,7 @@
       },
       {
         "name": "cube_diagonal_rubber",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -844,6 +947,7 @@
       },
       {
         "name": "three_point_edge",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -908,6 +1012,7 @@
       },
       {
         "name": "three_point_width",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1010,7 +1115,7 @@
                     "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
                     "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {"mutation": "action", "action": "box.verticalRubberCorner", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
+                  {"mutation": "action", "action": "box.verticalRubberCorner", "params": {"point": {"kind": "definition", "name": "draggedCorner"}}}
                 ]
               }
             ]
@@ -1027,7 +1132,7 @@
                     "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
                     "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {"mutation": "action", "action": "box.verticalFinalizeFootprint", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
+                  {"mutation": "action", "action": "box.verticalFinalizeFootprint", "params": {"point": {"kind": "definition", "name": "draggedCorner"}}}
                 ]
               }
             ]
@@ -1052,6 +1157,7 @@
       },
       {
         "name": "center_corner",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1065,7 +1171,7 @@
                     "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
                     "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
+                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "draggedCorner"}}}
                 ]
               }
             ]
@@ -1082,7 +1188,7 @@
                     "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
                     "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
+                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "draggedCorner"}}},
                   {
                     "mutation": "assign",
                     "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
@@ -1119,6 +1225,7 @@
       },
       {
         "name": "cube_center_corner",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1175,6 +1282,7 @@
       },
       {
         "name": "cube_other_corner",
+        "release": "click",
         "on": [
           {
             "event": "pointer.move",
@@ -1447,12 +1555,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the first corner. P corner to corner, D diagonal, T three points, V height first, E from center, M next",
-                "de": "Erste Ecke anklicken. P Ecke zu Ecke, D diagonal, T drei Punkte, V zuerst Höhe, E aus der Mitte, M weiter"
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
               },
               "reuse": {
-                "en": "Click the first corner. P corner to corner, D diagonal, T three points, V height first, E from center, M next",
-                "de": "Erste Ecke anklicken. P Ecke zu Ecke, D diagonal, T drei Punkte, V zuerst Höhe, E aus der Mitte, M weiter"
+                "en": "Click or drag from the first corner",
+                "de": "Ab der ersten Ecke klicken oder ziehen"
               }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
@@ -1479,12 +1587,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the opposite corner, type the size (L) or make a cube (C)",
-                "de": "Gegenüberliegende Ecke anklicken, Masse eingeben (L) oder Würfel wählen (C)"
+                "en": "Click the opposite corner or type the size (Shift: square)",
+                "de": "Gegenecke anklicken oder Maß eingeben (Umschalt: Quadrat)"
               },
               "reuse": {
-                "en": "Click the opposite corner, type the size (L) or make a cube (C)",
-                "de": "Gegenüberliegende Ecke anklicken, Masse eingeben (L) oder Würfel wählen (C)"
+                "en": "Click the opposite corner or type the size (Shift: square)",
+                "de": "Gegenecke anklicken oder Maß eingeben (Umschalt: Quadrat)"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
@@ -1542,8 +1650,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Enter length (X) and width (Y) of the footprint", "de": "Länge (X) und Breite (Y) der Grundfläche eingeben"},
-              "reuse": {"en": "Enter length (X) and width (Y) of the footprint", "de": "Länge (X) und Breite (Y) der Grundfläche eingeben"}
+              "native": {"en": "Enter length and width of the footprint", "de": "Länge und Breite der Grundfläche eingeben"},
+              "reuse": {"en": "Enter length and width of the footprint", "de": "Länge und Breite der Grundfläche eingeben"}
             },
             "position": {"kind": "definition", "name": "originPromptAnchor"}
           }
@@ -1567,8 +1675,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the opposite corner of the diagonal (C: cube)", "de": "Gegenüberliegende Ecke der Diagonale anklicken (C: Würfel)"},
-              "reuse": {"en": "Click the opposite corner of the diagonal (C: cube)", "de": "Gegenüberliegende Ecke der Diagonale anklicken (C: Würfel)"}
+              "native": {
+                "en": "Click the opposite end of the diagonal (Shift: square)",
+                "de": "Gegenüberliegendes Ende der Diagonale anklicken (Umschalt: Quadrat)"
+              },
+              "reuse": {
+                "en": "Click the opposite end of the diagonal (Shift: square)",
+                "de": "Gegenüberliegendes Ende der Diagonale anklicken (Umschalt: Quadrat)"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1699,8 +1813,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"},
-              "reuse": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"}
+              "native": {
+                "en": "Click or drag to the end of the first edge. Alt: no snap",
+                "de": "Ende der ersten Kante anklicken oder dorthin ziehen. Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Click or drag to the end of the first edge. Alt: no snap",
+                "de": "Ende der ersten Kante anklicken oder dorthin ziehen. Alt: ohne Fang"
+              }
             },
             "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
@@ -1870,8 +1990,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click the opposite corner of the base", "de": "Gegenüberliegende Ecke der Grundfläche anklicken"},
-              "reuse": {"en": "Click the opposite corner of the base", "de": "Gegenüberliegende Ecke der Grundfläche anklicken"}
+              "native": {
+                "en": "Click the opposite corner of the base. Shift: square, Alt: no snap",
+                "de": "Gegenecke der Grundfläche anklicken. Shift: Quadrat, Alt: ohne Fang"
+              },
+              "reuse": {
+                "en": "Click the opposite corner of the base. Shift: square, Alt: no snap",
+                "de": "Gegenecke der Grundfläche anklicken. Shift: Quadrat, Alt: ohne Fang"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -1942,8 +2068,14 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Click a corner measured from the center (C: cube)", "de": "Ecke von der Mitte aus anklicken (C: Würfel)"},
-              "reuse": {"en": "Click a corner measured from the center (C: cube)", "de": "Ecke von der Mitte aus anklicken (C: Würfel)"}
+              "native": {
+                "en": "Click a corner measured from the center (Shift: square)",
+                "de": "Ecke vom Mittelpunkt aus anklicken (Umschalt: Quadrat)"
+              },
+              "reuse": {
+                "en": "Click a corner measured from the center (Shift: square)",
+                "de": "Ecke vom Mittelpunkt aus anklicken (Umschalt: Quadrat)"
+              }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -2148,8 +2280,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Drag or type the height (H), then press Enter", "de": "Höhe ziehen oder eingeben (H), dann Enter drücken"},
-              "reuse": {"en": "Drag or type the height (H), then press Enter", "de": "Höhe ziehen oder eingeben (H), dann Enter drücken"}
+              "native": {"en": "Drag or type the height, then press Enter", "de": "Höhe ziehen oder eingeben, dann Enter drücken"},
+              "reuse": {"en": "Drag or type the height, then press Enter", "de": "Höhe ziehen oder eingeben, dann Enter drücken"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -2240,8 +2372,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Box ready. Press F to create it", "de": "Quader bereit. F drücken, um ihn zu erstellen"},
-              "reuse": {"en": "Box ready. Press F to create it", "de": "Quader bereit. F drücken, um ihn zu erstellen"}
+              "native": {"en": "Press Enter to create the box", "de": "Enter drücken, um den Quader zu erzeugen"},
+              "reuse": {"en": "Press Enter to create the box", "de": "Enter drücken, um den Quader zu erzeugen"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },

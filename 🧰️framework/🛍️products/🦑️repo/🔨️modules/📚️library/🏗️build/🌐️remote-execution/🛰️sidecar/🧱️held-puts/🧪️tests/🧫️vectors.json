@@ -1,0 +1,184 @@
+{
+ "nowMs": 1798051000000,
+ "cases": [
+  {
+   "name": "history holds new files",
+   "text": "{\"version\":1,\"count\":7,\"reasons\":{\"history\":7},\"paths\":[\"a\",\"b\",\"c\",\"d\",\"e\"]}"
+  },
+  {
+   "name": "reasons and paths are bounded",
+   "text": "{\"version\":1,\"count\":9,\"reasons\":{\"limit\":6,\"journal\":3,\"other\":2,\"history\":0},\"paths\":[\"a\",1,\"b\",\"c\",\"d\",\"e\",\"f\"]}"
+  },
+  {
+   "name": "nothing held",
+   "text": "{\"version\":1,\"count\":0,\"reasons\":{},\"paths\":[]}"
+  },
+  {
+   "name": "unknown version",
+   "text": "{\"version\":2,\"count\":3}"
+  },
+  {
+   "name": "torn text",
+   "text": "{\"version\":1,\"cou"
+  }
+ ],
+ "passes": {
+  "text": "{\"version\":1,\"count\":7,\"reasons\":{\"history\":7},\"paths\":[\"a\",\"b\",\"c\",\"d\",\"e\"]}",
+  "atMs": [
+   1798051000000,
+   1798051060000,
+   1798051120000
+  ]
+ },
+ "warm": [
+  {
+   "name": "once after a start",
+   "input": {
+    "nowMs": 1000000,
+    "held": 0,
+    "availableMegabytes": 8000
+   },
+   "expected": {
+    "run": true,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "not below the memory floor",
+   "input": {
+    "nowMs": 1000000,
+    "held": 5,
+    "availableMegabytes": 1000
+   },
+   "expected": {
+    "run": false,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "nothing held after the first run",
+   "input": {
+    "nowMs": 1000000,
+    "held": 0,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": 1,
+     "pauseMs": 120000,
+     "heldBefore": 0,
+     "heldAfter": 0
+    }
+   },
+   "expected": {
+    "run": false,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "held again after two minutes",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": 880000,
+     "pauseMs": 120000,
+     "heldBefore": 7,
+     "heldAfter": 4
+    }
+   },
+   "expected": {
+    "run": true,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "too soon",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": 940000,
+     "pauseMs": 120000,
+     "heldBefore": 7,
+     "heldAfter": 4
+    }
+   },
+   "expected": {
+    "run": false,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "waits for the result of the last run",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": 500000,
+     "pauseMs": 120000,
+     "heldBefore": 4
+    }
+   },
+   "expected": {
+    "run": false,
+    "pauseMs": 120000
+   }
+  },
+  {
+   "name": "twice as long when nothing was freed",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": 800000,
+     "pauseMs": 120000,
+     "heldBefore": 4,
+     "heldAfter": 4
+    }
+   },
+   "expected": {
+    "run": false,
+    "pauseMs": 240000
+   }
+  },
+  {
+   "name": "the pause has a ceiling",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": 8000,
+    "last": {
+     "atMs": -800000,
+     "pauseMs": 1800000,
+     "heldBefore": 4,
+     "heldAfter": 4
+    }
+   },
+   "expected": {
+    "run": true,
+    "pauseMs": 1800000
+   }
+  },
+  {
+   "name": "unknown free memory does not stop",
+   "input": {
+    "nowMs": 1000000,
+    "held": 4,
+    "availableMegabytes": null,
+    "last": {
+     "atMs": 880000,
+     "pauseMs": 120000,
+     "heldBefore": 7,
+     "heldAfter": 4
+    }
+   },
+   "expected": {
+    "run": true,
+    "pauseMs": 120000
+   }
+  }
+ ]
+}

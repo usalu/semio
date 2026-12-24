@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("✋️ holding Space turns a left drag into a camera pan instead of a recentre", async () => {
   const actions: any[] = [];
-  const scene = { documentSyncJson: '{"schema":"raster.document","layers":[]}', assetsJson: "{}", cameraJson: JSON.stringify(fixture.camera), selectionJson: "[]", activeUtility: "", brushSize: 12, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, viewMode: "navigator" as const, compositeCameraJson: JSON.stringify(fixture.camera), compositeWindowId: "composite" };
+  const scene = { documentSyncJson: '{"schema":"raster.document","layers":[]}', assetsJson: "{}", cameraJson: JSON.stringify(fixture.camera), selectionJson: "[]", activeUtility: "", editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 512, height: 512, bilinear: false } }, brushSize: 12, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, viewMode: "navigator" as const, compositeCameraJson: JSON.stringify(fixture.camera), compositeWindowId: "composite" };
   const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "space-pan", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={(action) => { actions.push(action); }} />);
   const host = view.container.querySelector<HTMLElement>('[data-surface-id="space-pan"]')!;
   const [x, y, width, height] = fixture.surface as [number, number, number, number];

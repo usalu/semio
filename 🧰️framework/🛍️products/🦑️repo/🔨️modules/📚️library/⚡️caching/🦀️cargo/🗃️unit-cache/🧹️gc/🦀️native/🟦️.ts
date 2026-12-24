@@ -5,10 +5,11 @@ import {join} from "node:path";
 /** 🔌️ Runs one `repo` command in a working directory and answers its exit code and standard output; tests replace it. */
 export type NativeCargoRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal;workspace?:string}>)=>Promise<Readonly<{code:number;stdout:string;stderr?:string}>>;
 
-/** 🌐️ The environment of a nested `repo` command: the caller's, with a language when none is set (a worker service has no locale, and the command refuses without a language; its machine-read output is language-independent). */
+/** 🌐️ The environment of a nested `repo` command: the caller's, with a language when none is set (a worker service has no locale, and the command refuses without a language; its machine-read output is language-independent) and never in the promoting mode, in which `repo` answers no command natively and the store options of the native area are refused.
+ * @see ../../../../../🏗️build/🏛️sealed/🔣️.json */
 export const nativeChildEnvironmentV1=(environment:NodeJS.ProcessEnv=process.env,workspace?:string):NodeJS.ProcessEnv=>{
- const language=environment.SEMIO_LANGUAGE===undefined||environment.SEMIO_LANGUAGE==="";
- return language||workspace!==undefined?{...environment,...language?{SEMIO_LANGUAGE:"en"}:{},...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}}:environment;
+ const language=environment.SEMIO_LANGUAGE===undefined||environment.SEMIO_LANGUAGE==="",promoting=environment.SEMIO_REPO_SEAL?.toLowerCase()==="promote";
+ return language||promoting||workspace!==undefined?{...environment,...language?{SEMIO_LANGUAGE:"en"}:{},...promoting?{SEMIO_REPO_SEAL:"sealed"}:{},...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}}:environment;
 };
 
 const run:NativeCargoRunV1=request=>new Promise((resolve,reject)=>execFile(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,maxBuffer:16*1048576,signal:request.signal,env:nativeChildEnvironmentV1(process.env,request.workspace)},(error,stdout,stderr)=>{
@@ -21,6 +22,11 @@ const PROGRESS=/^\s*at |^\[script\] (?:\{.*"stage":"(?!failed)|cache:[^:]+:\d+\/
 /** 🪤️ The reason of a failed collection from the lines a child said, oldest first: progress rows, heartbeats and stack frames are dropped and the END is kept, where a command names why it stopped. */
 export const nativeFailureTailV1=(lines:readonly string[]):string=>lines.filter(line=>line.length>0&&!PROGRESS.test(line)).join(" | ").slice(-400);
 
+/** 🕰️ The installed `repo` program is older than the store options of the native area `cargo-unit-hashes`: its TypeScript `cache` command refuses `--store`. */
+export class NativeCargoUnsupportedV1 extends Error{}
+
+const UNSUPPORTED=/(?:Unknown cache option|Unbekannte Option für cache): --store=/u;
+
 /** 🦀️ Collects the compiler temporaries, the stale unit hashes, the idle incremental sessions and, for a needed volume, the least recently used units of the Cargo store through the native area `cargo-unit-hashes` (`repo cache gc --area=cargo-unit-hashes`): the one owner of these stages. Answers the bytes the native collection freed (in a dry run, would free); a failing collection throws. `store` is the cache store whose `u` root is collected; the command runs in the current repository.
  * @see ../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json */
 export async function collectNativeCargoV1(store:string,options:Readonly<{dryRun:boolean;needBytes:number;signal?:AbortSignal;workspace?:string;write?:(line:string)=>void;run?:NativeCargoRunV1}>):Promise<number>{
@@ -29,6 +35,7 @@ export async function collectNativeCargoV1(store:string,options:Readonly<{dryRun
  options.signal?.throwIfAborted();
  const lines=[...result.stdout.split("\n"),...(result.stderr??"").split("\n")].filter(line=>line.length>0&&!/^\s*at /u.test(line)),reason=nativeFailureTailV1(lines.filter(line=>!/^bytes=\d+$/u.test(line))),bytes=lines.find(line=>/^bytes=\d+$/u.test(line));
  for(const line of lines)if(line!==bytes)options.write?.(line);
+ if(result.code!==0&&lines.some(line=>UNSUPPORTED.test(line)))throw new NativeCargoUnsupportedV1("Native Cargo collection is not supported by the installed repo program: "+reason);
  if(result.code!==0||bytes===undefined)throw Error("Native Cargo collection failed with exit code "+result.code+(reason?": "+reason:""));
  return Number(bytes.slice("bytes=".length));
 }
@@ -81,8 +88,8 @@ export type NativeCollectedV1=Readonly<{lanes:number;incremental:number;sessions
 export async function collectNativeOnceV1(root:string,capacityBytes:number,options:Readonly<{demandBytes?:number;workspace?:string;signal?:AbortSignal;progress?:(done:number,total:number)=>void;write?:(line:string)=>void;run?:NativeReclaimRunV1}>={}):Promise<Readonly<{running:true}|{running:false;applied:NativeCollectedV1}>>{
  options.signal?.throwIfAborted();
  const demand=Math.max(0,Math.floor(options.demandBytes??0)),args=["cache","gc","--area=cargo-unit-hashes","--store="+root,"--capacity="+Math.max(0,Math.floor(capacityBytes)),"--bytes",...demand>0?["--reclaim="+demand]:[]];
- let running=false,bytes:number|undefined,applied:Partial<Record<"lanes"|"incremental"|"retired",number>>={};
- const lastLines:string[]=[],remember=(line:string)=>{if(PROGRESS.test(line))return;lastLines.push(line);if(lastLines.length>6)lastLines.shift();};
+ let running=false,unsupported=false,bytes:number|undefined,applied:Partial<Record<"lanes"|"incremental"|"retired",number>>={};
+ const lastLines:string[]=[],remember=(line:string)=>{unsupported||=UNSUPPORTED.test(line);if(PROGRESS.test(line))return;lastLines.push(line);if(lastLines.length>6)lastLines.shift();};
  const finished=await(options.run??converse)({directory:options.workspace??process.cwd(),args,signal:options.signal,...options.workspace===undefined?{}:{workspace:options.workspace},onOutput:line=>{
   if(line==="running=1")running=true;
   else if(/^bytes=\d+$/u.test(line))bytes=Number(line.slice("bytes=".length));
@@ -91,6 +98,7 @@ export async function collectNativeOnceV1(root:string,capacityBytes:number,optio
  },onReport:line=>{const step=/^\[script\] cache:[^:]+:(\d+)\/(\d+)$/u.exec(line);if(step)options.progress?.(Number(step[1]),Number(step[2]));else{options.write?.(line);remember(line);}}});
  options.signal?.throwIfAborted();
  if(finished.code===130)throw new DOMException("collection cancelled","AbortError");
+ if(finished.code!==0&&unsupported)throw new NativeCargoUnsupportedV1("Native Cargo collection is not supported by the installed repo program");
  if(finished.code!==0)throw Error("Native Cargo collection failed with exit code "+finished.code+(lastLines.length>0?": "+nativeFailureTailV1(lastLines):""));
  if(running)return{running:true};
  if(bytes===undefined)throw Error("Native Cargo collection answered no bytes");

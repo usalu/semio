@@ -1,0 +1,105 @@
+{
+ "source": "ISO 7730 Annex D, Table D.1",
+ "tolerance": 0.02,
+ "cases": [
+  {
+   "airTemperatureC": 22,
+   "radiantTemperatureC": 22,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 0.5,
+   "pmv": -0.75
+  },
+  {
+   "airTemperatureC": 27,
+   "radiantTemperatureC": 27,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 0.5,
+   "pmv": 0.77
+  },
+  {
+   "airTemperatureC": 27,
+   "radiantTemperatureC": 27,
+   "airSpeedMS": 0.3,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 0.5,
+   "pmv": 0.44
+  },
+  {
+   "airTemperatureC": 23.5,
+   "radiantTemperatureC": 25.5,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 0.5,
+   "pmv": -0.01
+  },
+  {
+   "airTemperatureC": 23.5,
+   "radiantTemperatureC": 25.5,
+   "airSpeedMS": 0.3,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 0.5,
+   "pmv": -0.55
+  },
+  {
+   "airTemperatureC": 19,
+   "radiantTemperatureC": 19,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.4,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 1.0,
+   "pmv": -0.6
+  },
+  {
+   "airTemperatureC": 23.5,
+   "radiantTemperatureC": 23.5,
+   "airSpeedMS": 0.3,
+   "relativeHumidity": 0.4,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 1.0,
+   "pmv": 0.12
+  },
+  {
+   "airTemperatureC": 23,
+   "radiantTemperatureC": 21,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.4,
+   "metabolicRateMet": 1.2,
+   "clothingClo": 1.0,
+   "pmv": 0.05
+  },
+  {
+   "airTemperatureC": 22,
+   "radiantTemperatureC": 22,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.6,
+   "clothingClo": 0.5,
+   "pmv": 0.05
+  },
+  {
+   "airTemperatureC": 27,
+   "radiantTemperatureC": 27,
+   "airSpeedMS": 0.1,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.6,
+   "clothingClo": 0.5,
+   "pmv": 1.17
+  },
+  {
+   "airTemperatureC": 27,
+   "radiantTemperatureC": 27,
+   "airSpeedMS": 0.3,
+   "relativeHumidity": 0.6,
+   "metabolicRateMet": 1.6,
+   "clothingClo": 0.5,
+   "pmv": 0.95
+  }
+ ]
+}

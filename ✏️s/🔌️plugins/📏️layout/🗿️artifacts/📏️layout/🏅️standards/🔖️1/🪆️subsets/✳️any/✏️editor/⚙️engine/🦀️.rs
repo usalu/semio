@@ -13,6 +13,9 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
 
+#[path = "🔤️text-edit/🦀️.rs"]
+pub mod text_edit;
+
 //#region 🔖️Io
 /// 🔌️ Layout's typed media I/O surface (`AppDefinition.io`) — the implicit `document:in`/`document:out`
 /// pair (keyed by the `2d.layout` artifact kind `create_layout_app` already declares) plus the two

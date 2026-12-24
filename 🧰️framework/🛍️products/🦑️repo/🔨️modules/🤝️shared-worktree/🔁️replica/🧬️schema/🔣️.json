@@ -41,10 +41,6 @@
       "description": "Every line the daemon writes to its log carries the wall time: a JSON event line gets the member `at` (ISO 8601 UTC, milliseconds) right after the opening brace, any other line gets the same time and a space in front. / Jede Zeile des Daemon-Logs trägt die Uhrzeit: eine JSON-Ereigniszeile erhält das Mitglied `at` (ISO 8601 UTC, Millisekunden) gleich nach der öffnenden Klammer, jede andere Zeile die Zeit und ein Leerzeichen davor.",
       "const": {"member": "at"}
     },
-    "Fsmonitor": {
-      "description": "Bounds git's file system monitor daemon of the worktree (macOS and Windows, where the replica sets core.fsmonitor=true): every checkMilliseconds the daemon measures the footprint of the fsmonitor daemon that serves its worktree and stops it above maximumBytes; the next git query starts a fresh one.",
-      "const": {"maximumBytes": 268435456, "checkMilliseconds": 300000}
-    },
     "OriginId": {
       "description": "Unique per machine; the only writer below origins/<id>/ in its home store.",
       "type": "string",

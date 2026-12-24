@@ -141,45 +141,29 @@ impl TimestepWork {
                 if let Some(assignment) = model.zone_equipment.get(work.equipment_cursor) {
                     if assignment.zone_id == zone_id && (work.remaining_heating_w > 0.0 || work.remaining_cooling_w > 0.0) {
                         let equipment = match assignment.equipment_type {
-                            model::ZoneEquipmentType::FanCoil => ZoneEquipment::FanCoil {
-                                heating: None,
-                                cooling: None,
-                                fan: fans::Fan {
-                                    fan_type: fans::FanType::VariableVolume,
-                                    max_flow_m3_s: 0.5,
-                                    max_pressure_rise_pa: 500.0,
-                                    motor_efficiency: 0.85,
-                                    pressure_curve: PerformanceCurve::Constant(1.0),
-                                    efficiency_curve: PerformanceCurve::Constant(0.7),
-                                    part_load_curve: PerformanceCurve::Constant(1.0),
-                                },
-                                max_flow_m3_s: 0.5,
-                            },
-                            _ => ZoneEquipment::Baseboard { heating: coils::HeatingCoil::Electric { capacity_w: assignment.heating_capacity_w, efficiency: 1.0 } },
+                            model::ZoneEquipmentType::FanCoil => None,
+                            _ => Some(ZoneEquipment::Baseboard { heater: Heater { capacity_w: assignment.heating_capacity_w, source: HeatSource::Electric { efficiency: 1.0 } } }),
                         };
-                        let zone_state = state.zones.get(&zone_id);
-                        let output = equipment.simulate(&ZoneEquipmentRequest {
-                            zone_temperature_c: zone_state.map_or(work.free_temp_c, |zone| zone.air.temp_c),
-                            zone_humidity_ratio: zone_state.map_or(self.step_weather.humidity_ratio, |zone| zone.air.humidity_ratio),
-                            heating_load_w: work.remaining_heating_w,
-                            cooling_load_w: work.remaining_cooling_w,
-                            outdoor_temperature_c: self.step_weather.dry_bulb_c,
-                            outdoor_humidity_ratio: self.step_weather.humidity_ratio,
-                            outdoor_pressure_pa: self.step_weather.pressure_pa,
-                            supply_air_temp_c: 16.0,
-                            supply_air_humidity_ratio: self.step_weather.humidity_ratio,
-                            supply_mass_flow_kg_s: 0.1,
-                        });
-                        let heating = output.delivered_heating_w.clamp(0.0, work.remaining_heating_w);
-                        let cooling = output.delivered_cooling_w.clamp(0.0, work.remaining_cooling_w);
-                        work.delivered_w += heating - cooling;
-                        work.remaining_heating_w -= heating;
-                        work.remaining_cooling_w -= cooling;
-                        work.delivered.heating_w += heating;
-                        work.delivered.cooling_w += cooling;
-                        work.delivered.fan_w += output.fan_power_w;
-                        work.delivered.compressor_w += output.compressor_power_w;
-                        work.delivered.gas_w += output.gas_consumption_w;
+                        if let Some(equipment) = equipment {
+                            let zone_temperature_c = state.zones.get(&zone_id).map_or(work.free_temp_c, |zone| zone.air.temp_c);
+                            let output = equipment.simulate(&ZoneEquipmentRequest { zone_temperature_c, outdoor_temperature_c: self.step_weather.dry_bulb_c, heating_load_w: work.remaining_heating_w, cooling_load_w: work.remaining_cooling_w });
+                            let heating = output.delivered_heating_w.clamp(0.0, work.remaining_heating_w);
+                            let cooling = output.delivered_cooling_w.clamp(0.0, work.remaining_cooling_w);
+                            work.delivered_w += heating - cooling;
+                            work.remaining_heating_w -= heating;
+                            work.remaining_cooling_w -= cooling;
+                            work.delivered.heating_w += heating;
+                            work.delivered.cooling_w += cooling;
+                            work.delivered.equipment_heating_w += heating;
+                            work.delivered.equipment_cooling_w += cooling;
+                            work.delivered.fan_w += output.fan_w;
+                            if output.heating_coil_w > 0.0 {
+                                work.delivered.heating_electric_w += output.electric_heating_w + output.compressor_w;
+                                work.delivered.heating_gas_w += output.gas_w;
+                            } else {
+                                work.delivered.cooling_electric_w += output.compressor_w;
+                            }
+                        }
                     }
                     work.equipment_cursor += 1;
                 } else {
@@ -678,7 +662,8 @@ impl TimestepWork {
         let loads = self.zone_loads[work.zone_cursor];
         let weather = self.step_weather;
         let outdoor_mass_flow = loads.outdoor_air_m3_s * moist_air_density(weather.dry_bulb_c, weather.humidity_ratio, weather.pressure_pa);
-        let delivered = work.delivered;
+        let mut delivered = work.delivered;
+        delivered.fan_w += loads.ventilation_fan_w;
         if let Some(zone_state) = state.zones.get_mut(&zone_id) {
             let humidity = zone_state.air.next_humidity_ratio(zone.volume_m3 * zone.multiplier.max(1) as f64, weather.pressure_pa, self.dt_s, outdoor_mass_flow, weather.humidity_ratio, loads.latent_w);
             zone_state.air.commit(air_c, humidity);
